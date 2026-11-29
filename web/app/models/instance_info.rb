@@ -30,7 +30,7 @@ class InstanceInfo < Data.define(:version, :commit, :modifications, :modified_on
 
   def self.valid_url(text)
     uri = URI.parse(text.to_s)
-    text if uri.is_a?(URI::HTTP) && uri.host.present?
+    text if uri.is_a?(URI::HTTP) && uri.host.present? && uri.userinfo.nil? # never a link that carries a password or a token
   rescue URI::InvalidURIError
     nil
   end

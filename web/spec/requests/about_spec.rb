@@ -125,6 +125,12 @@ RSpec.describe "About this instance", type: :request do
       end
     end
 
+    it "puts the contact in the sentence about the missing source, when the operator gave one (D5)" do
+      page = about(modified.merge("TRUCEBEARER_OPERATOR_CONTACT" => "ops@example.org"))
+
+      expect(page.text.squish).to include("The operator has not said where the source of the modified version is offered. Ask the operator: ops@example.org.")
+    end
+
     it "shows the banner for an unpublished build too, and keeps the unpublished sentence (AC-3.1, AC-3.7)" do
       page = about(modified)
 
@@ -181,6 +187,16 @@ RSpec.describe "About this instance", type: :request do
         "SIL Open Font License 1.1, © 2017 IBM Corp.",
         "SIL Open Font License 1.1, © The Fraunces Project Authors"
       ])
+    end
+
+    it "shows the default source link for a bad source URL when nothing is modified, and never prints the bad value (AC-4.2)" do
+      [ "not a url", "ftp://x", "javascript:alert(1)", "https://user:token@git.example.org/x" ].each do |bad|
+        page = about("TRUCEBEARER_SOURCE_URL" => bad)
+
+        expect(page.css("a").find { |a| a.text == "Source code of this instance" }["href"]).to eq(repo)
+        expect(response.body).not_to include(bad)
+        expect(response.body).not_to include("token@")
+      end
     end
 
     it "keeps the source section, the repository link, the licenses and the disclaimer on every combination of settings (AC-4.7)" do

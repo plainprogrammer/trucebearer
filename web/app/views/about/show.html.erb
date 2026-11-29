@@ -51,7 +51,7 @@
     <div class="prose">
       <p>The program's license gives everyone who uses this instance the right to get its source code.</p>
       <% unless info.source_link_url %>
-        <p>The operator has not said where the source of the modified version is offered. Ask the operator.</p>
+        <p>The operator has not said where the source of the modified version is offered. Ask the operator<%= ": #{info.contact}" if info.contact %>.</p>
       <% end %>
     </div>
     <ul class="list">

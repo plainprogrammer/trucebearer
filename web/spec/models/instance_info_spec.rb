@@ -82,7 +82,7 @@ RSpec.describe InstanceInfo do
       expect(build("TRUCEBEARER_SOURCE_URL" => "http://git.example.org/x").source_url).to eq("http://git.example.org/x")
     end
 
-    [ "javascript:alert(1)", "ftp://x", "not a url", "https://", "", nil ].each do |text|
+    [ "javascript:alert(1)", "ftp://x", "not a url", "https://", "https://user:token@git.example.org/x", "https://user@git.example.org/x", "", nil ].each do |text|
       it "ignores #{text.inspect} (AC-4.2)" do
         expect(build("TRUCEBEARER_SOURCE_URL" => text).source_url).to be_nil
       end

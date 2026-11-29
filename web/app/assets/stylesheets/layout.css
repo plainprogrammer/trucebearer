@@ -102,6 +102,9 @@
   /* ---- App footer (#51): the one link to the About page, after main ---- */
   .app-footer {
     border-top: var(--border-width) solid var(--color-border);
+  }
+
+  .app-footer:last-child {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
