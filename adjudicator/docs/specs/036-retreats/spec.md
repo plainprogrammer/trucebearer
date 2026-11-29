@@ -1,7 +1,7 @@
 # Feature 036: Adjudicate retreat phases
 
-**Status:** Draft
-**Version:** 1.1.0
+**Status:** Approved
+**Version:** 1.1.1
 **Created:** 2026-11-29
 **Last Updated:** 2026-11-29
 **Issue:** #36
@@ -15,6 +15,7 @@
 |---------|------|--------|
 | 1.0.0 | 2026-11-29 | Initial draft |
 | 1.1.0 | 2026-11-29 | Folded in the Gate A review (round 1, approve with changes, three blocking):<br>• D7 counts legal retreat orders only, so an illegal retreat can't bounce a legal one (6.H.10); new AC-5.11.<br>• D1 now lists a third changed promise (`legal_orders` is no longer empty in every retreat position), and D3 is marked as a change (`:bounced` for a retreat disbands the unit, where `interface.md` defines it as "the move didn't happen").<br>• AC-9.2 names every section of `interface.md` and every `ruleset.md` row that becomes false.<br>• 6.H.13 and 6.H.14 are no longer cited for `:wrong_phase`; 6.H.3 and 6.H.13 are `:not_reachable`.<br>• The retreat step of 6.F.7 becomes an eighteenth fixture and leaves the "DATC scope" exceptions.<br>• New ACs for `TA::Adjudication` validation (AC-8.5) and for mixed-class duplicate orders; AC-5.4, AC-7.2 and the `:occupied` rule are made literal |
+| 1.1.1 | 2026-11-29 | Gate A approved by the coordinator under the maintainer's delegation; no second review round. D1 to D10 accepted. Status is now Approved. Notes for the plan: open the "Interface change" Issue (label `web`) when the pull request is ready; #37 starts only after this merges, so `Order::Disband` is fixed here; the pull request says the gem has no linter |
 
 ## Problem Statement
 
