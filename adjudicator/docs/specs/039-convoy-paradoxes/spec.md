@@ -1,7 +1,7 @@
 # Feature 039: Resolve convoy paradoxes
 
 **Status:** Approved
-**Version:** 1.2.1
+**Version:** 1.2.2
 **Created:** 2026-11-29
 **Last Updated:** 2026-11-29
 **Issue:** #39
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.2.2 | 2026-11-29 | Record for AC-3.6 (wording only): the wide sweep ran the resolver and the reference over 10 500 seeded small convoy boards (the 500 of the suite and 10 000 on five other seed bases), of which 1 188 are flagged. Every flagged board needed exactly one round of the rule (the other 9 312 needed none); no board reached the empty-core branch; on every flagged board the flag matched the reference, the board with the turned fleets carrying nothing had exactly one consistent result equal to the resolver's (results, `dislodged`, dislodged units), and each turned fleet met the cycle condition. No board needed a second round, so the "later rounds" text of "How it fits the passes" is untested by the seeded boards. The sweep script is not committed |
 | 1.2.1 | 2026-11-29 | Gate B approved by the coordinator under the maintainer's delegation, with three wording changes made at Gate B (the precedent is spec 015 v1.2.1), none of which changes a result of the table:<br>• "Reads no other loop" is transitive (the loop reads nothing in another loop, directly or through other decisions) and counts only loops that hold a route decision, so that the core is never empty while a loop that holds a route decision exists.<br>• AC-3.1, AC-3.3 and AC-3.4: the reference does not find the core by a separate method. The core is defined over what the resolver's ranges have already decided (a move decided by strengths is not an open decision), and a brute-force reference has no ranges, so a separate finder would either copy the resolver or disagree with it for reasons that are not bugs. The reference checks what the rule must achieve instead: with the fleets the resolver turned carrying nothing, the board has exactly one consistent result, equal to the resolver's; each turned fleet carries a convoyed move and is attacked by a move; and a necessary condition for "loop only", built from the orders alone, holds. The twelve hand-derived fixtures are the independent oracle for which fleets are the core.<br>• The shuffled-orders check of spec 015 (AC-8.6) is extended to flagged boards (AC-3.5) |
 | 1.2.0 | 2026-11-29 | Gate A approved by the coordinator under the maintainer's delegation, as proposed (round 2 approved; no third round). The Interface-change Issue of AC-4.4 is opened with the pull request and keeps to the `:disrupted` change. Status is now Approved |
 | 1.1.1 | 2026-11-29 | Gate A review round 2 (approve, six non-blocking): the core is the loops that hold a route decision and read no other loop; the read-edges also include a convoyed rival's prevent strength, and "could change" means "appears in the formula"; wording of AC-2.1, AC-3.4 and Open Question 1 aligned |
