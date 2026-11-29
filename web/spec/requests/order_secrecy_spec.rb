@@ -132,6 +132,20 @@ RSpec.describe "Order secrecy", type: :request do
       expect(history.css("li").map { |row| row.text.squish }.join(" ")).to include("board changed: BEL given to Germany")
     end
 
+    it "serves the About page identically to all six viewers and to one with no cookie, setting no game cookie (spec 051 AC-9.2)" do
+      pages = viewers.to_h do |name, session|
+        session.get "/about"
+        [ name, normalized(session.response) ]
+      end
+      none = open_session
+      none.get "/about"
+      pages["no cookie"] = normalized(none.response)
+
+      expect(pages.values.uniq.size).to eq(1), pages.reject { |_, page| page == pages.values.first }.keys.join(", ")
+      expect(pages.values.first[0]).to eq(200)
+      expect(pages.values.first[3]).to be_empty # no host_, seat_ or step_in_ cookie line (comparable reads only those)
+    end
+
     it "lists on the home page exactly what each viewer's cookies verify for (spec 028 AC-3.9)" do
       viewers
       listed = viewers.to_h do |name, session|
