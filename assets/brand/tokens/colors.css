@@ -1,0 +1,10 @@
+/* Trucebearer brand colours (Cold War palette). */
+:root {
+  --tb-ice: #A7C4D4;        /* light field; text only on dark grounds */
+  --tb-iron: #22262B;       /* dark field; primary text on light grounds */
+  --tb-steel: #4F7A93;      /* "bearer" and accents on white (about 4.6:1 on #FFFFFF) */
+  --tb-white: #FFFFFF;      /* the flag, and the border around the dagger */
+  --tb-banner: #16191D;     /* banner and splash backgrounds, one step darker than iron */
+  --tb-ice-dark: #4C6573;   /* iOS dark-appearance field */
+  --tb-iron-dark: #131518;  /* iOS dark-appearance field */
+}
