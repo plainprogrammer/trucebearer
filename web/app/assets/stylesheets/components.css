@@ -542,6 +542,47 @@
     box-shadow: inset 0 0 0 var(--border-width) var(--color-border);
   }
 
+  /* ---- Prose (#51): running text with a readable line length ---- */
+  .prose {
+    max-width: 65ch;
+    overflow-wrap: anywhere;
+  }
+
+  .prose > * + * {
+    margin-top: var(--space-3);
+  }
+
+  .prose :is(ul, ol) {
+    padding-left: var(--space-5);
+  }
+
+  /* ---- Key-value (#51): terms above their values, one ruled row each ---- */
+  .key-value {
+    margin: 0;
+    border-top: var(--border-width) solid var(--color-border);
+  }
+
+  .key-value > div {
+    padding: var(--space-3) 0;
+    border-bottom: var(--border-width) solid var(--color-border);
+  }
+
+  .key-value dt {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .key-value dd {
+    margin: var(--space-1) 0 0;
+    overflow-wrap: anywhere;
+  }
+
+  .key-value a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-min);
+  }
+
   /* ---- Banner (#22): one sentence on its own ground. The words carry the kind; the edge is a second cue ---- */
   .banner {
     margin: 0;

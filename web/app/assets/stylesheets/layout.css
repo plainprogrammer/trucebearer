@@ -98,4 +98,16 @@
       position: static;
     }
   }
+
+  /* ---- App footer (#51): the one link to the About page, after main ---- */
+  .app-footer {
+    border-top: var(--border-width) solid var(--color-border);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .app-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-min);
+  }
 }

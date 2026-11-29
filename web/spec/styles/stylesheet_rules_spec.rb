@@ -85,6 +85,20 @@ RSpec.describe "Stylesheet rules" do
     expect(File.size?(File.join(Stylesheets::DIR, "styleguide.css")).to_i).to be <= 6 * 1024
   end
 
+  it "keeps the three #51 components within 1,500 bytes together, each under its own comment (spec 051 AC-6.4)" do
+    blocks = { "components.css" => [ "Prose", "Key-value" ], "layout.css" => [ "App footer" ] }
+    sizes = blocks.flat_map do |file, names|
+      css = File.read(File.join(Stylesheets::DIR, file))
+      names.map do |name|
+        block = css[/^  \/\* ---- #{Regexp.escape(name)} \(#51\): [^\n]* ---- \*\/.*?(?=\n  \/\* ----|\n\}|\z)/m].to_s
+        expect(block).not_to be_empty, "no #{name} (#51) block in #{file}"
+        block.bytesize
+      end
+    end
+
+    expect(sizes.sum).to be <= 1500
+  end
+
   it "keeps the game card within its 2,800 bytes (spec 028 AC-8.3)" do
     css = File.read(File.join(Stylesheets::DIR, "components.css")) # the raw file: Stylesheets.read strips the comment this looks for
     block = css[/\/\* ---- Game card \(#28\).*?(?=\n  \/\* ----|\z)/m].to_s

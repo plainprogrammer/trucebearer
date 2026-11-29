@@ -3,7 +3,7 @@ require_relative "../support/stylesheets"
 
 RSpec.describe "Style guide", type: :request do
   components = %w[button link list field choice power-badge heading-text unit-icon supply-center-icon mono-text
-                join-code qr-card power-tile host-section phase-header banner confirm unit-row picker submit-bar seat-status results segmented game-card]
+                join-code qr-card power-tile host-section phase-header banner confirm unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer]
   # The documented pairs other than the power pairs (spec FR-3).
   non_power_pair_count = Contrast::DOCUMENTED_PAIRS.size
 
@@ -43,6 +43,19 @@ RSpec.describe "Style guide", type: :request do
       expect(cards.size).to eq(3)
       expect(cards.map { |card| card.text.squish }.join(" ")).to include("You host this game")
       expect(cards.count { |card| card.at_css(".power-badge") }).to eq(2)
+    end
+
+    it "shows the prose, key-value and footer samples (spec 051 AC-6.1)" do
+      prose = page.css("section[data-component=prose] .prose")
+      pairs = page.css("section[data-component=key-value] .key-value")
+
+      expect(prose.size).to be >= 2
+      expect(prose.first.css("ul li").size).to be >= 2
+      expect(prose.map { |sample| sample.css("a").size }.sum).to be >= 1
+      expect(pairs.size).to be >= 2
+      expect(pairs.flat_map { |pair| pair.css("dd").map { |dd| dd.text.strip.size } }.max).to be >= 40
+      expect(page.css("section[data-component=app-footer] .app-footer").size).to be >= 1
+      expect(page.css("footer.app-footer").size).to eq(1) # the layout's own; the sample is a div
     end
 
     it "shows static variants: each button variant, disabled, invalid, a disabled choice (AC-5.1)" do
