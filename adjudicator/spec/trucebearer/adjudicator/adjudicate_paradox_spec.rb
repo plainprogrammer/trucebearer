@@ -77,6 +77,51 @@ RSpec.describe "TA.adjudicate: convoy paradoxes" do
     expect(key.call(together, far_provinces)).to eq(key.call(apart, far_provinces))
   end
 
+  # The seeded boards never need a second round, so the choice of loops is tested on graphs built
+  # by hand: a loop that waits, directly or through another decision, on another loop that holds a
+  # route decision is left for a later round, and a loop with no route decision never blocks one.
+  describe "which loops are the core (spec 039, \"Which fleets: the loop\")" do
+    let(:resolver) { TA.const_get(:Resolver).allocate }
+    let(:first_move) { [:move, :a] }
+    let(:first_route) { [:route, :a] }
+    let(:second_move) { [:move, :b] }
+    let(:second_route) { [:route, :b] }
+    let(:plain_one) { [:move, :c] }
+    let(:plain_two) { [:move, :d] }
+    let(:between) { [:move, :x] }
+
+    def core_of(graph)
+      resolver.send(:core_loops, graph, resolver.send(:graph_loops, graph)).map(&:sort)
+    end
+
+    it "finds a loop of a move and a route, and a decision that only reads it is not in it" do
+      graph = { first_move => [first_route], first_route => [first_move], between => [first_move] }
+      expect(resolver.send(:graph_loops, graph).map(&:sort)).to eq([[first_move, first_route].sort])
+    end
+
+    it "leaves a loop that reads another route-holding loop directly for a later round" do
+      graph = { first_move => [first_route, second_move], first_route => [first_move],
+                second_move => [second_route], second_route => [second_move] }
+      expect(core_of(graph)).to eq([[second_move, second_route].sort])
+    end
+
+    it "does the same when the reading goes through a decision that is in no loop" do
+      graph = { first_move => [first_route, between], first_route => [first_move], between => [second_move],
+                second_move => [second_route], second_route => [second_move] }
+      expect(core_of(graph)).to eq([[second_move, second_route].sort])
+    end
+
+    it "takes both loops when neither reads the other" do
+      graph = { first_move => [first_route], first_route => [first_move], second_move => [second_route], second_route => [second_move] }
+      expect(core_of(graph)).to contain_exactly([first_move, first_route].sort, [second_move, second_route].sort)
+    end
+
+    it "does not let a loop with no route decision block a loop that has one, and never takes it" do
+      graph = { first_move => [first_route, plain_one], first_route => [first_move], plain_one => [plain_two], plain_two => [plain_one] }
+      expect(core_of(graph)).to eq([[first_move, first_route].sort])
+    end
+  end
+
   it "adjudicates a position of 34 units with a paradox and convoys in under a second (AC-5.5)" do
     base = kase("6.F.28")
     extra = [[:italy, :army, "rom"], [:italy, :army, "ven"], [:italy, :fleet, "nap"], [:austria, :army, "vie"],
