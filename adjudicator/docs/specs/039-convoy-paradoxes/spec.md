@@ -1,7 +1,7 @@
 # Feature 039: Resolve convoy paradoxes
 
 **Status:** Approved
-**Version:** 1.2.0
+**Version:** 1.2.1
 **Created:** 2026-11-29
 **Last Updated:** 2026-11-29
 **Issue:** #39
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.2.1 | 2026-11-29 | Gate B approved by the coordinator under the maintainer's delegation, with three wording changes made at Gate B (the precedent is spec 015 v1.2.1), none of which changes a result of the table:<br>• "Reads no other loop" is transitive (the loop reads nothing in another loop, directly or through other decisions) and counts only loops that hold a route decision, so that the core is never empty while a loop that holds a route decision exists.<br>• AC-3.1, AC-3.3 and AC-3.4: the reference does not find the core by a separate method. The core is defined over what the resolver's ranges have already decided (a move decided by strengths is not an open decision), and a brute-force reference has no ranges, so a separate finder would either copy the resolver or disagree with it for reasons that are not bugs. The reference checks what the rule must achieve instead: with the fleets the resolver turned carrying nothing, the board has exactly one consistent result, equal to the resolver's; each turned fleet carries a convoyed move and is attacked by a move; and a necessary condition for "loop only", built from the orders alone, holds. The twelve hand-derived fixtures are the independent oracle for which fleets are the core.<br>• The shuffled-orders check of spec 015 (AC-8.6) is extended to flagged boards (AC-3.5) |
 | 1.2.0 | 2026-11-29 | Gate A approved by the coordinator under the maintainer's delegation, as proposed (round 2 approved; no third round). The Interface-change Issue of AC-4.4 is opened with the pull request and keeps to the `:disrupted` change. Status is now Approved |
 | 1.1.1 | 2026-11-29 | Gate A review round 2 (approve, six non-blocking): the core is the loops that hold a route decision and read no other loop; the read-edges also include a convoyed rival's prevent strength, and "could change" means "appears in the formula"; wording of AC-2.1, AC-3.4 and Open Question 1 aligned |
 | 1.1.0 | 2026-11-29 | Folded in the Gate A review (round 1, changes required, four blocking):<br>• The loop is now defined over open **decisions** (moves not yet decided, and routes still open), with an edge through a route, because a convoyed move that is already decided still cuts supports while its route is open. As first written, the core was empty for nine of the twelve cases.<br>• "Turned into a hold" is made exact: it only removes the fleet from the carriers of the move. Which moves go by convoy, and which convoy orders match, stay fixed by the original orders (6.G.11 must not fall back to land).<br>• Two wrong references fixed (the fleets of 6.F.28 that are not core; the AC of the empty-core branch). The empty-core test, termination and the flag are stated exactly.<br>• Non-blocking findings folded in: `:disrupted` is one condition; the other `interface.md` and `ruleset.md` edits are named; loops that wait on other loops; testing of AC-2.4, AC-2.6 and AC-5.6; the DATC-like wording of one sentence |
@@ -79,7 +80,7 @@ One open decision **reads** another in three ways. "Could change" means that the
 
 A **loop** is a set of open decisions that read one another all the way round: a group of more than one decision in which each can be reached from each, or a decision that reads itself. A decision that only reads a loop, without being read by it, is not in the loop.
 
-The **core** is made of the loops that contain at least one route decision and read no other loop. The **core fleets** of a loop are the fleets that carry a convoyed move whose route is in the loop and that a move whose success is in the loop goes into. A fleet that carries a core move but that no move of the loop attacks is not a core fleet, and keeps its convoy order (the fleets in the North Atlantic Ocean and the Barents Sea of 6.F.28 are examples: they carry convoyed armies of the ring, and nobody attacks them).
+The **core** is made of the loops that contain at least one route decision and that read, directly or through other decisions, no other loop that holds a route decision. The **core fleets** of a loop are the fleets that carry a convoyed move whose route is in the loop and that a move whose success is in the loop goes into. A fleet that carries a core move but that no move of the loop attacks is not a core fleet, and keeps its convoy order (the fleets in the North Atlantic Ocean and the Barents Sea of 6.F.28 are examples: they carry convoyed armies of the ring, and nobody attacks them).
 
 All core fleets of all core loops are turned into holds **at once**, so that second-order paradoxes, tied paradoxes and the ring of six (6.F.22 to 6.F.24, 6.F.28) are handled by one step, and two separate loops (6.F.27) by the same one. A loop that only reads another loop is not in the core of this round; if a residue is left once the round is done, the next round deals with it (see below).
 
@@ -170,11 +171,11 @@ Every acceptance criterion is verified by a passing spec in this pull request, e
 
 **Acceptance criteria:**
 
-- [ ] **AC-3.1** The reference of spec 015 (`spec/support/reference.rb`) gets a way to resolve a flagged board by this rule: it finds the core by its own method, written in the spec support from "Which fleets: the loop" and not copied from the resolver, takes the core fleets out of the carriers (it does not change which moves go by convoy), and returns the results, with `:disrupted` for a core fleet. The method of finding the core is stated in a comment in the reference
+- [ ] **AC-3.1** The reference of spec 015 (`spec/support/reference.rb`) gets a way to check a flagged board against this rule, given the fleets the resolver turned: it takes those fleets out of the carriers (it does not change which moves go by convoy) and returns the results, with `:disrupted` for each of them. It also builds the read graph of "Which fleets: the loop" from the orders alone, treating every move's success and every convoyed move's route as open (a larger graph than the resolver's), so that AC-3.3 can check a necessary condition. The reference does not find the core itself (see the changelog, v1.2.1)
 - [ ] **AC-3.2** Given the twelve DATC fixtures Then the reference's resolution equals each fixture's `after:` and results, so the fixtures, the reference and the resolver agree, each written separately
-- [ ] **AC-3.3** Given every seeded small random board that the reference flags (at most 12 moves) Then the resolver's outcomes and position equal the reference's resolution. At least 20 such boards exist, counted by the spec. A board where they differ stops the work and is reported to the coordinator, not changed to fit
+- [ ] **AC-3.3** Given every seeded small random board that the reference flags (at most 12 moves) Then each fleet the resolver turned carries a convoyed move and is attacked by a move, and, in the read graph built from the orders alone, the route of a convoyed move it carries and the success of a move into it lie on one cycle; and the resolver's outcomes and position equal the reference's results for the board with those fleets carrying nothing. At least 20 such boards exist, counted by the spec. A board where this fails stops the work and is reported to the coordinator, not changed to fit
 - [ ] **AC-3.4** Given every flagged small board Then the board with the fleets turned in any round carrying nothing has exactly one consistent result under the reference, and it is the one the resolver gives (so the rule settled the paradox, not just moved it)
-- [ ] **AC-3.5** Given the large random boards (13 to 34 units) that are flagged Then the adjudication finishes and the result is valid (every unit once, no unit dislodged by its own power); and the existing checks of spec 015 for unflagged boards stay as they are
+- [ ] **AC-3.5** Given the large random boards (13 to 34 units) that are flagged Then the adjudication finishes and the result is valid (every unit once, no unit dislodged by its own power); the same boards with the orders shuffled give the same outcomes and position (flagged or not); and the existing checks of spec 015 for unflagged boards stay as they are
 - [ ] **AC-3.6** Given the sweep of spec 015 (10 500 seeded boards, 1 157 of them flagged) Then it is run again with the rule on and the counts are recorded in the spec's changelog (review): how many flagged boards the rule resolved, how many needed a second round, and that none reached the empty-core branch
 
 ### Story 4: The records
@@ -209,7 +210,7 @@ Every acceptance criterion is verified by a passing spec in this pull request, e
 
 ## Open Questions
 
-1. **How the loop is found.** The definition above is by what each open decision reads. Any method that gives the same loops is allowed, and the reference of AC-3.1 uses its own. If the two cannot be made to agree without widening the rule, stop and ask. **Recommendation:** the plan chooses the method with this in mind, keeping the resolver's method simple and the reference's method brute force.
+1. **How the loop is found.** The definition above is by what each open decision reads. The resolver finds the loops from the reads of each verdict, so the graph is exactly the formula's. The reference builds a larger graph from the orders alone and checks a necessary condition (AC-3.3). **Resolved at Gate B** (v1.2.1).
 2. **Size.** The rule is small (a core step and its helper in the resolver), but there are twelve new fixtures with `after:`, a reference method and a re-run sweep. **Proposal:** one pull request, unless the plan shows more than about 1 200 added lines apart from fixtures; then split at Gate B between the rule with the twelve fixtures and the reference and sweep.
 
 ## Notes for the plan
