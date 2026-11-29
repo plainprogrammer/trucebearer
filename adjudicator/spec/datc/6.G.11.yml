@@ -11,11 +11,25 @@ position:
 orders:
   - order: {type: support_move, power: england, at: nwy, from: nth, to: ska}
     check: {legal: true}
+    result: given
   - order: {type: move, power: england, at: nth, destination: ska}
     check: {legal: true}
+    result: succeeded
   - order: {type: move, power: russia, at: swe, destination: nwy}
     check: {legal: true}
+    result: no_route
   - order: {type: convoy, power: russia, at: ska, from: swe, to: nwy}
     check: {legal: true}
+    result: disrupted
+    dislodged: true
   - order: {type: support_move, power: russia, at: bar, from: swe, to: nwy}
     check: {legal: true}
+    result: given
+after:
+  units:
+    - {power: england, type: fleet, at: nwy}
+    - {power: england, type: fleet, at: ska}
+    - {power: russia, type: army, at: swe}
+    - {power: russia, type: fleet, at: bar}
+  dislodged:
+    - {power: russia, type: fleet, at: ska, from: nth}

@@ -6,7 +6,7 @@ require_relative "../support/reference"
 
 # The reference of the conditions (spec/support/reference.rb) run over every DATC fixture: the
 # adjudicated cases have exactly one consistent result, and it is the one the fixture records;
-# the convoy paradoxes that wait for #39 have none or more than one (AC-6.3 of spec 015). The
+# the convoy paradoxes have none or more than one (AC-6.3 of spec 015, and below). The
 # reference is written from the contract and the DATC, apart from the resolver, so this checks
 # the fixtures' results and the resolver's flag without either vouching for the other.
 RSpec.describe "DATC fixtures: the reference of the conditions" do
