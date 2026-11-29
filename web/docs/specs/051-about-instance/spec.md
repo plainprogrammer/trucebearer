@@ -1,7 +1,7 @@
 # Feature 051: The "About this instance" page
 
-**Status:** Draft
-**Version:** 1.0.1
+**Status:** Approved
+**Version:** 1.0.3
 **Created:** 2026-11-29
 **Last Updated:** 2026-11-29
 **Issue:** #51
@@ -13,6 +13,8 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.0.3 | 2026-11-29 | Patch from the plan review: AC-6.1 asks the footer section for the layout's own footer plus one sample copy (the component has no variant to exercise), and prose and key-value for two samples each. AC-9.2 is checked on the six viewers of the invariance sweep, in `order_secrecy_spec.rb`. No requirement is added or dropped. |
+| 1.0.2 | 2026-11-29 | Approved at Gate A (the coordinator, under the maintainer's delegation), as written: environment variables for the operator's text (Open Question 1), `TRUCEBEARER_SOURCE_URL` (2), the disclaimer read from `web/NOTICE` with a test that `NOTICE` ships in the image (3), the Notices block (4), local builds showing "does not claim" with `builder.args` documented (5). The 1,500-byte CSS cap stands; if the CSS does not fit, stop and ask. Root docs are tracked in #130. |
 | 1.0.1 | 2026-11-29 | Changed after the first Fable review (verdict: changes required); the second review (approved with minor fixes) added: leftovers of D5 and D10 cleaned up, Kamal passes clear values on the command line (D3), the notice check joins line breaks (D7), `POST /games`'s refusal is its own case (AC-5.1).<br>• **B1:** a modified instance with no `TRUCEBEARER_SOURCE_URL` no longer offers the project's repository as its own source (D5, D4, AC-3.6, AC-4.1, AC-8.4).<br>• **B2:** operator text reaches `deploy.yml` through a JSON-encoded, whitespace-collapsed value, with hostile-value cases (D3, AC-8.1).<br>• **M1:** the term's "any other dependency" clause is in the table and the README (AC-8.3).<br>• **M2:** the "may not be removed" row now rests on `NOTICE` shipping in the image (AC-2.4, AC-8.6).<br>• **M3:** "no cookie" reworded to the game cookies (D10, AC-9.2, AC-9.3).<br>• **M4:** the local Kamal build path is stated as accepted (D1, AC-8.3).<br>• **M5:** the license strings are fixed (D7, AC-4.6).<br>• **M6:** the footer is checked on every swept route (AC-5.1).<br>• **M7:** a notices block (copyright, no warranty) is added and raised at Gate A (D12, Open Questions).<br>• Nits: `ENV KEY=value`, CSS block comment style, amendment-row wording, the `TRADEMARKS.md` ref, how request specs set the environment, measurable overflow checks, the banner's alert role. |
 | 1.0.0 | 2026-11-29 | First draft |
 
@@ -239,7 +241,7 @@ No other route changes.
 
 **Acceptance criteria:**
 
-- [ ] **AC-6.1** Given `/styleguide` Then it has sections `data-component="prose"`, `"key-value"` and `"app-footer"`, each with at least two samples that exercise the variants (a long unbroken string in `key-value`, a list and a link in `prose`), and the components list of `spec/requests/styleguide_spec.rb` names them
+- [ ] **AC-6.1** Given `/styleguide` Then it has sections `data-component="prose"`, `"key-value"` and `"app-footer"`, `prose` and `key-value` each with at least two samples that exercise the variants (a long unbroken string in `key-value`, a list and a link in `prose`), and `app-footer` with one sample beside the footer the layout draws on the same page (a `div`, so the page keeps exactly one `footer.app-footer`), and the components list of `spec/requests/styleguide_spec.rb` names them
 - [ ] **AC-6.2** Given `web/docs/design-system.md` Then the catalog rows for `.prose`, `.key-value` and `.app-footer` name #51, say "built", and name the partials and class names, and `spec/docs/design_system_spec.rb` checks each
 - [ ] **AC-6.3** Given the stylesheets Then the three components use tokens only (`stylesheet_rules_spec` passes), the total stays at or under 32,768 bytes and `styleguide.css` at or under 6,144
 - [ ] **AC-6.4** Given the three blocks Then each is under a two-space-indented `/* ---- Name (#51): ... ---- */` comment, a spec measures each from its comment to the next two-space `/* ----` line, and together they are at most 1,500 bytes
@@ -321,11 +323,13 @@ The Dockerfile of D1.
 
 ## Open Questions
 
+All five were settled at Gate A (changelog 1.0.2); they are kept below with the reason for each answer.
+
 1. **D3: environment variables or credentials for the operator's text.** Recommended: environment variables, as the self-host note does for every other setting. To confirm at Gate A.
 2. **D5: `TRUCEBEARER_SOURCE_URL`.** The Issue names "the source link" only. A fork that is hosted elsewhere cannot satisfy section 13 with a link to the upstream repository, so the recommendation adds one variable. If the maintainer wants no fourth variable, D5 becomes a constant, and a modified instance's operator links their source in their modification text.
 3. **D6: reading the disclaimer from `web/NOTICE`.** Recommended over typing it in a view and exempting that file from the words rule. To confirm at Gate A.
 4. **D12: a copyright and no-warranty notice.** The Issue says "the disclaimer", which may mean only the trademark disclaimer. AGPL section 5(d) also asks an interactive interface for its legal notices. Recommended: include the copyright line and one no-warranty sentence (two lines, AC-4.10). If the maintainer wants the Issue's list only, drop them and AC-4.10.
-5. **D1: local Kamal builds show "does not claim" until the operator passes the build arguments.** Accepted as written; raised in case the maintainer wants `deploy.yml` to pass them by default.
+5. **D1: local Kamal builds show "does not claim" until the operator passes the build arguments.** Accepted as written; raised in case the maintainer wanted `deploy.yml` to pass them by default.
 
 ## Out of Scope (Future Considerations)
 
