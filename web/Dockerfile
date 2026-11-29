@@ -69,6 +69,13 @@ USER 1000:1000
 COPY --chown=rails:rails --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --chown=rails:rails --from=build /rails /rails
 
+# Which release this image was built from. The publishing workflow passes both as build arguments on a version tag; any other
+# build leaves them empty, and the About page then claims no published version (spec 051 D1).
+ARG TRUCEBEARER_VERSION=""
+ARG TRUCEBEARER_COMMIT=""
+ENV TRUCEBEARER_VERSION=$TRUCEBEARER_VERSION \
+    TRUCEBEARER_COMMIT=$TRUCEBEARER_COMMIT
+
 # Entrypoint prepares the database.
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]
 

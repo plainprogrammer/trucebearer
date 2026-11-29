@@ -22,6 +22,18 @@ The host fixes the board by hand: the host page has an "Edit the board" link nex
 
 Open the home page on the phone that played before. It lists the games that phone belongs to as cards (the date the game started, the open phase, and your power), and each card opens that game's current phase. The page looks at every `host_` and `seat_` cookie the phone sends, lists only the games whose signed cookie verifies, and sets or removes no cookie. A host who opens the host link on a phone that holds the host's own seat lands on that seat; on a phone with no seat, or with a seat that is not the host's own, the link lands on the host page, and the host takes the host's own seat back by reissuing it, which clears that seat's saved orders for the open phase. A player whose cookie is gone asks the host for a new QR code. The card's date is shown in the zone `TRUCEBEARER_TIME_ZONE` names (UTC when unset).
 
+## About this instance
+
+`/about` is linked from the footer of every page. It shows the build, what the operator says about changes, the operator's contact, where the source is, the license map, the copyright and no-warranty notice, and the disclaimer (read from `NOTICE`, which ships in the image). No setting removes the page or the link.
+
+**The build.** The image published for a release carries two build arguments, `TRUCEBEARER_VERSION` (the version without the `web-v`, for example `0.3.1`) and `TRUCEBEARER_COMMIT` (the full 40-character commit the tag points at). When both are well-formed the page says "This build says it is the release web-v0.3.1" and links the tag and the commit, so a reader can compare them on GitHub. When either is missing or malformed it says "This build does not claim to match a published version" and shows neither value. These values prove nothing: whoever builds or runs the image can set any value, so the page is only as honest as the operator. A local `bin/kamal` build never passes them, so it shows the "does not claim" text. If you build from a checkout of a tag, uncomment the `builder.args` example in `config/deploy.yml` and give the two values.
+
+**What you must say if you changed the program.** The license adds a term (`NOTICE`): a modified instance has to say so, briefly describe the changes and give the date of the latest one, on the page that offers its source. Configuring the app through the variables above, changing deployment files that do not change what the program does, and moving to another published version are not modifications. Changing or updating any other dependency is one, so `bundle update` counts. If you modified the program or its gem, set `TRUCEBEARER_MODIFICATIONS`, `TRUCEBEARER_MODIFIED_ON` and `TRUCEBEARER_SOURCE_URL`. Without a source URL the page says the operator has not said where the source of the modified version is, and never offers the project's repository as yours. The page cannot detect changes on its own.
+
+**Contact.** `TRUCEBEARER_OPERATOR_CONTACT` is optional for everyone, modified or not: set it to how people at your table can reach you.
+
+**Writing the values.** Each is one line of plain text: line breaks and runs of spaces collapse to one space, and nothing is read as markup. `deploy.yml` encodes them, so quotes, colons and `#` are safe. Avoid `${` followed by a name in a value: Kamal puts the value on the `docker run` command line, where the server's shell expands it. A variable you leave unset reaches the container as empty, and Docker may fill an empty name from the server's own environment, which does no harm.
+
 ## Live updates
 
 The seat page and the host's controls show which powers have submitted, and update on every phone without a reload. The updates travel over Action Cable (Turbo Streams over Solid Cable). A message holds only the seven submitted states and nothing else; Solid Cable keeps each message for a day, so that is all it keeps.
@@ -55,6 +67,10 @@ This is how the playtest runs: one VM, deployed with Kamal, behind a Cloudflare 
 | `TUNNEL_TOKEN` | Deploy machine's shell, required | Yes | The token of your Cloudflare tunnel. Only the cloudflared accessory gets it, not the app. |
 | `TRUCEBEARER_CABLE_ORIGINS` | Deploy machine's shell, optional | No | Extra origins that may open the live-update socket. In `deploy.yml` it defaults to `https://` plus `TRUCEBEARER_HOST`. See "Live updates". |
 | `TRUCEBEARER_TIME_ZONE` | `env.clear` in `config/deploy.yml` | No | The table's time zone, `UTC` unless you change it there. See "Playtest access". |
+| `TRUCEBEARER_MODIFICATIONS` | Deploy machine's shell, optional | No | One line saying how this instance differs from the published program. Setting it makes the About page say the instance is modified. See "About this instance". |
+| `TRUCEBEARER_MODIFIED_ON` | Deploy machine's shell, optional | No | The date of the most recent change, `YYYY-MM-DD`. |
+| `TRUCEBEARER_OPERATOR_CONTACT` | Deploy machine's shell, optional | No | How to reach you, as plain text. Shown on the About page whether or not you changed anything. |
+| `TRUCEBEARER_SOURCE_URL` | Deploy machine's shell, optional | No | Where your source is offered, an `http` or `https` address. Required if you modified the program. |
 
 Secrets are listed by name under `env.secret` in `config/deploy.yml` (the tunnel token under `accessories.cloudflared.env.secret`) and their values come from `.kamal/secrets`, which holds no raw values and is safe to commit. Clear settings are in `env.clear`.
 

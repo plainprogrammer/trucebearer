@@ -5,10 +5,11 @@ require "yaml"
 # bin/kamal, and the result is parsed as YAML. A spec passes the variables it wants, so the real ones are never read.
 module DeployConfig
   PATH = Rails.root.join("config/deploy.yml")
-  VARIABLES = %w[ TRUCEBEARER_HOST TRUCEBEARER_CABLE_ORIGINS ].freeze
+  VARIABLES = %w[ TRUCEBEARER_HOST TRUCEBEARER_CABLE_ORIGINS TRUCEBEARER_MODIFICATIONS TRUCEBEARER_MODIFIED_ON
+                  TRUCEBEARER_OPERATOR_CONTACT TRUCEBEARER_SOURCE_URL ].freeze
 
-  # Renders deploy.yml with the two variables it reads set to exactly `env` (the others unset), and puts the real values back.
-  # Only those two are touched, because other threads of the suite read the rest of ENV.
+  # Renders deploy.yml with the variables it reads set to exactly `env` (the others unset), and puts the real values back.
+  # Only those are touched, because other threads of the suite read the rest of ENV.
   def self.load(env = {})
     env = env.transform_keys(&:to_s)
     unknown = env.keys - VARIABLES

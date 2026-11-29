@@ -68,6 +68,16 @@ env:
     # The table's time zone for step-in notices, a Rails zone name such as America/New_York (spec 026 D6). Unknown means UTC.
     TRUCEBEARER_TIME_ZONE: UTC
 
+    # The About page (/about, spec 051). The operator's description of how this instance differs from the published program (a
+    # modified instance must set it, and TRUCEBEARER_SOURCE_URL too), its date as YYYY-MM-DD, a contact, and where the source is
+    # offered. Export them on the deploy machine; unset means "not given". Each is one line with whitespace squished, written as a
+    # JSON string so a quote, a colon, a # or a backslash cannot break the YAML. web/README.md, "About this instance", has the rules.
+    <%- require "json" -%>
+    TRUCEBEARER_MODIFICATIONS: <%= ENV["TRUCEBEARER_MODIFICATIONS"].to_s.split.join(" ").to_json %>
+    TRUCEBEARER_MODIFIED_ON: <%= ENV["TRUCEBEARER_MODIFIED_ON"].to_s.split.join(" ").to_json %>
+    TRUCEBEARER_OPERATOR_CONTACT: <%= ENV["TRUCEBEARER_OPERATOR_CONTACT"].to_s.split.join(" ").to_json %>
+    TRUCEBEARER_SOURCE_URL: <%= ENV["TRUCEBEARER_SOURCE_URL"].to_s.split.join(" ").to_json %>
+
     # Set number of processes dedicated to Solid Queue (default: 1)
     # JOB_CONCURRENCY: 3
 
@@ -106,9 +116,12 @@ builder:
   # # Build image via remote server (useful for faster amd64 builds on arm64 computers)
   # remote: ssh://docker@docker-builder-server
   #
-  # # Pass arguments and secrets to the Docker build process
+  # # Pass arguments and secrets to the Docker build process. To mark a local build of a tag as that release, give the two values
+  # # the About page reads (spec 051): the version without the "web-v", and the full commit the tag points at.
   # args:
   #   RUBY_VERSION: ruby-4.0.10
+  #   TRUCEBEARER_VERSION: 0.3.1
+  #   TRUCEBEARER_COMMIT: 0123456789abcdef0123456789abcdef01234567
   # secrets:
   #   - GITHUB_TOKEN
   #   - RAILS_MASTER_KEY
