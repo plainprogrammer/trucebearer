@@ -50,7 +50,7 @@ trucebearer/
 ├── .github/
 │   ├── ISSUE_TEMPLATE/  adjudicator request, interface change
 │   ├── pull_request_template.md
-│   └── workflows/       adjudicator.yml, web.yml, early-warning.yml (CI)
+│   └── workflows/       adjudicator.yml, web.yml, early-warning.yml (CI), web-image.yml (the app's image)
 ├── adjudicator/         the gem
 │   ├── AGENTS.md  CLAUDE.md  README.md  CHANGELOG.md  LICENSE
 │   ├── bin/             release and development scripts
@@ -81,6 +81,7 @@ Each pull request touches one side only. Root files change in pull requests of t
 - **Gem job.** In `.github/workflows/adjudicator.yml`. Runs when `adjudicator/**` or the root `.ruby-version` changes, and runs the gem's specs, using the Ruby version in the root `.ruby-version`.
 - **App job.** In `.github/workflows/web.yml`. Runs when `web/**`, `assets/icons/**`, the root `.ruby-version` or the workflow file itself changes, and runs the app's specs against the gem release pinned in `web/Gemfile`.
 - **Early warning job.** In `.github/workflows/early-warning.yml`. Runs when `adjudicator/**` changes in a pull request, when `adjudicator/**` or `web/**` changes on `main`, or when started by hand. It runs the app's specs against the gem's latest code. It never blocks a merge, and it must never be a required check. It warns that the next gem release will break the app. It sets `ADJUDICATOR_PATH` to the gem's folder, and `web/Gemfile` then uses that folder in place of the pinned release.
+- **Image job.** In `.github/workflows/web-image.yml`. Builds the app's Docker image from `web/Dockerfile`, for `linux/amd64`, the same file Kamal builds from. Pushing a tag `web-vX.Y.Z` (or `web-vX.Y.Z-prerelease`) publishes `ghcr.io/plainprogrammer/trucebearer:X.Y.Z`; a stable tag also moves `:X.Y` and `:latest`, a prerelease tag moves neither, and a tag of any other shape fails the job. The tags carry no `v`, so Kamal can deploy one with `--version X.Y.Z`. The image gets the standard OCI labels (source, revision, version, created, title, description, licenses) and two build arguments, `TRUCEBEARER_VERSION` (`X.Y.Z`, with any prerelease suffix) and `TRUCEBEARER_COMMIT` (the tagged commit's full SHA). A pull request that changes the workflow file, or a manual run, builds the image and discards it: no sign-in, no push. The job holds `packages: write` and signs in with the run's own `GITHUB_TOKEN`.
 
 ## Left for the builder
 
