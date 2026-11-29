@@ -1,7 +1,7 @@
 # Feature 039: Resolve convoy paradoxes
 
-**Status:** Draft
-**Version:** 1.1.1
+**Status:** Approved
+**Version:** 1.2.0
 **Created:** 2026-11-29
 **Last Updated:** 2026-11-29
 **Issue:** #39
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.2.0 | 2026-11-29 | Gate A approved by the coordinator under the maintainer's delegation, as proposed (round 2 approved; no third round). The Interface-change Issue of AC-4.4 is opened with the pull request and keeps to the `:disrupted` change. Status is now Approved |
 | 1.1.1 | 2026-11-29 | Gate A review round 2 (approve, six non-blocking): the core is the loops that hold a route decision and read no other loop; the read-edges also include a convoyed rival's prevent strength, and "could change" means "appears in the formula"; wording of AC-2.1, AC-3.4 and Open Question 1 aligned |
 | 1.1.0 | 2026-11-29 | Folded in the Gate A review (round 1, changes required, four blocking):<br>• The loop is now defined over open **decisions** (moves not yet decided, and routes still open), with an edge through a route, because a convoyed move that is already decided still cuts supports while its route is open. As first written, the core was empty for nine of the twelve cases.<br>• "Turned into a hold" is made exact: it only removes the fleet from the carriers of the move. Which moves go by convoy, and which convoy orders match, stay fixed by the original orders (6.G.11 must not fall back to land).<br>• Two wrong references fixed (the fleets of 6.F.28 that are not core; the AC of the empty-core branch). The empty-core test, termination and the flag are stated exactly.<br>• Non-blocking findings folded in: `:disrupted` is one condition; the other `interface.md` and `ruleset.md` edits are named; loops that wait on other loops; testing of AC-2.4, AC-2.6 and AC-5.6; the DATC-like wording of one sentence |
 | 1.0.0 | 2026-11-29 | Initial draft. The paradox rule is the maintainer's ruling: Szykman's rule in its fleet-holds form, applied only to the loop (the options, and what each would do to the twelve cases and to the five that must stay clear, were put to the maintainer first; see "Why this rule") |
