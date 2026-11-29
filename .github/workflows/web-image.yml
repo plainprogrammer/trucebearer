@@ -2,9 +2,9 @@ name: Web image
 
 # Builds the Rails app's Docker image from web/Dockerfile, the same file Kamal builds from.
 # - A pushed tag web-vX.Y.Z (or web-vX.Y.Z-prerelease) publishes ghcr.io/<owner>/<repo>:X.Y.Z. A stable tag also publishes
-#   :X.Y and :latest; a prerelease tag never moves either. Tags carry no "v", so Kamal can deploy one with --version X.Y.Z.
+#   :X.Y and :latest; a prerelease tag never moves either. Tags carry no "v", so they suit Kamal's --version option.
 # - A pull request that changes this file, or a manual run, builds the image and throws it away: no login, no push.
-# docs/repository-layout.md, "CI", says how to check a first real tag.
+# docs/repository-layout.md, "Checking the image job", says how to check a dry run and a first real tag.
 
 on:
   push:
@@ -47,15 +47,15 @@ jobs:
           minor=
           stable=false
           if [ "$EVENT" = push ] && [ "$REF_TYPE" = tag ]; then
-            if ! [[ "$REF_NAME" =~ ^web-v([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z.-]+)?$ ]]; then
+            if ! [[ "$REF_NAME" =~ ^web-v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
               echo "::error::The tag $REF_NAME is not web-vX.Y.Z or web-vX.Y.Z-prerelease"
               exit 1
             fi
             publish=true
             version="${REF_NAME#web-v}"
-            if [ -z "${BASH_REMATCH[2]}" ]; then
+            if [[ "$version" != *-* ]]; then
               stable=true
-              minor="${BASH_REMATCH[1]%.*}"
+              minor="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
             fi
           fi
           {
