@@ -1,7 +1,7 @@
 # Feature 039: Resolve convoy paradoxes
 
 **Status:** Draft
-**Version:** 1.0.0
+**Version:** 1.1.0
 **Created:** 2026-11-29
 **Last Updated:** 2026-11-29
 **Issue:** #39
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.1.0 | 2026-11-29 | Folded in the Gate A review (round 1, changes required, four blocking):<br>• The loop is now defined over open **decisions** (moves not yet decided, and routes still open), with an edge through a route, because a convoyed move that is already decided still cuts supports while its route is open. As first written, the core was empty for nine of the twelve cases.<br>• "Turned into a hold" is made exact: it only removes the fleet from the carriers of the move. Which moves go by convoy, and which convoy orders match, stay fixed by the original orders (6.G.11 must not fall back to land).<br>• Two wrong references fixed (the fleets of 6.F.28 that are not core; the AC of the empty-core branch). The empty-core test, termination and the flag are stated exactly.<br>• Non-blocking findings folded in: `:disrupted` is one condition; the other `interface.md` and `ruleset.md` edits are named; loops that wait on other loops; testing of AC-2.4, AC-2.6 and AC-5.6; the DATC-like wording of one sentence |
 | 1.0.0 | 2026-11-29 | Initial draft. The paradox rule is the maintainer's ruling: Szykman's rule in its fleet-holds form, applied only to the loop (the options, and what each would do to the twelve cases and to the five that must stay clear, were put to the maintainer first; see "Why this rule") |
 
 ## Problem Statement
@@ -55,37 +56,47 @@ The maintainer chose among four options. The DATC prefers the one taken, says th
 
 ### What it says
 
-When the orders hold a convoy paradox, each convoying fleet that is part of the loop is treated as if it had been ordered to hold instead of to convoy. The army it carried then has no route through it and its move fails. Everything else is adjudicated as usual, so the fleet can be attacked, supported and dislodged like any holding fleet.
+When the orders hold a convoy paradox, each convoying fleet that is part of the loop is treated as if it had been ordered to hold instead of to convoy. The army it carried then has no route through it, and its move fails if every one of its routes goes through such a fleet. Everything else is adjudicated as usual, so the fleet can be attacked, supported and dislodged like any holding fleet.
 
-A convoy order never changes how strong its fleet is: a fleet that convoys already counts as a unit that stays, and a support to hold already matches it. So the only effect of the rule is on routes.
+This is exact in the following sense. **Which moves go by convoy, and which convoy orders match which moves, are fixed by the original orders and never change** (spec 015, "Which moves go by convoy"; this is what keeps 6.G.11 from falling back to a land move, `ruleset.md` row 4.A.3). The rule only removes the fleet from the fleets that carry the move. A convoy order never changes how strong its fleet is: a fleet that convoys already counts as a unit that stays, and a support to hold already matches it. So the only effect of the rule is on routes.
 
 ### Which fleets: the loop
 
-The rule applies only to the **paradox core**, so that an unrelated convoy next to a paradox is untouched (DATC 6.F.15, 6.F.26).
+The rule applies only to the fleets of the loop, so that an unrelated convoy next to a paradox is untouched (DATC 6.F.15, 6.F.26).
 
-After the ranges and circular movement have decided what they can, the moves still undecided are the residue (spec 015). Within it:
+After the ranges and circular movement have decided what they can, the moves still undecided are the residue (spec 015). The loop is found among the **open decisions**, of two kinds:
 
-1. **A move waits on another** when learning whether the other succeeded could change what decides the first. This happens directly (through strengths), through a support that the other cuts, through a fleet that the other dislodges, and through a route that fleet carries.
-2. **A loop** is a set of residue moves that wait on one another all the way round: a group of more than one move in which each can be reached from each, or a move that waits on itself. A move that only waits on a loop, without being in it, is not in the loop.
-3. **The core** is made of the loops that contain a convoyed move whose route is open, and, for each, the **core fleets**: the fleets that carry a convoyed move of the loop and that a move of the loop attacks. A fleet that carries a core move but that no move of the loop attacks (the fleets in the Mid-Atlantic Ocean and the Barents Sea of 6.F.28 are examples) is not a core fleet; it keeps its convoy order.
+- **a move's success**, for each residue move;
+- **a convoyed move's route**, for each convoyed move whose route is still open, **whether or not the move itself is already decided**. A convoyed army that can't win its attack still cuts a support while it has a route, so its route matters even after its success is decided (this is the case in 6.F.14, where Brest to London fails on strength at once, and its route still decides London's support).
 
-The core fleets are all turned into holds **at once**, so that second-order paradoxes, tied paradoxes and the ring of six (6.F.22 to 6.F.24, 6.F.28) are handled by one step, and two separate loops (6.F.27) by the same one.
+One open decision **reads** another in three ways:
+
+1. A move's success reads another residue move's success when learning whether the other succeeded could change what decides the first: through strengths, through a support the other cuts by dislodging its supporter, or because the unit in the first move's destination is the other move's unit.
+2. A move's success reads a convoyed move's route when that route could change what decides the first: the convoyed move is the first move itself (its attack and prevent strength), or it moves into the province of a supporter whose support the first move's decision counts (it would cut the support).
+3. A convoyed move's route reads a residue move's success when that move goes into the province of a fleet that carries the convoyed move (dislodging the fleet breaks the route).
+
+A **loop** is a set of open decisions that read one another all the way round: a group of more than one decision in which each can be reached from each, or a decision that reads itself. A decision that only reads a loop, without being read by it, is not in the loop.
+
+The **core** is made of the loops that contain at least one route decision. The **core fleets** of a loop are the fleets that carry a convoyed move whose route is in the loop and that a move whose success is in the loop goes into. A fleet that carries a core move but that no move of the loop attacks is not a core fleet, and keeps its convoy order (the fleets in the North Atlantic Ocean and the Barents Sea of 6.F.28 are examples: they carry convoyed armies of the ring, and nobody attacks them).
+
+All core fleets of all loops are turned into holds **at once**, so that second-order paradoxes, tied paradoxes and the ring of six (6.F.22 to 6.F.24, 6.F.28) are handled by one step, and two separate loops (6.F.27) by the same one. A loop that only reads another loop is not in the core of this round; if a residue is left once the round is done, the next round deals with it (see below).
 
 ### How it fits the passes
 
-The resolver decides moves by ranges and then circular movement, as before. When neither decides anything and moves are still undecided:
+The resolver decides moves by ranges and then circular movement, as before. When neither decides anything and moves are still undecided, **the orders hold a convoy paradox: `paradox` is set to `true`**, whatever follows (detection is exactly spec 015's). Then:
 
-1. Find the core. If it is empty, nothing can be decided by this rule. This can't happen by the argument of spec 015 and its sweep; the moves still undecided then fail as in spec 015, so the engine never raises. (A spec shows that no seeded random board reaches this branch, AC-7.4.)
-2. Set `paradox` to `true`, turn the core fleets into holds, and go back to deciding. The turned fleets carry no move from now on, so each army they carried whose chains are all broken has a lost route.
-3. If a residue appears again, repeat. Every round turns at least one more fleet into a hold, and there are finitely many, so it ends.
+1. Find the core. If it has **no core fleet that is not already a hold**, this rule can decide nothing. By the argument of spec 015 and its sweep this does not happen; if it did, the moves still undecided fail as in spec 015, so the engine never raises. (A spec shows no seeded random board reaches this branch, AC-5.6.)
+2. Turn the core fleets into holds and go back to deciding. A turned fleet carries no move from now on, so an army whose routes all go through turned fleets has a lost route.
+3. If a residue appears again, repeat from the start of this list. Every round turns at least one fleet that was not a hold into one, and there are finitely many fleets, so it ends. (The sweep records whether any board needs a second round, AC-3.6.)
 
 ### The results
 
 - A **move** whose route is lost has the result `:no_route`, as it does today. A move that goes by land is never affected.
-- A **convoy order** of a core fleet has the result `:disrupted`, **whether or not the fleet was dislodged** (approved by the maintainer). A convoy order that is `:disrupted` for this reason has `dislodged: false` when no move dislodged the fleet. Fleets that carry the same move but are not core fleets keep their results (`:given`), as the contract says for other fleets on a route.
-- A **support** is `:cut` or `:given` as the decisions say. In particular a support that a convoyed move without a route "attacks" is not cut by it.
+- A **convoy order** of a core fleet has the result `:disrupted`, **whether or not the fleet was dislodged** (approved by the maintainer). `dislodged` on that outcome is `true` only when a move dislodged the fleet. A fleet that carries the same move but is not a core fleet keeps its result: `:given`, or `:disrupted` if a move dislodged it, as the contract says for other fleets on a route.
+- A **support** is `:cut` or `:given` as the decisions say. In particular a support attacked by a convoyed move that has no route is not cut by it.
 - `dislodged`, `by_convoy`, the units, the dislodged units and the standoffs are built from the decisions as for any board. No unit is lost or counted twice.
 - `paradox` stays `true`. The outcomes of a flagged board are now **specified**: they are the results above (approved by the maintainer; this is an addition to the contract, not a break).
+- `:disrupted` is **one condition**: the convoy did not stand, because its fleet was dislodged or because the paradox rule set it aside. It is not a new symbol (`interface.md`, "Two further promises").
 
 For a board with `paradox: false`, nothing changes: the rule is never reached. This is what keeps 6.F.19, 6.F.20, 6.F.21, 6.F.25 and 6.F.29 as they are.
 
@@ -103,9 +114,9 @@ Each of the twelve gets a fixture with `after:` and a `result:` and `dislodged:`
 | 6.F.22 | Edinburgh to the North Sea; Picardy to the Channel | the Russian fleet in the North Sea (Edinburgh); the French fleet in the Channel (Picardy) | Brest to London; Norway to Belgium | the North Sea; the Channel | |
 | 6.F.23 | none | none | Brest to London; Norway to Belgium | the Channel; the North Sea, neither dislodged | |
 | 6.F.24 | Edinburgh to the North Sea | the Russian fleet in the North Sea (Edinburgh) | Brest to London; Norway to Belgium | the Channel (not dislodged); the North Sea | the Irish Sea attack on the Channel bounces |
-| 6.F.26 | Wales to the Channel; Spain to Brest; Clyde to Wales | the French fleet in the Channel (Wales); the French army in Brest (Spain, by convoy) | Brest to London | the Channel | the Italian and Russian convoys stay `:given` |
+| 6.F.26 | Wales to the Channel; Spain to Brest; Clyde to Wales | the French fleet in the Channel (Wales); the French army in Brest (Spain, by convoy; the army's own move to London is `:no_route`) | Brest to London | the Channel | the Italian and Russian convoys stay `:given` |
 | 6.F.27 | Aegean to Ionian | the Italian fleet in the Ionian (Aegean) | London to Belgium; Tunis to Greece | the North Sea (not dislodged); the Ionian | Skagerrak bounces |
-| 6.F.28 | Finland to Bothnia; Prussia to the Baltic; Skagerrak to the North Sea; Norway to the Norwegian Sea; Wales to the Channel; Spain to the Mid-Atlantic | the six attacked convoy fleets: Bothnia, the Baltic, the North Sea, the Channel (German), the Norwegian Sea, the Mid-Atlantic (English) | the six convoyed armies | the six attacked fleets | the fleets in the North Atlantic Ocean and the Barents Sea keep `:given` |
+| 6.F.28 | Finland to Bothnia; Prussia to the Baltic; Skagerrak to the North Sea; Norway to the Norwegian Sea; Wales to the Channel; Spain to the Mid-Atlantic | the six attacked convoy fleets: Bothnia (by Finland), the Baltic (by Prussia), the North Sea (by Skagerrak), the Channel (by Wales), the Norwegian Sea (by Norway), the Mid-Atlantic (by Spain) | the six convoyed armies | the six attacked fleets | the fleets in the North Atlantic Ocean and the Barents Sea keep `:given` |
 | 6.G.11 | North Sea to Skagerrak | the Russian fleet in Skagerrak (North Sea) | Sweden to Norway | Skagerrak | Norway is not dislodged; Barents's support is given |
 
 6.G.11 is read with no fall-back to land, as `ruleset.md` row 4.A.3 already says.
@@ -145,9 +156,9 @@ Every acceptance criterion is verified by a passing spec in this pull request, e
 - [ ] **AC-2.1** Given a board whose residue holds a loop with a convoyed move whose route is open When adjudicated Then `paradox` is `true` and each core fleet's convoy order is `:disrupted`, `dislodged` only when a move dislodged it
 - [ ] **AC-2.2** Given a fleet that carries a core move but that no move of the loop attacks (6.F.28: the fleets in the North Atlantic Ocean and the Barents Sea) Then its convoy order stays `:given`
 - [ ] **AC-2.3** Given two separate loops on one board (6.F.27) Then both are resolved, in one adjudication
-- [ ] **AC-2.4** Given a board that holds a paradox next to independent orders Then the independent orders are adjudicated as if the paradox were absent, and every unit is in the next position once
+- [ ] **AC-2.4** Given a board that holds a paradox and, in a disjoint part of the map, independent orders Then those orders have the same outcomes as when that part is adjudicated alone, and every unit is in the next position once
 - [ ] **AC-2.5** Given every board Then `TA.adjudicate` raises nothing and every outcome is a valid `TA::Outcome`, one for each order and one for each implied hold
-- [ ] **AC-2.6** Given a board with `paradox: false` Then the rule is never applied: its outcomes are those of #15 (shown by the 126 fixtures of #15 and the five cases of AC-1.3, all unchanged)
+- [ ] **AC-2.6** Given a board with `paradox: false` Then the rule is never applied: its outcomes are those of #15 (shown by the 126 fixtures of #15, which include the five cases of AC-1.3, all unchanged, and by the seeded boards of #15, which give the same results as before)
 
 ### Story 3: The independent check
 
@@ -157,12 +168,12 @@ Every acceptance criterion is verified by a passing spec in this pull request, e
 
 **Acceptance criteria:**
 
-- [ ] **AC-3.1** The reference of spec 015 (`spec/support/reference.rb`) gets a way to resolve a flagged board by this rule: it finds the core by its own method, written in the spec support from "Which fleets: the loop" and not copied from the resolver, replaces the core fleets' convoy orders by holds, and returns the results. The method of finding the core is stated in a comment in the reference
+- [ ] **AC-3.1** The reference of spec 015 (`spec/support/reference.rb`) gets a way to resolve a flagged board by this rule: it finds the core by its own method, written in the spec support from "Which fleets: the loop" and not copied from the resolver, takes the core fleets out of the carriers (it does not change which moves go by convoy), and returns the results, with `:disrupted` for a core fleet. The method of finding the core is stated in a comment in the reference
 - [ ] **AC-3.2** Given the twelve DATC fixtures Then the reference's resolution equals each fixture's `after:` and results, so the fixtures, the reference and the resolver agree, each written separately
 - [ ] **AC-3.3** Given every seeded small random board that the reference flags (at most 12 moves) Then the resolver's outcomes and position equal the reference's resolution. At least 20 such boards exist, counted by the spec. A board where they differ stops the work and is reported to the coordinator, not changed to fit
-- [ ] **AC-3.4** Given every flagged small board Then the board with the core fleets as holds has exactly one consistent result under the reference, and it is the one the resolver gives (so the rule settled the paradox, not just moved it)
+- [ ] **AC-3.4** Given every flagged small board Then the board with the core fleets carrying nothing has exactly one consistent result under the reference, and it is the one the resolver gives (so the rule settled the paradox, not just moved it)
 - [ ] **AC-3.5** Given the large random boards (13 to 34 units) that are flagged Then the adjudication finishes and the result is valid (every unit once, no unit dislodged by its own power); and the existing checks of spec 015 for unflagged boards stay as they are
-- [ ] **AC-3.6** Given the sweep of spec 015 (10 500 seeded boards, 1 157 of them flagged) Then it is run again with the rule on and the counts are recorded in the spec's changelog (review): how many flagged boards the rule resolved, and that none reached the empty-core branch
+- [ ] **AC-3.6** Given the sweep of spec 015 (10 500 seeded boards, 1 157 of them flagged) Then it is run again with the rule on and the counts are recorded in the spec's changelog (review): how many flagged boards the rule resolved, how many needed a second round, and that none reached the empty-core branch
 
 ### Story 4: The records
 
@@ -172,8 +183,8 @@ Every acceptance criterion is verified by a passing spec in this pull request, e
 
 **Acceptance criteria:**
 
-- [ ] **AC-4.1** `docs/ruleset.md`: the row for 4.A.2 that says "outcomes unspecified until #39" is replaced by the rule, written in our own words, with the cases it settles (the twelve), the five that stay clear, why the other rules were not taken, and that the flag stays `true`. The first 4.A.2 row (no rule when there is no paradox) keeps its list of five cases, and its "for #39" sentence becomes a statement of what was done. The 5.B.9 row that points to the convoy paradox stays true
-- [ ] **AC-4.2** `docs/interface.md`: "Convoy paradoxes" no longer says outcomes are unspecified; it states the rule's results; `:disrupted` says it is also given to a convoying fleet that the paradox rule turned into a hold, dislodged or not; "DATC scope" no longer lists the pending cases, and says every case of 6.F and 6.G except 6.F.7's retreat step is required; the `paradox_pos` example shows its results. The version in which it arrives is stated (0.3.0)
+- [ ] **AC-4.1** `docs/ruleset.md`: the row for 4.A.2 that says "outcomes unspecified until #39" is replaced by the rule, written in our own words, with the cases it settles (the twelve), the five that stay clear, why the other rules were not taken, and that the flag stays `true`. The first 4.A.2 row (no rule when there is no paradox) keeps its list of five cases, and its "for #39" sentence becomes a statement of what was done. The 5.B.9 row that says undecided moves fail is reworded: that is now only the safety net of the rule, and the row points to the 4.A.2 rule
+- [ ] **AC-4.2** `docs/interface.md`: "Convoy paradoxes" no longer says outcomes are unspecified; it states the rule's results; `:disrupted` says it is also given to a convoying fleet that the paradox rule turned into a hold, dislodged or not, as one condition; the term "Working convoy route" ("no fleet is dislodged") is widened to match; "DATC scope" no longer lists the pending cases, and says every case of 6.F and 6.G except 6.F.7's retreat step is required; the sentence "The flag is set for each pending case…" is reworded; the `paradox_pos` example shows its results. The version in which it arrives is stated (0.3.0)
 - [ ] **AC-4.3** `CHANGELOG.md`: under "Added", the outcomes of a flagged board are specified by Szykman's rule and the twelve cases are fixtures with results (#39); under "Changed", `:disrupted` also means a fleet turned into a hold by the paradox rule. The 0.2.0 entries are not edited
 - [ ] **AC-4.4** An Issue with the "Interface change" template is opened for the app side: the one visible change is that `:disrupted` can now appear on a fleet that was not dislodged, and an app that shows `:disrupted` as "dislodged" must read `dislodged` instead. (review: the number goes in the pull request)
 - [ ] **AC-4.5** The comments of the resolver and of `lib/trucebearer/adjudicator.rb`, and the notes in the spec files that say "unspecified until #39", say what the code now does
@@ -190,18 +201,21 @@ Every acceptance criterion is verified by a passing spec in this pull request, e
 - [ ] **AC-5.1** The loader accepts `paradox: true` with `after:`, refuses it without `after:`, and refuses any other value; a spec shows each
 - [ ] **AC-5.2** `Datc::ADJUDICATED` has 138 entries (126 and the twelve), the constant `Datc::PARADOX_PENDING` is removed, a new list `Datc::PARADOX_CASES` names the twelve, and the runners expect 138 fixtures with `after:` and exactly the twelve with `paradox: true`. The checking runner still passes
 - [ ] **AC-5.3** The reference runner of #15 keeps its check that each paradox fixture has none or more than one consistent result, and gains the check of AC-3.2
-- [ ] **AC-5.4** The two interface examples and every other example of the contract still pass; the `paradox_pos` example now asserts the results
+- [ ] **AC-5.4** The two interface examples and every other example of the contract still pass; the `paradox_pos` example now asserts the results. The random-board spec of #15 counts a dislodged carrying fleet from `dislodged`, not from the result `:disrupted`, since a fleet can now be `:disrupted` without being dislodged
 - [ ] **AC-5.5** A position of 34 units, with convoys and a paradox in it, adjudicates in under a second
-- [ ] **AC-5.6** No seeded random board reaches the empty-core branch of "How it fits the passes" (a spec counts how often it is reached, and the count is 0)
+- [ ] **AC-5.6** No seeded random board reaches the empty-core branch of "How it fits the passes": a spec counts how often it is reached, and the count is 0. `Resolver` is private, so the spec observes the branch through the private constant, as other specs of the gem reach private constants. The wording of the branch's test is the one of step 1 (no core fleet that is not already a hold)
 
 ## Open Questions
 
 1. **How the loop is found.** The definition above is by what waits on what. Any method that gives the same loops is allowed, and the reference of AC-3.1 uses its own. If the two cannot be made to agree without widening the rule, stop and ask. **Recommendation:** the plan chooses the method with this in mind, keeping the resolver's method simple and the reference's method brute force.
 2. **Size.** The rule is small (a core step and its helper in the resolver), but there are twelve new fixtures with `after:`, a reference method and a re-run sweep. **Proposal:** one pull request, unless the plan shows more than about 1 200 added lines apart from fixtures; then split at Gate B between the rule with the twelve fixtures and the reference and sweep.
+
 ## Notes for the plan
 
-- The route is the only place the rule acts: `Resolver#route` takes the carrying fleets of a move; the core step removes the core fleets from them. Nothing in strengths, supports or circular movement changes.
+- The route is the only place the rule acts: `Resolver#route` takes the carrying fleets of a move; the core step removes the core fleets from them. Which moves go by convoy, and the matching of convoy orders, stay as the original orders fix them. Nothing in strengths, supports or circular movement changes.
+- The residue test of the old code (a move still undecided after both passes) already finds the moment to run the core step. An unsupported convoyed army that cannot win is decided early by its ranges, while its route is still open, so the loop must be found among decisions of both kinds (moves and open routes), not among residue moves alone.
 - `convoy_result` becomes: `:unmatched` when no matching move goes by convoy; `:disrupted` when the fleet is dislodged or was turned into a hold; else `:given`.
+
 - A support that matches a unit that stays already matches a convoying fleet, so a fleet turned into a hold needs no new support rule (6.F.18, 6.F.27).
 - The reference must not call the resolver and must not copy its method; it may reuse the facts of spec 015's reference (`facts`, `demanded`, `consistent?`), which are already independent of the resolver.
 - Fixtures are written by hand from the DATC position and the table above, in our own words, with no DATC text.
