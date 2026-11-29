@@ -477,7 +477,7 @@ TA::CheckResult.new(legal: true, reasons: []).to_h
 What happened to one order in an adjudicated phase. It carries no `format` of its own, since it only ever appears inside an adjudication result, but its `order` keeps the order's own `format`. Only the fields are described here. What each value means comes later (see [Adjudicating a movement phase](#adjudicating-a-movement-phase)).
 
 - `order`: one of the six order classes above.
-- `result`: one of `:void`, `:held`, `:no_route`, `:bounced`, `:succeeded`, `:unmatched`, `:cut`, `:given` or `:disrupted`.
+- `result`: one of `:void`, `:held`, `:no_route`, `:bounced`, `:succeeded`, `:unmatched`, `:cut`, `:given`, `:disrupted` or `:disbanded`.
 - `submitted`: `true` for an order that was handed in, `false` for an implied hold.
 - `dislodged`: `true` when the unit following this order was dislodged, otherwise `false`.
 

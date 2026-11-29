@@ -14,7 +14,7 @@ module Retreating
   end
 
   # A fall 1901 retreat position holding only these units.
-  def retreat_position(units:, dislodged:, standoffs: [])
+  def retreat_board(units:, dislodged:, standoffs: [])
     TA::Position.new(map: "classic", season: :fall, year: 1901, phase: :retreat, units: units, ownership: {},
                      dislodged_units: dislodged, standoffs: standoffs)
   end

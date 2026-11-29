@@ -108,7 +108,7 @@ module Retreating
   end
 
   # A fall 1901 retreat position holding only these units.
-  def retreat_position(units:, dislodged:, standoffs: [])
+  def retreat_board(units:, dislodged:, standoffs: [])
     TA::Position.new(map: "classic", season: :fall, year: 1901, phase: :retreat, units: units, ownership: {},
                      dislodged_units: dislodged, standoffs: standoffs)
   end
@@ -234,7 +234,7 @@ RSpec.describe "retreat value objects" do
   end
 
   describe "TA::Adjudication (AC-8.5)" do
-    let(:position) { retreat_position(units: [], dislodged: []) }
+    let(:position) { retreat_board(units: [], dislodged: []) }
 
     def build(outcomes) = TA::Adjudication.new(outcomes: outcomes, paradox: false, position: position)
 
@@ -307,62 +307,62 @@ Add to `retreat_options_spec.rb` the rest of Stories 1 and 2. Hand-made position
   def options(position, unit) = TA.retreat_options(position, unit)
 
   it "gives locations with no coast for an army (AC-2.1)" do
-    position = retreat_position(units: base_units, dislodged: [dislodged_unit(:italy, :army, "mar", :gas)])
+    position = retreat_board(units: base_units, dislodged: [dislodged_unit(:italy, :army, "mar", :gas)])
     expect(options(position, u(:italy, :army, "mar"))).to eq(locations("pie", "spa"))
   end
 
   it "gives one location for each coast a fleet reaches, none without a coast (AC-2.1)" do
-    position = retreat_position(units: [u(:france, :fleet, "mao")], dislodged: [dislodged_unit(:england, :fleet, "por", :mao)])
+    position = retreat_board(units: [u(:france, :fleet, "mao")], dislodged: [dislodged_unit(:england, :fleet, "por", :mao)])
     expect(options(position, u(:england, :fleet, "por"))).to eq(locations("spa/nc", "spa/sc"))
   end
 
   it "closes the province the attack came from, with both coasts, unless it was by convoy (AC-2.2)" do
-    from_bul = retreat_position(units: [u(:russia, :fleet, "con"), u(:russia, :fleet, "bla")],
+    from_bul = retreat_board(units: [u(:russia, :fleet, "con"), u(:russia, :fleet, "bla")],
                                 dislodged: [dislodged_unit(:turkey, :fleet, "con", :bul)])
     expect(options(from_bul, u(:turkey, :fleet, "con"))).to eq(locations("aeg", "ank", "smy"))   # 6.H.15
-    ankara = retreat_position(units: [u(:russia, :fleet, "ank"), u(:russia, :fleet, "con")],
+    ankara = retreat_board(units: [u(:russia, :fleet, "ank"), u(:russia, :fleet, "con")],
                               dislodged: [dislodged_unit(:turkey, :fleet, "ank", :bla)])
     expect(options(ankara, u(:turkey, :fleet, "ank"))).to eq(locations("arm"))                      # 6.H.5
   end
 
   it "closes a standoff province, with both coasts (AC-2.3)" do
-    position = retreat_position(units: [u(:france, :fleet, "gas"), u(:france, :fleet, "mao"), u(:italy, :fleet, "tun"), u(:italy, :fleet, "wes")],
+    position = retreat_board(units: [u(:france, :fleet, "gas"), u(:france, :fleet, "mao"), u(:italy, :fleet, "tun"), u(:italy, :fleet, "wes")],
                                 dislodged: [dislodged_unit(:france, :fleet, "mar", :gol)], standoffs: [:spa])
     expect(options(position, u(:france, :fleet, "mar"))).to eq(locations("pie"))
   end
 
   it "closes a province where a unit stands (AC-2.4)" do
-    position = retreat_position(units: [u(:germany, :army, "ber"), u(:germany, :army, "sil")],
+    position = retreat_board(units: [u(:germany, :army, "ber"), u(:germany, :army, "sil")],
                                 dislodged: [dislodged_unit(:russia, :army, "pru", :war)])
     expect(options(position, u(:russia, :army, "pru"))).to eq(locations("lvn"))
   end
 
   it "opens a province that the dislodged unit's own attack left empty (AC-2.4, 6.H.9)" do
-    position = retreat_position(units: [u(:england, :fleet, "kie"), u(:england, :fleet, "den"), u(:germany, :army, "pru"), u(:germany, :army, "sil")],
+    position = retreat_board(units: [u(:england, :fleet, "kie"), u(:england, :fleet, "den"), u(:germany, :army, "pru"), u(:germany, :army, "sil")],
                                 dislodged: [dislodged_unit(:germany, :fleet, "kie", :hel)])
     expect(options(position, u(:germany, :fleet, "kie"))).to eq(locations("bal", "ber", "hol"))
   end
 
   it "offers a fleet only the places it reaches from its own coast (AC-2.5)" do
-    position = retreat_position(units: [u(:russia, :fleet, "bla")], dislodged: [dislodged_unit(:turkey, :fleet, "bul/ec", :con)])
+    position = retreat_board(units: [u(:russia, :fleet, "bla")], dislodged: [dislodged_unit(:turkey, :fleet, "bul/ec", :con)])
     expect(options(position, u(:turkey, :fleet, "bul/ec"))).to eq(locations("rum"))
   end
 
   it "is empty for anything that isn't a dislodged unit of a retreat position (AC-2.6)" do
-    position = retreat_position(units: base_units + [u(:italy, :fleet, "gol")], dislodged: [dislodged_unit(:italy, :army, "mar", :gas)])
+    position = retreat_board(units: base_units + [u(:italy, :fleet, "gol")], dislodged: [dislodged_unit(:italy, :army, "mar", :gas)])
     movement = Board.position(u(:italy, :army, "mar"))
     expect(options(movement, u(:italy, :army, "mar"))).to eq([])
     expect(options(position, u(:france, :army, "bur"))).to eq([])                  # on the board, not dislodged
     expect(options(position, u(:italy, :army, "vie"))).to eq([])                   # not on the board
     expect(options(position, u(:italy, :fleet, "mar"))).to eq([])                  # another type
-    fleet = retreat_position(units: [], dislodged: [dislodged_unit(:russia, :fleet, "stp/sc", :fin)])
+    fleet = retreat_board(units: [], dislodged: [dislodged_unit(:russia, :fleet, "stp/sc", :fin)])
     expect(options(fleet, u(:russia, :fleet, "stp/nc"))).to eq([])                 # the other coast
     adjustment = TA::Position.from_h(position.to_h.merge("phase" => "adjustment"))
     expect(options(adjustment, u(:italy, :army, "mar"))).to eq([])
   end
 
   it "raises for an argument of the wrong class, and names it (AC-2.7)" do
-    position = retreat_position(units: [], dislodged: [])
+    position = retreat_board(units: [], dislodged: [])
     expect { TA.retreat_options(nil, u(:italy, :army, "mar")) }.to raise_error(TA::InvalidInput, /nil/)
     [nil, :mar, { "power" => "italy" }, rt(:italy, :mar, "gas")].each do |bad|
       expect { TA.retreat_options(position, bad) }.to raise_error(TA::InvalidInput, /#{Regexp.escape(bad.inspect)}/)
@@ -513,12 +513,12 @@ RSpec.describe "TA.check for retreat orders" do
   # Italy's army in Marseilles dislodged from Gascony; French armies in Marseilles (the attacker)
   # and Burgundy; Piedmont left empty by a standoff.
   let(:position) do
-    retreat_position(units: [u(:france, :army, "mar"), u(:france, :army, "bur")],
+    retreat_board(units: [u(:france, :army, "mar"), u(:france, :army, "bur")],
                      dislodged: [dislodged_unit(:italy, :army, "mar", :gas)], standoffs: [:pie])
   end
   # A fleet dislodged in the Gulf of Lyon, which touches only the south coast of Spain.
   let(:fleet_position) do
-    retreat_position(units: [u(:france, :fleet, "wes")], dislodged: [dislodged_unit(:italy, :fleet, "gol", :tys)])
+    retreat_board(units: [u(:france, :fleet, "wes")], dislodged: [dislodged_unit(:italy, :fleet, "gol", :tys)])
   end
 
   def verdict(position, order) = Board.verdict(position, order)
@@ -865,7 +865,7 @@ require_relative "../../support/retreat_boards"
 # TA.legal_orders in a retreat position, and its agreement with TA.check (Story 4 of spec 036).
 RSpec.describe "TA.legal_orders for dislodged units" do
   let(:marseilles) do
-    retreat_position(units: [u(:france, :army, "mar"), u(:france, :army, "bur")],
+    retreat_board(units: [u(:france, :army, "mar"), u(:france, :army, "bur")],
                      dislodged: [dislodged_unit(:italy, :army, "mar", :gas, by_convoy: true)])
   end
   let(:army) { u(:italy, :army, "mar") }
@@ -882,7 +882,7 @@ RSpec.describe "TA.legal_orders for dislodged units" do
   end
 
   it "lists the disband alone for a unit with no option (AC-1.3)" do
-    portugal = retreat_position(units: [u(:france, :fleet, "mao")], dislodged: [dislodged_unit(:england, :fleet, "por", :spa)])
+    portugal = retreat_board(units: [u(:france, :fleet, "mao")], dislodged: [dislodged_unit(:england, :fleet, "por", :spa)])
     fleet = u(:england, :fleet, "por")
     expect(TA.retreat_options(portugal, fleet)).to eq([])
     expect(TA.legal_orders(portugal, fleet)).to eq([db(:england, :por)])
@@ -973,7 +973,7 @@ RSpec.describe "TA.adjudicate for a retreat phase" do
   # and Italy's army in Venice dislodged from Trieste. Germany holds Bohemia and Silesia, Austria
   # Trieste and Russia Budapest.
   let(:position) do
-    retreat_position(
+    retreat_board(
       units: [u(:germany, :army, "boh"), u(:germany, :army, "sil"), u(:austria, :army, "tri"), u(:russia, :army, "bud")],
       dislodged: [dislodged_unit(:austria, :army, "vie", :boh), dislodged_unit(:germany, :army, "mun", :sil),
                   dislodged_unit(:italy, :army, "ven", :tri)]
@@ -993,7 +993,7 @@ RSpec.describe "TA.adjudicate for a retreat phase" do
   end
 
   it "places a fleet on the coast it names (AC-5.1)" do
-    fleet = retreat_position(units: [], dislodged: [dislodged_unit(:france, :fleet, "por", :mao)])
+    fleet = retreat_board(units: [], dislodged: [dislodged_unit(:france, :fleet, "por", :mao)])
     result = TA.adjudicate(fleet, [rt(:france, :por, "spa/sc")])
     expect(result.position.units).to eq([u(:france, :fleet, "spa/sc")])
   end
@@ -1005,7 +1005,7 @@ RSpec.describe "TA.adjudicate for a retreat phase" do
     three = TA.adjudicate(position, [rt(:austria, :vie, "tyr"), rt(:germany, :mun, "tyr"), rt(:italy, :ven, "tyr")])
     expect(three.outcomes.map(&:result)).to eq(%i[bounced bounced bounced])
     expect(provinces(three)).to match_array(%i[boh sil tri bud])
-    seas = retreat_position(units: [], dislodged: [dislodged_unit(:russia, :fleet, "bla", :ank), dislodged_unit(:turkey, :fleet, "aeg", :ion)])
+    seas = retreat_board(units: [], dislodged: [dislodged_unit(:russia, :fleet, "bla", :ank), dislodged_unit(:turkey, :fleet, "aeg", :ion)])
     split = TA.adjudicate(seas, [rt(:russia, :bla, "bul/ec"), rt(:turkey, :aeg, "bul/sc")])
     expect(split.outcomes.map(&:result)).to eq(%i[bounced bounced])
     expect(split.position.units).to eq([])
@@ -1051,10 +1051,10 @@ RSpec.describe "TA.adjudicate for a retreat phase" do
 
   it "resolves a settled position to itself, with no outcomes (AC-5.8)" do
     [[], [:gal]].each do |standoffs|
-      settled = retreat_position(units: [u(:germany, :army, "boh")], dislodged: [], standoffs: standoffs)
+      settled = retreat_board(units: [u(:germany, :army, "boh")], dislodged: [], standoffs: standoffs)
       result = TA.adjudicate(settled, [])
       expect(result.outcomes).to eq([])
-      expect(result.position).to eq(retreat_position(units: [u(:germany, :army, "boh")], dislodged: []))
+      expect(result.position).to eq(retreat_board(units: [u(:germany, :army, "boh")], dislodged: []))
     end
   end
 
@@ -1081,7 +1081,7 @@ RSpec.describe "TA.adjudicate for a retreat phase" do
   end
 
   it "lets a legal retreat succeed beside an illegal one to the same province, in either order (AC-5.11)" do
-    kiel = retreat_position(
+    kiel = retreat_board(
       units: [u(:germany, :army, "kie"), u(:germany, :army, "mun"), u(:russia, :army, "pru"), u(:russia, :army, "sil")],
       dislodged: [dislodged_unit(:england, :army, "kie", :ber), dislodged_unit(:germany, :army, "pru", :war)]
     )
