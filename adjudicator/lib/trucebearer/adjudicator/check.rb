@@ -46,6 +46,12 @@ module Trucebearer
         by_chain = unit.type == :army && Reach.chain?(position, order.at, destination.province)
         return :not_reachable if coasts.empty? && !by_chain
 
+        coast_reason(unit, destination, coasts)
+      end
+
+      # The coast conditions of a move or a retreat, tried in order: an army names no coast, and a
+      # fleet going to a split-coast province names a coast it can reach (strict, 4.B.2 and 4.B.6).
+      def coast_reason(unit, destination, coasts)
         if unit.type == :army
           destination.coast ? :coast_not_allowed : nil
         elsif Map.classic.coasts(destination.province).empty?

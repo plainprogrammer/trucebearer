@@ -12,6 +12,7 @@ require_relative "adjudicator/order"
 require_relative "adjudicator/check_result"
 require_relative "adjudicator/reach"
 require_relative "adjudicator/check"
+require_relative "adjudicator/retreats"
 require_relative "adjudicator/legal_orders"
 require_relative "adjudicator/outcome"
 require_relative "adjudicator/adjudication"
@@ -30,6 +31,11 @@ module Trucebearer
     # "Legal orders"). Empty when the position isn't in a movement phase or the unit isn't on
     # the board. Raises InvalidInput only for an argument of the wrong class.
     def self.legal_orders(position, unit) = LegalOrders.call(position, unit)
+
+    # Lists where a dislodged unit may retreat to (docs/interface.md, "Retreats"): the locations,
+    # sorted by province and then coast. Empty when the position isn't in the retreat phase or the
+    # unit isn't one of its dislodged units. Raises InvalidInput only for an argument of the wrong class.
+    def self.retreat_options(position, unit) = Retreats.options(position, unit)
 
     # Adjudicates a movement phase (docs/interface.md, "Adjudicating a movement phase"): one
     # outcome for every order, then an implied hold for every unit that has none, and the
