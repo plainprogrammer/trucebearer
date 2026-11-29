@@ -10,6 +10,9 @@ Rails.application.routes.draw do
     get "styleguide" => "styleguide#show"
   end
 
+  # The About page (spec 051). Unconditional: no setting removes it.
+  get "about" => "about#show", as: :about, format: false
+
   # Games and joining (spec 021).
   get "games/new", to: "games#new", as: :new_game
   post "games", to: "games#create"

@@ -1,0 +1,89 @@
+<% content_for :title, "About this instance" %>
+<% info = @info %>
+
+<div class="stack">
+  <h1>About this instance</h1>
+  <p>Trucebearer helps a group around a physical board enter secret orders on their phones and have each turn adjudicated. This page says which build this is, who runs it, and where its source and licenses are.</p>
+
+  <% if info.modified? %>
+    <%= render "shared/banner", kind: "warning", text: "This instance has been modified from the program the Trucebearer project publishes." %>
+  <% end %>
+
+  <section class="stack" aria-labelledby="about-build">
+    <h2 id="about-build">This build</h2>
+    <dl class="key-value">
+      <% if info.published? %>
+        <div><dt>Version</dt><dd><%= info.version %></dd></div>
+        <div><dt>Commit</dt><dd><%= link_to info.short_commit, info.commit_url %></dd></div>
+        <div><dt>Published version</dt><dd>This build says it is the release <%= link_to info.tag, info.tag_url %>.</dd></div>
+      <% else %>
+        <div><dt>Published version</dt><dd>This build does not claim to match a published version.</dd></div>
+      <% end %>
+    </dl>
+  </section>
+
+  <section class="stack" aria-labelledby="about-changes">
+    <h2 id="about-changes">Changes by the operator</h2>
+    <% if info.modified? %>
+      <dl class="key-value">
+        <div><dt>Description</dt><dd><%= info.modifications %></dd></div>
+        <div>
+          <dt>Most recent change</dt>
+          <dd><% if info.modified_on %><time datetime="<%= info.modified_on.iso8601 %>"><%= info.modified_on.strftime("%-d %b %Y") %></time><% else %>The operator has not given a date.<% end %></dd>
+        </div>
+      </dl>
+    <% else %>
+      <p>The operator has not reported any changes to the program.</p>
+    <% end %>
+  </section>
+
+  <section class="stack" aria-labelledby="about-operator">
+    <h2 id="about-operator">Operator</h2>
+    <% if info.contact %>
+      <dl class="key-value"><div><dt>Contact</dt><dd><%= info.contact %></dd></div></dl>
+    <% else %>
+      <p>The operator has not given a contact.</p>
+    <% end %>
+  </section>
+
+  <section class="stack" id="about-source" aria-labelledby="about-source-title">
+    <h2 id="about-source-title">Source code</h2>
+    <div class="prose">
+      <p>The program's license gives everyone who uses this instance the right to get its source code.</p>
+      <% unless info.source_link_url %>
+        <p>The operator has not said where the source of the modified version is offered. Ask the operator.</p>
+      <% end %>
+    </div>
+    <ul class="list">
+      <% if info.source_link_url %>
+        <li><%= link_to "Source code of this instance", info.source_link_url, class: "list__row" %></li>
+      <% end %>
+      <% if info.source_url || info.modified? %>
+        <% project = info.modified? && !info.source_url ? "The project's repository, which this instance was changed from" : "The project's repository" %>
+        <li><%= link_to project, InstanceInfo::REPOSITORY, class: "list__row" %></li>
+      <% end %>
+    </ul>
+  </section>
+
+  <section class="stack" id="about-licenses" aria-labelledby="about-licenses-title">
+    <h2 id="about-licenses-title">Licenses</h2>
+    <dl class="key-value">
+      <% AboutHelper::LICENSES.each do |part, license, files| %>
+        <div>
+          <dt><%= part %></dt>
+          <dd><%= license %>. <%= safe_join(files.map { |path| link_to(path, info.file_url(path)) }, " ") %></dd>
+        </div>
+      <% end %>
+    </dl>
+    <p class="prose">Other gems and libraries keep their own licenses; see <%= link_to "web/Gemfile.lock", info.file_url("web/Gemfile.lock") %>.</p>
+  </section>
+
+  <section class="stack" id="about-notices" aria-labelledby="about-notices-title">
+    <h2 id="about-notices-title">Notices</h2>
+    <div class="prose">
+      <p>Copyright © 2026 James Thompson. This program comes with no warranty, as its license says; see <%= link_to "web/LICENSE", info.file_url("web/LICENSE") %>.</p>
+      <p>The Trucebearer name and logo are trademarks of James Thompson. You may use them on the terms in <%= link_to "TRADEMARKS.md", info.trademarks_url %>.</p>
+      <p><%= @disclaimer %></p>
+    </div>
+  </section>
+</div>
