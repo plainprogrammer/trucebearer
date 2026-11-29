@@ -71,7 +71,7 @@
       <% AboutHelper::LICENSES.each do |part, license, files| %>
         <div>
           <dt><%= part %></dt>
-          <dd><%= license %>. <%= safe_join(files.map { |path| link_to(path, info.file_url(path)) }, " ") %></dd>
+          <dd><%= license %><br><%= safe_join(files.map { |path| link_to(path, info.file_url(path)) }, " ") %></dd>
         </div>
       <% end %>
     </dl>
