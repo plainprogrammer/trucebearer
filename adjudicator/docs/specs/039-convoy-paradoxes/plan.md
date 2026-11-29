@@ -236,7 +236,8 @@ RSpec.describe "TA.adjudicate: convoy paradoxes" do
     key = ->(adjudication, provinces) { adjudication.outcomes.select { |o| provinces.include?(o.order.at) }.map { |o| [o.order, o.result, o.dislodged] } }
     expect(together.paradox).to be(true)
     after = together.position
-    expect((after.units + after.dislodged_units.map(&:unit)).size).to eq(base.position.units.size + far.size)   # every unit once
+    expect((after.units + after.dislodged_units.map(&:unit)).map { |unit| [unit.power, unit.type] }.tally)
+      .to eq((base.position.units + far).map { |unit| [unit.power, unit.type] }.tally)   # every unit once
     expect(key.call(together, base.position.units.map { _1.location.province })).to eq(key.call(paradox_part, base.position.units.map { _1.location.province }))
     expect(key.call(together, far.map { _1.location.province })).to eq(key.call(apart, far.map { _1.location.province }))
   end
@@ -263,7 +264,8 @@ RSpec.describe "TA.adjudicate: convoy paradoxes" do
       expect(resolver.safety_net).to be(false), "board #{index}"
       rounds[resolver.rounds] += 1
     end
-    expect(rounds.keys).to all(be >= 0)   # the counts are recorded in the spec's changelog (Phase 5); no bound is asserted
+    puts "rounds of the paradox rule on the seeded boards: #{rounds.sort.to_h}" if ENV["TRUCEBEARER_VERBOSE"]   # recorded in the spec's changelog (Phase 5); no bound is asserted
+    expect(rounds.values.sum).to eq(boards.size)
   end
 end
 ```
@@ -522,7 +524,7 @@ This ties the fixtures (hand-derived), the reference and the resolver together o
 
 ### 3.3 `adjudicate_convoy_random_spec.rb`
 
-- In the example "sets the flag exactly when ...", for a flagged small board (`adjudication.paradox`): take `turned` from `resolver_for` (the helper of 2.1, copied into this spec), require each turned fleet to carry a convoyed move and to be attacked by a move, require `Reference.solutions(entries, turned: turned).size == 1`, require the outcomes (`result`, `dislodged`) of every entry to equal `Reference.results(entries, solutions.first, turned: turned)`, and require `Reference.attackers(entries, solutions.first)` to equal the position's dislodged units (`{province => [attacker_from, by_convoy]}`), as `datc_reference_spec.rb` does. Add the cycle condition of 3.4 for each turned fleet. For an unflagged board, as before.
+- In the example "sets the flag exactly when ...", for a flagged small board (`adjudication.paradox`): take `turned` from `resolver_for` (the helper of 2.1, copied into this spec), require each turned fleet to carry a convoyed move and to be attacked by a move, require `once = Reference.solutions(entries, turned: turned)` to have size 1, require the outcomes (`result`, `dislodged`) of every entry to equal `Reference.results(entries, once.first, turned: turned)`, and require `Reference.attackers(entries, once.first)` to equal the position's dislodged units (`{province => [attacker_from, by_convoy]}`), as `datc_reference_spec.rb` does. Add the cycle condition of 3.4 for each turned fleet. For an unflagged board, as before.
 - "holds each hard shape": count `carrier_dislodged` from `o.order.is_a?(O::Convoy) && o.dislodged` (a fleet can now be `:disrupted` without being dislodged); add `counts[:turned] += 1` for flagged small boards and require at least 20 (AC-3.3).
 - "sets the flag only where a move goes by convoy" stays.
 - The shuffle example: drop `unless adjudication.paradox` so flagged boards must give the same outcomes and position under shuffles (AC-1.2, v1.2.1).
@@ -581,7 +583,12 @@ In `reference.rb`, add `Reference.read_graph(entries)`, written from the spec's 
       seen = [from]
       stack = [from]
       until stack.empty?
-        (graph[stack.pop] || []).each { |node| (seen << node) && stack << node unless seen.include?(node) }
+        (graph[stack.pop] || []).each do |node|
+          next if seen.include?(node)
+
+          seen << node
+          stack << node
+        end
       end
       seen
     end
@@ -589,7 +596,7 @@ In `reference.rb`, add `Reference.read_graph(entries)`, written from the spec's 
   end
 ```
 
-`Entry` values are `Data`, so they compare by value as hash keys. The spec for it (in `adjudicate_convoy_random_spec.rb` and, for the twelve, in `datc_reference_spec.rb`): for every turned fleet, some convoyed move `M` it carries and some move `B` into its province satisfy `on_one_cycle?(graph, [:route, M], [:move, B])`.
+`Entry` values are `Data`, so they compare by value as hash keys. The spec for it (in `adjudicate_convoy_random_spec.rb`, and in the `datc_reference_spec.rb` example of 3.2, as one more `expect` after `expect(turned).not_to be_empty`): for every turned fleet, some convoyed move `M` it carries and some move `B` into its province satisfy `on_one_cycle?(graph, [:route, M], [:move, B])`.
 
 ### Verify Phase 3
 
@@ -605,7 +612,7 @@ In `reference.rb`, add `Reference.read_graph(entries)`, written from the spec's 
 
   Edit the first 4.A.2 row's last sentence ("For #39: ... A paradox rule added in #39 must keep all five clear") to the past tense: "The paradox rule of #39 (the next row) is only reached when the flag is set, so these five are unchanged." Edit the 5.B.9 row "What if moves are still undecided when no rule applies?": "They are a convoy paradox: the rule of 4.A.2 settles them. Only if that rule finds nothing to settle (it does not happen, which seeded random boards check) do the moves still undecided fail".
 - `docs/interface.md`: line 833 `:disrupted`: "this convoying fleet was dislodged, or the paradox rule of a convoy paradox set it aside (`dislodged` tells which). Other fleets on the same route are not marked." Term "Working convoy route": add "(and, when the orders hold a convoy paradox, none that the paradox rule below set aside)". Section "Convoy paradoxes": replace the second and third paragraphs with the rule in the spec's words (flag unchanged, fleets of the loop treated as holds, results specified, 0.3.0), mark "Arrives in 0.3.0"; in the example, replace the comment lines with `result.outcomes.map(&:result) # => [:succeeded, :given, :no_route, :disrupted]` and `result.outcomes.last.dislodged # => true`. "DATC scope": remove the bullet about the paradox cases and the closing sentence about the five; say every case of 6.F and 6.G except the retreat step of 6.F.7 is required.
-- `docs/interface.md` "Releases" table (lines 20 to 33): add that the outcomes of a flagged board are specified from 0.3.0 (a row beside the paradox flag, if one exists, else a note under the table).
+- `docs/interface.md` "Releases" table (lines 20 to 33): add a row "Convoy paradoxes: outcomes specified | 0.3.0" (no paradox row exists there today).
 - `README.md` status line (it describes 0.2.0, so it stays true): "...Convoy paradoxes are flagged but not settled; settling them (Szykman's rule), retreats and adjustments come in 0.3." The line already says almost this; only the clause about paradoxes names the rule.
 - `CHANGELOG.md` under "Unreleased": **Added** "Convoy paradoxes are settled by Szykman's rule (fleet-holds, loop only): the outcomes and the next position of a flagged board are specified, and the twelve paradox cases of 6.F and 6.G are fixtures with results (138 adjudicated fixtures in all). (#39)"; **Changed** "`:disrupted` also means a convoying fleet that the paradox rule set aside, dislodged or not; read `dislodged` to tell a dislodged fleet. (#39)".
 - Check comments: `grep -rn "#39" lib spec` shows only comments that say what the code does now; fix any "unspecified until #39" left.
