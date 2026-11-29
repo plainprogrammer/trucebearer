@@ -19,6 +19,33 @@ RSpec.describe "DATC fixtures: the reference of the conditions" do
         it "has no consistent result, or more than one" do
           expect([0, 2]).to include(solutions.size)
         end
+
+        # Szykman's rule (spec 039): once the fleets the resolver turned into holds carry nothing,
+        # the board has exactly one consistent result, and it is the fixture's.
+        it "has exactly one consistent result once the fleets of the rule carry nothing, and it is the fixture's (AC-3.2)" do
+          resolver = TA.const_get(:Resolver).new(kase.position, entries.map(&:order))
+          turned = resolver.turned_provinces
+          expect(turned).not_to be_empty
+          graph = Reference.read_graph(entries)
+          turned.each do |province|
+            fleet = entries.find { |entry| entry.province == province }
+            carried = entries.select { |move| move.move? && Reference.convoy?(move, entries) && Reference.carries?(fleet, move) }
+            attackers = entries.select { |move| move.move? && move.destination == province }
+            expect(carried.product(attackers).any? { |move, attacker| Reference.on_one_cycle?(graph, [:route, move], [:move, attacker]) })
+              .to be(true), "fleet in #{province}"
+          end
+          once = Reference.solutions(entries, turned: turned)
+          expect(once.size).to eq(1)
+          wanted = Reference.results(entries, once.first, turned: turned)
+          kase.entries.each do |fixture|
+            next unless fixture.expected.legal
+
+            entry = entries.find { |candidate| candidate.order == fixture.order }
+            expect(wanted.fetch(entry)).to eq([fixture.result, fixture.dislodged]), "order at #{fixture.order.at}"
+          end
+          recorded = kase.after.dislodged_units.to_h { |lost| [lost.unit.location.province, [lost.attacker_from, lost.by_convoy]] }
+          expect(Reference.attackers(entries, once.first)).to eq(recorded)
+        end
       else
         it "has one consistent result, and the fixture records it" do
           expect(solutions.size).to eq(1)
