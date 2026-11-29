@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<g transform="translate(256 256) scale(0.5671) translate(-264.50 -296.00)"><polygon points="54.0,440.0 76.5,395.6 118.3,337.1 184.1,266.1 206.0,288.0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="28.2" stroke-linejoin="round"/>
+<polygon points="54.0,440.0 98.4,417.5 156.9,375.7 227.9,309.9 206.0,288.0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="28.2" stroke-linejoin="round"/>
+<polygon points="206.0,288.0 170.7,252.6 172.1,237.1 187.6,235.6 223.0,271.0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="28.2" stroke-linejoin="round"/>
+<polygon points="206.0,288.0 241.4,323.3 256.9,321.9 258.4,306.4 223.0,271.0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="28.2" stroke-linejoin="round"/>
+<polygon points="223.0,271.0 213.1,261.1 304.2,172.9 312.7,181.3" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="28.2" stroke-linejoin="round"/>
+<polygon points="223.0,271.0 232.9,280.9 321.1,189.8 312.7,181.3" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="28.2" stroke-linejoin="round"/>
+<circle cx="318.5" cy="175.5" r="37.1" fill="#FFFFFF"/>
+<polygon points="54.0,440.0 76.5,395.6 118.3,337.1 184.1,266.1 206.0,288.0" fill="#22262B" stroke="#22262B" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="54.0,440.0 98.4,417.5 156.9,375.7 227.9,309.9 206.0,288.0" fill="#A7C4D4" stroke="#A7C4D4" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="206.0,288.0 170.7,252.6 172.1,237.1 187.6,235.6 223.0,271.0" fill="#A7C4D4" stroke="#A7C4D4" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="206.0,288.0 241.4,323.3 256.9,321.9 258.4,306.4 223.0,271.0" fill="#22262B" stroke="#22262B" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="223.0,271.0 213.1,261.1 304.2,172.9 312.7,181.3" fill="#22262B" stroke="#22262B" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="223.0,271.0 232.9,280.9 321.1,189.8 312.7,181.3" fill="#A7C4D4" stroke="#A7C4D4" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M334.7,159.3 A23.0,23.0 0 0 0 302.2,191.8 Z" fill="#A7C4D4"/>
+<path d="M302.2,191.8 A23.0,23.0 0 0 0 334.7,159.3 Z" fill="#22262B"/>
+<path d="M310.7,204.5 C350.7,178.5 366.3,234.5 406.3,212.5 S448.0,188.5 482.0,210.5 L424.0,275.4 L482.0,332.2 C442.0,350.2 418.5,302.2 378.5,318.2 S285.0,302.2 235.0,280.2 Z" fill="#FFFFFF"/></g>
+</svg>
