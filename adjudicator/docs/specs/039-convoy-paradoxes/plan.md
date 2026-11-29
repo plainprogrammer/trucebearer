@@ -2,7 +2,7 @@
 
 **Spec:** `spec.md` v1.2.0 (Approved). **Issue:** #39. **Branch:** `adjudicator/39-convoy-paradoxes`.
 
-Test first, with RSpec. Run `bundle exec rspec` from `adjudicator/` (baseline before any change: 2721 examples, 0 failures, 13 pending, about 44 s). The gem's CI runs only `bundle exec rspec`; there is no linter to run. Never run two test processes at once in the worktree.
+Test first, with RSpec. Run `bundle exec rspec` from `adjudicator/` (baseline before any change: 2721 examples, 0 failures, 13 pending, about 44 s; the twelve skipped examples go, so the end state has 1 pending). The gem's CI runs only `bundle exec rspec`; there is no linter to run. Never run two test processes at once in the worktree.
 
 ## Goal
 
@@ -10,7 +10,7 @@ Make `TA.adjudicate` resolve a convoy paradox by Szykman's rule (fleet-holds, lo
 
 ## Pre-implementation gates
 
-- **Simplicity.** One component changes: `Resolver`. It gains one set (`@turned`), a read trace, a graph step (`turn_core`) and three small helpers. No new class, no new file in `lib/`, no dependency (the gem has none; `tsort` leaves the default gems in Ruby 4.1, so the loop finder is hand-written, about 20 lines).
+- **Simplicity.** One component changes: `Resolver`. It gains one set (`@turned`), a read trace, a graph step (`turn_core`) and three small helpers. No new class, no new file in `lib/`, no dependency (the gem has none; `tsort` leaves the default gems in Ruby 4.1 (the repository is on 4.0.10, which already warns), so the loop finder is hand-written, about 20 lines).
 - **Anti-abstraction.** No wrapper around `Resolver`. The two readers (`rounds`, `safety_net`) exist only because AC-3.6 and AC-5.6 need to count them; `Resolver` stays `private_constant`.
 - **Integration first.** The contract is fixed by the twelve fixtures (Phase 1), written and failing before any resolver code.
 
@@ -19,11 +19,12 @@ Make `TA.adjudicate` resolve a convoy paradox by Szykman's rule (fleet-holds, lo
 Three wording points the plan needs, each already within the spec's intent. They are edited into `spec.md` at the start of Phase 2 once approved (the precedent is spec 015 v1.2.1):
 
 1. **"Reads no other loop" is transitive, and only counts loops that hold a route decision.** A loop is in the core when nothing it reads, directly or through other decisions, lies in a different loop that holds a route decision. A route-less loop (a plain cycle that circular movement leaves) does not delay a paradox. This keeps the core non-empty whenever any loop holds a route decision, so the safety net stays unreachable.
-2. **AC-3.1, AC-3.3 and AC-3.4: how the reference checks the rule.** A separate brute-force finder of the core is not feasible. The core is defined over what the ranges have already decided (a move decided by strengths is not an open decision), and a brute-force reference has no ranges: it can only try every assignment, which for 12 moves and 6 routes is 2^18 per pair of decisions. A hand-written copy of the resolver's reads would not be independent, and a numeric one would disagree for reasons of range precision. So the reference checks **what the rule must achieve**, with the fleets the resolver turned (read from the resolver's `turned_provinces`):
-   - with those fleets carrying nothing, the board has **exactly one** consistent result under the reference, and it is the one the resolver gives (results, `dislodged`, `:disrupted` for each turned fleet, position);
+2. **AC-3.1, AC-3.3 and AC-3.4: how the reference checks the rule.** A reference that finds the core itself by a separate method is not worth its risk. The core is defined over what the ranges have already decided (a move decided by strengths is not an open decision), and the reference has no ranges. Brute force over the successes of the moves is cheap (routes follow from which moves succeed), but "which decisions are open" is a matter of how precise the resolver's ranges are, so a numeric finder would disagree for reasons that are not bugs, and a hand-written copy of the resolver's reads would not be independent. So the reference checks **what the rule must achieve**, with the fleets the resolver turned (read from the resolver's `turned_provinces`):
+   - with those fleets carrying nothing, the board has **exactly one** consistent result under the reference, and it is the one the resolver gives (results, `dislodged`, `:disrupted` for each turned fleet, and the dislodged units of the position);
    - each turned fleet carries a convoyed move and is attacked by a move (structure);
+   - **necessary condition for "loop only"** (catches turning too many fleets): the reference builds the spec's read graph **from the orders alone**, treating every move's success and every convoyed move's route as open (about 35 lines, written from the spec's three read-edges). Every loop of the resolver is a cycle of that larger graph, so for each turned fleet some convoyed move it carries has its route and the success of a move into the fleet on one cycle of it;
    - the original board has none or more than one (the flag, as in #15).
-   The twelve hand-derived fixtures, which are independent of both, pin which fleets are the core in the canonical shapes. **Recommendation:** this version. The alternative (a reference that finds the core itself) is a bigger piece with a real risk that it disagrees with the resolver for reasons that are not bugs; if Gate B prefers it, Phase 3 grows by about 150 lines of reference code and the stop-and-ask rule of AC-3.3 applies on every disagreement.
+   The twelve hand-derived fixtures, which are independent of both, pin which fleets are the core in the canonical shapes. **Recommendation:** this version. The alternative (a reference that finds the core itself, comparing with the resolver on every board) is a bigger piece with a real risk of disagreeing for reasons that are not bugs; if Gate B prefers it, Phase 3 grows by about 150 lines and the stop-and-ask rule of AC-3.3 applies on every disagreement.
 3. **AC-3.5.** The shuffled-orders check of spec 015 (AC-8.6) is extended to flagged boards: same outcomes, not just the same flag (AC-1.2 asks it of the twelve; the random boards get it too).
 
 ## File structure
@@ -42,7 +43,7 @@ Three wording points the plan needs, each already within the spec's intent. They
 | `docs/ruleset.md`, `docs/interface.md`, `CHANGELOG.md`, `README.md` | records (Phase 4) |
 | `docs/specs/039-convoy-paradoxes/spec.md` | v1.2.1 wording; later the sweep counts |
 
-Nothing outside `adjudicator/` changes (AC-4.6).
+Nothing outside `adjudicator/` changes (AC-4.6). Size, for Open Question 2: about 450 added lines of code and specs apart from fixtures and docs (resolver about 110, reference about 90, specs about 250), so one pull request.
 
 ## Phase 1: The contract: loader, runners and the twelve fixtures
 
@@ -54,16 +55,17 @@ In `spec/datc/datc_loader_spec.rb`, replace the example at line 116 (it asserts 
 
 ```ruby
   it "reads a paradox mark with an after, and refuses one without an after or with any value but true (AC-5.1 of spec 039)" do
-    expect(parse(good.merge("paradox" => true)).paradox).to be(true)   # `good` has an after:
+    paradox_case = with_after(good, "result" => "held").merge("paradox" => true)   # a case with an after:
+    expect(parse(paradox_case).paradox).to be(true)
     expect(parse(good).paradox).to be(false)
-    without_after = good.reject { |key, _| key == "after" }.merge("paradox" => true)
-    [without_after, good.merge("paradox" => false), good.merge("paradox" => "yes"), good.merge("paradox" => nil)].each do |data|
+    [good.merge("paradox" => true), paradox_case.merge("paradox" => false),
+     paradox_case.merge("paradox" => "yes"), paradox_case.merge("paradox" => nil)].each do |data|
       expect { parse(data) }.to raise_error(Datc::FormatError, /paradox/)
     end
   end
 ```
 
-(`good`, `parse` and the `with_after` fixture are those already in that file. Step 1.1 starts by reading lines 100 to 135 and adapting to the helper names found there; the assertions above are the contract.)
+(`good` is a case with no `after:`, as in that file; `good` and `parse` are the helpers already there, and `with_after` is the helper (or inline merge) the current example at line 116 uses to add an `after:` and a `result:` to every order. Step 1.1 starts by reading lines 100 to 135 and adapting to the helper names found there; the assertions above are the contract.)
 
 ### 1.2 `spec/support/datc.rb`
 
@@ -233,6 +235,8 @@ RSpec.describe "TA.adjudicate: convoy paradoxes" do
     apart = run([Board.position(*far), far_orders])
     key = ->(adjudication, provinces) { adjudication.outcomes.select { |o| provinces.include?(o.order.at) }.map { |o| [o.order, o.result, o.dislodged] } }
     expect(together.paradox).to be(true)
+    after = together.position
+    expect((after.units + after.dislodged_units.map(&:unit)).size).to eq(base.position.units.size + far.size)   # every unit once
     expect(key.call(together, base.position.units.map { _1.location.province })).to eq(key.call(paradox_part, base.position.units.map { _1.location.province }))
     expect(key.call(together, far.map { _1.location.province })).to eq(key.call(apart, far.map { _1.location.province }))
   end
@@ -250,21 +254,21 @@ RSpec.describe "TA.adjudicate: convoy paradoxes" do
     expect(result.paradox).to be(true)
   end
 
-  it "reaches the empty-core branch on no seeded board and needs at most a few rounds (AC-5.6, AC-3.6)" do
+  it "reaches the empty-core branch on no seeded board (AC-5.6) and counts the rounds (AC-3.6)" do
     rounds = Hash.new(0)
     boards = Array.new(500) { |i| RandomConvoyBoards.board(Random.new(15_000 + i)) } +
-             Array.new(150) { |i| RandomConvoyBoards.board(Random.new(34_000 + i), size: Random.new(34_000 + i).rand(13..34)) }
+             Array.new(150) { |i| Random.new(34_000 + i).then { |rng| RandomConvoyBoards.board(rng, size: rng.rand(13..34)) } }
     boards.each_with_index do |(position, orders), index|
       resolver = resolver_for(position, orders)
       expect(resolver.safety_net).to be(false), "board #{index}"
       rounds[resolver.rounds] += 1
     end
-    expect(rounds.keys.max).to be <= 3, rounds.inspect
+    expect(rounds.keys).to all(be >= 0)   # the counts are recorded in the spec's changelog (Phase 5); no bound is asserted
   end
 end
 ```
 
-(Step 2.1 adds `require_relative "../../support/random_convoy_boards"` and checks `Board.unit`, `Board.position` take the arguments used above, as in `spec/support/board.rb`; the far region's province names are checked against the classic map with `TA::Map.classic` while writing. `rounds.keys.max <= 3` is the working bound; the sweep of Phase 5 replaces it with the measured maximum if that is lower.)
+(Step 2.1 adds `require_relative "../../support/random_convoy_boards"` and checks `Board.unit`, `Board.position` take the arguments used above, as in `spec/support/board.rb`; the far region's province names are checked against the classic map with `TA::Map.classic` while writing. No bound on the number of rounds is asserted: the spec asks for the counts to be recorded, and a legitimate board that needs a fourth round would otherwise fail the suite without breaking a rule.)
 
 Run it: red (no `safety_net`, no `rounds`, results differ). Commit with Phase 1's red state noted.
 
@@ -295,7 +299,7 @@ and in `initialize`, before `resolve`: `@turned = Set.new`, `@rounds = 0`, `@saf
       end
 ```
 
-Replace `@state[...]` by `state_of(...)` in exactly these methods: `hold` (`@state[entry]`), `attack_with_route` (`@state[other]`), `prevent_with_route` (the two `@state[@at[move.destination]]`), and `cut?` (`@state[move]` in `states`). Leave `@state` alone in `dislodged_state`, `waits_on`, `result`, `succeeded?`, `attacker_of` and the passes: those are not part of a verdict.
+Replace `@state[...]` by `state_of(...)` in exactly these methods: `hold` (`@state[entry]`), `attack_with_route` (`@state[other]`), `prevent_with_route` (its one `@state[@at[move.destination]]`, in the `case`), and `cut?` (`@state[move]` in `states`). Leave `@state` alone in `dislodged_state`, `waits_on`, `result`, `succeeded?`, `attacker_of` and the passes: those are not part of a verdict.
 
 **(c) Route without the turned fleets, recorded as a read.**
 
@@ -454,7 +458,8 @@ Edit `spec.md` as in "Deviation to settle at Gate B" (after approval), add a cha
 
 1. `bundle exec rspec spec/datc spec/trucebearer/adjudicator/adjudicate_paradox_spec.rb` is green (the twelve fixtures, AC-1.x, AC-2.x, AC-5.5, AC-5.6).
 2. The five clear cases still pass (they are in the same runner), which shows AC-1.3 and AC-2.6.
-3. Before continuing, trace 6.F.14 once on paper against the code above: the first pass decides Brest-London false (attack at most 1 against hold 1) and leaves Wales-Channel open; the graph is `[:move, wal-eng] reads [:route, bre-lon]` and `[:route, bre-lon] reads [:move, wal-eng]`; the core fleet is the Channel fleet; after turning it Brest-London's route is lost and Wales-Channel is decided true (attack 2 against 1). The same trace for 6.F.17 (loop `bel-eng`, `bre-lon`) and 6.G.11 (loop `nth-ska`, `swe-nwy`, core fleet Skagerrak) is the first debugging step if either fails.
+   Then run the **whole** suite once, `bundle exec rspec`: the random-board specs of #15 (AC-2.6) must be green before Phase 3 changes them.
+3. Before continuing, trace 6.F.14 once on paper against the code above: the first pass decides Brest-London false (attack at most 1 against hold 1) and leaves Wales-Channel open; the graph is `[:move, wal-eng] reads [:route, bre-lon]` and `[:route, bre-lon] reads [:move, wal-eng]`; the core fleet is the Channel fleet; after turning it Brest-London's route is lost and Wales-Channel is decided true (attack 2 against 1). The same trace for 6.F.17 (loop of three decisions: the moves `bel-eng` and `bre-lon`, and the route of `bre-lon`) and 6.G.11 (loop `nth-ska`, `swe-nwy`, core fleet Skagerrak) is the first debugging step if either fails.
 
 Commit: "Resolve convoy paradoxes with Szykman's rule in the resolver".
 
@@ -517,12 +522,74 @@ This ties the fixtures (hand-derived), the reference and the resolver together o
 
 ### 3.3 `adjudicate_convoy_random_spec.rb`
 
-- In the example "sets the flag exactly when ...", for a flagged small board (`adjudication.paradox`): take `turned` from `resolver_for` (the helper of 2.1, copied into this spec), require each turned fleet to carry a convoyed move and to be attacked by a move, require `Reference.solutions(entries, turned: turned).size == 1`, and require the outcomes (`result`, `dislodged`) of every entry to equal `Reference.results(entries, solutions.first, turned: turned)`. For an unflagged board, as before.
+- In the example "sets the flag exactly when ...", for a flagged small board (`adjudication.paradox`): take `turned` from `resolver_for` (the helper of 2.1, copied into this spec), require each turned fleet to carry a convoyed move and to be attacked by a move, require `Reference.solutions(entries, turned: turned).size == 1`, require the outcomes (`result`, `dislodged`) of every entry to equal `Reference.results(entries, solutions.first, turned: turned)`, and require `Reference.attackers(entries, solutions.first)` to equal the position's dislodged units (`{province => [attacker_from, by_convoy]}`), as `datc_reference_spec.rb` does. Add the cycle condition of 3.4 for each turned fleet. For an unflagged board, as before.
 - "holds each hard shape": count `carrier_dislodged` from `o.order.is_a?(O::Convoy) && o.dislodged` (a fleet can now be `:disrupted` without being dislodged); add `counts[:turned] += 1` for flagged small boards and require at least 20 (AC-3.3).
 - "sets the flag only where a move goes by convoy" stays.
 - The shuffle example: drop `unless adjudication.paradox` so flagged boards must give the same outcomes and position under shuffles (AC-1.2, v1.2.1).
 
 Edit the comment in `adjudicate_convoys_spec.rb` (line 164) to say the paradox's outcomes are now specified and checked by the DATC fixtures; and in `adjudicate_examples_spec.rb` ("flags the convoy paradox of the paradox_pos example") add `expect(result.outcomes.map(&:result)).to eq(%i[succeeded given no_route disrupted])` and `expect(result.outcomes.last.dislodged).to be(true)`.
+
+### 3.4 The necessary condition from the orders alone
+
+In `reference.rb`, add `Reference.read_graph(entries)`, written from the spec's three read-edges and treating every move and every convoyed move's route as open:
+
+```ruby
+  # {decision => the decisions it reads}, for every move's success [:move, entry] and every convoyed
+  # move's route [:route, entry], from the orders alone (spec 039, "Which fleets: the loop").
+  def read_graph(entries)
+    at = entries.to_h { |entry| [entry.province, entry] }
+    moves = entries.select(&:move?)
+    into = moves.group_by(&:destination)
+    convoyed = moves.select { |move| convoy?(move, entries) }
+    supporters = lambda do |move|
+      entries.select { |s| s.order.is_a?(O::SupportMove) && s.order.from == move.province && s.order.to == move.destination }
+    end
+    hold_supporters = ->(province) { entries.select { |s| s.order.is_a?(O::SupportHold) && s.order.target == province } }
+    graph = {}
+    moves.each do |move|
+      reads = []
+      reads << [:route, move] if convoyed.include?(move)
+      occupant = at[move.destination]
+      reads << [:move, occupant] if occupant&.move?
+      rivals = (into[move.destination] || []) - [move]
+      helpers = supporters.call(move) + hold_supporters.call(move.destination)
+      helpers += supporters.call(occupant) if occupant&.move?
+      rivals.each do |rival|
+        helpers += supporters.call(rival)
+        reads << [:route, rival] if convoyed.include?(rival)
+        rival_target = at[rival.destination]
+        reads << [:move, rival_target] if rival_target&.move?
+      end
+      helpers.uniq.each do |support|
+        (into[support.province] || []).each do |attacker|
+          reads << [:move, attacker]
+          reads << [:route, attacker] if convoyed.include?(attacker)
+        end
+      end
+      graph[[:move, move]] = reads.uniq
+    end
+    convoyed.each do |move|
+      fleets = entries.select { |fleet| carries?(fleet, move) }
+      graph[[:route, move]] = fleets.flat_map { |fleet| into[fleet.province] || [] }.uniq.map { |attacker| [:move, attacker] }
+    end
+    graph
+  end
+
+  # Is each of these decisions reachable from the other?
+  def on_one_cycle?(graph, a, b)
+    reach = lambda do |from|
+      seen = [from]
+      stack = [from]
+      until stack.empty?
+        (graph[stack.pop] || []).each { |node| (seen << node) && stack << node unless seen.include?(node) }
+      end
+      seen
+    end
+    reach.call(a).include?(b) && reach.call(b).include?(a)
+  end
+```
+
+`Entry` values are `Data`, so they compare by value as hash keys. The spec for it (in `adjudicate_convoy_random_spec.rb` and, for the twelve, in `datc_reference_spec.rb`): for every turned fleet, some convoyed move `M` it carries and some move `B` into its province satisfy `on_one_cycle?(graph, [:route, M], [:move, B])`.
 
 ### Verify Phase 3
 
@@ -534,15 +601,16 @@ Edit the comment in `adjudicate_convoys_spec.rb` (line 164) to say the paradox's
 
 - `docs/ruleset.md`: replace the row "What does the engine do with orders that hold a convoy paradox?" (4.A.2) with:
 
-> | 4.A.2 | What does the engine do with orders that hold a convoy paradox? | It sets `paradox` and settles the paradox with Szykman's rule in its fleet-holds form, applied to the loop only. A loop is a set of undecided decisions that depend on one another round and round, where a convoyed move's route counts as a decision of its own; the fleets of the loops that carry a convoyed move and are attacked by a move of the loop are treated as if they had been ordered to hold, so the armies they carried lose that route and fail, and everything else is adjudicated as usual. A fleet turned into a hold gets the convoy result `disrupted` whether or not it was dislodged. The flag stays `true`, and every outcome of such a board is specified | The DATC prefers this rule, and every adjudicator written since the DATC uses it. It settles all twelve paradox cases with the results the DATC states: 6.F.14 to 6.F.18, 6.F.22 to 6.F.24, 6.F.26 to 6.F.28 and 6.G.11 (6.G.11 with no fall back to land, see 4.A.3). Not taken: the printed rulebook's reversal rule, which settles only the simple cases and lets the convoyed army dislodge a shielding unit in 6.F.17; the 1982 rule, which would change 6.F.19, 6.F.20, 6.F.21, 6.F.29 and, by our reading, 6.F.25; and the all-hold rule, which already differs at 6.F.14. The maintainer chose this rule for #39 |
+> | 4.A.2 | What does the engine do with orders that hold a convoy paradox? | It sets `paradox` and settles the paradox with Szykman's rule in its fleet-holds form, applied to the loop only. A loop is a set of undecided decisions that depend on one another round and round, where a convoyed move's route counts as a decision of its own; the fleets of the loops that carry a convoyed move and are attacked by a move of the loop are treated as if they had been ordered to hold, so the armies they carried lose that route and fail, and everything else is adjudicated as usual. Only loops that wait on no other loop are settled in a round; the rest are settled in later rounds. A fleet turned into a hold gets the convoy result `disrupted` whether or not it was dislodged. The flag stays `true`, and every outcome of such a board is specified | The DATC prefers this rule, and every adjudicator written since the DATC uses it. It settles all twelve paradox cases with the results the DATC states: 6.F.14 to 6.F.18, 6.F.22 to 6.F.24, 6.F.26 to 6.F.28 and 6.G.11 (6.G.11 with no fall back to land, see 4.A.3). Not taken: the printed rulebook's reversal rule, which settles only the simple cases and lets the convoyed army dislodge a shielding unit in 6.F.17; the 1982 rule, which would change 6.F.19, 6.F.20, 6.F.21, 6.F.29 and, by our reading, 6.F.25; and the all-hold rule, which already differs at 6.F.14. The maintainer chose this rule for #39 |
 
   Edit the first 4.A.2 row's last sentence ("For #39: ... A paradox rule added in #39 must keep all five clear") to the past tense: "The paradox rule of #39 (the next row) is only reached when the flag is set, so these five are unchanged." Edit the 5.B.9 row "What if moves are still undecided when no rule applies?": "They are a convoy paradox: the rule of 4.A.2 settles them. Only if that rule finds nothing to settle (it does not happen, which seeded random boards check) do the moves still undecided fail".
 - `docs/interface.md`: line 833 `:disrupted`: "this convoying fleet was dislodged, or the paradox rule of a convoy paradox set it aside (`dislodged` tells which). Other fleets on the same route are not marked." Term "Working convoy route": add "(and, when the orders hold a convoy paradox, none that the paradox rule below set aside)". Section "Convoy paradoxes": replace the second and third paragraphs with the rule in the spec's words (flag unchanged, fleets of the loop treated as holds, results specified, 0.3.0), mark "Arrives in 0.3.0"; in the example, replace the comment lines with `result.outcomes.map(&:result) # => [:succeeded, :given, :no_route, :disrupted]` and `result.outcomes.last.dislodged # => true`. "DATC scope": remove the bullet about the paradox cases and the closing sentence about the five; say every case of 6.F and 6.G except the retreat step of 6.F.7 is required.
-- `README.md` status line: "...Convoy paradoxes are flagged and settled by Szykman's rule, and retreats and adjustments come in 0.3."
+- `docs/interface.md` "Releases" table (lines 20 to 33): add that the outcomes of a flagged board are specified from 0.3.0 (a row beside the paradox flag, if one exists, else a note under the table).
+- `README.md` status line (it describes 0.2.0, so it stays true): "...Convoy paradoxes are flagged but not settled; settling them (Szykman's rule), retreats and adjustments come in 0.3." The line already says almost this; only the clause about paradoxes names the rule.
 - `CHANGELOG.md` under "Unreleased": **Added** "Convoy paradoxes are settled by Szykman's rule (fleet-holds, loop only): the outcomes and the next position of a flagged board are specified, and the twelve paradox cases of 6.F and 6.G are fixtures with results (138 adjudicated fixtures in all). (#39)"; **Changed** "`:disrupted` also means a convoying fleet that the paradox rule set aside, dislodged or not; read `dislodged` to tell a dislodged fleet. (#39)".
-- Check comments: `grep -rn "#39" lib spec docs README.md` shows only the records of the Issue itself; fix any "unspecified until #39" left.
+- Check comments: `grep -rn "#39" lib spec` shows only comments that say what the code does now; fix any "unspecified until #39" left.
 
-Verify: `grep -rn "unspecified until" lib spec docs README.md` is empty; `git diff --name-only main...HEAD` lists only paths under `adjudicator/` (AC-4.6). Commit: "Record the convoy paradox rule in the ruleset, the interface and the changelog".
+Verify: `grep -rn "unspecified until" lib spec docs/interface.md docs/ruleset.md README.md` is empty (the old specs 005, 015 and this spec keep their history); `git diff --name-only main...HEAD` lists only paths under `adjudicator/` (AC-4.6). Commit: "Record the convoy paradox rule in the ruleset, the interface and the changelog".
 
 ## Phase 5: The sweep, the Issue and the pull request
 
