@@ -17,7 +17,7 @@
 - `TA`, `L` and `O` stand for `Trucebearer::Adjudicator`, `TA::Location` and `TA::Order`, as in `interface.md` and `spec/support/board.rb`.
 - Commit messages are plain imperative sentences, one commit per phase (plus the red first commit), each ending with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. One git operation per shell call. A phase is committed only when its own specs pass and the whole suite is green, except the red first commit. Push only at the end (over https, as Phase 7 Step 4 says), so CI never sees a red commit.
 - Never run two rspec processes at once in this worktree.
-- **Where an existing spec must change, the plan names it.** The expected list is: `outcome_spec.rb:39-43` (ten results, and the `interface.md` line it compares with; Phase 1), `legal_orders_spec.rb:221-231` (the public surface pin: `retreat_options` and the two new private constants; Phases 1 and 4), `check_reasons_spec.rb` (twenty reasons; Phase 2), and `adjudicate_input_spec.rb:13-14` and `:31-32` plus `adjudicate_examples_spec.rb:50-54` (a retreat position no longer raises; Phase 4). Any other existing spec that fails is a bug in the change: stop and fix the code, not the spec.
+- **Where an existing spec must change, the plan names it.** The expected list is: `outcome_spec.rb:39-43` (ten results, and the `interface.md` line it compares with; Phase 1), `legal_orders_spec.rb:221-231` (the public surface pin: `retreat_options` and the two new private constants; Phases 1 and 4), `check_reasons_spec.rb`, `check_result_spec.rb:40-47` and `adjudicate_input_spec.rb:96` (twenty reasons; Phase 2), and `adjudicate_input_spec.rb:14` and `:32` plus `adjudicate_examples_spec.rb:50-55` (a retreat position no longer raises; Phase 4). Any other existing spec that fails is a bug in the change: stop and fix the code, not the spec.
 
 ## Goal
 
@@ -75,7 +75,7 @@ A dislodged unit has retreat options, legal orders and checkable orders, and a r
 | `spec/trucebearer/adjudicator/retreat_random_spec.rb` | create | Story 7 |
 | `spec/trucebearer/adjudicator/retreat_values_spec.rb` | create | Story 8 (orders, outcomes, adjudication) |
 | `spec/trucebearer/adjudicator/retreat_examples_spec.rb` | create | AC-9.1 |
-| `spec/trucebearer/adjudicator/outcome_spec.rb`, `legal_orders_spec.rb`, `check_reasons_spec.rb`, `adjudicate_input_spec.rb`, `adjudicate_examples_spec.rb`, `interface_examples_spec.rb` | edit | The named existing expectations (see Global Constraints) |
+| `spec/trucebearer/adjudicator/outcome_spec.rb`, `legal_orders_spec.rb`, `check_reasons_spec.rb`, `check_result_spec.rb`, `adjudicate_input_spec.rb`, `adjudicate_examples_spec.rb`, `interface_examples_spec.rb` | edit | The named existing expectations (see Global Constraints) |
 | `docs/interface.md`, `docs/ruleset.md`, `CHANGELOG.md` | edit | Story 9 |
 | `docs/specs/036-retreats/{spec,plan}.md` | create | This feature's spec and plan |
 
@@ -137,8 +137,8 @@ RSpec.describe "TA.retreat_options" do
   let(:after_movement) do
     units = [u(:france, :army, "gas"), u(:france, :army, "bur"), u(:france, :fleet, "mao"),
              u(:france, :fleet, "wes"), u(:france, :fleet, "gol"), u(:italy, :army, "mar")]
-    orders = [mvc(:france, "gas", :mar), sm(:france, "bur", :gas, :mar), cv(:france, "mao", :gas, :mar),
-              cv(:france, "wes", :gas, :mar), cv(:france, "gol", :gas, :mar)]
+    orders = [mvc(:france, :gas, :mar), sm(:france, :bur, :gas, :mar), cv(:france, :mao, :gas, :mar),
+              cv(:france, :wes, :gas, :mar), cv(:france, :gol, :gas, :mar)]
     run(units, orders).position
   end
 
@@ -678,6 +678,8 @@ Edit `spec/trucebearer/adjudicator/check_reasons_spec.rb`: change `eq(17)` to `e
 
 and one more expectation in "reads the rows of the document": `expect(ReasonsTable.row("Retreat")).to eq(%i[own_province not_reachable coast_not_allowed coast_required coast_unreachable attacker_province occupied standoff])`. Do not change any other line of this spec.
 
+Two more existing specs pin the list of reasons and change in this step, and no others: `spec/trucebearer/adjudicator/check_result_spec.rb:40-47` (it pins `REASONS.size` to 17 and the exact list: make it 20, with `attacker_province occupied standoff` at the end of the list), and `spec/trucebearer/adjudicator/adjudicate_input_spec.rb:96` (`cases.keys` must equal `REASONS - [:wrong_phase]`: it becomes `REASONS - %i[wrong_phase attacker_province occupied standoff]`, since a movement position can't give those three).
+
 Run `bundle exec rspec spec/trucebearer/adjudicator/check_retreat_spec.rb spec/trucebearer/adjudicator/check_reasons_spec.rb` (green), then the whole suite (green: every earlier check spec passes unchanged, AC-3.8). Show once that the check spec can fail for the right reason: swap `:own_province` and `:not_reachable` in `Retreats.destination_reason`, see `own_province` fail, revert. Commit: "Check retreat orders against the retreat rule" (say in the message that the spec was seen red, and that the swap was seen to fail it).
 
 ---
@@ -688,7 +690,7 @@ Run `bundle exec rspec spec/trucebearer/adjudicator/check_retreat_spec.rb spec/t
 
 ### Step 1: The random retreat positions
 
-`spec/support/retreat_boards.rb`. Half of the boards come from adjudicating random movement boards (convoys included), so the retreat positions are the real thing; half are built directly, so that retreats that share a province, fleets on split coasts and orders no step reaches turn up often. A third of the built boards put two fleets next to different coasts of one split-coast province and send both there (the coast rule of D7, which no adjudicated board reaches often). The legal-form places a unit can step to are worked out here from `Map#adjacent?`, never from `Reach` or `Retreats`.
+`spec/support/retreat_boards.rb`. `RetreatBoards.boards(adjudicated: 100, built: 80, seed:)` gives 100 retreat positions made by adjudicating random movement boards (convoys included), so they are the real thing (AC-7.1), and 80 built directly, so that retreats that share a province, fleets on split coasts and orders no step reaches turn up often. A third of the built boards put two fleets next to different coasts of one split-coast province and send both there (the coast rule of D7, which no adjudicated board reaches often), and another third add a fleet on a split coast to the cluster (the adjudicated boards seldom dislodge one, and none of the 100 sampled held a convoyed attack, so the by-convoy flag is set at random on the built ones; the by-convoy rule itself is proved by the 6.H.11 and 6.H.12 fixtures). The legal-form places a unit can step to are worked out here from `Map#adjacent?`, never from `Reach` or `Retreats`.
 
 ```ruby
 # frozen_string_literal: true
@@ -713,12 +715,12 @@ module RetreatBoards
   module_function
 
   # `count` pairs of [position, orders], each position holding at least one dislodged unit.
-  def boards(count, seed:)
+  def boards(adjudicated:, built:, seed:)
     rng = Random.new(seed)
-    adjudicated(rng, count / 2) + Array.new(count - (count / 2)) { |index| built(rng, index) }
+    adjudicated(rng, adjudicated) + Array.new(built) { |index| built(rng, index) }
   end
 
-  def positions(count, seed:) = boards(count, seed: seed).map(&:first)
+  def positions(**counts) = boards(**counts).map(&:first)
 
   # Where a unit can step to in one step, as locations of a legal shape: an army names no coast, and a
   # fleet names the coast of a split-coast province.
@@ -757,7 +759,7 @@ module RetreatBoards
   # third board, the two fleets of a coast clash), their attackers, a few other units and standoffs.
   def built(rng, index)
     clash = CLASHES.sample(random: rng) if (index % 3).zero?
-    fallen = clash ? clash.last.map { |sea, _| make_unit(rng, :fleet, sea.to_s) } : cluster(rng)
+    fallen = clash ? clash.last.map { |sea, _| make_unit(rng, :fleet, sea.to_s) } : cluster(rng, split: (index % 3) == 1)
     entries = fallen.map do |unit|
       TA::DislodgedUnit.new(unit: unit, attacker_from: places(unit).map(&:province).sample(random: rng),
                             by_convoy: rng.rand < 0.3)
@@ -775,10 +777,16 @@ module RetreatBoards
   def make_unit(rng, type, at) = Board.unit(POWERS.sample(random: rng), type, at)
 
   # One to four units standing in or next to one province, so their retreats can meet.
-  def cluster(rng)
+  def cluster(rng, split: false)
     center = LAND.sample(random: rng)
     near = LAND.select { |province| MAP.adjacent?(:army, L.new(province: center), L.new(province: province)) }
-    ([center] + near).sample(rng.rand(1..4), random: rng).map { |province| occupant(rng, province) }
+    units = ([center] + near).sample(rng.rand(1..4), random: rng).map { |province| occupant(rng, province) }
+    return units unless split
+
+    # Every third built board also drops a fleet on a split coast.
+    taken = units.map { |unit| unit.location.province }
+    province = (%i[bul spa stp] - taken).sample(random: rng)
+    units + [make_unit(rng, :fleet, "#{province}/#{MAP.coasts(province).sample(random: rng)}")]
   end
 
   # A unit that can stand in the province: an army inland, a fleet at sea, either on a coast.
@@ -810,13 +818,13 @@ module RetreatBoards
     position.dislodged_units.each do |entry|
       unit = entry.unit
       at = unit.location.province
-      case rng.rand(8)
+      case rng.rand(9)
       when 0 then next
       when 1 then chosen << O::Disband.new(power: unit.power, at: at)
       when 2, 3, 4 then chosen << O::Retreat.new(power: unit.power, at: at, destination: place_for(rng, unit))
-      when 5
+      when 5, 6
         chosen << O::Retreat.new(power: unit.power, at: at, destination: shared_place(rng, unit, chosen) || place_for(rng, unit))
-      when 6
+      when 7
         chosen << O::Retreat.new(power: (POWERS - [unit.power]).sample(random: rng), at: at, destination: place_for(rng, unit))
       else chosen << O::Hold.new(power: unit.power, at: at)
       end
@@ -896,10 +904,12 @@ RSpec.describe "TA.legal_orders for dislodged units" do
   end
 
   describe "agreement with TA.check (AC-4.1)" do
-    samples = RetreatBoards.positions(110, seed: 36)
+    samples = RetreatBoards.positions(adjudicated: 100, built: 80, seed: 36)
 
     it "lists exactly the retreat and disband orders that pass TA.check, for every dislodged unit" do
-      expect(samples.size).to eq(110)
+      expect(samples.size).to eq(180)
+      expect(samples.count { |position| position.dislodged_units.any?(&:by_convoy) }).to be >= 10
+      expect(samples.count { |position| position.dislodged_units.any? { |entry| entry.unit.location.coast } }).to be >= 10
       checked = 0
       samples.each_with_index do |position, index|
         position.dislodged_units.each do |entry|
@@ -907,14 +917,14 @@ RSpec.describe "TA.legal_orders for dislodged units" do
           at = unit.location.province
           listed = TA.legal_orders(position, unit)
           space = [O::Disband.new(power: unit.power, at: at)] +
-                  RetreatBoards.locations.map { |to| O::Retreat.new(power: unit.power, at: at, destination: to) }
+                  Board.locations.map { |to| O::Retreat.new(power: unit.power, at: at, destination: to) }
           passing = space.select { |order| TA.check(position, order).legal }
           expect(listed.map(&:to_h).sort_by(&:to_s)).to eq(passing.map(&:to_h).sort_by(&:to_s)), "board #{index}, #{at}"
           expect(listed.all? { |order| TA.check(position, order).legal }).to be(true)
           checked += 1
         end
       end
-      expect(checked).to be >= 110
+      expect(checked).to be >= 180
     end
   end
 end
@@ -947,7 +957,7 @@ Update the module's header comment ("and, in a retreat position, hands the unit 
 
 ### Step 1: The spec, red
 
-`spec/trucebearer/adjudicator/adjudicate_retreat_spec.rb` (Story 5). Italy's, Austria's and Germany's armies are dislodged; the options below were derived by hand from the map: Vienna `gal tyr`, Munich `ber kie ruh tyr`, Venice `apu pie rom tus tyr`.
+`spec/trucebearer/adjudicator/adjudicate_retreat_spec.rb` (Story 5). Italy's, Austria's and Germany's armies are dislodged; the options below were derived by hand from the map: Vienna `gal tyr`, Munich `ber bur kie ruh tyr`, Venice `apu pie rom tus tyr`.
 
 ```ruby
 # frozen_string_literal: true
@@ -1086,7 +1096,7 @@ RSpec.describe "TA.adjudicate for a retreat phase" do
 end
 ```
 
-Run `bundle exec rspec spec/trucebearer/adjudicator/adjudicate_retreat_spec.rb`. Expected: every example fails with `TA::InvalidInput: adjudication needs a position in the movement phase, got :retreat` (or, for the AC-5.9 example, on the first line that expects a retreat position to be accepted, and AC-5.10 with `"orders" must hold only the six order classes`). That is the right reason.
+Run `bundle exec rspec spec/trucebearer/adjudicator/adjudicate_retreat_spec.rb`. Expected: every example that adjudicates a retreat position fails with `TA::InvalidInput: adjudication needs a position in the movement phase, got :retreat`; the AC-5.9 example fails on its first line for the same reason. The AC-5.10 example already passes (from Phase 2 on, `Check::ORDERS` holds eight classes and `Check.reason_for` voids a retreat order in a movement position), and stays as a guard. That is the right reason.
 
 ### Step 2: The code
 
@@ -1178,7 +1188,7 @@ end
 Add `require_relative "adjudicator/adjudicate_retreat"` before `adjudicate` in `adjudicator.rb`, and update the doc comment on `TA.adjudicate` ("movement or retreat phase"). Edit the existing specs that pinned "a retreat position raises", and no others:
 
 - `spec/trucebearer/adjudicator/adjudicate_examples_spec.rb:50-55`: the title says "and for an adjustment position"; after `retreat = TA.adjudicate(start, []).position` the example expects `TA.adjudicate(retreat, [])` to give `outcomes == []` and a position with no dislodged units, and expects `TA.adjudicate(TA::Position.from_h(retreat.to_h.merge("phase" => "adjustment")), [])` to raise `TA::InvalidInput`.
-- `spec/trucebearer/adjudicator/adjudicate_input_spec.rb:13-14` ("raises for a position that isn't in the movement phase"): delete the `retreat` expectation on line 13 and keep the `adjustment` one; the title says "movement or retreat phase". Line 31 (`TA.adjudicate(retreat, twice)` raising `/retreat/`): use `adjustment` and `/adjustment/`; a retreat position with two orders for one province now raises the duplicate message, which the new `adjudicate_retreat_spec.rb` pins. Line 33 (`[nil, nil]`) is unchanged.
+- `spec/trucebearer/adjudicator/adjudicate_input_spec.rb:14` ("raises for a position that isn't in the movement phase"): delete the `retreat` expectation on line 14 and keep the `adjustment` one on line 15; the title says "movement or retreat phase". Line 32 (`TA.adjudicate(retreat, twice)` raising `/retreat/`): use `adjustment` and `/adjustment/`; a retreat position with two orders for one province now raises the duplicate message, which the new `adjudicate_retreat_spec.rb` pins. Line 34 (`[nil, nil]`) is unchanged.
 - `spec/trucebearer/adjudicator/legal_orders_spec.rb`, in the public-surface example edited in Phase 1: add `expect { TA::AdjudicateRetreat }.to raise_error(NameError, /private constant/)`.
 
 Run the new spec (green), then the whole suite. Commit: "Resolve the retreat phase".
@@ -1569,7 +1579,7 @@ require_relative "../../support/retreat_reference"
 
 # Random retreat phases against an independent reference (Story 7 of spec 036).
 RSpec.describe "TA.adjudicate on random retreat phases" do
-  boards = RetreatBoards.boards(120, seed: 360)
+  boards = RetreatBoards.boards(adjudicated: 100, built: 80, seed: 361)
   rows = boards.map { |position, orders| RetreatReference.run(position, orders).first }
 
   def coast_clash?(orders)
@@ -1578,7 +1588,7 @@ RSpec.describe "TA.adjudicate on random retreat phases" do
   end
 
   it "covers bounces, void orders, convoyed attacks, split coasts and coast clashes (AC-7.1)" do
-    expect(boards.size).to eq(120)
+    expect(boards.size).to eq(180)
     expect(boards.count { |position, _| position.dislodged_units.any?(&:by_convoy) }).to be >= 10
     expect(boards.count { |position, _| position.dislodged_units.any? { |entry| entry.unit.location.coast } }).to be >= 10
     expect(rows.count { |list| list.any? { |row| row[2] == :bounced } }).to be >= 15
@@ -1601,11 +1611,11 @@ RSpec.describe "TA.adjudicate on random retreat phases" do
 end
 ```
 
-The thresholds are the spec's coverage floor, fixed by the plan. If the seeded corpus falls short of one, change the seed or the counts in `RetreatBoards` until it meets them; never lower a threshold.
+The thresholds are the spec's coverage floor, fixed by the plan. The plan review ran this corpus (seed 361): 46 boards with a convoyed attack, 29 with a fleet on a split coast, 23 with a bounce, 134 with a void order, 49 with a success and 19 coast clashes with two bounces, and no disagreement with the reference. If the seeded corpus falls short of one, change the seed or the counts in `RetreatBoards` until it meets them; never lower a threshold.
 
 Run: green at once if Phases 1 to 4 are right (the reference is independent, so a disagreement is a real bug, in the code or the reference: find which by reading the failing board's position, not by editing either to match). To prove the spec can fail, change the reference's `claims` grouping to group by `order.destination` (the location) instead of its province, run, see the coast-clash boards fail, and revert; record that in the commit message.
 
-Time the file. If it takes over 8 seconds, reduce `120` to `100` (keeping the thresholds) and the attempt bound in `RetreatBoards.adjudicated`. Commit: "Check random retreat phases against a reference".
+Time the file (it ran in about 2 seconds on the plan review's machine). If it takes over 8 seconds, reduce `built:` (keeping every threshold and keeping `adjudicated:` at 100, which AC-7.1 asks for). Commit: "Check random retreat phases against a reference".
 
 ---
 
@@ -1730,7 +1740,12 @@ Run: green as soon as Phases 1 to 4 are in, because the examples spec doesn't re
 
 After a movement phase, `TA.adjudicate` returns a position in the retreat phase (see [The next position](#the-next-position)): its `dislodged_units` holds every unit that must retreat, and its `standoffs` every province left empty by a standoff. This section says what a dislodged unit may do there and how the phase is resolved. The three entry points of the movement phase look at the position's `phase`: `TA.check` and `TA.legal_orders` take retreat-phase orders, and `TA.adjudicate` resolves the phase. One more entry point, `TA.retreat_options`, lists where a unit may go. Only a dislodged unit has orders in this phase.
 
-The examples use `vienna`, from [The next position](#the-next-position), and `retreat = result.position`, the retreat position it gives: Germany's army from Bohemia dislodged Austria's army in Vienna.
+The examples use `vienna` and `result`, from [The next position](#the-next-position): Germany's army from Bohemia dislodged Austria's army in Vienna. They also use these two names:
+
+```ruby
+retreat = result.position                         # the retreat position that adjudication gave
+austrian_army = TA::Unit.new(power: :austria, type: :army, location: L.new(province: :vie))
+```
 
 ### Retreat orders
 
@@ -1820,7 +1835,8 @@ moved.outcomes.map(&:result)                                  # => [:succeeded]
 moved.position.units.any? { _1.power == :austria && _1.location.province == :gal }   # => true
 [moved.position.phase, moved.position.dislodged_units, moved.position.standoffs, moved.paradox]   # => [:retreat, [], [], false]
 gone = TA.adjudicate(retreat, [])                             # no order: the unit is disbanded
-gone.outcomes   # => [Outcome(order: Disband(austria, vie), result: :disbanded, submitted: false, dislodged: false)]
+gone.outcomes
+# => [TA::Outcome.new(order: O::Disband.new(power: :austria, at: :vie), result: :disbanded, submitted: false, dislodged: false)]
 
 clash = TA::Position.new(map: "classic", season: :fall, year: 1901, phase: :retreat, ownership: {}, standoffs: [], units: [],
   dislodged_units: [TA::DislodgedUnit.new(unit: TA::Unit.new(power: :russia, type: :fleet, location: L.new(province: :bla)), attacker_from: :ank, by_convoy: false),
