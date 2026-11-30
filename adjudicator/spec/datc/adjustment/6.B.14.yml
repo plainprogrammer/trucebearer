@@ -1,0 +1,17 @@
+case: "6.B.14"
+summary: "A fleet build in a split-coast province that names no coast is refused; the second order, an army build there, is our own addition and shows that the refusal uses up nothing"
+position:
+  units: []
+  ownership: {stp: russia}
+counts:
+  russia: {builds: 1, disbands: 0}
+orders:
+  - order: {type: build, power: russia, at: stp, unit_type: fleet}
+    check: {legal: false, reason: coast_required}
+    result: void
+  - order: {type: build, power: russia, at: stp, unit_type: army}
+    check: {legal: true}
+    result: succeeded
+after:
+  units:
+    - {power: russia, type: army, at: stp}

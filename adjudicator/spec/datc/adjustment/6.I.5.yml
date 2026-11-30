@@ -1,0 +1,15 @@
+case: "6.I.5"
+summary: "A build in a home center that its power doesn't own at the moment is refused"
+position:
+  units:
+    - {power: germany, type: fleet, at: bal}
+  ownership: {hol: germany, war: germany}
+counts:
+  germany: {builds: 1, disbands: 0}
+orders:
+  - order: {type: build, power: germany, at: ber, unit_type: army}
+    check: {legal: false, reason: center_not_owned}
+    result: void
+after:
+  units:
+    - {power: germany, type: fleet, at: bal}

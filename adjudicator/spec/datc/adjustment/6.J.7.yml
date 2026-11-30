@@ -1,0 +1,16 @@
+case: "6.J.7"
+summary: "With no orders, one of two fleets is removed and the army and the other fleet stay"
+position:
+  units:
+    - {power: russia, type: army, at: boh}
+    - {power: russia, type: fleet, at: ska}
+    - {power: russia, type: fleet, at: nth}
+  ownership: {stp: russia, war: russia}
+counts:
+  russia: {builds: 0, disbands: 1}
+implied:
+  - {power: russia, at: nth}
+after:
+  units:
+    - {power: russia, type: army, at: boh}
+    - {power: russia, type: fleet, at: ska}

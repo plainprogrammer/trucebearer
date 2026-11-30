@@ -1,0 +1,14 @@
+case: "6.J.3"
+summary: "With no orders, the army that is farther from the owned center is the one removed"
+position:
+  units:
+    - {power: russia, type: army, at: lvn}
+    - {power: russia, type: army, at: pru}
+  ownership: {stp: russia}
+counts:
+  russia: {builds: 0, disbands: 1}
+implied:
+  - {power: russia, at: pru}
+after:
+  units:
+    - {power: russia, type: army, at: lvn}

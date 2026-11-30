@@ -8,7 +8,8 @@ require_relative "../support/datc"
 # added the convoy cases to it, and #39 the twelve convoy paradoxes (Datc::PARADOX_CASES).
 RSpec.describe "DATC fixtures: checking" do
   # Every fixture is run for checking: the cases adjudicated (Datc::ADJUDICATED), which include
-  # all of 6.A and 6.B except the two left out and the twelve convoy paradoxes.
+  # all of 6.A and 6.B except 6.B.9 (left out) and 6.B.14 (a build: it is encoded in spec/datc/adjustment/,
+  # spec 037) and the twelve convoy paradoxes.
   # See spec 011, "Cases encoded", spec 014, spec 015 and spec 039, "DATC cases".
   encoded = Datc::ADJUDICATED
   left_out = %w[6.B.9 6.B.14].freeze

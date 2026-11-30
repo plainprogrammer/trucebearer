@@ -1,0 +1,15 @@
+case: "6.I.4"
+summary: "A fleet can't be built on one coast of a province while a fleet of the same power stands on the other coast"
+position:
+  units:
+    - {power: russia, type: fleet, at: stp/sc}
+  ownership: {mos: russia, stp: russia}
+counts:
+  russia: {builds: 1, disbands: 0}
+orders:
+  - order: {type: build, power: russia, at: stp, unit_type: fleet, coast: nc}
+    check: {legal: false, reason: occupied}
+    result: void
+after:
+  units:
+    - {power: russia, type: fleet, at: stp/sc}

@@ -1,0 +1,14 @@
+case: "6.J.6"
+summary: "With no orders, one of two fleets is removed for an owned center that lies inland"
+position:
+  units:
+    - {power: russia, type: fleet, at: bot}
+    - {power: russia, type: fleet, at: nth}
+  ownership: {mun: russia}
+counts:
+  russia: {builds: 0, disbands: 1}
+implied:
+  - {power: russia, at: bot}
+after:
+  units:
+    - {power: russia, type: fleet, at: nth}

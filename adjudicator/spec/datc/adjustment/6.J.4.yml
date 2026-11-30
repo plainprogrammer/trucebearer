@@ -1,0 +1,14 @@
+case: "6.J.4"
+summary: "With no orders, two armies at the same distance from the owned center are separated by the alphabetical order of their province names"
+position:
+  units:
+    - {power: russia, type: army, at: lvn}
+    - {power: russia, type: army, at: ukr}
+  ownership: {mos: russia}
+counts:
+  russia: {builds: 0, disbands: 1}
+implied:
+  - {power: russia, at: lvn}
+after:
+  units:
+    - {power: russia, type: army, at: ukr}
