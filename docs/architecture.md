@@ -61,13 +61,13 @@ Neither target includes the phase clock, the shared display or backups. Also out
 |---|---|
 | 0.1.0 | The classic map, the value objects, checking a single order, and listing a unit's legal orders |
 | 0.2.0 | Movement adjudication, convoys included |
-| 0.3.0 | Retreats, adjustments, working out the next phase and the solo victory, and convoy paradoxes |
+| 0.3.0 | Retreats, adjustments, working out the next phase, the solo victory, and convoy paradoxes |
 
 The playtest needs 0.2.0. 1.0 needs 0.3.0.
 
 ## The boundary between the gem and the app
 
-The gem knows maps as data (the number of supply centers that wins alone comes from the map data), powers, provinces, coasts, units, order types, checking a single order against a position, adjudication of a full set of orders for a phase, retreat options, adjustment counts, the change of supply-center ownership after a fall (`TA.capture_centers`), working out the next phase (`TA.next_phase`), the solo victory, and the resulting position. (`TA` is short for `Trucebearer::Adjudicator`, as in `adjudicator/docs/interface.md`.)
+The gem knows maps as data, powers, provinces, coasts, units, order types, checking a single order against a position, adjudication of a full set of orders for a phase, retreat options, adjustment counts, the change of supply-center ownership after a fall (`TA.capture_centers`), working out the next phase (`TA.next_phase`), the solo victory (the number of supply centers that wins alone comes from the map data), and the resulting position. (`TA` is short for `Trucebearer::Adjudicator`, as in `adjudicator/docs/interface.md`.)
 
 The gem does not know games, seats, accounts, hosts, clocks, persistence, HTTP, or display. It reports a solo victory but does not end a game, and a draw, a year limit and the elimination of a power are not its rules.
 
