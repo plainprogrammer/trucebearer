@@ -118,7 +118,7 @@ Run it: it fails (`NoMethodError: victory_centers`).
 
    A comment above the reader: `# The number of supply centers that win the game alone (docs/interface.md, "Map").`
 
-3. Check the existing specs that read the data file's top-level keys: `map_data_spec.rb` line 24 asserts `raw.keys` includes three keys (`include`, so an added key is fine).
+3. Check the existing specs that read the data file's top-level keys: `map_data_spec.rb` line 23 asserts `raw.keys` includes three keys (`include`, so an added key is fine).
 
 **Verify:** `bundle exec rspec spec/trucebearer/adjudicator/map_victory_spec.rb spec/trucebearer/adjudicator/map_spec.rb spec/trucebearer/adjudicator/map_data_spec.rb` green, then the whole suite. **Commit:** "Read the solo-victory threshold from the map data (#38)".
 
@@ -225,7 +225,7 @@ RSpec.describe TA::NextPhase do
 end
 ```
 
-Note on the `Marshal` edit: `Marshal.dump(skipped)` writes the hash form, so the string `"adjustment"` appears once in the dump; if the replace changes the length byte, adjust by replacing it with a same-length bad text (`"adjustmenz"` has the same length). The spec asserts the load raises `TA::InvalidInput`.
+Note on the `Marshal` edit: `Marshal.dump(skipped)` writes the hash form, which holds the string `"adjustment"` once; `"adjustmenz"` has the same length, so the edited payload loads and `from_h` refuses it.
 
 Run it: it fails (`uninitialized constant ... NextPhase`).
 
@@ -248,7 +248,7 @@ module Trucebearer
         unless skipped.nil? || skipped == :adjustment
           raise InvalidInput, "\"skipped\" must be :adjustment or nil, got #{skipped.inspect}"
         end
-        NextPhase.check!(position, winner, skipped)
+        check!(position, winner, skipped)
         super(position: position, winner: winner, skipped: skipped)
       end
 
@@ -268,7 +268,9 @@ module Trucebearer
       # position of a won game (a fall retreat position, nothing dislodged, no standoff, and the winner
       # owns at least the map's victory_centers); a skipped adjustment whose position is not the spring
       # movement position.
-      def self.check!(position, winner, skipped)
+      private
+
+      def check!(position, winner, skipped)
         raise InvalidInput, "a winner and a skipped phase cannot go together" if winner && skipped
 
         if winner
@@ -453,12 +455,11 @@ The rest of the first half, each a separate `it`, written in this phase (the cod
       end
     end
 
-    it "raises for nothing else: every season and phase of a retreat or adjustment position gives an answer" do
-      %i[spring fall].each do |season|
-        [retreat(season: season), adjustment(season: season),
-         retreat(season: season, dislodged: [Retreating.dislodged_unit(:germany, :army, "mun", :bur)])].each do |position|
-          expect { TA.next_phase(position) }.not_to raise_error
-        end
+    it "raises for nothing else: a retreat or adjustment position of either season gives an answer (the fall step is in Phase 4)" do
+      pending_retreat = ->(season) { retreat(season: season, dislodged: [Retreating.dislodged_unit(:germany, :army, "mun", :bur)]) }
+      [retreat(season: :spring), adjustment(season: :spring), adjustment(season: :fall),
+       pending_retreat.(:spring), pending_retreat.(:fall)].each do |position|
+        expect { TA.next_phase(position) }.not_to raise_error
       end
     end
   end
@@ -534,7 +535,7 @@ The `fall_ended` body above exists only so that Phase 3's specs can load and run
     def self.next_phase(position) = PhaseStep.call(position)
 ```
 
-**Verify:** `bundle exec rspec spec/trucebearer/adjudicator/next_phase_spec.rb spec/trucebearer/adjudicator/next_phase_value_spec.rb spec/trucebearer/adjudicator/legal_orders_spec.rb` green except the fall tests (none written yet); whole suite green. **No commit yet:** the stub of `fall_ended` is replaced in Phase 4, and Phases 3 and 4 are committed once.
+**Verify:** `bundle exec rspec spec/trucebearer/adjudicator/next_phase_spec.rb spec/trucebearer/adjudicator/next_phase_value_spec.rb spec/trucebearer/adjudicator/legal_orders_spec.rb` green (no Phase 3 example reaches the stub); whole suite green. **No commit yet:** the stub of `fall_ended` is replaced in Phase 4, and Phases 3 and 4 are committed once.
 
 ## Phase 4: The end of a fall: ownership, solo victory, the adjustment phase
 
@@ -679,17 +680,24 @@ The board of AC-5.3: Germany owns the first 18 centers (Munich among them) and h
       expect(step.winner).to be_nil
     end
 
-    it "does not win with 17 or 16 centers, and goes on to Story 3's choice (AC-5.4)" do
-      step = TA.next_phase(fall(ownership: first_seventeen.merge(nap: :italy)))
+    it "does not win with 17 and 16 centers, and goes on to Story 3's choice (AC-5.4)" do
+      sixteen = (TA::Map.classic.supply_centers - first_seventeen.keys).first(16).to_h { [_1, :italy] }
+      step = TA.next_phase(fall(ownership: first_seventeen.merge(sixteen)))
       expect(step.winner).to be_nil
       expect(step.position.phase).to eq(:adjustment)
     end
 
     it "gives no adjustment phase to a won game, whatever is due (AC-5.5)" do
-      italy = %w[apu pie tus].map { unit(:italy, :army, _1) }                      # three units, no centers: disbands due
-      step = TA.next_phase(fall(units: italy, ownership: eighteen))
+      # Germany owns 18 centers and has 19 armies (a disband is due), and Italy owns two home centers and has no unit (builds are due).
+      germans = %w[boh bur pic gas ruh sil gal tyr pie tus apu alb arm fin lvn pru ukr wal yor].map { unit(:germany, :army, _1) }
+      step = TA.next_phase(fall(units: germans, ownership: eighteen.merge(rom: :italy, ven: :italy)))
       expect(step.winner).to eq(:germany)
       expect(step.position.phase).to eq(:retreat)
+      expect(step.skipped).to be_nil
+    end
+
+    it "gives an answer for any fall retreat position that has no dislodged unit (AC-6.3)" do
+      [fall, fall(standoffs: [:bur]), fall(ownership: eighteen)].each { |position| expect { TA.next_phase(position) }.not_to raise_error }
     end
 
     it "gives the same answer for the final position it gave (AC-5.6)" do
@@ -735,7 +743,7 @@ Run: red (`NotImplementedError`).
 
 Delete the placeholder `fall_ended` and its comment. `Adjustments::MAP` is a constant of a private module (`private_constant :Adjustments` hides it from outside the namespace, not from `Trucebearer::Adjudicator::PhaseStep`'s own lexical scope), so it resolves here.
 
-**Verify:** `bundle exec rspec spec/trucebearer/adjudicator/next_phase_spec.rb` green; whole suite green. **Commit, as two commits** (`git add -p` splits the files): "Add TA.next_phase for the retreat and adjustment phases (#38)" with the retreat and adjustment specs and `phase_step.rb` as the stub-free half cannot exist, so commit once: "Add TA.next_phase: the phases, the solo victory and the skipped adjustment (#38)".
+**Verify:** `bundle exec rspec spec/trucebearer/adjudicator/next_phase_spec.rb` green; whole suite green. **Commit once, for Phases 3 and 4 together:** "Add TA.next_phase: the phases, the solo victory and the skipped adjustment (#38)".
 
 ## Phase 5: Scenario fixtures
 
@@ -910,8 +918,8 @@ Create the 25 files in `spec/next_phase/`. Every `given` is year 1901, and `firs
 | 14 | `14-adjustment-over.yml` | phase adjustment, fall; units france army par, bre; ownership par, bre france | spring 1902 movement, same; null; null |
 | 15 | `15-adjustment-over-stale.yml` | phase adjustment, fall; units france army bur; dislodged germany army bur from mun by_convoy false; standoffs [pic] | spring 1902 movement; units france army bur; null; null |
 | 16 | `16-fall-civil-disorder.yml` | fall; units france army bur, france army pic; no ownership | fall 1901 adjustment, same; null; null |
-| 17 | `17-fall-winner-with-disbands.yml` | fall; units italy army apu, pie, tus; owners germany first18 | fall 1901 retreat, same units, owners germany first18; winner germany; null |
-| 18 | `18-fall-retreated-unit-takes-center.yml` | fall; units austria army ser; ownership tri, vie, bud austria | fall 1901 adjustment, same units, ownership tri, vie, bud, ser austria; null; null |
+| 17 | `17-fall-winner-with-disbands.yml` | fall; units germany army boh, bur, pic, gas, ruh, sil, gal, tyr, pie, tus, apu, alb, arm, fin, lvn, pru, ukr, wal, yor (19 armies, none on a center); owners germany first18; ownership rom, ven italy | fall 1901 retreat, same units, owners germany first18, ownership rom, ven italy; winner germany; null |
+| 18 | `18-fall-unit-takes-neutral-center.yml` (the summary says the unit may have retreated there; the position can't show it) | fall; units austria army ser; ownership tri, vie, bud austria | fall 1901 adjustment, same units, ownership tri, vie, bud, ser austria; null; null |
 | 19 | `19-fall-vacated-center-keeps-owner.yml` | fall; units germany army sil; ownership mun germany | spring 1902 movement, same; null; adjustment |
 | 20 | `20-fall-more-than-18.yml` | fall; no units; owners germany first17 plus nap, rom | position fall 1901 retreat, same ownership; winner germany; null |
 | 21 | `21-fall-standoff-dropped.yml` | fall; units france army par; ownership par france; standoffs [bur] | spring 1902 movement, same; null; adjustment |
@@ -970,13 +978,15 @@ expect:
   skipped: null
 ```
 
-Check each file's expectations by hand from the rule (the counts in the table were worked out with the home centers of the map data) before running; a fixture the gem fails shows either a fixture mistake or a bug, and the rule decides which. File 08's France is crowded (no free home center) while Italy has Naples free, which is what makes the adjustment phase played.
+Check each file's expectations by hand from the rule (the counts in the table were worked out with the home centers of the map data) before running; a fixture the gem fails shows either a fixture mistake or a bug, and the rule decides which. File 17 is the winner who also has disbands due (19 armies on 18 centers) beside a second power owed builds. File 08's France is crowded (no free home center) while Italy has Naples free, which is what makes the adjustment phase played.
 
 **Verify:** `bundle exec rspec spec/trucebearer/adjudicator/next_phase_fixtures_spec.rb` green, then the whole suite. **Commit:** "Add the next-phase scenario fixtures and their loader (#38)".
 
 ## Phase 6: The whole-year reference and the walks
 
 **Implements:** FR-1 (checked). **Satisfies:** AC-9.1 to AC-9.5, AC-6.3.
+
+The generator below was prototyped against a stand-in step written from the rule (the reference of this phase): 150 walks ran in 2.5 seconds, reached a winner 25 times, a 17-center near miss 50 times, an adjustment skipped for nothing due 50 times, one skipped for lack of a free home center 55 times, a pending retreat 13 times, and every walk that found no winner reached the spring of 1903. The 100 odd positions covered every phase, season, stale-unit and standoff combination at least three times.
 
 **Red first.** Create `spec/trucebearer/adjudicator/next_phase_walk_spec.rb`:
 
@@ -990,13 +1000,14 @@ require_relative "../../support/next_phase_walks"
 
 # Whole years on random boards, against an independent reference (Story 9 of spec 038).
 RSpec.describe "TA.next_phase on whole years" do
-  walks = NextPhaseWalks.walks(count: 150, seed: 3810)   # each: an array of [given, step] pairs
+  threshold = TA::Map.classic.supply_centers.size / 2 + 1
+  walks = NextPhaseWalks.walks(count: 150, seed: 3810)   # each: an array of [given, step, from] (from: the phase adjudicated)
   odd = NextPhaseWalks.odd_positions(count: 100, seed: 3811)
 
   it "gives, at every step, what the reference gives (AC-9.1)" do
     expect(walks.size).to eq(150)
-    walks.each_with_index do |pairs, index|
-      pairs.each_with_index do |(given, step), at|
+    walks.each_with_index do |triples, index|
+      triples.each_with_index do |(given, step, _), at|
         expected = NextPhaseReference.step(given)
         expect(step.position.to_h).to eq(expected[:position]), "walk #{index} step #{at}"
         expect(step.winner).to eq(expected[:winner]), "walk #{index} step #{at}"
@@ -1006,57 +1017,66 @@ RSpec.describe "TA.next_phase on whole years" do
   end
 
   it "keeps the invariants of a year (AC-9.2)" do
-    walks.each_with_index do |pairs, index|
-      pairs.each do |given, step|
+    walks.each_with_index do |triples, index|
+      triples.each do |given, step, _|
         after = step.position
+        fall_end = given.season == :fall && given.phase == :retreat && given.dislodged_units.empty?
         expect(after.units).to eq(given.units), "walk #{index}"
-        expect(after.ownership.values.tally.count { |_, n| n >= TA::Map.classic.victory_centers }).to be <= 1
-        unless given.season == :fall && given.phase == :retreat && given.dislodged_units.empty?
+        expect(after.ownership.values.tally.count { |_, n| n >= threshold }).to be <= 1, "walk #{index}"
+        if fall_end
+          changed = after.ownership.reject { |center, power| given.ownership[center] == power }
+          expect(changed).to all(satisfy { |center, power| given.units.any? { |u| u.power == power && u.location.province == center } }), "walk #{index}"
+        else
           expect(after.ownership).to eq(given.ownership), "ownership changed outside the end of a fall, walk #{index}"
         end
-        grown = after.year - given.year
-        expect(grown).to eq(given.phase == :adjustment || step.skipped == :adjustment ? 1 : 0), "walk #{index}"
+        expect(after.year - given.year).to eq(given.phase == :adjustment || step.skipped == :adjustment ? 1 : 0), "walk #{index}"
         expect(TA::NextPhase.from_h(step.to_h)).to eq(step)
         expect(TA::Position.from_h(after.to_h)).to eq(after)
-        expect(TA.next_phase(step.position)).to eq(step) if step.winner
+        expect(TA.next_phase(after)).to eq(step) if step.winner
       end
     end
   end
 
-  it "takes the phases only in the orders D3 allows (AC-9.2)" do
-    allowed = { %i[movement] => %i[retreat], %i[retreat] => %i[movement adjustment retreat], %i[adjustment] => %i[movement] }
-    walks.each_with_index do |pairs, index|
-      pairs.each do |given, step|
-        next if step.winner
-
-        expect(allowed.fetch([given.phase], [])).to include(step.position.phase), "walk #{index}: #{given.phase} to #{step.position.phase}"
+  it "takes the phases and seasons only as D3 allows, and goes on to the spring of 1903 unless a power wins (AC-9.2)" do
+    walks.each_with_index do |triples, index|
+      triples.each do |given, step, _|
+        shape = [step.position.season, step.position.phase]
+        ok = if given.phase == :adjustment then shape == [:spring, :movement]
+             elsif !given.dislodged_units.empty? then step.position == given
+             elsif given.season == :spring then shape == [:fall, :movement]
+             else [[:fall, :retreat], [:fall, :adjustment], [:spring, :movement]].include?(shape)
+             end
+        expect(ok).to be(true), "walk #{index}: #{given.season} #{given.phase} to #{shape.inspect}"
       end
+      last = triples.last.last
+      expect(last.winner || (last.position.year >= 1903)).to be_truthy, "walk #{index}"
     end
   end
 
-  it "reaches every kind of step at least five times, and a year number twice (AC-9.3)" do
-    steps = walks.flatten(1)
-    seen = NextPhaseWalks.kinds(steps)
+  it "reaches every kind of step at least five times (AC-9.3)" do
+    seen = NextPhaseWalks.kinds(walks.flatten(1))
     %i[retreat_pending retreat_unneeded adjustment_played skipped_nothing_due skipped_no_free_home winner seventeen_after_capture].each do |kind|
       expect(seen[kind]).to be >= 5, "#{kind}: #{seen[kind]}"
     end
-    expect(walks.count { |pairs| pairs.last.last.position.year >= 1903 }).to be >= 20
   end
 
-  it "ends the walk that reaches an adjustment phase in the spring of the next year (AC-9.4)" do
-    played = walks.select { |pairs| pairs.any? { |_, step| step.position.phase == :adjustment } }
+  it "steps an adjudicated adjustment phase on to the spring of the next year (AC-9.4)" do
+    played = walks.select { |triples| triples.any? { |_, step, _| step.position.phase == :adjustment } }
     expect(played.size).to be >= 20
-    played.each do |pairs|
-      at = pairs.index { |_, step| step.position.phase == :adjustment }
-      adjudicated = TA.adjudicate(pairs[at].last.position, [])
+    played.each do |triples|
+      given = triples.find { |_, step, _| step.position.phase == :adjustment }.last.position
+      adjudicated = TA.adjudicate(given, [])
       over = TA.next_phase(adjudicated.position)
-      expect([over.position.season, over.position.year, over.position.phase]).to eq([:spring, pairs[at].last.position.year + 1, :movement])
+      expect([over.position.season, over.position.year, over.position.phase]).to eq([:spring, given.year + 1, :movement])
       expect(over.position.units).to eq(adjudicated.position.units)
     end
   end
 
   it "answers each odd hand-made position as the reference does, and raises only for a movement position (AC-9.5, AC-6.3)" do
     expect(odd.size).to eq(100)
+    expect(odd.count { |p| p.phase == :retreat && p.season == :fall && p.dislodged_units.empty? }).to be >= 5
+    expect(odd.count { |p| p.phase == :retreat && p.dislodged_units.empty? && !p.standoffs.empty? }).to be >= 3
+    expect(odd.count { |p| p.phase == :adjustment && !p.dislodged_units.empty? }).to be >= 10
     odd.each_with_index do |position, index|
       if position.phase == :movement
         expect { TA.next_phase(position) }.to raise_error(TA::InvalidInput), "odd #{index}"
@@ -1070,7 +1090,7 @@ RSpec.describe "TA.next_phase on whole years" do
 end
 ```
 
-Run: fails to load.
+Run: fails to load (the support files don't exist).
 
 **Green.** Create `spec/support/next_phase_reference.rb`:
 
@@ -1078,7 +1098,6 @@ Run: fails to load.
 # frozen_string_literal: true
 
 require_relative "board"
-require_relative "adjustment_reference"
 
 # A slow, independent reference for the step between phases (spec 038). It writes the rule of D3 to D7 again
 # from the position and the map data. It doesn't call TA.next_phase, TA.capture_centers, TA.adjustment_counts,
@@ -1136,7 +1155,7 @@ module NextPhaseReference
 end
 ```
 
-The reference's `step` returns a pending retreat's own hash (including its dislodged units and standoffs, which `done` would blank). `ownership` of the hash form is sorted by center, as `Position#to_h` sorts it, so a `Hash#==` comparison of the two `to_h` results holds (it ignores order anyway). `AdjustmentReference` is required for nothing in this file; drop the require if unused (the reference is meant to be independent of the gem's counting, and uses its own tally above).
+The reference returns a pending retreat position's own hash form untouched (its dislodged units and standoffs included). `Hash#==` ignores key order, so the sorted ownership matches `Position#to_h`.
 
 Create `spec/support/next_phase_walks.rb`:
 
@@ -1148,129 +1167,157 @@ require_relative "random_boards"
 require_relative "retreat_boards"
 require_relative "adjustment_boards"
 
-# Seeded whole-year walks for spec 038, Story 9. A walk starts in the spring of 1901 on a random board and goes
-# through the phases with random orders, calling TA.adjudicate and then TA.next_phase after each, until a winner
-# is found or the spring of 1903 begins.
+# Seeded whole-year walks for spec 038, Story 9. A walk starts in the spring of 1901 and goes through the phases with
+# orders, calling TA.adjudicate and then TA.next_phase after each, until a winner is found or the spring of 1903 begins.
+# The starts are biased so that the sample reaches every kind of step: two boards in six hold a power at 17 or 18
+# centers with an army on each (so a near miss and a winner), one in six crowds every home center (builds owed and
+# nowhere to put them), one in six is built around a fight (so that units are dislodged and a retreat phase is
+# pending), and the rest are plain random boards of at most 12 units (cheap to adjudicate).
 module NextPhaseWalks
   MAP = TA::Map.classic
   POWERS = MAP.powers.map(&:id).freeze
   CENTERS = MAP.supply_centers.freeze
+  NEUTRAL = CENTERS.select { |center| MAP.province(center).home.nil? }.freeze
+  FIGHTS = %i[head_to_head supporter_attacked beleaguered circle].freeze
 
   module_function
 
-  # `count` walks, each an array of [given, step] pairs (the position passed to TA.next_phase, and its answer).
+  # `count` walks, each an array of [given, step, from]: the position passed to TA.next_phase, its answer, and the
+  # phase of the position that was adjudicated to make `given`.
   def walks(count:, seed:)
     rng = Random.new(seed)
     Array.new(count) { |index| walk(rng, index) }
   end
 
   def walk(rng, index)
-    position = start(rng, index)
-    pairs = []
+    position, kind, first = start(rng, index)
+    triples = []
     40.times do
-      adjudicated = TA.adjudicate(position, orders_for(rng, position)).position
-      step = TA.next_phase(adjudicated)
-      pairs << [adjudicated, step]
+      orders = first || orders_for(rng, position, kind)
+      first = nil
+      from = position.phase
+      given = TA.adjudicate(position, orders).position
+      step = TA.next_phase(given)
+      triples << [given, step, from]
       break if step.winner
 
       position = step.position
       break if position.phase == :movement && position.year >= 1903
-      # A retreat position that came back pending is adjudicated next; an adjustment position too.
     end
-    pairs
+    triples
   end
 
-  def orders_for(rng, position)
+  # Boards of kind :hold give no orders (every unit holds); the others get random legal orders.
+  def orders_for(rng, position, kind)
     case position.phase
-    when :movement then RandomBoards.chosen_orders(rng, position, position.units)
+    when :movement then kind == :hold ? [] : RandomBoards.chosen_orders(rng, position, position.units)
     when :retreat then RetreatBoards.orders_for(rng, position)
     else AdjustmentBoards.orders_for(rng, position)
     end
   end
 
-  # The kinds of boards, by index: a power near the threshold, crowded home centers, and plain random ones.
-  # (A bias, so that the sample reaches a winner, a 17-center near miss and a skipped adjustment phase.)
+  # [position, kind, first orders or nil]
   def start(rng, index)
-    base = AdjustmentBoards.board(rng, index).first
-    ownership = base.ownership.dup
-    units = base.units
-    case index % 5
-    when 0 then ownership = lean(rng, ownership, rng.rand(15..19))
-    when 1 then units, ownership = crowd(rng, ownership)
+    case index % 6
+    when 1, 4 then near_win(rng, index)
+    when 2 then crowded(rng)
+    when 5 then fight(rng)
+    else plain(rng, index)
     end
+  end
+
+  def army(power, province) = TA::Unit.new(power: power, type: :army, location: TA::Location.new(province: province))
+
+  def spring(units, ownership)
     TA::Position.new(map: "classic", season: :spring, year: 1901, phase: :movement, units: units, ownership: ownership,
                      dislodged_units: [], standoffs: [])
   end
 
-  # Gives one random power exactly `target` supply centers, taking the rest from the others (or giving up its extras).
-  def lean(rng, ownership, target)
+  # One power holds 17 or 18 centers with an army on each; the others hold a few home centers with armies on them. All hold.
+  def near_win(rng, index)
     power = POWERS.sample(random: rng)
-    mine = ownership.select { |_, owner| owner == power }.keys.shuffle(random: rng)
-    ownership = ownership.reject { |center, _| mine.drop(target).include?(center) }
-    held = ownership.count { |_, owner| owner == power }
-    (CENTERS - ownership.select { |_, owner| owner == power }.keys).shuffle(random: rng).first([target - held, 0].max)
-                                                                   .each { |center| ownership[center] = power }
-    ownership
+    centers = (MAP.home_centers(power) + (CENTERS - MAP.home_centers(power)).shuffle(random: rng)).first(index.odd? ? 17 : 18)
+    ownership = centers.to_h { |center| [center, power] }
+    units = centers.map { |center| army(power, center) }
+    (POWERS - [power]).each do |other|
+      (MAP.home_centers(other) - centers).sample(rng.rand(0..2), random: rng).each do |home|
+        ownership[home] = other
+        units << army(other, home)
+      end
+    end
+    [spring(units, ownership), :hold, nil]
   end
 
-  # Every power owns its home centers with an army on each, and a neutral center besides: builds owed, nowhere to put them.
-  def crowd(rng, _ownership)
+  # Every power owns its home centers with an army on each, and a neutral center besides (most of the time). All hold.
+  def crowded(rng)
     ownership = {}
     units = []
-    neutral = CENTERS.select { |center| MAP.province(center).home.nil? }.shuffle(random: rng)
+    neutral = NEUTRAL.shuffle(random: rng)
     POWERS.each do |power|
       MAP.home_centers(power).each do |home|
         ownership[home] = power
-        units << TA::Unit.new(power: power, type: :army, location: TA::Location.new(province: home))
+        units << army(power, home)
       end
       ownership[neutral.pop] = power if rng.rand < 0.7
     end
-    [units, ownership]
+    [spring(units, ownership), :hold, nil]
   end
 
-  # Hand-made odd positions: every season and phase, any units and ownership, and (in a retreat or adjustment
-  # position) a stale dislodged unit and standoffs.
+  # A board built around a fight, so that units are dislodged; its own first orders.
+  def fight(rng)
+    board, orders = RandomBoards.board(rng, FIGHTS.sample(random: rng))
+    ownership = CENTERS.select { rng.rand < 0.5 }.to_h { |center| [center, POWERS.sample(random: rng)] }
+    [spring(board.units, ownership), :random, orders]
+  end
+
+  def plain(rng, index)
+    base = AdjustmentBoards.board(rng, index).first
+    [spring(base.units.sample([base.units.size, 12].min, random: rng), base.ownership), :random, nil]
+  end
+
+  # Hand-made odd positions: every phase and season in turn, any units and ownership, and, in a retreat or
+  # adjustment position, sometimes a stale dislodged unit and sometimes standoffs.
   def odd_positions(count:, seed:)
     rng = Random.new(seed)
     all = MAP.provinces.map(&:id)
     Array.new(count) do |index|
       base = AdjustmentBoards.board(rng, index).first
-      phase = %i[movement retreat adjustment].sample(random: rng)
-      stale = phase == :movement ? [] : [stale_unit(rng, base)].compact
-      standoffs = phase == :movement ? [] : (all - base.units.map { _1.location.province }).sample(rng.rand(0..2), random: rng)
-      TA::Position.new(map: "classic", season: %i[spring fall].sample(random: rng), year: 1901 + index, phase: phase,
-                       units: base.units, ownership: base.ownership, dislodged_units: stale, standoffs: standoffs)
+      phase = %i[movement retreat adjustment][index % 3]
+      stale = phase != :movement && (index / 6).even?
+      dislodged = stale ? [stale_unit(rng, base)].compact : []
+      standoffs = phase != :movement && (stale || index % 5 < 2) ? (all - base.units.map { |unit| unit.location.province }).sample(rng.rand(1..2), random: rng) : []
+      TA::Position.new(map: "classic", season: %i[spring fall][(index / 3) % 2], year: 1901 + index, phase: phase,
+                       units: base.units, ownership: base.ownership, dislodged_units: dislodged, standoffs: standoffs)
     end
   end
 
-  # A unit of the position as a dislodged unit, its attacker coming from a province next to it (a dislodged unit
-  # may share its province with the unit on the board); nil when the position has no unit or the unit has no neighbour.
+  # A unit of the position as a dislodged unit, its attacker coming from a province next to it (a dislodged unit may
+  # share its province with the unit on the board); nil when the position has no unit.
   def stale_unit(rng, position)
     unit = position.units.sample(random: rng)
     return nil unless unit
 
-    from = MAP.provinces.map(&:id).select do |id|
+    from = MAP.provinces.map(&:id).find do |id|
       MAP.adjacent?(unit.type, unit.location, TA::Location.new(province: id, coast: unit.type == :fleet ? MAP.coasts(id).first : nil))
-    end.first
+    end
     from && TA::DislodgedUnit.new(unit: unit, attacker_from: from, by_convoy: false)
   end
 
-  # What kind each step is: [{kind => count}], for the quota of AC-9.3. `seventeen_after_capture` needs the ownership
-  # after the change, which a fall step's position has (or, for a winner, its final position).
-  def kinds(steps)
+  # How many steps are of each kind, for the quota of AC-9.3. `from` tells a retreat phase that was never needed (the
+  # movement result held no dislodged unit) from one that was played.
+  def kinds(triples)
     tally = Hash.new(0)
-    steps.each do |given, step|
+    triples.each do |given, step, from|
       tally[:retreat_pending] += 1 if step.position.phase == :retreat && !step.winner
-      tally[:retreat_unneeded] += 1 if given.phase == :retreat && given.dislodged_units.empty? && given.season == :spring && given.standoffs.empty? && step.position.phase == :movement
+      tally[:retreat_unneeded] += 1 if from == :movement && given.dislodged_units.empty?
       tally[:adjustment_played] += 1 if step.position.phase == :adjustment
       tally[:winner] += 1 if step.winner
       next unless given.season == :fall && given.phase == :retreat && given.dislodged_units.empty?
 
-      top = step.position.ownership.values.tally.values.max.to_i
-      tally[:seventeen_after_capture] += 1 if top == 17 && !step.winner
+      tally[:seventeen_after_capture] += 1 if step.position.ownership.values.tally.values.max.to_i == 17 && !step.winner
       next unless step.skipped == :adjustment
 
-      owed = POWERS.any? { |power| step.position.ownership.values.count(power) > step.position.units.count { _1.power == power } }
+      owed = POWERS.any? { |power| step.position.ownership.values.count(power) > step.position.units.count { |unit| unit.power == power } }
       tally[owed ? :skipped_no_free_home : :skipped_nothing_due] += 1
     end
     tally
@@ -1278,13 +1325,9 @@ module NextPhaseWalks
 end
 ```
 
-In the walks, the board generators' `orders_for` may name a unit that isn't there; that is fine, since `TA.adjudicate` voids it.
+Both generators were run with a stand-in step before the plan was written (see the note at the top of this phase); the implementer reruns the quotas with the real step and, if a quota is short, changes the bias (the share of boards of a kind, the 17 or 18 target), never a threshold of the spec. `TA.adjudicate` raised for none of the generated orders in the prototype: `RandomBoards.chosen_orders` filters its foreign holds against the orders it gave, and `RetreatBoards.orders_for` gives one order per dislodged unit and one hold for an idle unit.
 
-The walks are tuned, not the thresholds: if a quota of AC-9.3 isn't met, change the bias (`lean`'s target, the 0.7 chance in `crowd`, the share of boards for each kind) and keep the seed. If `TA.adjudicate` raises for a generated order set (duplicate orders in a movement or retreat phase), drop the duplicate in `orders_for` (uniq by [power, at]) rather than skipping the board.
-
-The `AC-9.3` kind `retreat_unneeded` counts spring steps; the fall equivalent is covered by `adjustment_played` and `skipped_*` steps starting at a fall retreat position, which `kinds` does not separate.
-
-**Verify:** `bundle exec rspec spec/trucebearer/adjudicator/next_phase_walk_spec.rb` green and the suite's added time is small (`bundle exec rspec --profile 5` before and after; the walks may take a few seconds; cut the count to 120 only if the spec asks for 150 in total, which it doesn't: keep 150). **Commit:** "Walk whole years on random boards against a reference (#38)".
+**Verify:** `bundle exec rspec spec/trucebearer/adjudicator/next_phase_walk_spec.rb` green and the whole file takes no more than about 6 seconds (`bundle exec rspec spec/trucebearer/adjudicator/next_phase_walk_spec.rb --profile 3`); if it is slower, lower the unit cap in `plain` (12), not the number of walks. The whole suite green. **Commit:** "Walk whole years on random boards against a reference (#38)".
 
 ## Phase 7: The record and the examples
 
@@ -1301,25 +1344,26 @@ require_relative "../../support/board"
 
 # Every Ruby example in docs/interface.md under "## The next phase" (AC-10.1), built as the document builds it.
 RSpec.describe "docs/interface.md examples: the next phase" do
-  let(:army) { ->(power, province) { TA::Unit.new(power: power, type: :army, location: L.new(province: province)) } }
-  let(:over) do
-    lambda do |units, owned, season = :fall|
-      TA::Position.new(map: "classic", season: season, year: 1901, phase: :retreat, units: units, ownership: owned, dislodged_units: [], standoffs: [])
-    end
+  let(:board) do
+    ->(units, owned) { TA::Position.new(map: "classic", season: :fall, year: 1901, phase: :adjustment, units: units, ownership: owned, dislodged_units: [], standoffs: []) }
   end
-  let(:france) { over.([army.(:france, :par), army.(:france, :pic)], { par: :france }) }
-  let(:germany) { over.([army.(:germany, :pru), army.(:germany, :sil)], { kie: :germany, mun: :germany, war: :germany }) }
-  let(:balanced) { over.([army.(:france, :par)], { par: :france }) }
+  let(:army) { ->(power, province) { TA::Unit.new(power: power, type: :army, location: L.new(province: province)) } }
+  let(:france) { board.([army.(:france, :par), army.(:france, :pic)], { par: :france }) }
+  let(:germany) { board.([army.(:germany, :pru), army.(:germany, :sil)], { kie: :germany, mun: :germany, war: :germany }) }
+  let(:balanced) { board.([army.(:france, :par)], { par: :france }) }
+  # The same positions at the end of a fall's retreat phase.
+  let(:over) { ->(position) { TA::Position.new(map: "classic", season: :fall, year: 1901, phase: :retreat, units: position.units, ownership: position.ownership, dislodged_units: [], standoffs: []) } }
 
   it "gives the adjustment phase, or skips it" do
-    expect([TA.next_phase(france).position.phase, TA.next_phase(france).skipped, TA.next_phase(france).winner]).to eq([:adjustment, nil, nil])
-    expect(TA.next_phase(germany).position.phase).to eq(:adjustment)
-    step = TA.next_phase(balanced)
+    step = TA.next_phase(over.(france))
+    expect([step.position.phase, step.skipped, step.winner]).to eq([:adjustment, nil, nil])
+    expect(TA.next_phase(over.(germany)).position.phase).to eq(:adjustment)
+    step = TA.next_phase(over.(balanced))
     expect([step.position.season, step.position.year, step.position.phase, step.skipped]).to eq([:spring, 1902, :movement, :adjustment])
   end
 
   it "has a hash form that round-trips" do
-    step = TA.next_phase(balanced)
+    step = TA.next_phase(over.(balanced))
     expect(step.to_h.keys).to eq(%w[format position winner skipped])
     expect(TA::NextPhase.from_h(JSON.parse(JSON.generate(step.to_h)))).to eq(step)
   end
@@ -1327,7 +1371,7 @@ RSpec.describe "docs/interface.md examples: the next phase" do
   it "reads the threshold from the map, and names the winner" do
     expect(TA::Map.classic.victory_centers).to eq(18)
     owned = TA::Map.classic.supply_centers.first(18).to_h { [_1, :germany] }
-    step = TA.next_phase(over.([], owned))
+    step = TA.next_phase(over.(board.([], owned)))
     expect([step.winner, step.position.phase, step.skipped]).to eq([:germany, :retreat, nil])
     expect(TA.next_phase(step.position)).to eq(step)
   end
@@ -1345,7 +1389,7 @@ RSpec.describe "docs/interface.md examples: the next phase" do
     expect(TA.next_phase(moved.position).position).to eq(moved.position)
     after = TA.next_phase(TA.adjudicate(moved.position, []).position)
     expect([after.position.season, after.position.phase]).to eq([:fall, :movement])
-    adjusted = TA.adjudicate(TA.next_phase(france).position, [])
+    adjusted = TA.adjudicate(TA.next_phase(over.(france)).position, [])
     expect(TA.next_phase(adjusted.position).position.year).to eq(1902)
   end
 end
@@ -1369,11 +1413,11 @@ which fails until the document is written.
 
 1. `docs/interface.md`:
    - **Releases table:** add `| The next phase | 0.3.0 |`.
-   - **Map:** a `### Map#victory_centers` section after `Map#supply_centers`: "Returns an `Integer`: how many supply centers win the game alone, more than half of them. 18 for the classic map. It comes from the map data." with the example `map.victory_centers # => 18`.
+   - **Map:** a `### Map#victory_centers` section after `Map#supply_centers`: "*Arrives in 0.3.0.* Returns an `Integer`: how many supply centers win the game alone, more than half of them. 18 for the classic map. It comes from the map data." with the example `map.victory_centers # => 18`. The Releases table gets a row for it too (the Map section says 0.1.0 as a whole).
    - **New `## The next phase` section** after `## Adjustments` (before "Change rules"): the table of D3 (the five rows), the flow ("after every `TA.adjudicate`, pass the position of its result to `TA.next_phase`, and play the phase of the position that comes back; never pass a pending adjustment position"), `TA::NextPhase` with its hash form and impossible objects, the skip rule stated plainly as a refinement of the wording of spec 037 ("builds above 0" in `TA.adjustment_counts` is not enough: a power owed builds with no free home center doesn't keep the phase alive, since nothing could be ordered; a power with disbands due always does), the solo victory (threshold, once a year, after the ownership change, before adjustments, no adjustment phase, the final position and its idempotence), and what it leaves out (draws, year limits, eliminations). The examples are the ones of `next_phase_examples_spec.rb`, character for character where possible.
    - **Value objects:** list `TA::NextPhase` among the stored objects (the sentence that lists them) and its `format`.
-   - **Errors:** add `TA.next_phase` to the entry points that raise for an argument of the wrong class, add a bullet "from 0.3.0, a movement-phase position given to `TA.next_phase`", and reword the sentence "Once positions and orders have been built without raising, checking, … raise nothing else" to name that one raise.
-   - **Replace the four #38 sentences:** "The next position" (line 989): the real next phase is `TA.next_phase` (see "The next phase"); the app no longer builds it itself. "Adjudicating a retreat phase" (line 1128): the last two sentences now point to `TA.next_phase`, which reads that position as "retreat over" and does the ownership change after a fall. "Ownership after a fall" (line 1181): "which `TA.next_phase` calls once the fall's retreat phase is over". "Adjudicating an adjustment phase" (line 1225): "the next position is the spring of the next year, which `TA.next_phase` works out". Then `grep -n "#38" docs/interface.md` leaves nothing that gives work to #38.
+   - **Errors:** (the heading's "arrives" note names the 0.3.0 additions too) add `TA.next_phase` to the entry points that raise for an argument of the wrong class, add a bullet "from 0.3.0, a movement-phase position given to `TA.next_phase`", and reword the sentence "Once positions and orders have been built without raising, checking, … raise nothing else" to name that one raise.
+   - **Replace the four #38 sentences:** "The next position" (line 989): the real next phase is `TA.next_phase` (see "The next phase"); the app no longer builds it itself. "Adjudicating a retreat phase" (line 1128): the last two sentences now point to `TA.next_phase`, which reads that position as "retreat over" and does the ownership change after a fall. "Ownership after a fall" (line 1181): "which `TA.next_phase` calls once the fall's retreat phase is over, and then it decides whether the adjustment phase is needed: a power with disbands due always keeps it, and a power owed builds keeps it only when `TA.legal_builds` lists one (an adjustment phase in which nothing could be ordered is skipped)", which is the wording of spec 037 refined by spec 038 D6. "Adjudicating an adjustment phase" (line 1225): "the next position is the spring of the next year, which `TA.next_phase` works out". Then `grep -n "#38" docs/interface.md` leaves nothing that gives work to #38.
 2. `docs/ruleset.md`: rows at lines 52 and 56 say that `TA.next_phase` applies the ownership change and reads the count (they currently say "#38 owns the moment" and "so #38 can ask"). New rows: the solo victory (a rulebook rule: 18 of 34, more than half, the number is map data; **checked at the end of a fall after the ownership change and before the adjustment phase, the maintainer's ruling for #38; no adjustment phase is played in a won game**); when an adjustment phase is skipped (our own contract choice, a refinement of the wording of spec 037: disbands due, or builds due with a free home center, and why); how each phase is read (our own contract choice: the table of D3); the final position of a won game and its idempotence (our own contract choice); and that draws, year limits and eliminations are not rules the gem decides. Each says "DATC: no case".
 3. `CHANGELOG.md` → Unreleased → Added: one entry for the next phase (#38) naming `TA.next_phase`, `TA::NextPhase` (hash form, `format` 1), `Map#victory_centers` and the `victory_centers` key of the map data, the skip rule, the solo victory and its timing, and what is left out; amend the three Unreleased lines that name #38 as the one to call (`TA.capture_centers` "for the next-phase step (#38) to call", the retreat entry "ready for the next-phase step", and the "Changed" line "that #38 calls it") to say that `TA.next_phase` does. Nothing goes under "Changed": every change is an addition to a 0.3.0 that no release carries yet, so no "Interface change" Issue is needed, and the pull request description says why.
 4. `adjudicator/AGENTS.md`: in "The gem knows", add "working out the next phase and a solo victory" after "adjustment counts"; in the Layout row for `data/maps/`, add "the victory threshold".

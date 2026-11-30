@@ -1,7 +1,7 @@
 # Feature 038: Work out the next phase and detect a solo victory
 
 **Status:** Approved
-**Version:** 1.1.1
+**Version:** 1.1.2
 **Created:** 2026-11-29
 **Last Updated:** 2026-11-29
 **Issue:** #38
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.1.2 | 2026-11-29 | Wording only, found while planning (the plan review round 1 and a prototype of the walks): AC-9.1 says how the random starts are biased (a third of the boards hold one power at 17 or 18 centers with an army on each, a sixth crowd every home center, a sixth are built around a fight) instead of "a quarter with 15 to 19 centers", because only that mix reaches every kind of step of AC-9.3 in a few seconds; the interface example builds `balanced` like the other examples. No decision, result or other AC changes |
 | 1.1.1 | 2026-11-29 | Gate A approved by the coordinator under the maintainer's delegation; no second review round. D6 is accepted: a build owed with no free home center does not keep the adjustment phase alive, since nothing could be ordered. `docs/ruleset.md` and `docs/interface.md` say so plainly, as a refinement of the wording of spec 037. No "Interface change" Issue, since everything is an addition (the pull request says why). The coordinator comments on #144 and opens the `repo` Issue for the `docs/architecture.md` boundary list. Status is now Approved |
 | 1.1.0 | 2026-11-29 | Folded in the Gate A review (round 1, approve with changes, four blocking) and the maintainer's ruling on the timing of the solo victory:<br>• **Ruling:** option A (D5): checked at the end of a fall, right after `TA.capture_centers`, before the adjustment phase. The pending markers are gone.<br>• AC-7.5 carves out the assertion that pins the public method list (AC-7.4); AC-5.3 and its fixture now resolve the retreat first and test the count after capture; AC-3.8 runs the real 037 chain (the dislodged army, the pending retreat, then the step); D6 is marked for the maintainer to see.<br>• Smaller: the example's undefined variable, D7's "carry on" wording, AC-5.8's use of the private loader, AC-3.1, AC-3.9, AC-5.9 and AC-9.2 made testable or removed, the "Changed" versus Interface-change question (additions only), 25 fixtures, two-year walks with a biased generator, a second sample of odd hand-made positions |
 | 1.0.0 | 2026-11-29 | Initial draft. The route and the entry point, the raising rules, the retreat-pending rule, the skip rule, the exclusions and the unchanged `format` were put to the coordinator first and accepted. The timing of the solo victory (D5) was left to the maintainer |
@@ -118,7 +119,7 @@ TA::Map.classic.victory_centers   # => 18
 An immutable `Data` class carrying `format`. Fields: `position` (a `TA::Position`), `winner` (a power identifier, or `nil`) and `skipped` (`:adjustment`, or `nil`).
 
 ```ruby
-step = TA.next_phase(balanced)   # `balanced` is defined under "TA.next_phase(position)" below
+step = TA.next_phase(over.(balanced))   # `over` and `balanced` are defined under "TA.next_phase(position)" below
 step.to_h
 # => {"format" => 1, "position" => {...a position's hash form...}, "winner" => nil, "skipped" => "adjustment"}
 TA::NextPhase.from_h(JSON.parse(JSON.generate(step.to_h))) == step   # => true
@@ -144,8 +145,8 @@ step = TA.next_phase(over.(france))                  # one disband is due
 [step.position.phase, step.position.season, step.skipped, step.winner]   # => [:adjustment, :fall, nil, nil]
 step = TA.next_phase(over.(germany))                 # one build is due, Kiel is free
 step.position.phase                                  # => :adjustment
-balanced = TA::Position.new(map: "classic", season: :fall, year: 1901, phase: :retreat, units: [army.(:france, :par)], ownership: {par: :france}, dislodged_units: [], standoffs: [])
-step = TA.next_phase(balanced)                       # nothing to build or disband
+balanced = board.([army.(:france, :par)], {par: :france})     # `board` as in the adjustment examples
+step = TA.next_phase(over.(balanced))                # nothing to build or disband
 [step.position.season, step.position.year, step.position.phase, step.skipped]   # => [:spring, 1902, :movement, :adjustment]
 ```
 
@@ -264,7 +265,7 @@ The DATC has no cases for the step between phases, nor for a solo victory. Where
 **I want** whole years of play walked on random boards against a slow independent reference
 **So that** a rule the scenarios don't reach can't hide
 
-- [ ] **AC-9.1** Given at least 150 seeded walks, each starting from a random spring movement position (random ownership, with a quarter of the boards giving one power 15 to 19 centers, units on and off centers, fleets on split coasts, and random orders for the movement phase) When each is run by `TA.adjudicate` and `TA.next_phase` through two years (spring 1901 to spring 1903) or until a winner is found, with random legal retreat orders, and random builds and disbands (legal and illegal, too many, too few), and the walk steps after every adjudication, Then at every step the result of `TA.next_phase` equals that of a reference written in the spec from the rules in this document. The reference decides without calling `TA.next_phase`, `TA.capture_centers`, `TA.adjustment_counts`, `TA.legal_builds` or `Map#victory_centers`: it counts centers from `ownership` and units from `units`, works out the free home centers from the map data, and takes the threshold as half of the supply centers, plus one
+- [ ] **AC-9.1** Given at least 150 seeded walks, each starting from a random spring movement position (random ownership and units on and off centers, fleets on split coasts and random orders for the movement phase, with a third of the boards holding one power at 17 or 18 centers with an army on each, a sixth crowding every home center with armies, and a sixth built around a fight so that units are dislodged) When each is run by `TA.adjudicate` and `TA.next_phase` through two years (spring 1901 to spring 1903) or until a winner is found, with random legal retreat orders, and random builds and disbands (legal and illegal, too many, too few), and the walk steps after every adjudication, Then at every step the result of `TA.next_phase` equals that of a reference written in the spec from the rules in this document. The reference decides without calling `TA.next_phase`, `TA.capture_centers`, `TA.adjustment_counts`, `TA.legal_builds` or `Map#victory_centers`: it counts centers from `ownership` and units from `units`, works out the free home centers from the map data, and takes the threshold as half of the supply centers, plus one
 - [ ] **AC-9.2** Given every walk Then: the phases follow each other only as D3 allows (movement, then retreat only when a unit was dislodged, then the fall movement, retreat when needed, then adjustment only when a power has something to do, then the spring of the next year); ownership changes only at the step that ends a fall, only to the power of a unit standing in a center, and never in a spring; the units of the next position equal those of the given one; the year grows by one exactly when an adjustment is over or skipped, so it grows twice in a two-year walk; no two powers reach the threshold at once; a winner's position stepped again gives the same result (AC-5.6); and every next position round-trips through `to_h` and `from_h`
 - [ ] **AC-9.3** Given the walks Then the sample reaches each of these at least five times, which the spec asserts so that a sample that never reaches one fails: a retreat pending, a retreat that was never needed, an adjustment played, an adjustment skipped because nothing is due, an adjustment skipped because the only builds owed have no free home center, a winner, and a power that stands at 17 centers after the ownership change without winning. The generator is biased to reach them (some boards have all home centers occupied, some have one power at 17 or 18 centers), and says so in its comment
 - [ ] **AC-9.4** Given the walk that reaches an adjustment phase Then the adjustment phase adjudicated by `TA.adjudicate` and stepped gives the spring of the next year, and its units are those of the adjudication
