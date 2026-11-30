@@ -185,6 +185,7 @@ RSpec.describe "About this instance", type: :request do
         "AGPL-3.0-or-later",
         "CC BY-SA 4.0, © 2026 James Thompson",
         "SIL Open Font License 1.1, © 2017 IBM Corp.",
+        "MIT License, © 2020-2026 Paweł Kuna",
         "SIL Open Font License 1.1, © The Fraunces Project Authors"
       ])
     end
@@ -207,7 +208,7 @@ RSpec.describe "About this instance", type: :request do
         expect(response).to have_http_status(:ok)
         expect(page.css("#about-source")).not_to be_empty
         expect(page.css("a").map { |a| a["href"] }).to include(repo)
-        expect(page.css("#about-licenses .key-value > div").size).to eq(5)
+        expect(page.css("#about-licenses .key-value > div").size).to eq(6)
         expect(page.text.squish).to include("independent, unofficial companion")
       end
     end

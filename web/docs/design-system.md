@@ -115,6 +115,8 @@ supply_center_icon(owner, size: 32, decorative: false)
 - The power and the type each accept a symbol or a string. An unknown power or type, or a size that is not an Integer above zero, raises `ArgumentError`. A `nil` owner is the unowned look.
 - Parts of a drawing are classes (`unit-icon__silhouette`, `supply-center-icon__disk`, and so on). A page with many icons never repeats an id.
 
+`glyph` draws the interface glyphs (see "Glyphs (#82)" below); it never draws a unit or a supply center.
+
 Issue #21 adds three more helpers: `join_code_text(code)` (the code as mono text in two groups), `qr_card(url, label:, caption: nil)` (an inline SVG code on white, the caption, the link as text) and `power_tiles(taken: [])` (seven tiles, each with its badge). Draw these parts only through them.
 
 ## Component catalog
@@ -130,7 +132,7 @@ Class names follow the pattern of the base stylesheet: block, `__element`, `--va
 | Component | Class | Built by | Notes |
 |---|---|---|---|
 | Phase header | `.phase-header` (partial `phases/_header`) | #22 (built) | Season, year, phase type in mono capitals; the viewer's power badge on the right |
-| Banner | `.banner` (`--info`, `--warning`, `--danger`; partial `shared/_banner`) | #22 (built) | One sentence ("Orders are locked", "Acting as Italy", "The host entered your orders at 8:42"); rendered through one partial so #82 can add a glyph in one place. #26 builds its step-in bar and the owner's notice from it (`step_ins/_bar`, `step_ins/_notices`), nothing new |
+| Banner | `.banner` (`--info`, `--warning`, `--danger`; partial `shared/_banner`) | #22 (built) | One sentence ("Orders are locked", "Acting as Italy", "The host entered your orders at 8:42"); rendered through one partial, which draws a glyph (#82) before the sentence, chosen by the kind (info, warning, error). #26 builds its step-in bar and the owner's notice from it (`step_ins/_bar`, `step_ins/_notices`), nothing new |
 | Confirmation page | `.confirm` (layout partial `shared/_confirm`) | #22 (built) | A full page, not a modal: heading, consequences in plain words, confirm button, cancel link. #26 reuses it for the step-in confirmation, danger variant |
 | Join code | `.join-code` (`join_code_text`) | #21 (built) | Six mono characters, large, in two groups of three, as one selectable line of text |
 | QR card | `.qr-card` (`__code`, `__caption`, `__link`; `qr_card`) | #21 (built) | QR code on white with a caption under it (the join code, or a power's badge for a seat) and the link as text |
@@ -139,8 +141,8 @@ Class names follow the pattern of the base stylesheet: block, `__element`, `--va
 | Unit row | `.unit-row` (extends `.list__row`; partial `seat_orders/_unit_row`) | #23 (built) | Unit icon, province name with its abbreviation, current order or "holds", chevron drawn by CSS |
 | Picker step | `.picker`, `.picker__draft` (partial `order_pickers/_draft`; choices `order_pickers/_choice`) | #23 (built) | Each step is a page; the draft order so far at the top; choices are a `.list` of links, and the last pick is a form |
 | Submit bar | `.submit-bar`, `.save-status` (partials `seat_orders/_submit_bar`, `shared/_save_status`) | #23 (built) | In `.app-actions`; the button carries the count ("2 of 3 ordered"); the status reads "Saved", "Saves when you pick", "Not saved", and "Saving…" while Turbo submits a form |
-| Seat status | `.seat-status` (helper `seat_status`, partials `shared/_seat_status` for the rows and `phases/_status` for the heading and stream) | #24 (built) | Seven rows: badge plus "Submitted" or "Not submitted"; a polite live list that a stream message morphs, so only a changed row is announced; the same list on the seat page and next to the host's reveal button |
-| Result row | `.result-row`, `.outcome-tag` (partials `results/_row`, `results/_outcome_tag`) | #25 (built) | The unit and its order in words, then a mono tag ("Succeeded", "Bounced", "Support cut", "Dislodged"); dislodged uses `danger`; the one tag partial is the only writer of `.outcome-tag`; an implied hold carries a muted note |
+| Seat status | `.seat-status` (helper `seat_status`, partials `shared/_seat_status` for the rows and `phases/_status` for the heading and stream) | #24 (built) | Seven rows: badge plus "Submitted" or "Not submitted"; a glyph (#82) before each state's word (submitted, not submitted); a polite live list that a stream message morphs, so only a changed row is announced; the same list on the seat page and next to the host's reveal button |
+| Result row | `.result-row`, `.outcome-tag` (partials `results/_row`, `results/_outcome_tag`) | #25 (built) | The unit and its order in words, then a mono tag ("Succeeded", "Bounced", "Support cut", "Dislodged"), each of those four with a glyph (#82) before its word and the other kinds words alone; dislodged uses `danger`; the one tag partial is the only writer of `.outcome-tag`; an implied hold carries a muted note |
 | Result group | `.result-group` (`--reading`; partials `results/_group`, and `results/_section` for the heading, banners, groups and the list of earlier results) | #25 (built) | Grouped by power; the host's reading variant has larger type, and groups holding a dislodged unit come first |
 | Segmented toggle | `.segmented` (partial `shared/_segmented`) | #27 (built) | Army or fleet, spring or fall; a radio group drawn as joined buttons, the selected option in `primary` with `on-primary`; the radios stay real, clipped to a pixel, and the label is the 44-pixel target |
 | Game card | `.game-card` (partial `home/_game_card`, helper `game_started`) | #28 (built), #121 | Name or start date, phase header, your power: one link to a game on the home page, titled with the game's name or, with none, the date it started (a named card also says when it started), with "You host this game" for a host |
@@ -164,7 +166,38 @@ Class names follow the pattern of the base stylesheet: block, `__element`, `--va
 
 ### Glyphs (#82)
 
-Outcome (succeeded, bounced, cut, dislodged), seat state (submitted, not submitted, absent), banner (info, warning, error), chrome (back, chevron, host, history). In the playtest these states use words alone.
+Fourteen small interface drawings, copied unchanged from Tabler Icons (MIT, © 2020-2026 Paweł Kuna), release `v3.53.0`, the `icons/outline/` folder, into `web/app/assets/images/glyphs/`. The folder holds the license text (`LICENSE`) and a record of each file's source path and SHA-256 (`SOURCE.txt`); a spec fails if a file differs from its record. No gem, package or font is added. The game's own icons (army, fleet, supply center, power badge) are original and are never taken from a set: `unit_icon` and `supply_center_icon` still draw those.
+
+| Name | Tabler file | Used for |
+|---|---|---|
+| `succeeded` | `check.svg` | Outcome tag "Succeeded" |
+| `bounced` | `arrow-bounce.svg` | Outcome tag "Bounced" |
+| `cut` | `scissors.svg` | Outcome tag "Support cut" |
+| `dislodged` | `door-exit.svg` | Outcome tag "Dislodged" |
+| `submitted` | `circle-check.svg` | Seat state "Submitted" |
+| `not_submitted` | `circle-dashed.svg` | Seat state "Not submitted" |
+| `absent` | `user-off.svg` | Seat state "Absent" (#48 uses it; no page draws it yet) |
+| `info` | `info-circle.svg` | Info banner |
+| `warning` | `alert-triangle.svg` | Warning banner |
+| `error` | `alert-octagon.svg` | Danger banner |
+| `back` | `arrow-left.svg` | Chrome (not used by a screen yet) |
+| `chevron` | `chevron-right.svg` | Chrome (the unit row's chevron is still drawn by CSS) |
+| `host` | `crown.svg` | Chrome (not used by a screen yet) |
+| `history` | `history.svg` | Chrome (not used by a screen yet) |
+
+```ruby
+glyph(name, decorative: true, label: nil)
+```
+
+- `glyph` inlines the drawing (no `url(`, no `<img>`, no `id`, no text) as an `svg` with the classes `glyph` and `glyph--<name>` (underscores become hyphens). The files are read once, when the helper loads.
+- The name is a symbol or a string. An unknown name raises `ArgumentError`; nothing falls back to a blank or default glyph.
+- Decorative (the default) renders `aria-hidden="true"`: the glyph sits beside its word. `decorative: false` needs a non-blank `label:` and renders `role="img"` with it; a `label:` on a decorative glyph raises `ArgumentError`.
+- **Where each is drawn:** the outcome tag (`results/_outcome_tag`, for the four kinds above; the other six kinds stay words alone), the seat state (`shared/_seat_status`, inside `.seat-status__state`) and the banner (`shared/_banner`, by kind; any other kind raises). The glyph comes first, directly before the word with no whitespace between, so a tag, a state or a banner has exactly the text it had without it. The gap is the glyph's own margin.
+- **Size and colour.** A glyph is `1em` square and takes the colour of its text through `currentColor`, so it is as visible as that text and needs no contrast pair of its own. One rule in `components.css` (about 180 bytes) does this.
+- **Meaning never rests on colour (decision 45).** A glyph never stands without its word. Within a family the silhouettes differ: a tick, a spring, scissors and a door; a ticked, a dashed and a struck circle; a circle, a triangle and an octagon.
+- **Standing alone.** No glyph does in this release. When one does (an icon-only "back" or "history" control), the control carries the name, with a visible label or its own `aria-label`, and the glyph inside stays decorative. `decorative: false` with a `label:` is for a drawing that is itself the only content and sits in no labelled control.
+- **Secrecy.** A glyph is chosen by the same value its word is chosen by (the kind, or the submitted flag), so it shows nothing the word did not. The live seat-status message may carry exactly the glyph for its word in each state span, and nothing else besides the word.
+- **Changing a drawing.** Copy another file from the same release (or deliberately move to a later one), update `SOURCE.txt`, the table above, `web/NOTICE` and, in a root pull request, the root `NOTICE`. Never edit a copy.
 
 ### Map-only icons (1.x, not drawn yet)
 

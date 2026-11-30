@@ -6,6 +6,7 @@ module AboutHelper
     [ "The rules engine (trucebearer-adjudicator)", "AGPL-3.0-or-later", %w[adjudicator/LICENSE] ],
     [ "Artwork, logo and unit icons", "CC BY-SA 4.0, © 2026 James Thompson", %w[assets/LICENSE] ],
     [ "The IBM Plex Mono font", "SIL Open Font License 1.1, © 2017 IBM Corp.", %w[web/app/assets/fonts/OFL.txt] ],
+    [ "The interface glyphs (Tabler Icons)", "MIT License, © 2020-2026 Paweł Kuna", %w[web/app/assets/images/glyphs/LICENSE] ],
     [ "The wordmark's letter shapes (Fraunces, outlined)", "SIL Open Font License 1.1, © The Fraunces Project Authors", %w[NOTICE] ]
   ].freeze
 end
