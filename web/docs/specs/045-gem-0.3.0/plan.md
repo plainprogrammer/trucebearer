@@ -74,13 +74,13 @@ Commit: "Patch spec 045 after reading the code it changes".
 
 **Satisfies:** AC-1.1, AC-1.2. **Files:** `spec/config/gemfile_pin_spec.rb`, `Gemfile`, `Gemfile.lock`.
 
-0. **The first test written (spec AC-2.1).** Before the pin moves, add the two AC-2.1 examples of Phase 2 to `rules_engine_adjudicate_spec.rb` (the retreat and adjustment example, and the wrong-class one) with the `dislodged:` helper, and run that file under 0.2.0: the retreat-and-adjustment example is **red** because `RulesEngine.adjudicate` raises `InvalidInput` for a position outside the movement phase. Commit: "Expect a result for a retreat and an adjustment position". (The old example at line 43 stays until step 3, where it turns red under 0.3.0 and is deleted.)
+0. **The first test written (spec AC-2.1).** Before the pin moves, add the two AC-2.1 examples of Phase 2 to `rules_engine_adjudicate_spec.rb` (the retreat and adjustment example, and the wrong-class one) with the `dislodged:` helper, and run that file under 0.2.0: the retreat-and-adjustment example is **red** because `RulesEngine.adjudicate` raises `InvalidInput` for a position outside the movement phase. Do not commit it yet: it is committed with the pin in step 5, so no commit is red. (The old example at line 43 stays until step 5.)
 1. **Red.** In `gemfile_pin_spec.rb` change `tag: "adjudicator-v0\.2\.0"` to `tag: "adjudicator-v0\.3\.0"`. Run `bundle exec rspec spec/config/gemfile_pin_spec.rb`: the first example fails (the Gemfile still says 0.2.0).
 2. **Green.** In `Gemfile` line 37 change the tag to `adjudicator-v0.3.0`. Run the same spec: green.
-3. **Lock.** `bundle install` (not frozen; the tag is fetched over https, which is approved). `Gemfile.lock` changes its `revision:`, `tag:` and `trucebearer-adjudicator (0.3.0)` lines and nothing else. Check with `git diff --stat Gemfile.lock` and `git diff Gemfile.lock`; if any other gem moved, undo and report. Proof: `BUNDLE_FROZEN=true bundle install` succeeds and `bundle exec ruby -e 'require "trucebearer/adjudicator"; puts Trucebearer::Adjudicator::VERSION'` prints `0.3.0` (run in `web/`, only as a shell check, not in a spec). The AC-2.1 examples are now green; delete the old example at line 43, which is the one red the whole suite shows next.
+3. **Lock.** `bundle install` (not frozen; the tag is fetched over https, which is approved). `Gemfile.lock` changes its `revision:`, `tag:` and `trucebearer-adjudicator (0.3.0)` lines and nothing else. Check with `git diff --stat Gemfile.lock` and `git diff Gemfile.lock`; if any other gem moved, undo and report. Proof: `BUNDLE_FROZEN=true bundle install` succeeds and `bundle exec ruby -e 'require "trucebearer/adjudicator"; puts Trucebearer::Adjudicator::VERSION'` prints `0.3.0` (run in `web/`, only as a shell check, not in a spec). The AC-2.1 examples are now green.
 4. **Whole suite**, to see what 0.3.0 breaks. Expected red: exactly `spec/models/rules_engine_adjudicate_spec.rb:43` ("raises InvalidInput for a position outside the movement phase"). Anything else red is a surprise: stop, find the cause (`sdd-superpowers:systematic-debugging`), and amend the spec before going on.
+5. **Delete and commit.** Delete the old example at line 43 (the one red of step 4), then run the files of steps 0 and 1 and the whole suite once more: 0 failures. Commit: "Pin adjudicator-v0.3.0 and expect a result for a retreat and an adjustment position" (the Gemfile, the lock, the pin spec, the helper and the AC-2.1 examples).
 
-Commit: "Pin adjudicator-v0.3.0".
 
 ## Phase 2: The engine door (Story 2)
 
@@ -125,7 +125,7 @@ it "resolves a retreat position and an adjustment position, with no orders, inst
 end
 ```
 
-Under 0.2.0 the second example is **red** for the right reason (it raises); the pin turns it green with no app change, since the gem does the work. The old example at line 43 is deleted when the pin moves (Phase 1 step 3).
+Under 0.2.0 the second example is **red** for the right reason (it raises); the pin turns it green with no app change, since the gem does the work. The old example at line 43 is deleted in Phase 1 step 5.
 
 **AC-2.4** (same file), three results from real engine output, one of them a convoy paradox, and one hash that breaks a 0.3.0 rule:
 
@@ -192,7 +192,7 @@ ORDER_CLASSES = [ TA::Order::Hold, TA::Order::Move, TA::Order::MoveViaConvoy, TA
 
 **AC-2.5.** The unchanged specs `phase_reveal_real_engine_spec.rb`, `phase_reveal_spec.rb` and `rules_engine_next_phase_spec.rb` are run and pass, untouched. `next_movement_position` is not edited in this phase (Phase 5 edits only its comment).
 
-Run: the files of this phase, green. Commits: "Check the 0.3.0 results through the loader and the column" (AC-2.3, AC-2.4), "Accept retreat, disband and build orders in the engine door" (the AC-2.2 specs and `ORDER_CLASSES`). The AC-2.1 commit was made in Phase 1 step 0.
+Run: the files of this phase, green. Commits: "Check the 0.3.0 results through the loader and the column" (AC-2.3, AC-2.4), "Accept retreat, disband and build orders in the engine door" (the AC-2.2 specs and `ORDER_CLASSES`). The AC-2.1 examples were committed in Phase 1 step 5.
 
 ## Phase 3: Words and sentences (Story 4)
 
@@ -424,7 +424,7 @@ it "records spec 045's nine order classes in spec 019's changelog (spec 045 AC-5
   expect(version).to eq("1.4.0")
   expect(row).to include("AC-2.5").and include("AC-4.2").and include("nine")
 end
-# … one each for 022 (1.11.0: asserts AC-5.6, D3, next_movement_position, #46 and "next_phase"; a spec file never writes the bare token TA, which the boundary spec scans for),
+# … one each for 022 (1.11.0: asserts AC-5.6, D3, next_movement_position, #46 and "next_phase"; the boundary spec scans spec files for the gem's short constant, so none may contain it, even in a comment),
 # 025 (1.4.0: D6, AC-7.4, AC-1.4, AC-8.1, eleven, Dislodged), 029 (1.0.2: Known limits, 0.2.0),
 # 023 (1.3.0: six order shapes; a minor, because an existing example requires a 1.x.0 version line) and 082 (1.1.2: other eight kinds)
 it "says the design system has eight outcome kinds with a word alone (spec 045 AC-5.5)" do
