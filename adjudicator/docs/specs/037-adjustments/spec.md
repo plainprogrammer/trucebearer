@@ -1,7 +1,7 @@
 # Feature 037: Adjudicate adjustment phases
 
-**Status:** Draft
-**Version:** 1.1.0
+**Status:** Approved
+**Version:** 1.1.1
 **Created:** 2026-11-29
 **Last Updated:** 2026-11-29
 **Issue:** #37
@@ -15,6 +15,7 @@
 |---------|------|--------|
 | 1.0.0 | 2026-11-29 | Initial draft. The maintainer has ruled on the two open choices: Option A for the boundary with #38 (D4), and declined builds allowed (D6). The readings that the fixtures force (D5, D7, D8) are decided |
 | 1.1.0 | 2026-11-29 | Folded in the Gate A review (round 1, approve with changes, two blocking):<br>• "Pass unchanged" ACs (AC-3.9, AC-5.6, AC-6.14) now exclude the existing assertions about an adjustment position, which are replaced.<br>• AC-10.2 now lists every `interface.md` statement that becomes false (outcomes table, shared-symbol promise, value-objects intro, `Disband`, `submitted`, reasons, "Errors", the retreat sections); AC-10.3 and AC-10.4 add the `ruleset.md` and `CHANGELOG.md` lines.<br>• `AdjustmentCount` has no hash form and no `format` (D3, D13, AC-9.1): it is a read-only query result and `docs/architecture.md` lists the stored objects.<br>• A `Disband` in an adjustment position can't give `:wrong_phase` (table, AC-4.2, AC-6.9). D7 defines the distance graph. `:ignored` and `Build` outcomes are tied to the adjustment phase (AC-9.5). New ACs: no free home center, stale dislodged units, a fleet on a split coast in the distance, concrete values in AC-2.5 and AC-3.3 |
+| 1.1.1 | 2026-11-29 | Gate A approved by the coordinator under the maintainer's delegation; no second review round (the blocking items were about ACs and the record). D1 to D14 and the six open choices accepted. Status is now Approved. Notes for the plan: open the "Interface change" Issue (label `web`) when the pull request is ready; the plan names each existing spec assertion about an adjustment position that is replaced; the pull request says the gem has no linter |
 
 ## Problem Statement
 
