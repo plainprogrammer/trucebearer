@@ -1,6 +1,6 @@
 # Plan 038: Work out the next phase and detect a solo victory
 
-**Spec:** `docs/specs/038-next-phase/spec.md` v1.1.1 (Approved). **Issue:** #38. **Branch:** `adjudicator/38-next-phase`.
+**Spec:** `docs/specs/038-next-phase/spec.md` v1.1.2 (Approved). **Issue:** #38. **Branch:** `adjudicator/38-next-phase`.
 
 ## Goal
 
@@ -986,7 +986,7 @@ Check each file's expectations by hand from the rule (the counts in the table we
 
 **Implements:** FR-1 (checked). **Satisfies:** AC-9.1 to AC-9.5, AC-6.3.
 
-The generator below was prototyped against a stand-in step written from the rule (the reference of this phase): 150 walks ran in 2.5 seconds, reached a winner 25 times, a 17-center near miss 50 times, an adjustment skipped for nothing due 50 times, one skipped for lack of a free home center 55 times, a pending retreat 13 times, and every walk that found no winner reached the spring of 1903. The 100 odd positions covered every phase, season, stale-unit and standoff combination at least three times.
+The generator below was prototyped against a stand-in step written from the rule (the reference of this phase): 150 walks ran in 2.5 seconds, reached a winner 25 times, a 17-center near miss 50 times, an adjustment skipped for nothing due 50 times, one skipped for lack of a free home center 55 times, a pending retreat 13 times, and every walk that found no winner reached the spring of 1903. The 100 odd positions covered every combination of phase, season, stale unit and standoffs that the generator makes (a stale unit always comes with standoffs, and a movement position gets neither) at least three times.
 
 **Red first.** Create `spec/trucebearer/adjudicator/next_phase_walk_spec.rb`:
 
@@ -1048,7 +1048,7 @@ RSpec.describe "TA.next_phase on whole years" do
              end
         expect(ok).to be(true), "walk #{index}: #{given.season} #{given.phase} to #{shape.inspect}"
       end
-      last = triples.last.last
+      last = triples.last[1]
       expect(last.winner || (last.position.year >= 1903)).to be_truthy, "walk #{index}"
     end
   end
@@ -1064,7 +1064,7 @@ RSpec.describe "TA.next_phase on whole years" do
     played = walks.select { |triples| triples.any? { |_, step, _| step.position.phase == :adjustment } }
     expect(played.size).to be >= 20
     played.each do |triples|
-      given = triples.find { |_, step, _| step.position.phase == :adjustment }.last.position
+      given = triples.find { |_, step, _| step.position.phase == :adjustment }[1].position
       adjudicated = TA.adjudicate(given, [])
       over = TA.next_phase(adjudicated.position)
       expect([over.position.season, over.position.year, over.position.phase]).to eq([:spring, given.year + 1, :movement])
@@ -1327,7 +1327,7 @@ end
 
 Both generators were run with a stand-in step before the plan was written (see the note at the top of this phase); the implementer reruns the quotas with the real step and, if a quota is short, changes the bias (the share of boards of a kind, the 17 or 18 target), never a threshold of the spec. `TA.adjudicate` raised for none of the generated orders in the prototype: `RandomBoards.chosen_orders` filters its foreign holds against the orders it gave, and `RetreatBoards.orders_for` gives one order per dislodged unit and one hold for an idle unit.
 
-**Verify:** `bundle exec rspec spec/trucebearer/adjudicator/next_phase_walk_spec.rb` green and the whole file takes no more than about 6 seconds (`bundle exec rspec spec/trucebearer/adjudicator/next_phase_walk_spec.rb --profile 3`); if it is slower, lower the unit cap in `plain` (12), not the number of walks. The whole suite green. **Commit:** "Walk whole years on random boards against a reference (#38)".
+**Verify:** `bundle exec rspec spec/trucebearer/adjudicator/next_phase_walk_spec.rb` green and the whole file takes no more than about 6 seconds (time it with `time bundle exec rspec spec/trucebearer/adjudicator/next_phase_walk_spec.rb`: the walks are built when the file loads, so `--profile` would miss most of the time); if it is slower, lower the unit cap in `plain` (12), not the number of walks. The whole suite green. **Commit:** "Walk whole years on random boards against a reference (#38)".
 
 ## Phase 7: The record and the examples
 
