@@ -89,3 +89,16 @@ RSpec.describe "The brand head", type: :request do
     expect(layouts).to eq(%w[application.html.erb mailer.html.erb mailer.text.erb])
   end
 end
+
+RSpec.describe "The static error pages (spec 052 Story 5)" do
+  %w[400.html 404.html 406-unsupported-browser.html 422.html 500.html].each do |name|
+    it "links the two favicons in #{name} and nothing else of the brand head (AC-5.1, AC-5.2)" do
+      head = Nokogiri::HTML5(File.read(Rails.root.join("public", name))).at_css("head")
+
+      expect(BrandIcons.links(head)).to eq([ BrandIcons::ICO_LINK, BrandIcons::SVG_LINK ])
+      expect(head.css("link[rel=manifest], link[rel=apple-touch-icon], meta[name=theme-color]")).to be_empty
+      expect(head.at_css("style")).not_to be_nil
+      expect(head.at_css("meta[name=robots]")).not_to be_nil
+    end
+  end
+end
