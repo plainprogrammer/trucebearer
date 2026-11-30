@@ -27,6 +27,7 @@ RSpec.describe "The manifest", type: :request do
   public_dir = File.expand_path("../../public", __dir__)
   brand = JSON.parse(File.read(File.expand_path("../../../assets/brand/rails/manifest-icons.json", __dir__)))
   tokens = File.read(File.expand_path("../../../assets/brand/tokens/colors.css", __dir__))
+  around { |example| with_passphrase { example.run } }
   let(:manifest) { get("/manifest.json") && JSON.parse(response.body) }
 
   it "carries the app's name, identity, start, scope, display and language (AC-3.1)" do
@@ -59,16 +60,20 @@ RSpec.describe "The manifest", type: :request do
     expect(manifest.keys & %w[orientation shortcuts screenshots related_applications]).to be_empty
   end
 
-  it "sets no cookie and is the same with or without the game cookies (AC-3.6)" do
-    get "/manifest.json"
-    plain = [ response.status, response.body, response.headers["Set-Cookie"] ]
-    cookies["host_abc"] = "1"
-    cookies["seat_abc"] = "2"
-    cookies["step_in_abc"] = "3"
-    get "/manifest.json"
+  it "sets no cookie and is the same for a host, a seat and a stranger, who really hold game cookies (AC-3.6)" do
+    created = create_game(power: "germany")
+    id = created.game.public_id
+    token = created.game.take_seat!("france").last
+    seat = open_session.tap { |session| session.get "/games/#{id}/seat-link", params: { token: token } }
+    viewers = [ created.session, seat, open_session ]
 
-    expect(plain.last).to be_nil
-    expect(response.headers["Set-Cookie"]).to be_nil
-    expect([ response.status, response.body ]).to eq(plain.first(2))
+    expect(created.session.cookies.to_hash.keys.grep(/\Ahost_/)).not_to be_empty
+    expect(seat.cookies.to_hash.keys.grep(/\Aseat_/)).not_to be_empty
+    answers = viewers.map do |session|
+      session.get "/manifest.json"
+      expect(session.response.headers["Set-Cookie"]).to be_nil
+      [ session.response.status, session.response.body ]
+    end
+    expect(answers.uniq.size).to eq(1)
   end
 end

@@ -70,10 +70,10 @@ Rails.application.routes.draw do
 
   root "home#index"
 
-  # The web app manifest (spec 052 D3), served as JSON from /manifest.json by the framework's PWA controller. There is no service
-  # worker on purpose: nothing registers one, and its route stays out until a spec decides what the app may do offline.
-  # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
+  # The web app manifest (spec 052 D3), served as JSON from /manifest.json by the framework's PWA controller.
   get "manifest.json" => "rails/pwa#manifest", as: :pwa_manifest, defaults: { format: :json }, format: false
+  # No service worker, on purpose: nothing registers one, and this route stays out until a spec decides what the app may do offline.
+  # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
   # Defines the root path route ("/")
   # root "posts#index"
