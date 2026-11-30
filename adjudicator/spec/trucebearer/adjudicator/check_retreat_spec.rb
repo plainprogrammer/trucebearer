@@ -69,7 +69,19 @@ RSpec.describe "TA.check for retreat orders" do
     expect(verdict(position, rt(:france, :mar, "mar"))).to eq([:foreign_unit])   # not the owner, and the unit's own province
     expect(verdict(position, rt(:italy, :mar, "mar"))).to eq([:own_province])    # own province, though not reachable either
     expect(verdict(position, rt(:italy, :par, "mar"))).to eq([:no_such_unit])    # no dislodged unit there, and not reachable
-    expect(verdict(fleet_position, rt(:italy, :gol, "spa/nc"))).to eq([:coast_unreachable]) # coast problem before any other
+    expect(verdict(fleet_position, rt(:italy, :gol, "spa/nc"))).to eq([:coast_unreachable])
+  end
+
+  it "tries the coast before the attacker's province, the attacker's province before occupied (AC-3.3)" do
+    # A fleet dislodged in the Gulf of Lyon by an attack from Spain: the whole of Spain is closed, but a
+    # missing or wrong coast is reported first, and only a coast it reaches gets as far as the attacker.
+    from_spain = retreat_board(units: [u(:france, :fleet, "wes")], dislodged: [dislodged_unit(:italy, :fleet, "gol", :spa)])
+    expect(verdict(from_spain, rt(:italy, :gol, "spa"))).to eq([:coast_required])
+    expect(verdict(from_spain, rt(:italy, :gol, "spa/nc"))).to eq([:coast_unreachable])
+    expect(verdict(from_spain, rt(:italy, :gol, "spa/sc"))).to eq([:attacker_province])
+    # The attacker's province is closed even when another unit now stands in it.
+    held = retreat_board(units: [u(:france, :army, "mar"), u(:germany, :army, "gas")], dislodged: [dislodged_unit(:italy, :army, "mar", :gas)])
+    expect(verdict(held, rt(:italy, :mar, "gas"))).to eq([:attacker_province])
   end
 
   it "gives no_such_unit for a unit that wasn't dislodged (AC-3.5)" do

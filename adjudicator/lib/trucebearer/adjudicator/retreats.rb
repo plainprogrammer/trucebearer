@@ -10,7 +10,7 @@ module Trucebearer
 
       module_function
 
-      def order?(order) = ORDERS.any? { |klass| order.is_a?(klass) }
+      def order?(order) = ORDERS.include?(order.class)
 
       # The first failing condition's reason for a Retreat or Disband, or nil when it is legal.
       def reason(position, order)

@@ -603,7 +603,7 @@ TA::Outcome.new(order: O::Move.new(power: :england, at: :lon, destination: L.new
 TA::Outcome.new(order: O::Disband.new(power: :england, at: :lon), result: :disbanded, submitted: true, dislodged: true)
 TA::Outcome.new(order: O::Disband.new(power: :england, at: :lon), result: :void, submitted: false, dislodged: false)
 
-# From 0.2.0: an adjudication with a submitted outcome after an implied hold, with implied holds
+# From 0.2.0: an adjudication with a submitted outcome after an implied hold (from 0.3.0, or an implied disband), with implied holds
 # that aren't in ascending order of province, or with two submitted outcomes for one power and
 # province (TA.adjudicate refuses such orders). Its position may be in any phase.
 held = ->(power, at, submitted) { TA::Outcome.new(order: O::Hold.new(power: power, at: at), result: :held, submitted: submitted, dislodged: false) }
@@ -837,6 +837,8 @@ Each outcome's `result` is one symbol. For each order type, the conditions below
 | Move, MoveViaConvoy | `:no_route`, `:bounced`, `:succeeded` |
 | SupportHold, SupportMove | `:unmatched`, `:cut`, `:given` |
 | Convoy | `:unmatched`, `:disrupted`, `:given` |
+| Retreat | `:bounced`, `:succeeded` |
+| Disband | `:disbanded` |
 
 What each outcome means:
 
@@ -849,6 +851,7 @@ What each outcome means:
 - `:cut`: the support was cut, including when the supporter itself was dislodged (DATC 6.D.17).
 - `:disrupted`: this convoying fleet was dislodged. Other fleets on the same route are not marked. This may widen in 0.3, when paradoxes are resolved (#39).
 - `:given`: the support or the convoy was given.
+- `:disbanded`: the dislodged unit was removed by a `Disband` order, in a retreat phase (see [Retreats](#retreats)).
 
 Two further promises:
 
@@ -1053,6 +1056,9 @@ convoyed = TA::Position.new(map: "classic", season: :spring, year: 1901, phase: 
 italian_army = TA::Unit.new(power: :italy, type: :army, location: L.new(province: :mar))
 TA.retreat_options(convoyed, italian_army)
 # => [L.new(province: :gas), L.new(province: :pie), L.new(province: :spa)]   # Burgundy is occupied
+contested = TA::Position.from_h(convoyed.to_h.merge("standoffs" => ["pie"]))
+TA.retreat_options(contested, italian_army)
+# => [L.new(province: :gas), L.new(province: :spa)]   # Piedmont was left empty by a standoff
 ```
 
 ### Checking a retreat order
