@@ -108,6 +108,7 @@ RSpec.describe "Spec amendments" do
     expect(version82).to eq("1.1.2")
     expect(row82).to include("other six kinds").and include("eight")
     expect(spec82).not_to include("The other six kinds")
+    expect(spec82).to include("The other eight kinds")
 
     design = File.read(File.expand_path("../../docs/design-system.md", __dir__))
     expect(design).to include("the other eight kinds")

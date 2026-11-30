@@ -3,7 +3,7 @@
 **Status:** Approved
 **Version:** 1.1.2
 **Created:** 2026-11-29
-**Last Updated:** 2026-11-29
+**Last Updated:** 2026-11-30
 **Issue:** #82
 **Branch:** `web/82-ui-glyphs`
 
@@ -13,7 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
-| 1.1.2 | 2026-11-30 | Patch, by spec 045 (gem 0.3.0, #45): "the other six kinds" and "the six others" that show their word alone are eight from gem 0.3.0: `disbanded` and `ignored` join `no_route`, `held`, `given`, `unmatched`, `disrupted` and `void`. Still four glyphs (D7). |
+| 1.1.2 | 2026-11-30 | Patch, by spec 045 (gem 0.3.0, #45): "the other six kinds", "the six others", "the six" (a generic glyph) and "the six outcomes without one" are eight from gem 0.3.0 (six at the time of this spec): `disbanded` and `ignored` join `no_route`, `held`, `given`, `unmatched`, `disrupted` and `void`. Still four glyphs (D7). |
 | 1.1.1 | 2026-11-29 | Approved at Gate A by the coordinator under the maintainer's delegation, with the second Fable review's two wording fixes applied (AC-4.3 excepts `/styleguide`; D10 compares the glyph in the raw payload string). All six Open Questions are settled as recommended (below). The root `NOTICE` change is repository Issue #140 (AC-6.3). |
 | 1.1.0 | 2026-11-29 | Changed after the first Fable review (verdict: approve with changes).<br>• **B1:** the live seat-status payload has its own allowlist spec (`spec/models/status_payload_secrecy_spec.rb`) that forbids any child in the state span and any digit; it is the one secrecy spec this Issue edits, and D10 and AC-5.4 now say exactly how.<br>• **B2:** the glyph is written with no whitespace (the helper drops the blank text nodes of Tabler's files), and the gap to the word is a CSS margin instead of a space, so every word and text assertion in the existing specs holds unchanged (D5, D7, D8, AC-2.7, AC-3.1, AC-3.3, AC-4.1). The CSS block cap is 200 bytes.<br>• **B3:** `about_spec.rb` and `license_map_spec.rb` are named, with the edits each needs (D2, AC-6.2).<br>• Non-blocking: AC-1.5 as parsed attributes; LICENSE's SHA-256 recorded; the `icons_spec` grep for the literal `svg` stated plainly (AC-2.9); `absent` checked by a source scan (AC-4.3, AC-5.5); AC-5.3 as a review check; AC-7.5 made measurable; AC-2.8 by stubbing reads; the Glyphs section placed before the disclaimer; the catalog rows named; the style guide section points at the three components instead of re-rendering them; the banner's unknown-kind raise is a stated decision (Open Question 6); the root `NOTICE` Issue is opened before the merge (AC-6.3). |
 | 1.0.0 | 2026-11-29 | First draft. The coordinator confirmed the route (feature, web only, spec 082) and asked that the root `NOTICE` wording be written out here (D2). |
@@ -117,7 +117,7 @@ and, under "Credits", one line: *"The interface glyphs are from Tabler Icons by 
 
 The words stay exactly as they are: the banner keeps its "Warning: " and "Error: " lead words; the glyph adds a second cue and takes none away. The glyph is inside the element that already holds the word (the tag's `span`, the state's `span`, the banner's `p`), so the live seat list, the outcome tag and the banner each remain one element with the same text.
 
-Only the four outcomes the Issue names get a glyph, and the eight others stay words. The alternatives (a generic glyph for the six, or reusing `bounced` for `no_route`) invent meaning the Issue did not ask for; Open Question 2 records it.
+Only the four outcomes the Issue names get a glyph, and the eight others stay words. The alternatives (a generic glyph for the eight, or reusing `bounced` for `no_route`) invent meaning the Issue did not ask for; Open Question 2 records it.
 
 **D8. The CSS: one block.** The stylesheet stands at 32,248 of 32,768 bytes. One block, under a two-space-indented comment in the house style (`/* ---- Glyph (#82): … ---- */`) in `components.css`, sizes, spaces and aligns the glyph:
 
@@ -341,7 +341,7 @@ All six were settled at Gate A as recommended: `v3.53.0`; six outcomes stay word
 ## Out of Scope (Future Considerations)
 
 - Using `absent` (#48), and the chrome glyphs in screens (#83 and later).
-- Glyphs for the six outcomes without one, for the adjustment counter, the changed marker, the empty state and the callout (1.0 components).
+- Glyphs for the eight outcomes without one, for the adjustment counter, the changed marker, the empty state and the callout (1.0 components).
 - The map-only icons (1.x), which are original artwork and not taken from a set.
 - Replacing the CSS chevron of `.unit-row`.
 - Upgrading Tabler: a later pull request copies the files from a later tag, updates `SOURCE.txt` and `web/NOTICE`, and says so.

@@ -3,7 +3,7 @@
 **Status:** Approved
 **Version:** 1.3.0
 **Created:** 2026-11-26
-**Last Updated:** 2026-11-26
+**Last Updated:** 2026-11-30
 **Issue:** #23
 **Branch:** `web/23-order-pickers`
 

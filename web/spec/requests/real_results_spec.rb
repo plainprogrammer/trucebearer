@@ -71,7 +71,8 @@ RSpec.describe "Real results (spec 029 D4)", type: :request do
       outcomes = game.history.first.adjudication.to_h["outcomes"]
       convoy = outcomes.find { |o| o["order"]["type"] == "convoy" }
       expect([ convoy["result"], convoy["dislodged"] ]).to eq([ "disrupted", true ])
-      expect(outcomes.map { |o| o["result"] }).to match_array(%w[succeeded given no_route disrupted])
+      expect(outcomes.to_h { |o| [ [ o["order"]["type"], o["order"]["at"] ], o["result"] ] }).to eq(
+        [ "move", "wal" ] => "succeeded", [ "support_move", "lon" ] => "given", [ "move", "bre" ] => "no_route", [ "convoy", "eng" ] => "disrupted")
 
       created.session.get "/games/#{id}/host"
       host = page(created.session)

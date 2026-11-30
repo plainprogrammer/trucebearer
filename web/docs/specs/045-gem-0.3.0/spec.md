@@ -1,7 +1,7 @@
 # Feature 045: Upgrade to adjudicator-v0.3.0
 
 **Status:** Approved
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Created:** 2026-11-30
 **Last Updated:** 2026-11-30
 **Issue:** #45
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.0.2 | 2026-11-30 | Patch after the implementation review: AC-5.3 quotes spec 025's AC-8.1 as "one row for each tag"; Known limits names three more sentences that are #46's (`coast_required`, `coast_not_allowed` and `no_such_unit` assume a move and a unit, and the gem gives them for builds and retreats too); the results helper takes the position that was adjudicated. No scope change |
 | 1.0.1 | 2026-11-30 | Patch while planning, approved with the plan at Gate B: (1) `load_order` builds an order from a hash with the gem's `from_h`, which already takes all nine classes, so AC-2.2's hash half is true today and its red half is the order *object* pass-through; D3's remark about "couldn't be read" is corrected, because a build order in a movement phase is refused by the check as `wrong_phase` already, and AC-4.4's red is the sentence only; (2) AC-4.2 stores results made by the real engine, through a new helper `revealed_phase_with_result`, and the existing fixture builder is not changed (D8). No scope change |
 | 1.0.0 | 2026-11-30 | Approved at Gate A by the coordinator under the maintainer's delegation (round 2 of the Fable review approved), with D4 (keep and reword the paradox banner) and D2's close decision (this pull request closes #134 only; #135 and #144 stay open with a comment listing what remains for #46) |
 | 0.2.0 | 2026-11-30 | Changed after the first Fable review (2 blocking, 9 non-blocking, all taken): the styleguide's every-tag check becomes a subset check (D5, D8); AC-5.3 names the text spec 025 really has, and AC-5.4 the third Known limit of 029; amendments for specs 023 and 082 and `docs/design-system.md` (AC-5.5); AC-2.2 and AC-2.3 trace to the files that hold the loader and column examples; AC-4.3 exempts the sentences with no unit; the paradox sentence and the two new words are fixed here (D4, D5); the results fixture gets a helper for real results (D8); the #144 comments and two "must do" bullets get their own rows (D2); the order-words and retreat-row gaps are named for #46 |
@@ -179,7 +180,7 @@ Close decision (for Gate A): **#134 is fully handled and this pull request close
 
 - [ ] **AC-5.1** Given spec 019 (now 1.3.0) When read Then its version moves to 1.4.0 and a changelog row says that "the six order types" of AC-2.5 and AC-4.2 and the six classes `load_order` tests are nine from gem 0.3.0, by spec 045, and that nothing else of the boundary changes.
 - [ ] **AC-5.2** Given spec 022 (now 1.10.0) When read Then its version moves to the next free minor and a changelog row says that AC-5.6's "the gem may change this at 0.3.0" and D3's "until 1.0 uses what gem 0.3.0 works out" are settled by spec 045: gem 0.3.0 is in use, `next_movement_position` is unchanged, and the move onto `TA.next_phase` belongs to #46.
-- [ ] **AC-5.3** Given spec 025 (now 1.3.0) When read Then its version moves to the next free minor and a changelog row says that, by spec 045, D6's paradox paragraph and AC-7.4's sentence are amended (the outcomes are specified, the warning's text changes, its marker and tone stand), D6's `disrupted` row and the nine-symbol lines (D6, AC-1.4 and the error table) read eleven, a `disrupted` fleet carries the Dislodged tag only when `dislodged` is true, and AC-8.1's "every tag" is the subset check of D5.
+- [ ] **AC-5.3** Given spec 025 (now 1.3.0) When read Then its version moves to the next free minor and a changelog row says that, by spec 045, D6's paradox paragraph and AC-7.4's sentence are amended (the outcomes are specified, the warning's text changes, its marker and tone stand), D6's `disrupted` row and the nine-symbol lines (D6, AC-1.4 and the error table) read eleven, a `disrupted` fleet carries the Dislodged tag only when `dislodged` is true, and AC-8.1's "one row for each tag" is the subset check of D5.
 - [ ] **AC-5.4** Given spec 029 (now 1.0.1) When read Then a changelog row (a patch) says that its Known limits about unspecified paradox outcomes, the absence of retreat and build phases, and a disrupted fleet carrying the Dislodged tag describe 0.2.0, and that spec 045 moved the pin to 0.3.0.
 - [ ] **AC-5.5** Given specs 023 and 082 and `docs/design-system.md` When read Then spec 023's sentence that six order shapes "are all there is" and spec 082's and the design system's "the other six kinds" are amended by changelog rows (023 and 082) and an edit (the design system): the gem has nine order classes (the movement picker covers the six of the movement phase; the other three are #46) and eight outcome kinds show their word alone (`spec/views/glyph_partials_spec.rb`'s word-alone list gains `disbanded` and `ignored`).
 - [ ] **AC-5.6** Given those six specs When `spec/docs/spec_amendments_spec.rb` runs Then one example each finds the row by its text "spec 045" and checks that the version line is that row's own version or a later one, as for the earlier amendments.
@@ -223,6 +224,7 @@ Close decision (for Gate A): **#134 is fully handled and this pull request close
 - A results row for a civil-disorder `Disband` would read "No valid order, so it held" (spec 025 D8) if one were drawn. No flow draws one yet; #46 fixes it.
 - Supply-center ownership after a fall is still corrected by the host (spec 022 D3) until #46.
 - A paradox result stored under 0.2.0 had unspecified outcomes but now shows the sentence that says the engine settled it. Only playtest games hold one.
+- Three existing sentences of `Seat::REASONS` assume a move and a unit: `coast_required`, `coast_not_allowed` and `no_such_unit`. The gem also gives those reasons for a build (no unit) and for a retreat, so #46 rewrites them when it makes those orders orderable (D2).
 - A retreat, disband or build row would show an empty order line, and a retreat row "Order for …", if one were drawn (D2). No flow draws one yet; #46 does.
 
 ## Read first (the Issue's first "Done when" item)

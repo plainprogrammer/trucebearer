@@ -27,10 +27,12 @@ module ResultsFixtures
   end
 
   # Stores a result the real engine made, for a phase of any kind (spec 045 AC-4.2): the open phase is revealed with it and the next opens.
-  def revealed_phase_with_result(game, adjudication)
+  # position: is the position that was adjudicated (a retreat or adjustment position), which a results page reads the units of.
+  def revealed_phase_with_result(game, adjudication, position: nil)
     phase = game.current_phase
-    phase.update_columns(adjudication: adjudication, revealed_at: Time.current)
-    game.phases.create!(number: phase.number + 1, position: phase.position)
+    upcoming = phase.position
+    phase.update_columns(adjudication: adjudication, revealed_at: Time.current, **(position ? { position: position } : {}))
+    game.phases.create!(number: phase.number + 1, position: upcoming)
     phase.reload
   end
 

@@ -140,11 +140,11 @@ RSpec.describe "Results after the reveal", type: :request do
                                dislodged: [ %i[austria army ser bul], %i[austria army gre bul], %i[austria army vie gal], %i[italy army tyr mun], %i[france army bur mun] ])
       to = ->(at, province) { rules_order(:retreat, :austria, at, destination: { "province" => province.to_s, "coast" => nil }) }
       orders = [ to.(:ser, :alb), to.(:gre, :alb), to.(:vie, :boh), rules_order(:disband, :france, :bur) ]
-      revealed_phase_with_result(game, RulesEngine.adjudicate(retreat, orders))
+      revealed_phase_with_result(game, RulesEngine.adjudicate(retreat, orders), position: retreat)
       each_view do |name, session|
         expect(session.response.status).to eq(200), name
-        tags = page(session).css(".result-row").to_h { |row| [ row["data-province"], row.css(".outcome-tag").map(&:text) ] }
-        expect(tags).to eq("ser" => [ "Bounced" ], "gre" => [ "Bounced" ], "vie" => [ "Succeeded" ], "bur" => [ "Disbanded" ], "tyr" => [ "Disbanded" ]), name
+        rows = page(session).css(".result-row").map { |row| [ row["data-province"], row.css(".outcome-tag").map(&:text) ] }
+        expect(rows).to match_array([ [ "ser", [ "Bounced" ] ], [ "gre", [ "Bounced" ] ], [ "vie", [ "Succeeded" ] ], [ "bur", [ "Disbanded" ] ], [ "tyr", [ "Disbanded" ] ] ]), name
       end
     end
 
@@ -153,7 +153,7 @@ RSpec.describe "Results after the reveal", type: :request do
                                   ownership: { lon: :england, lvp: :england, edi: :england }, season: "fall", phase: "adjustment")
       build = ->(at) { rules_order(:build, :england, at, unit_type: "army", coast: nil) }
       orders = [ build.(:lon), build.(:lvp), build.(:edi), build.(:wal), rules_order(:disband, :france, :par) ]
-      revealed_phase_with_result(game, RulesEngine.adjudicate(adjustment, orders))
+      revealed_phase_with_result(game, RulesEngine.adjudicate(adjustment, orders), position: adjustment)
       each_view do |name, session|
         expect(session.response.status).to eq(200), name
         words = page(session).css(".result-row").map { |row| row.css(".outcome-tag").map(&:text) }.flatten

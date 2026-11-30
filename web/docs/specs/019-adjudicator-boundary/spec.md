@@ -3,7 +3,7 @@
 **Status:** Approved
 **Version:** 1.4.0
 **Created:** 2026-11-26
-**Last Updated:** 2026-11-26
+**Last Updated:** 2026-11-30
 **Issue:** #19
 **Branch:** `web/19-adjudicator-boundary`
 
