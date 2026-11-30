@@ -134,6 +134,8 @@ RSpec.describe "TA.adjudicate on random boards with convoys" do
     end
   end
 
+  # The position sorts its units, so the resolver always sees them in the same order; shuffling the
+  # orders checks that the orders are matched to their units, not the resolver's internal order.
   it "gives the same flag, position and results for shuffled orders, paradox or not (AC-8.6, AC-3.5 of spec 039)" do
     key = lambda do |adjudication|
       adjudication.outcomes.to_h { |o| [o.order, [o.result, o.submitted, o.dislodged]] }

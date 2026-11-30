@@ -881,13 +881,13 @@ by_land.outcomes.map(&:result)           # => [:succeeded, :held]    (by land; t
 
 ### Convoy paradoxes
 
-*Arrives in 0.3.0.*
+*The flag arrived in 0.2.0; the outcomes of a flagged board are specified from 0.3.0.*
 
 When the orders hold a convoy paradox, `adjudicate` sets `paradox: true` and settles the paradox by Szykman's rule (DATC 4.A.2, recorded in `ruleset.md`). The flag is `true` exactly when the orders hold a convoy paradox, as defined under [Terms used in adjudication](#terms-used-in-adjudication), and `false` otherwise; settling the paradox does not clear it.
 
 The rule: each convoying fleet that is part of the paradox is treated as if it had been ordered to hold instead of to convoy. The army it carried then has no route through it, so its move fails when every one of its routes goes through such a fleet, and everything else is adjudicated as usual: the fleet can be attacked, supported and dislodged like any holding fleet. Convoys that are not part of the paradox are untouched. A fleet set aside this way has the convoy result `:disrupted`, whether or not it was dislodged. Every outcome of a flagged board, and the next position, follow from this and are specified; the next position is a valid `TA::Position`.
 
-The flag is set for each paradox case listed in `ruleset.md` and `spec/datc` (6.F.14 to 6.F.18, 6.F.22 to 6.F.24, 6.F.26 to 6.F.28 and 6.G.11), and clear for 6.F.19, 6.F.20, 6.F.21, 6.F.25 and 6.F.29.
+The flag is set for each paradox case of 6.F and 6.G (6.F.14 to 6.F.18, 6.F.22 to 6.F.24, 6.F.26 to 6.F.28 and 6.G.11, see [DATC scope](#datc-scope)), and clear for 6.F.19, 6.F.20, 6.F.21, 6.F.25 and 6.F.29.
 
 The position below has the shape of the simplest convoy paradox (DATC 6.F.14). France's army in Brest attacks London by convoy, which would cut the support from London. That support decides whether the convoying fleet in the English Channel is dislodged.
 

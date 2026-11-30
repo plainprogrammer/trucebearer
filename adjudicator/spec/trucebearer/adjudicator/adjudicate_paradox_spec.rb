@@ -146,5 +146,6 @@ RSpec.describe "TA.adjudicate: convoy paradoxes" do
     end
     puts "rounds of the paradox rule on the seeded boards: #{rounds.sort.to_h}" if ENV["TRUCEBEARER_VERBOSE"]
     expect(rounds.values.sum).to eq(boards.size)
+    expect(rounds[1]).to be >= 20   # the rule really fires on the seeded boards
   end
 end
