@@ -39,6 +39,11 @@ Neither target includes the phase clock, the shared display or backups. Also out
   - `TRUCEBEARER_CABLE_ORIGINS`: not a secret. When it is unset, Rails allows live-update sockets only from the app's own address.
   - `TRUCEBEARER_TIME_ZONE`: not a secret. When it is unset or unknown, step-in notices use UTC.
   - `TRUCEBEARER_HOST`: not a secret. Required for a Kamal deploy: Kamal reads it when it renders `web/config/deploy.yml`, and a deploy fails when it is unset or blank. When the app runs without it, Rails allows any host. `web/README.md` has the details.
+  - `TRUCEBEARER_MODIFICATIONS`: not a secret, optional. One line of plain text saying how this instance differs from the published program. Setting it makes the About page say the instance is modified.
+  - `TRUCEBEARER_MODIFIED_ON`: not a secret, optional. The date of the most recent modification, `YYYY-MM-DD`.
+  - `TRUCEBEARER_OPERATOR_CONTACT`: not a secret, optional. How to reach the operator, as plain text. The About page shows it whether or not the instance is modified.
+  - `TRUCEBEARER_SOURCE_URL`: not a secret, optional for an instance with no modifications, where the About page offers the project's repository instead. An `http` or `https` address where the instance's own source is offered. An operator who modified the program must set it: without it the page says the operator has not said where the source is, and never offers the project's repository as theirs.
+- Two build arguments, `TRUCEBEARER_VERSION` and `TRUCEBEARER_COMMIT`, are not settings of a running app. `web/Dockerfile` copies them into the image, and `.github/workflows/web-image.yml` passes them when it builds the image for a release tag: the version without the `web-v` prefix (for example `0.3.1`) and the full 40-character SHA of the tagged commit. When both are well-formed, the About page says the build claims to be that published release and links the tag and the commit. Otherwise it claims no published version and shows neither value. The values prove nothing, because whoever builds the image can set any value.
 - The instance can be reached from the internet. Joining a game and every host action must stay safe when strangers find the URL.
 
 ## The adjudicator
