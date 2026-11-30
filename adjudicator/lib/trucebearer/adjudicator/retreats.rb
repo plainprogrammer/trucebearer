@@ -6,7 +6,23 @@ module Trucebearer
     # whether a dislodged unit may go to a location: `destination_reason`. The options, the
     # check of a Retreat order and the list of legal orders all use it, so they can't disagree.
     module Retreats
+      ORDERS = [Order::Retreat, Order::Disband].freeze
+
       module_function
+
+      def order?(order) = ORDERS.any? { |klass| order.is_a?(klass) }
+
+      # The first failing condition's reason for a Retreat or Disband, or nil when it is legal.
+      def reason(position, order)
+        return :wrong_phase unless position.phase == :retreat
+
+        entry = position.dislodged_units.find { |candidate| candidate.unit.location.province == order.at }
+        return :no_such_unit unless entry
+        return :foreign_unit unless entry.unit.power == order.power
+        return nil if order.is_a?(Order::Disband)
+
+        destination_reason(position, entry, order.destination)
+      end
 
       # TA.retreat_options: the locations a dislodged unit may retreat to, sorted.
       def options(position, unit)

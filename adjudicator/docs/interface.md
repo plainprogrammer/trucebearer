@@ -682,6 +682,8 @@ Each order type checks its conditions in the order below, and the first that fai
 | SupportHold | `:own_province`, `:no_unit`, `:not_reachable` |
 | SupportMove | `:own_province`, `:same_province`, `:no_unit`, `:not_reachable`, `:move_impossible` |
 | Convoy | `:not_fleet_at_sea`, `:bad_endpoints`, `:no_unit`, `:not_on_chain` |
+| Retreat | `:own_province`, `:not_reachable`, `:coast_not_allowed`, `:coast_required`, `:coast_unreachable`, `:attacker_province`, `:occupied`, `:standoff` |
+| Disband | none further |
 
 What each reason means:
 

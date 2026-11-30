@@ -93,7 +93,8 @@ RSpec.describe "TA.adjudicate: input, void orders and implied holds" do
     end
 
     it "is void exactly when TA.check says the order is illegal, never dislodged, always submitted (AC-6.1)" do
-      expect(cases.keys).to match_array(TA::CheckResult::REASONS - [:wrong_phase])
+      # A movement position can't give the three reasons that only a retreat order has.
+      expect(cases.keys).to match_array(TA::CheckResult::REASONS - %i[wrong_phase attacker_province occupied standoff])
       cases.each do |reason, (position, order)|
         expect(TA.check(position, order).reasons).to eq([reason])
         outcome = TA.adjudicate(position, [order]).outcomes.first
