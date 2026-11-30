@@ -11,7 +11,7 @@ RSpec.describe "Naming a game", type: :system do
     ENV["TRUCEBEARER_PASSPHRASE"] = original
   end
 
-  WIDE_NAME = ("W" * 40).freeze
+  def wide_name = "W" * 40
 
   def screenshot(name)
     dir = ENV["SCREENSHOTS"]
@@ -23,13 +23,15 @@ RSpec.describe "Naming a game", type: :system do
     expect(widths["scroll"]).to be <= widths["client"]
   end
 
-  # The element's box sits inside its container's and the viewport's.
+  # The element's box sits inside its container's and the viewport's, and its text does not run past its own box.
   def inside(selector, container_selector)
     evaluate_script(<<~JS)
       (() => {
-        const el = document.querySelector(#{selector.to_json}).getBoundingClientRect();
+        const node = document.querySelector(#{selector.to_json});
+        const el = node.getBoundingClientRect();
         const box = document.querySelector(#{container_selector.to_json}).getBoundingClientRect();
-        return el.left >= box.left - 0.5 && el.right <= box.right + 0.5 && el.right <= document.documentElement.clientWidth + 0.5;
+        return el.left >= box.left - 0.5 && el.right <= box.right + 0.5 && el.right <= document.documentElement.clientWidth + 0.5 &&
+          node.scrollWidth <= node.clientWidth + 0.5;
       })()
     JS
   end
@@ -88,20 +90,20 @@ RSpec.describe "Naming a game", type: :system do
 
       # A refused post puts the name back in the field, with the form's error.
       fill_in "Passphrase", with: "wrong"
-      fill_in "Game name (optional)", with: WIDE_NAME
+      fill_in "Game name (optional)", with: wide_name
       click_button "England"
       expect(page).to have_text("That passphrase isn't right.")
-      expect(find_field("Game name (optional)").value).to eq(WIDE_NAME)
+      expect(find_field("Game name (optional)").value).to eq(wide_name)
       no_sideways_scroll
       screenshot("01-create-form-with-name")
 
-      create_game(name: WIDE_NAME)
-      expect(page).to have_css("p[data-game-name] strong", text: WIDE_NAME)
+      create_game(name: wide_name)
+      expect(page).to have_css("p[data-game-name] strong", text: wide_name)
       no_sideways_scroll
       expect(inside("p[data-game-name]", "main")).to be(true)
 
       visit "/"
-      expect(page).to have_css("a.game-card .game-card__title", text: WIDE_NAME)
+      expect(page).to have_css("a.game-card .game-card__title", text: wide_name)
       no_sideways_scroll
       expect(inside(".game-card__title", "a.game-card")).to be(true)
       height = evaluate_script("document.querySelector('a.game-card').getBoundingClientRect().height")
@@ -114,16 +116,16 @@ RSpec.describe "Naming a game", type: :system do
   it "writes the screenshots of the home page with a named and an unnamed card (AC-5.4)" do
     with_viewport(360) do
       create_game(name: "Friday group")
+      second_link = nil
       using_session(:second) do
         create_game(name: nil, power: "Germany")
+        second_link = find("#host-link").value
       end
-      visit "/games/new" # the first browser keeps only its own game
       visit "/"
       expect(page).to have_css("a.game-card", count: 1)
 
       # One browser holding both games: the second game's host link is opened in the first browser.
-      second = Game.order(:id).last
-      visit "/games/#{second.public_id}/host-link?token=#{second_host_token(second)}"
+      visit second_link
       visit "/"
       expect(page).to have_css("a.game-card", count: 2)
       titles = all("a.game-card .game-card__title").map { |node| node.text }
@@ -131,12 +133,5 @@ RSpec.describe "Naming a game", type: :system do
       no_sideways_scroll
       screenshot("02-home-named-and-unnamed")
     end
-  end
-
-  # The host link of a game, read from the page that shows it once: only the creating browser can see it, so the spec makes its own.
-  def second_host_token(game)
-    token = Token.generate
-    game.update_columns(host_token_digest: Token.digest(token))
-    token
   end
 end

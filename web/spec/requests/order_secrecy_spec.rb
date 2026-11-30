@@ -200,13 +200,14 @@ RSpec.describe "Order secrecy", type: :request do
 
     # Spec 121 AC-4.3: the game's name is in a response if and only if it is the home page for a viewer whose cookies verify, or the host
     # page for a viewer who holds the host cookie. An exact set: no other pair may hold it and every allowed pair must.
-    NAME_HOME_VIEWERS = [ "another seat", "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ].freeze
-    NAME_HOST_VIEWERS = [ "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ].freeze
+    def name_home_viewers = [ "another seat", "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ]
+
+    def name_host_viewers = [ "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ]
 
     def name_in_exactly_the_allowed_pages(shot)
       expect(game_name).not_to eq("Friday group") # the style guide's sample name, which every viewer sees on GET /styleguide
       holding = shot.flat_map { |viewer, routes| routes.select { |_label, response| response[1].include?(game_name) }.keys.map { |label| [ viewer, label ] } }
-      allowed = NAME_HOME_VIEWERS.map { |viewer| [ viewer, "GET /" ] } + NAME_HOST_VIEWERS.map { |viewer| [ viewer, "GET /games/:public_id/host" ] }
+      allowed = name_home_viewers.map { |viewer| [ viewer, "GET /" ] } + name_host_viewers.map { |viewer| [ viewer, "GET /games/:public_id/host" ] }
 
       expect(shot.fetch("a stranger")).to include("GET /styleguide")
       expect(holding).to match_array(allowed)

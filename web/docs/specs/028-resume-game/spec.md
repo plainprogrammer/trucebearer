@@ -3,7 +3,7 @@
 **Status:** Approved
 **Version:** 1.1.0
 **Created:** 2026-11-26
-**Last Updated:** 2026-11-26
+**Last Updated:** 2026-11-29
 **Issue:** #28
 **Branch:** `web/28-resume-game`
 

@@ -12,7 +12,7 @@ RSpec.describe "The source that draws a game's name" do
 
   it "uses none of the markup-trusting helpers on the name (AC-3.6)" do
     FILES.each do |path|
-      expect(code(path)).not_to match(/\b(?:raw|html_safe|sanitize|simple_format|safe_join)\b/), "#{path} must draw the name as escaped text only"
+      expect(code(path)).not_to match(/\b(?:raw|html_safe|sanitize|simple_format|safe_join)\b|<%==/), "#{path} must draw the name as escaped text only"
     end
   end
 

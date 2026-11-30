@@ -429,6 +429,8 @@ RSpec.describe "Naming a game", type: :request do
 
       check.call
       created.session.post "/games/#{id}/host/phases/1/reveal"
+      player.get "/games/#{id}/phases/1/results"
+      expect(player.response).to have_http_status(:ok) # the results pages are real from here, so the check below reads them
       check.call
     end
   end

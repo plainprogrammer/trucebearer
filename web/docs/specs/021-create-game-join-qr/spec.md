@@ -3,7 +3,7 @@
 **Status:** Approved
 **Version:** 1.6.0
 **Created:** 2026-11-26
-**Last Updated:** 2026-11-26
+**Last Updated:** 2026-11-29
 **Issue:** #21
 **Branch:** `web/21-create-game-join-qr`
 
