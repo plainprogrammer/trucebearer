@@ -8,11 +8,13 @@ require_relative "adjudicator/location"
 require_relative "adjudicator/unit"
 require_relative "adjudicator/dislodged_unit"
 require_relative "adjudicator/position"
+require_relative "adjudicator/adjustment_count"
 require_relative "adjudicator/order"
 require_relative "adjudicator/check_result"
 require_relative "adjudicator/reach"
 require_relative "adjudicator/check"
 require_relative "adjudicator/retreats"
+require_relative "adjudicator/adjustments"
 require_relative "adjudicator/legal_orders"
 require_relative "adjudicator/outcome"
 require_relative "adjudicator/adjudication"
@@ -46,5 +48,9 @@ module Trucebearer
     # province; a broken rule is an outcome, never an error. A convoy paradox is flagged, and
     # settled by Szykman's rule (docs/ruleset.md, 4.A.2).
     def self.adjudicate(position, orders) = Adjudicate.call(position, orders)
+
+    # How many units each power may build or must disband (docs/interface.md, "Adjustments"): seven
+    # AdjustmentCount values sorted by power. Works for a position of any phase.
+    def self.adjustment_counts(position) = Adjustments.counts(position)
   end
 end
