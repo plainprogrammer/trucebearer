@@ -26,6 +26,14 @@ module ResultsFixtures
     phase.reload
   end
 
+  # Stores a result the real engine made, for a phase of any kind (spec 045 AC-4.2): the open phase is revealed with it and the next opens.
+  def revealed_phase_with_result(game, adjudication)
+    phase = game.current_phase
+    phase.update_columns(adjudication: adjudication, revealed_at: Time.current)
+    game.phases.create!(number: phase.number + 1, position: phase.position)
+    phase.reload
+  end
+
   # Reveals a phase from a position and orders, the way the host would (spec 029 D4): the open phase's position is set from
   # units ([[power, type, province], ...]), each power's orders are saved through its seat (the seat is taken when the game has
   # none), and Phase#reveal! adjudicates them. orders: [[type, power, at, {extra fields}], ...]. Returns the revealed phase.

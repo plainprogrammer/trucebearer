@@ -17,7 +17,7 @@ RSpec.describe "Glyphs in the partials", type: :view do
       end
     end
 
-    %w[no_route held given unmatched disrupted void].each do |kind|
+    %w[no_route held given unmatched disrupted void disbanded ignored].each do |kind|
       it "shows #{kind} as its word alone (AC-3.2)" do
         tag = drawn("results/outcome_tag", kind: kind).at_css(".outcome-tag")
 

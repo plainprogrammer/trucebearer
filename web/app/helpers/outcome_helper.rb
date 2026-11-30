@@ -4,7 +4,7 @@ module OutcomeHelper
   OUTCOME_WORDS = {
     "succeeded" => "Succeeded", "bounced" => "Bounced", "no_route" => "No route", "held" => "Held", "given" => "Given",
     "cut" => "Support cut", "unmatched" => "Not used", "disrupted" => "Convoy disrupted", "void" => "Not a legal order",
-    "dislodged" => "Dislodged"
+    "disbanded" => "Disbanded", "ignored" => "Not carried out", "dislodged" => "Dislodged"
   }.freeze
 
   # Only these four have a glyph (spec 082 D7); the others stay words alone.
