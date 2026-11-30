@@ -32,6 +32,9 @@ RSpec.describe "Style guide", type: :request do
 
       expect(section.css("svg.glyph").map { |svg| svg["class"].split.last }).to include(*names.map { |n| "glyph--#{n.tr('_', '-')}" })
       expect(section.css("li").map(&:text).join(" ")).to include(*GlyphHelper::GLYPH_FILES.values.map { |file| "#{file}.svg" })
+      expect(section.css("li.sg-glyph").size).to eq(14)
+      expect(section.css("li.sg-glyph").map { |li| li.text[/\A(\w+(?: \w+)?):/, 1] }.chunk_while { |a, b| a == b }.map(&:first))
+        .to eq(StyleguideHelper::GLYPH_GROUPS.keys) # grouped, in the order the design system names them
       expect(section.css("ul.seat-status")).to be_empty # the three components are not drawn again here
       expect(page.css("[id]").map { |node| node["id"] }.tally.values.max).to eq(1)
       expect(page.css("section[data-component=banner] .banner svg.glyph").size).to eq(3)

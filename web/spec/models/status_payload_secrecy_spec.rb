@@ -83,7 +83,9 @@ RSpec.describe "The status payload", type: :channel do
     return found unless found.empty?
 
     # Compared in the raw string, before any parse: the state span is the glyph for its word, then the word, and nothing else.
-    payload.scan(%r{<span class="seat-status__state">(.*?)</span>}m).flatten.each do |inner|
+    inners = payload.scan(%r{<span class="seat-status__state">(.*?)</span>}m).flatten
+    found << "state spans not all glyph-checked" unless inners.size == 7 # a span written another way would otherwise skip the check
+    inners.each do |inner|
       found << "state span is not a glyph and its word" unless glyph_by_word.any? { |word, svg| inner == "#{svg}#{word}" }
     end
 
@@ -161,7 +163,8 @@ RSpec.describe "The status payload", type: :channel do
       "text in the template" => good.sub("<template>", "<template>Hold "),
       "the glyph of the other word" => good.sub(glyph_for("Not submitted"), glyph_for("Submitted")),
       "a second child in the state span" => good.sub(%r{(<span class="seat-status__state">.*?)</span>}m) { "#{$1}<i></i></span>" },
-      "a glyph that differs by a byte" => good.sub(glyph_for("Not submitted"), glyph_for("Not submitted").sub('stroke-width="2"', 'stroke-width="3"'))
+      "a glyph that differs by a byte" => good.sub(glyph_for("Not submitted"), glyph_for("Not submitted").sub('stroke-width="2"', 'stroke-width="3"')),
+      "a span written another way, with an extra attribute on its svg" => good.sub(%r{<span class="seat-status__state">(<svg )}) { %(<span class='seat-status__state'>#{$1}data-x="many" ) }
     }
 
     expect(violations(good)).to be_empty

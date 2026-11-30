@@ -95,7 +95,7 @@ RSpec.describe "Glyphs in the partials", type: :view do
 
   it "calls glyph with absent nowhere outside the style guide's views (AC-4.3)" do
     files = Dir.glob(Rails.root.join("{app,lib,config}/**/*.{erb,rb}")).reject { |path| path.include?("app/views/styleguide/") }
-    hits = files.select { |path| File.read(path).match?(/glyph\(\s*:?["']?absent/) }
+    hits = files.select { |path| File.read(path).match?(/\bglyph[\s(]+:?["']?absent\b/) }
 
     expect(hits).to be_empty, hits.join(", ")
   end

@@ -1,8 +1,11 @@
 require "rails_helper"
 require_relative "../support/secrecy_routes"
+require_relative "../support/results_fixtures"
 
 # Spec 082 AC-4.3, AC-4.7: no swept page but the style guide draws the absent glyph, and a banner written through the layout's flash carries its glyph.
 RSpec.describe "Glyphs on the pages", type: :request do
+  include ResultsFixtures
+
   around { |example| with_passphrase { example.run } }
 
   let!(:created) { create_game(power: "germany") }
@@ -36,6 +39,27 @@ RSpec.describe "Glyphs on the pages", type: :request do
       page = Nokogiri::HTML5(created.session.response.body)
 
       expect(page.css("#seat-status .seat-status__state svg.glyph").size).to eq(7), path
+    end
+  end
+
+  it "draws each outcome tag of a revealed phase with the glyph of its kind, on a seat's results and the host's reading view (AC-3.4)" do
+    england = game.seats.find_by(power: "england") || game.take_seat!("england").first
+    england.save_orders!(game.current_phase, { "lon" => json_of(move(:england, :lon, :nth)) }, submit: true)
+    created.session.post "/games/#{id}/host/phases/1/reveal"
+
+    [ "/games/#{id}/phases/1/results", "/games/#{id}/host/phases/1/results" ].each do |path|
+      created.session.get path
+      tags = Nokogiri::HTML5(created.session.response.body).css(".outcome-tag")
+
+      expect(tags).not_to be_empty, path
+      tags.each do |tag|
+        kind = tag["class"][/outcome-tag--(\w+)/, 1]
+        expected = OutcomeHelper::OUTCOME_GLYPHS[kind]
+        glyph = tag.at_css("svg.glyph")
+
+        expect(glyph && glyph["class"].split.last).to eq(expected && "glyph--#{expected}"), "#{path} #{kind}"
+      end
+      expect(tags.map { |tag| tag["class"] }.join).to include("outcome-tag--succeeded")
     end
   end
 
