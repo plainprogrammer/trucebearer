@@ -225,7 +225,7 @@ RSpec.describe "TA.legal_orders" do
       expect(TA.singleton_methods(false)).to contain_exactly(:check, :legal_orders, :adjudicate, :retreat_options, :adjustment_counts,
                                                       :capture_centers, :legal_builds)
       expect(TA.constants).to contain_exactly(:Adjudication, :AdjustmentCount, :CheckResult, :DislodgedUnit, :InvalidInput, :Location, :Map,
-                                              :Order, :Outcome, :Position, :Unit, :VERSION)
+                                              :NextPhase, :Order, :Outcome, :Position, :Unit, :VERSION)
       expect { TA::LegalOrders }.to raise_error(NameError, /private constant/)
       expect { TA::Adjudicate }.to raise_error(NameError, /private constant/)
       expect { TA::Resolver }.to raise_error(NameError, /private constant/)
