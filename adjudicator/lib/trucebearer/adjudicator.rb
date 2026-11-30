@@ -56,5 +56,10 @@ module Trucebearer
     # Updates supply-center ownership after a fall (docs/interface.md, "Adjustments"): each center that
     # holds a unit goes to that unit's power. A spring position is returned unchanged.
     def self.capture_centers(position) = Adjustments.capture_centers(position)
+
+    # Lists the legal Build orders of one power in an adjustment position (docs/interface.md, "Adjustments"),
+    # by province, army before fleet, then coast. Empty when the position isn't in the adjustment phase or the
+    # power has no builds due. Raises InvalidInput only for an argument of the wrong class.
+    def self.legal_builds(position, power) = Adjustments.legal_builds(position, power)
   end
 end

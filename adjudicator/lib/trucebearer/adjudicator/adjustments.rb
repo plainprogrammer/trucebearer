@@ -65,6 +65,36 @@ module Trucebearer
 
         :no_disbands_due unless count_for(position, order.power).disbands.positive?
       end
+
+      # TA.legal_builds: the legal Build orders of a power, by province, then army before fleet,
+      # then coast. Only builds that could possibly be legal are made (a home center of the power,
+      # and a fleet only where one could stand); Check's rule decides each one.
+      def legal_builds(position, power)
+        Shape.instance_of!(position, Position, "position")
+        Shape.symbol_of(power, Shape::POWERS, "power", "power")
+        return [] unless position.phase == :adjustment
+
+        candidates(power).select { |order| reason(position, order).nil? }
+      end
+
+      def candidates(power)
+        MAP.home_centers(power).sort.flat_map do |center|
+          province = MAP.province(center)
+          fleets = if province.type == :inland then []
+                   elsif province.coasts.empty? then [Order::Build.new(power: power, at: center, unit_type: :fleet)]
+                   else province.coasts.sort.map { |coast| Order::Build.new(power: power, at: center, unit_type: :fleet, coast: coast) }
+                   end
+          [Order::Build.new(power: power, at: center, unit_type: :army)] + fleets
+        end
+      end
+
+      # TA.legal_orders in an adjustment position: the unit's Disband when its power has disbands due.
+      def legal_orders(position, unit)
+        return [] unless position.units.include?(unit)
+
+        order = Order::Disband.new(power: unit.power, at: unit.location.province)
+        reason(position, order).nil? ? [order] : []
+      end
     end
     private_constant :Adjustments
   end
