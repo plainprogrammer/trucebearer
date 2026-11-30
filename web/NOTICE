@@ -63,6 +63,19 @@ IBMPlexMono-Medium-Latin1.woff2 from the @ibm/plex-mono package, release
 2.5.0, https://registry.npmjs.org/@ibm/plex-mono/-/plex-mono-2.5.0.tgz
 SHA-256: 41201b658a328b9d00368215c2f1102770f80b15952ab82631e4006255e6365d
 
+Glyphs
+------
+The small interface glyphs (outcome, seat-state, banner and chrome marks) are
+fourteen unmodified SVG files from Tabler Icons, release v3.53.0,
+https://github.com/tabler/tabler-icons (the icons/outline/ folder), (C)
+2020-2026 Paweł Kuna, under the MIT License. They are kept byte for byte in
+app/assets/images/glyphs/ as check.svg, arrow-bounce.svg, scissors.svg,
+door-exit.svg, circle-check.svg, circle-dashed.svg, user-off.svg,
+info-circle.svg, alert-triangle.svg, alert-octagon.svg, arrow-left.svg,
+chevron-right.svg, crown.svg and history.svg. The license text is in
+app/assets/images/glyphs/LICENSE, and each file's source path and SHA-256 are
+in app/assets/images/glyphs/SOURCE.txt.
+
 Trucebearer is an independent, unofficial companion for playing the board
 game Diplomacy. Diplomacy(R) is a registered trademark of Hasbro, Inc.
 Trucebearer is not affiliated with, sponsored or endorsed by Hasbro,
