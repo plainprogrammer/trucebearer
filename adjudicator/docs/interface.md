@@ -1218,7 +1218,7 @@ TA.legal_orders(germany, army.(:germany, :pru)) # => []
 
 ### Adjudicating an adjustment phase
 
-`TA.adjudicate(position, orders)` takes a position in the adjustment phase and orders of any of the nine classes. Each order is first checked alone: one that fails is `:void`. The legal orders are then carried out in the order given: a `Build` while its power has builds left and no earlier build used the province, a `Disband` while its power has disbands left and no earlier disband removed the unit; any other legal order is `:ignored` and does nothing (DATC 6.I.1, 6.I.7, 6.J.1, 6.J.2). A power that orders fewer builds than its count makes fewer: unordered builds are not made, and there are no default builds (DATC 4.D.7). A power that removes too few units has the rest removed by civil disorder, one at a time: the unit farthest from the power's owned supply centers first (the fewest steps over the map's province graph, whatever the unit or the province, a coast making no difference), then fleets before armies, then by the province's English name (DATC 6.J.3 to 6.J.12). Each such removal is an implied `Disband` with `submitted: false`.
+`TA.adjudicate(position, orders)` takes a position in the adjustment phase and orders of any of the nine classes. Each order is first checked alone: one that fails is `:void`. The legal orders are then carried out in the order given: a `Build` while its power has builds left and no earlier build used the province, a `Disband` while its power has disbands left and no earlier disband removed the unit; a legal `Build` or `Disband` that can't be carried out is `:ignored` and does nothing (DATC 6.I.1, 6.I.7, 6.J.1, 6.J.2). A power that orders fewer builds than its count makes fewer: unordered builds are not made, and there are no default builds (DATC 4.D.7). A power that removes too few units has the rest removed by civil disorder, one at a time: the unit farthest from the power's owned supply centers first (the fewest steps over the map's province graph, whatever the unit or the province, a coast making no difference), then fleets before armies, then by the province's English name (DATC 6.J.3 to 6.J.12). Each such removal is an implied `Disband` with `submitted: false`.
 
 - `outcomes`: one for each order passed in, in the order given, then one implied `Disband` for each unit removed by civil disorder, sorted by province. A `Build` outcome is `:void`, `:succeeded` or `:ignored`; a `Disband` outcome is `:void`, `:disbanded` or `:ignored`. No outcome is dislodged.
 - `paradox` is `false`.
@@ -1238,7 +1238,7 @@ TA.adjudicate(nil, [])                                # raises TA::InvalidInput
 
 ### DATC scope for adjustments
 
-Adjustments give the DATC v3.4 preferred results for the build cases 6.I.1 to 6.I.7 and 6.B.14 and the civil-disorder cases 6.J.1 to 6.J.12, each a fixture in the gem's specs (`spec/datc/adjustment/`).
+Adjustments give the DATC v3.4 preferred results for the build cases 6.I.1 to 6.I.7 and 6.B.14 and the civil-disorder cases 6.J.1 to 6.J.12, each a fixture in the gem's specs (`spec/datc/adjustment/`). Where the DATC calls an extra order illegal (6.I.1, 6.I.7, 6.J.1, 6.J.2), the outcome is `:ignored` and the effect is the DATC's.
 
 ## Change rules
 
