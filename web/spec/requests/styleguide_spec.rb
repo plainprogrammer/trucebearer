@@ -37,12 +37,14 @@ RSpec.describe "Style guide", type: :request do
       end
     end
 
-    it "shows the game card in its three forms (spec 028 AC-8.1)" do
+    it "shows the game card in four forms, the fourth with a name (spec 028 AC-8.1, spec 121 AC-6.1)" do
       cards = page.css("section[data-component=game-card] a.game-card")
 
-      expect(cards.size).to eq(3)
+      expect(cards.size).to eq(4)
       expect(cards.map { |card| card.text.squish }.join(" ")).to include("You host this game")
-      expect(cards.count { |card| card.at_css(".power-badge") }).to eq(2)
+      expect(cards.count { |card| card.at_css(".power-badge") }).to eq(3)
+      expect(cards.map { |card| card.at_css(".game-card__title").text.squish }).to eq([ "Started 21 Nov 2026" ] * 3 + [ "Friday group" ])
+      expect(cards.last.at_css(".game-card__note").text.squish).to eq("Started 21 Nov 2026")
     end
 
     it "shows the prose, key-value and footer samples (spec 051 AC-6.1)" do

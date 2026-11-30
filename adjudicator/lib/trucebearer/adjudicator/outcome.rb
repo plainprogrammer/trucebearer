@@ -9,7 +9,7 @@ module Trucebearer
 
       def initialize(order:, result:, submitted:, dislodged:)
         unless Outcome::ALLOWED.key?(order.class)
-          raise InvalidInput, "\"order\" must be one of the six order classes, got #{order.inspect}"
+          raise InvalidInput, "\"order\" must be one of the eight order classes, got #{order.inspect}"
         end
         Shape.symbol_of(result, Outcome::RESULTS, "result", "result")
         Shape.boolean!(submitted, "submitted")
@@ -31,15 +31,18 @@ module Trucebearer
       end
 
       # The impossible outcomes of docs/interface.md: a result the order class doesn't have,
-      # a void order that is dislodged, an implied hold that is not a held Hold, and a
-      # move that succeeded and was dislodged.
+      # a void order that is dislodged, a retreat or disband that is dislodged, an implied outcome
+      # that is not a held Hold or a disbanded Disband, and a move that succeeded and was dislodged.
       def self.check_combination!(order, result, submitted, dislodged)
         unless Outcome::ALLOWED.fetch(order.class).include?(result)
           raise InvalidInput, "an order of class #{order.class.name.split("::").last} cannot have the result #{result.inspect}"
         end
         raise InvalidInput, "a void order cannot be dislodged" if result == :void && dislodged
-        if !submitted && !(order.is_a?(Order::Hold) && result == :held)
-          raise InvalidInput, "an implied hold is a Hold with the result :held, got #{order.inspect} with #{result.inspect}"
+        if dislodged && (order.is_a?(Order::Retreat) || order.is_a?(Order::Disband))
+          raise InvalidInput, "the outcome of a retreat or disband order is never dislodged, got #{order.inspect}"
+        end
+        if !submitted && !((order.is_a?(Order::Hold) && result == :held) || (order.is_a?(Order::Disband) && result == :disbanded))
+          raise InvalidInput, "an implied hold is a Hold with the result :held, and an implied disband a Disband with the result :disbanded, got #{order.inspect} with #{result.inspect}"
         end
         return unless result == :succeeded && dislodged
 
@@ -47,8 +50,8 @@ module Trucebearer
       end
     end
 
-    # The nine result symbols, in the order of docs/interface.md.
-    Outcome::RESULTS = %i[void held no_route bounced succeeded unmatched cut given disrupted].freeze
+    # The ten result symbols, in the order of docs/interface.md.
+    Outcome::RESULTS = %i[void held no_route bounced succeeded unmatched cut given disrupted disbanded].freeze
 
     # Which results each order class can have (docs/interface.md `### Outcomes`).
     Outcome::ALLOWED = {
@@ -57,7 +60,9 @@ module Trucebearer
       Order::MoveViaConvoy => %i[void no_route bounced succeeded],
       Order::SupportHold => %i[void unmatched cut given],
       Order::SupportMove => %i[void unmatched cut given],
-      Order::Convoy => %i[void unmatched disrupted given]
+      Order::Convoy => %i[void unmatched disrupted given],
+      Order::Retreat => %i[void bounced succeeded],
+      Order::Disband => %i[void disbanded]
     }.freeze
   end
 end

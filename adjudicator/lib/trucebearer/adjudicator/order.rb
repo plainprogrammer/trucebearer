@@ -2,8 +2,9 @@
 
 module Trucebearer
   module Adjudicator
-    # The six movement orders. Each is a Data class with the fields power and at
-    # (a province field) first, then its own. Storable: the hash form carries format.
+    # The eight orders: six movement orders and the two retreat-phase orders. Each is a Data
+    # class with the fields power and at (a province field) first, then its own. Storable:
+    # the hash form carries format.
     module Order
       TYPES = {}
 
@@ -81,6 +82,8 @@ module Trucebearer
       SupportHold = define("support_hold", :target)
       SupportMove = define("support_move", :from, :to)
       Convoy = define("convoy", :from, :to)
+      Retreat = define("retreat", :destination)
+      Disband = define("disband")
 
       TYPES.freeze
       private_constant :TYPES

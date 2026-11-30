@@ -12,10 +12,12 @@ require_relative "adjudicator/order"
 require_relative "adjudicator/check_result"
 require_relative "adjudicator/reach"
 require_relative "adjudicator/check"
+require_relative "adjudicator/retreats"
 require_relative "adjudicator/legal_orders"
 require_relative "adjudicator/outcome"
 require_relative "adjudicator/adjudication"
 require_relative "adjudicator/resolver"
+require_relative "adjudicator/adjudicate_retreat"
 require_relative "adjudicator/adjudicate"
 
 module Trucebearer
@@ -31,10 +33,16 @@ module Trucebearer
     # the board. Raises InvalidInput only for an argument of the wrong class.
     def self.legal_orders(position, unit) = LegalOrders.call(position, unit)
 
-    # Adjudicates a movement phase (docs/interface.md, "Adjudicating a movement phase"): one
+    # Lists where a dislodged unit may retreat to (docs/interface.md, "Retreats"): the locations,
+    # sorted by province and then coast. Empty when the position isn't in the retreat phase or the
+    # unit isn't one of its dislodged units. Raises InvalidInput only for an argument of the wrong class.
+    def self.retreat_options(position, unit) = Retreats.options(position, unit)
+
+    # Adjudicates a movement phase or a retreat phase, by the position's phase (docs/interface.md,
+    # "Adjudicating a movement phase" and "Retreats"). For a movement phase: one
     # outcome for every order, then an implied hold for every unit that has none, and the
     # position after the moves. Raises InvalidInput for an argument of the wrong class, a
-    # position that isn't in the movement phase, or one power giving two orders for one
+    # position that isn't in the movement or retreat phase, or one power giving two orders for one
     # province; a broken rule is an outcome, never an error. A convoy paradox is flagged, and
     # settled by Szykman's rule (docs/ruleset.md, 4.A.2).
     def self.adjudicate(position, orders) = Adjudicate.call(position, orders)

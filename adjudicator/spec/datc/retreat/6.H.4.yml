@@ -1,0 +1,26 @@
+case: "6.H.4"
+summary: "Only retreat orders count in the retreat phase: a move by a unit that was not dislodged is void, the real retreat works"
+position:
+  units:
+    - {power: england, type: fleet, at: nth}
+    - {power: england, type: army, at: hol}
+    - {power: germany, type: fleet, at: kie}
+    - {power: germany, type: army, at: ruh}
+orders:
+  - order: {type: support_move, power: germany, at: kie, from: ruh, to: hol}
+  - order: {type: move, power: germany, at: ruh, destination: hol}
+dislodged:
+  - {power: england, type: army, at: hol, from: ruh, options: [bel]}
+retreats:
+  - order: {type: retreat, power: england, at: hol, destination: bel}
+    check: {legal: true}
+    result: succeeded
+  - order: {type: move, power: england, at: nth, destination: nwg}
+    check: {legal: false, reason: wrong_phase}
+    result: void
+after:
+  units:
+    - {power: germany, type: army, at: hol}
+    - {power: germany, type: fleet, at: kie}
+    - {power: england, type: fleet, at: nth}
+    - {power: england, type: army, at: bel}

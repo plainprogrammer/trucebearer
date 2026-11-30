@@ -1,0 +1,30 @@
+case: "6.H.11"
+summary: A unit dislodged by an army that crossed by convoy may retreat to where that army started
+position:
+  units:
+    - {power: france, type: army, at: gas}
+    - {power: france, type: army, at: bur}
+    - {power: france, type: fleet, at: mao}
+    - {power: france, type: fleet, at: wes}
+    - {power: france, type: fleet, at: gol}
+    - {power: italy, type: army, at: mar}
+orders:
+  - order: {type: move_via_convoy, power: france, at: gas, to: mar}
+  - order: {type: support_move, power: france, at: bur, from: gas, to: mar}
+  - order: {type: convoy, power: france, at: mao, from: gas, to: mar}
+  - order: {type: convoy, power: france, at: wes, from: gas, to: mar}
+  - order: {type: convoy, power: france, at: gol, from: gas, to: mar}
+dislodged:
+  - {power: italy, type: army, at: mar, from: gas, by_convoy: true, options: [gas, pie, spa]}
+retreats:
+  - order: {type: retreat, power: italy, at: mar, destination: gas}
+    check: {legal: true}
+    result: succeeded
+after:
+  units:
+    - {power: france, type: army, at: bur}
+    - {power: france, type: fleet, at: gol}
+    - {power: france, type: fleet, at: mao}
+    - {power: france, type: army, at: mar}
+    - {power: france, type: fleet, at: wes}
+    - {power: italy, type: army, at: gas}

@@ -1,0 +1,16 @@
+case: "6.H.16"
+summary: "A unit with no square to go to is disbanded with no order, and the attacker's other coast stays closed"
+position:
+  units:
+    - {power: england, type: fleet, at: por}
+    - {power: france, type: fleet, at: spa/sc}
+    - {power: france, type: fleet, at: mao}
+orders:
+  - order: {type: move, power: france, at: spa, destination: por}
+  - order: {type: support_move, power: france, at: mao, from: spa, to: por}
+dislodged:
+  - {power: england, type: fleet, at: por, from: spa, options: []}
+after:
+  units:
+    - {power: france, type: fleet, at: mao}
+    - {power: france, type: fleet, at: por}

@@ -6,7 +6,8 @@ module Trucebearer
     # It builds only the orders that could possibly be legal (the narrowings N1 to N4 of
     # spec 012), in the contract's list order, and `Check.reason_for` decides each one. So
     # the list can never hold an order that TA.check refuses, and the generator applies
-    # no other test of its own.
+    # no other test of its own. In a retreat position it hands the unit to Retreats, which lists
+    # the disband and the retreats of a dislodged unit.
     module LegalOrders
       SORTED_COASTAL = Reach::COASTAL.sort_by(&:to_s).freeze
 
@@ -15,6 +16,7 @@ module Trucebearer
       def call(position, unit)
         Shape.instance_of!(position, Position, "position")
         Shape.instance_of!(unit, Unit, "unit")
+        return Retreats.legal_orders(position, unit) if position.phase == :retreat
         return [] unless position.phase == :movement && position.units.include?(unit)
 
         candidates(position, unit).select { |order| Check.reason_for(position, order).nil? }

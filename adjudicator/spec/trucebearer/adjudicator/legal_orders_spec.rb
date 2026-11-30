@@ -218,14 +218,17 @@ RSpec.describe "TA.legal_orders" do
   end
 
   describe "the public surface (AC-7.5)" do
-    # #14 added adjudicate, Outcome and Adjudication (docs/specs/014-adjudicate-movement/spec.md).
-    it "adds only legal_orders, and keeps the generator private" do
-      expect(TA.singleton_methods(false)).to contain_exactly(:check, :legal_orders, :adjudicate)
+    # #14 added adjudicate, Outcome and Adjudication (docs/specs/014-adjudicate-movement/spec.md);
+    # #36 added retreat_options (docs/specs/036-retreats/spec.md).
+    it "adds only legal_orders and retreat_options, and keeps the generator private" do
+      expect(TA.singleton_methods(false)).to contain_exactly(:check, :legal_orders, :adjudicate, :retreat_options)
       expect(TA.constants).to contain_exactly(:Adjudication, :CheckResult, :DislodgedUnit, :InvalidInput, :Location, :Map,
                                               :Order, :Outcome, :Position, :Unit, :VERSION)
       expect { TA::LegalOrders }.to raise_error(NameError, /private constant/)
       expect { TA::Adjudicate }.to raise_error(NameError, /private constant/)
       expect { TA::Resolver }.to raise_error(NameError, /private constant/)
+      expect { TA::Retreats }.to raise_error(NameError, /private constant/)
+      expect { TA::AdjudicateRetreat }.to raise_error(NameError, /private constant/)
     end
   end
 end

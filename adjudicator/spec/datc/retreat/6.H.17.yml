@@ -1,0 +1,27 @@
+case: "6.H.17"
+summary: A standoff over one coast closes the whole split-coast province to a retreat
+position:
+  units:
+    - {power: france, type: fleet, at: mao}
+    - {power: france, type: fleet, at: gas}
+    - {power: france, type: fleet, at: wes}
+    - {power: italy, type: fleet, at: tun}
+    - {power: italy, type: fleet, at: tys}
+orders:
+  - order: {type: move, power: france, at: mao, destination: spa/nc}
+  - order: {type: move, power: france, at: gas, destination: spa/nc}
+  - order: {type: support_move, power: italy, at: tun, from: tys, to: wes}
+  - order: {type: move, power: italy, at: tys, destination: wes}
+dislodged:
+  - {power: france, type: fleet, at: wes, from: tys, options: [gol, naf]}
+standoffs: [spa]
+retreats:
+  - order: {type: retreat, power: france, at: wes, destination: spa/sc}
+    check: {legal: false, reason: standoff}
+    result: void
+after:
+  units:
+    - {power: france, type: fleet, at: gas}
+    - {power: france, type: fleet, at: mao}
+    - {power: italy, type: fleet, at: tun}
+    - {power: italy, type: fleet, at: wes}

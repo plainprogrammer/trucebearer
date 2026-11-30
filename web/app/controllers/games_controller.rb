@@ -11,7 +11,10 @@ class GamesController < ApplicationController
     power = RulesEngine.powers.find { |candidate| candidate.id.to_s == params[:power].to_s }
     return form_error("Pick one of the seven powers.") unless power
 
-    started = Game.start!(power: power.id.to_s)
+    name = Game.clean_name(params[:name])
+    return form_error("Keep the name to #{Game::NAME_LIMIT} characters or fewer.") if name && name.length > Game::NAME_LIMIT
+
+    started = Game.start!(power: power.id.to_s, name: name)
     remember(:host, started.game, started.host_token)
     remember(:seat, started.game, started.seat_token)
     flash[:host_token] = started.host_token
@@ -47,6 +50,7 @@ class GamesController < ApplicationController
 
   def form_error(message)
     @error = message
+    @name = Game.clean_name(params[:name])&.first(Game::NAME_LIMIT) # the host's own text back, cut so a huge post is not echoed (spec 121 D2)
     render :new, status: :unprocessable_content
   end
 end
