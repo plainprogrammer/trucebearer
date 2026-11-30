@@ -1,7 +1,7 @@
 # Feature 021: Create a game and join it by QR code
 
 **Status:** Approved
-**Version:** 1.5.0
+**Version:** 1.6.0
 **Created:** 2026-11-26
 **Last Updated:** 2026-11-26
 **Issue:** #21
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.6.0 | 2026-11-29 | Amended by spec 121 (an optional game name, #121).<br>• **D1** (a pointer: a name is added by #121) and **Non-Goals** ("a name for a game" is lifted; a player's display name and the "my games" list stay out).<br>• **AC-1.1, AC-1.2, AC-1.3, AC-1.5:** the create page also has an optional name field; the game stores the cleaned name or none; a refused form keeps the cleaned name in the field.<br>• **AC-1.4:** the sameness holds for requests that post the same name, or none.<br>• **AC-1.9** (new): the length limit of 40 characters and its refusal.<br>• **FR-1** (the `/games/new` row), the error table, **FR-9** (the `games` table gains a nullable `name`, and the "Must not" line no longer lists a game name) and Out of Scope. |
 | 1.5.0 | 2026-11-26 | Amended by spec 028 (resuming a game, #28).<br>• **AC-2.1:** the redirect after a verified host link goes to the seat page when the browser holds the host's own seat, and to the host page otherwise (spec 028 D5).<br>• The URL table's home page row (`/`): after its existing text it lists the games the browser's cookies verify for, then the two buttons, then the lost-seat line (spec 028 D1, D6).<br>• The stranger page also holds the line "Lost your seat? Ask the host for a new QR code." It is part of the one answer every request gets (D4, AC-5.5 still hold). |
 | 1.4.0 | 2026-11-26 | Amended by spec 026 v1.1.0 (#104, record seat reissues). **MINOR**: Story 7 gains AC-7.11 and AC-7.12. Every reissue also writes one append-only `reissues` row (the phase, the seat and the time) in the same transaction as the new token, and the host page's history shows it (026 D10). Nothing else about a reissue changes: the same pages, the same redirect, the same cleared orders (022 D9) |
 | 1.3.1 | 2026-11-26 | Amended by spec 026 (the host stepping into another seat, #26): a request that holds a valid host cookie and presents the token of a seat other than the host's own is sent to that seat's step-in confirmation and no seat cookie is stored (026 D5). Every other seat link behaves as before |
@@ -41,7 +42,7 @@ A group around a physical board needs seven phones in one game within a minute, 
 
 - Phases, orders, reveal, results, a position, or the position editor (#22 onwards). This feature adds no phase table and stores no position (D1).
 - Accounts, passkeys, emailed links, or claiming a guest seat with an account (1.0).
-- A name for a game, a display name for a player, or a list of "my games" (#28).
+- A display name for a player, or a list of "my games" (#28). (A name for a game is added by #121, as an optional field on the create form.)
 - Reopening a game whose joining was closed, deleting a game, or handing the host role to another phone.
 - Updating the host's screen live as players join. The host reloads the page.
 - Scanning a QR code from inside the app. Phones use their own camera.
@@ -59,7 +60,7 @@ A group around a physical board needs seven phones in one game within a minute, 
 
 These were chosen for this spec, with the alternatives that were left out. Gate A is asked about D1, D3 and D4.
 
-**D1. Two tables, `games` and `seats`, and nothing for phases.** #21 needs only to know that a game exists, who may host it, how to find it while joining is open, and who holds which power. A `phases` table, a position column or a game name would be guesses about #22 and #28. #22 adds a `phases` table that belongs to a game, and treats a game with no phase as "not started". The tables are in FR-9.
+**D1. Two tables, `games` and `seats`, and nothing for phases.** #21 needs only to know that a game exists, who may host it, how to find it while joining is open, and who holds which power. A `phases` table, a position column or a game name would be guesses about #22 and #28. (#121 later adds the optional `name`.) #22 adds a `phases` table that belongs to a game, and treats a game with no phase as "not started". The tables are in FR-9.
 
 **D2. Tokens are random strings, stored only as SHA-256 digests.** A token is 24 bytes (192 bits) from `SecureRandom`, written as URL-safe base64. A fast digest is enough because the token is random and long: there is nothing to guess and no weak secret to stretch. Slow password hashes would only slow every request. Comparison uses `ActiveSupport::SecurityUtils.secure_compare`. Because the server keeps only a digest, it cannot show a token again: a token is shown once, when it is made.
 
@@ -85,14 +86,15 @@ These were chosen for this spec, with the alternatives that were left out. Gate 
 
 **Acceptance criteria:**
 
-- [ ] **AC-1.1** Given an instance with a passphrase set When a person opens `/games/new` Then a page shows a passphrase field and seven power tiles, each an open button naming its power, and no game exists yet
-- [ ] **AC-1.2** Given the right passphrase When it is posted with a power Then one game is created, one seat for that power is created for the host, the response redirects to the host page `/games/<id>/host`, and the host cookie and the seat cookie for that game are set
-- [ ] **AC-1.3** Given a wrong passphrase When it is posted Then no game and no seat is created, no cookie is set, the page shows the one message "That passphrase isn't right.", and the status is 422
-- [ ] **AC-1.4** Given an empty passphrase, a missing passphrase, a passphrase one character short, one character long, and one differing only in case When each is posted Then every one gives exactly the response of AC-1.3, with the same body apart from the page's own form token
-- [ ] **AC-1.5** Given the right passphrase and a power that is not one of the seven (missing, blank, or unknown) When it is posted Then no game is created, the page says "Pick one of the seven powers.", and the status is 422
+- [ ] **AC-1.1** Given an instance with a passphrase set When a person opens `/games/new` Then a page shows a passphrase field, an optional game name field (spec 121 AC-1.2) and seven power tiles, each an open button naming its power, and no game exists yet
+- [ ] **AC-1.2** Given the right passphrase When it is posted with a power (and, optionally, a name) Then one game is created with the cleaned name or none (spec 121 D2), one seat for that power is created for the host, the response redirects to the host page `/games/<id>/host`, and the host cookie and the seat cookie for that game are set
+- [ ] **AC-1.3** Given a wrong passphrase When it is posted Then no game and no seat is created, no cookie is set, the page shows the one message "That passphrase isn't right.", the name field holds the cleaned name that was typed (spec 121 AC-1.8), and the status is 422
+- [ ] **AC-1.4** Given an empty passphrase, a missing passphrase, a passphrase one character short, one character long, and one differing only in case, each posted with the same name (or none) When each is posted Then every one gives exactly the response of AC-1.3, with the same body apart from the page's own form token
+- [ ] **AC-1.5** Given the right passphrase and a power that is not one of the seven (missing, blank, or unknown) When it is posted Then no game is created, the page says "Pick one of the seven powers.", the name field holds the cleaned name that was typed, and the status is 422
 - [ ] **AC-1.6** Given the variable `TRUCEBEARER_PASSPHRASE` is unset or blank When a person opens `/games/new` or posts to `/games` with any passphrase Then no game is created, the page says "Creating games is turned off on this instance. Ask whoever runs it.", the status is 403, no passphrase field is shown, and the log records, once per request, that the variable is not set
 - [ ] **AC-1.7** Given any passphrase When it is compared Then the comparison is made with `secure_compare` on equal-length digests of both values, a missing guess still reaches `secure_compare` as the digest of an empty string, and the passphrase value never appears in the log
 - [ ] **AC-1.8** Given a game was just created When the host page `/games/<id>/host` first loads Then it shows the secret host link once, in a read-only field with a sentence saying anyone with it controls the game, the response carries `Cache-Control: no-store` and the Turbo no-cache meta tag, and a reload shows no link
+- [ ] **AC-1.9** *(added in 1.6.0 by spec 121)* Given the right passphrase and a name of more than 40 characters after cleaning When it is posted Then no game is created, the page says "Keep the name to 40 characters or fewer." with status 422, and a name of exactly 40 characters is accepted. Spec 121 owns the rest of the name's behavior
 
 ### Story 2: The host link and the host cookie
 
@@ -266,7 +268,7 @@ Every screen is a normal page with its own URL, and works without JavaScript.
 | Path | Method | What it is |
 |---|---|---|
 | `/` | GET | The home page: its existing text, the games this browser's cookies verify for (spec 028), then two buttons: "Create a game" and "Join a game", then the lost-seat line |
-| `/games/new` | GET | The passphrase field and the seven power tiles |
+| `/games/new` | GET | The passphrase field, the optional name field (spec 121) and the seven power tiles |
 | `/games` | POST | Create a game |
 | `/games/<id>` | GET | The player's page. Needs the seat cookie |
 | `/games/<id>/host` | GET | The host page. Needs the host cookie |
@@ -403,6 +405,7 @@ The tables are made for what #21 needs (D1).
 | `host_token_digest` | string | SHA-256, hex. Unique. Never the token |
 | `join_code` | string, 6 characters | The code of FR-3 |
 | `joining_closed_at` | datetime, null | Null while joining is open |
+| `name` | string, null | The optional name of spec 121: cleaned, 1 to 40 characters, or null for none. The table checks the length |
 | `created_at`, `updated_at` | datetime | |
 
 Indexes: unique on `public_id`; unique on `host_token_digest`; unique on `join_code` only where `joining_closed_at` is null (FR-3).
@@ -424,7 +427,7 @@ Indexes: unique on `[game_id, power]`; unique on `token_digest`.
 - Keep games and seats in the primary database, with no new database file.
 
 **Must not:**
-- Add a phases table, a position column, a game name, a user reference or a "starts at" time. #22, #28 and 1.0 add those.
+- Add a phases table, a position column, a user reference or a "starts at" time. #22, #28 and 1.0 add those. (The game name was added by #121.)
 - Store a token, the passphrase, or a QR code.
 
 ### FR-10: The components
@@ -502,6 +505,7 @@ All three are pure Ruby, with no native extension and no further runtime depende
 | Passphrase variable unset or blank | Page and POST refused with 403 and a plain message. No game. A log line names the variable |
 | Wrong, empty or missing passphrase | 422, "That passphrase isn't right.", no game, no cookie |
 | Right passphrase, no valid power | 422, "Pick one of the seven powers." |
+| Name over 40 characters after cleaning | 422, "Keep the name to 40 characters or fewer.", the form again (spec 121 D2) |
 | Unknown code, closed game's code, malformed code | `POST /join` and `POST /join/<code>/seat` 422, `GET /join/<code>` 404, one message and one body per route |
 | Power already taken | 422, tiles shown again, "<Power> has been taken. Pick another." |
 | Two phones take one power at once | One seat. The other gets "taken" |
@@ -522,7 +526,7 @@ None.
 ## Out of Scope (Future Considerations)
 
 - Reopening a closed game's joining, and showing joiners on the host page as they arrive (live, with Turbo Streams). Both are small and need no change to the tables.
-- A game name and a "my games" list (#28).
+- A "my games" list (#28). (A game name is added by #121.)
 - Claiming a guest seat with an account (1.0).
 - Removing a seat altogether (as opposed to reissuing it), and ending or deleting a game.
 - Hardening `config.hosts` for the production host name, a `proxy:` block in `config/deploy.yml`, and a way to rotate a host token. All are for the maintainer.

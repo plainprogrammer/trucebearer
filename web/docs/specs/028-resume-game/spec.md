@@ -1,7 +1,7 @@
 # Feature 028: Resume a game in a later session
 
 **Status:** Approved
-**Version:** 1.0.4
+**Version:** 1.1.0
 **Created:** 2026-11-26
 **Last Updated:** 2026-11-26
 **Issue:** #28
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.1.0 | 2026-11-29 | Amended by spec 121 (an optional game name, #121).<br>• **Goals, Non-Goals, D4, Out of Scope:** the name chosen by the host (D4's option (a)) is built by #121; the card's title is the name, or "Started <date>" when the game has none.<br>• **D3 and FR-2:** a named card also shows "Started <date>" as a note line, before "You host this game".<br>• **D9 and AC-8.2:** the card's catalog words are "Name or start date, phase header, your power"; the style guide holds four cards, the fourth named (AC-8.1).<br>• **AC-1.1:** the card's text holds the name when there is one.<br>• **AC-3.2:** the list of what another game's page must not hold gains the game's name. |
 | 1.0.4 | 2026-11-26 | Patch, from Issue #120 (a bug fix, no new spec): the host page's "Your own seat" link is drawn only for a browser that holds the host's own seat (D5's `own_seat_target` points at the seat page). A browser with the host cookie and no valid seat cookie for the host's own seat sees one fixed sentence in its place: "This phone doesn't hold your seat. To play here, reissue your own seat from the Seats list. That clears its saved orders for this phase." D5 and Out of Scope no longer call the dead link a known limit. No route, table or script. Covered by `spec/requests/host_own_seat_spec.rb`. |
 | 1.0.3 | 2026-11-26 | Approved at Gate A (the maintainer's delegate): D1 to D6, the amendments to specs 021 and 022. The optional game name is follow-up Issue #121 (D4); the host page's dead "Your own seat" link for a browser with no seat is Issue #120, a known limit this feature does not fix. |
 | 1.0.2 | 2026-11-26 | Minor fixes from the second Fable review (approved with minor fixes): AC-3.4 normalizes the CSRF token as the sweep does, AC-3.6 fixes the cookie order with a raw header, a stale AC number, "the queries", and AC-8.5 takes the next free minor. |
@@ -25,7 +26,7 @@ The group plays one game over several sessions. The cookies that bring a phone b
 
 ## Goals
 
-- Opening the home page with a valid seat or host cookie lists the games that browser belongs to, as `.game-card`s, and each card links to that game's current phase (D1, D3).
+- Opening the home page with a valid seat or host cookie lists the games that browser belongs to, as `.game-card`s (each titled with the game's name, or the date it started when it has none, since #121), and each card links to that game's current phase (D1, D3).
 - The page finds a browser's games from the cookies it sends, reads only cookies that verify, and shows nothing about a game to a browser that holds no valid cookie for it (D2).
 - A browser that holds the host's own seat is led to its seat page; a host browser with no seat is led to the host page, and its way back to the host's own seat is the reissue of that seat (D3, D5). The host link does the same (D5).
 - A player who lost the cookie is told what to do, in a line that is the same for everyone and so reveals no game (D6).
@@ -36,7 +37,7 @@ The group plays one game over several sessions. The cookies that bring a phone b
 ## Non-Goals
 
 - Accounts, "claim your seat" and any list of games tied to a person (1.0, Issues #42 to #44). This feature works from cookies only.
-- A game name chosen by the host (D4). The card shows when the game started; a name is a follow-up.
+- A game name chosen by the host (D4) was left to #121, which now builds it; this feature's card shows when the game started, and #121 makes that the title only for a game with no name.
 - Redirecting the home page to a game (D1).
 - A new way to recover a lost cookie. Reissue by the host (specs 021, 022, 026 D10) is the way; this feature makes it discoverable.
 - Recovering a lost host link. The host token cannot be rotated in this release (`web/README.md`, "Playtest access").
@@ -72,7 +73,7 @@ Nothing a card shows comes from a game that failed verification: no count, no id
 
 **D3. What a card shows and where it links.** An `h2` "Your games" opens the list; it is drawn only when there is at least one card, after the intro paragraph (so the intro stays the first paragraph of `main`) and before the buttons. Then one card for each verified game, newest game first. The card is one link (a single 44-pixel-or-taller target) holding:
 
-- the title, "Started 26 Nov 2026", the date the game was created in the table's time zone (D4);
+- the title: the game's name when it has one (spec 121), otherwise "Started 26 Nov 2026", the date the game was created in the table's time zone (D4); a named card also holds a note line "Started 26 Nov 2026" before any "You host this game";
 - the phase header partial (spec 022 FR-10): the open phase's title in mono capitals and, when the browser holds a seat in that game, that seat's power badge;
 - for a game the browser hosts, the words "You host this game".
 
@@ -92,7 +93,7 @@ For a browser that holds the host cookie, the link is `own_seat_target(game)` (t
 - **(b) The date the game started, in the table's time zone. Chosen.** No column, no form, no new input to escape. It tells two games apart when they started on different days, and the card also shows the phase and the power. Two games that started on one day with the same power are told apart by the phase only. This is not a name, so the catalog row is rewritten to say "Start date".
 - **(c) The join code.** Rejected: the code lets anyone join while joining is open, so it is not shown outside the host's page.
 
-If (a) is wanted, it is follow-up Issue #121: a nullable `games.name`, a field on the create form and the title falling back to the date.
+Option (a) is follow-up Issue #121, and #121 builds it (spec 121, 1.1.0 of this spec): a nullable `games.name`, a field on the create form, and a card whose title is the name, falling back to the date.
 
 The date is in `StepInsHelper#table_zone` (the zone `TRUCEBEARER_TIME_ZONE` names, or UTC, as spec 026 D6 does for times), so the variable is read in one place, and is drawn as a `<time datetime=...>` element.
 
@@ -110,7 +111,7 @@ The date is in `StepInsHelper#table_zone` (the zone `TRUCEBEARER_TIME_ZONE` name
 2. A new part of the sweep, built from the same viewers, asserts what each one's home page lists (AC-3.9).
 3. A new request spec, `spec/requests/resume_secrecy_spec.rb`, builds several games and several cookie sets, including every kind of bad cookie, and asserts that each browser's page names exactly its own games and contains nothing of the others (Story 3).
 
-**D9. The component, its budget and the docs.** `.game-card` is built to the design system with existing tokens only: `surface` ground, `border` edge, `text` words, the `focus` ring, the base radius and spacing steps, a minimum height of 44 pixels, and the phase header partial inside. The partial is `home/_game_card`; a helper `GameCardsHelper#game_started(game)` formats the date. The stylesheet stands at 29,963 of 32,768 bytes; #112 and #105 draw on the same 2,805 bytes of headroom, so the budget is measured again after `main` is merged in. `.game-card` and its `/styleguide` sample must fit in 2,800 bytes together, and `styleguide.css` (3,716 of 6,144) takes none of it if the sample uses the existing `.sg-` rows. If they do not fit, the plan stops and asks for a ruling; the cap is not raised. The catalog row in `web/docs/design-system.md` becomes built, with the words "Start date, phase header, your power". `/styleguide` gets a `data-component="game-card"` section with the three variants of D3 (seat, host with seat, host only).
+**D9. The component, its budget and the docs.** `.game-card` is built to the design system with existing tokens only: `surface` ground, `border` edge, `text` words, the `focus` ring, the base radius and spacing steps, a minimum height of 44 pixels, and the phase header partial inside. The partial is `home/_game_card`; a helper `GameCardsHelper#game_started(game)` formats the date. The stylesheet stands at 29,963 of 32,768 bytes; #112 and #105 draw on the same 2,805 bytes of headroom, so the budget is measured again after `main` is merged in. `.game-card` and its `/styleguide` sample must fit in 2,800 bytes together, and `styleguide.css` (3,716 of 6,144) takes none of it if the sample uses the existing `.sg-` rows. If they do not fit, the plan stops and asks for a ruling; the cap is not raised. The catalog row in `web/docs/design-system.md` becomes built, with the words "Start date, phase header, your power" (since #121: "Name or start date, phase header, your power"). `/styleguide` gets a `data-component="game-card"` section with the three variants of D3 (seat, host with seat, host only) and, since #121, a fourth, named card.
 
 **D10. Specs and docs this feature amends.** Spec 021 (1.5.0): AC-2.1 (D5), the home page row of its URL table, and the stranger page line (D6). Spec 022 (the next free minor, 1.8.0 at this writing): FR-9's route table says `GET /` shows "no game data"; the row becomes "No order. Lists the games the request's cookies verify for (spec 028)". `web/README.md` gets a short section, "Coming back to a game". Each amended spec records the change in its own changelog, and `spec/docs/spec_amendments_spec.rb` checks the rows.
 
@@ -134,7 +135,7 @@ No route is added.
 
 **Acceptance criteria:**
 
-- [ ] **AC-1.1** *(the first test, a request spec)* Given a game and a browser that holds England's valid seat cookie for it and no other cookie When the browser requests `/` Then the response is 200 with one `.game-card` whose link is `/games/<id>` and whose text holds the open phase's title and "England"; and given a browser with no cookies Then the page has no `.game-card` and no "Your games" heading
+- [ ] **AC-1.1** *(the first test, a request spec)* Given a game and a browser that holds England's valid seat cookie for it and no other cookie When the browser requests `/` Then the response is 200 with one `.game-card` whose link is `/games/<id>` and whose text holds the open phase's title and "England" (and the game's name when it has one, spec 121); and given a browser with no cookies Then the page has no `.game-card` and no "Your games" heading
 - [ ] **AC-1.2** Given that card When the browser follows the link Then the seat page answers 200 and shows the same phase title
 - [ ] **AC-1.3** Given the host reveals a phase When the same browser requests `/` again Then the card shows the new open phase's title, and its link is unchanged
 - [ ] **AC-1.4** Given a browser in two games When it requests `/` Then it sees two cards, the game created later first, and each card shows its own phase title and power
@@ -164,7 +165,7 @@ No route is added.
 **Acceptance criteria:**
 
 - [ ] **AC-3.1** Given three games A, B and C and four browsers: one with A's seat, one with B's seat and C's host cookie, one with no cookie, one with every cookie named for A, B and C holding junk When each requests `/` Then the first lists exactly A, the second exactly B and C, the third and fourth none; the list is read from the cards' hrefs. The games have distinct powers for their seats, and each game's `created_at` is set to a different day
-- [ ] **AC-3.2** Given each of those pages Then the body contains no other game's public id, join code, phase title (the games' positions are edited so the titles differ), start date (the games are backdated to different days) or power name (the hosts and seats of A, B and C hold different powers, so a power that belongs to a game the viewer has no card for is absent), and contains no join code at all
+- [ ] **AC-3.2** Given each of those pages Then the body contains no other game's public id, join code, phase title (the games' positions are edited so the titles differ), start date (the games are backdated to different days), name (spec 121) or power name (the hosts and seats of A, B and C hold different powers, so a power that belongs to a game the viewer has no card for is absent), and contains no join code at all
 - [ ] **AC-3.3** Given a cookie `seat_<A>` that holds B's raw `seat_<B>` value (it fails at the signature), or one freshly signed under A's name that carries B's seat token (it fails at the digest check), or `host_<A>` that holds A's seat token, or a seat cookie whose seat was reissued (the old token), or a cookie whose value is not signed, or a tampered signed value, or a cookie named for a game that does not exist When the browser requests `/` Then that cookie lists no game and the request does not fail
 - [ ] **AC-3.4** Given `/` requested with junk cookies named for an existing game, with junk named for a game that does not exist (`MISSING_ID`), and with no cookie at all Then the three responses are identical under `comparable`, with the CSRF token normalized as the sweep's `normalized` does: status, body, the three headers and the cookie lines (`GameFlow#junk_session` builds the inputs)
 - [ ] **AC-3.5** Given a cookie name that does not have the shape of a public id (`seat_short`, `host_` followed by 13 characters, `seat_<id>x`, `step_in_<id>`, a name with a dot or a slash) Then it is ignored and the request does not fail
@@ -224,8 +225,8 @@ No route is added.
 
 **Acceptance criteria:**
 
-- [ ] **AC-8.1** Given `/styleguide` Then a section `data-component="game-card"` holds three cards (seat, host with seat, host only), and the components list of `spec/requests/styleguide_spec.rb` includes `game-card`
-- [ ] **AC-8.2** Given `web/docs/design-system.md` Then the `.game-card` line names #28, says "built", names the partial `home/_game_card` and the helper, and reads "Start date, phase header, your power"
+- [ ] **AC-8.1** Given `/styleguide` Then a section `data-component="game-card"` holds four cards (seat, host with seat, host only, and a named card, spec 121), and the components list of `spec/requests/styleguide_spec.rb` includes `game-card`
+- [ ] **AC-8.2** Given `web/docs/design-system.md` Then the `.game-card` line names #28, says "built", names the partial `home/_game_card` and the helper, and reads "Start date, phase header, your power" (since #121, "Name or start date, phase header, your power")
 - [ ] **AC-8.3** Given the stylesheets Then `.game-card` uses tokens only (no raw color, `stylesheet_rules_spec` passes), the total stays at or under 32,768 bytes, and `.game-card` plus the sample use at most 2,800 bytes
 - [ ] **AC-8.4** Given `web/README.md` Then a section "Coming back to a game" says what the home page lists, that it reads signed cookies only, that a lost cookie is fixed by the host reissuing the seat, and the optional `TRUCEBEARER_TIME_ZONE` for the date
 - [ ] **AC-8.5** Given spec 021 Then its changelog has a row for spec 028 (1.5.0, or the next free minor if another amendment comes first) that names AC-2.1, the URL table's home page row and the stranger page, its version line is at least that row's, and `spec_amendments_spec.rb` checks the row
@@ -239,7 +240,7 @@ No route is added.
 
 ### FR-2: The card
 
-One partial, `home/_game_card`, with locals the entry. One link. Its words are the title of D4, the phase header, and "You host this game". The same partial draws the style guide's samples from plain data.
+One partial, `home/_game_card`, with locals the entry. One link. Its words are the title of D4 (the name, or the date when there is none), the date again as a note when there is a name, the phase header, and "You host this game". The same partial draws the style guide's samples from plain data.
 
 ### FR-3: The line
 
@@ -281,7 +282,7 @@ None. Gate A settled D1, D4 and D5.
 
 ## Out of Scope (Future Considerations)
 
-- An optional game name (Issue #121, D4).
+- An optional game name: Issue #121 builds it (D4).
 - A list of games tied to an account, and claiming a seat with one (#42 to #44).
 - Removing stale cookies from the home page.
 - Order counts or submitted states on a card.

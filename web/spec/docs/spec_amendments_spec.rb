@@ -149,4 +149,46 @@ RSpec.describe "Spec amendments" do
 
     expect(section).to include("signed").and include("reissu").and include("TRUCEBEARER_TIME_ZONE")
   end
+
+  # The row that mentions spec 121 (an optional game name), its version, and the spec's version line, which a later amendment may have moved on.
+  def name_row(path, at_least)
+    spec = File.read(File.expand_path("../../docs/specs/#{path}/spec.md", __dir__))
+    row = spec.lines.find { |line| line.start_with?("| ") && line.include?("spec 121") }
+    expect(row).not_to be_nil
+    version = row[/\A\| (\d+\.\d+\.\d+) \|/, 1]
+    expect(Gem::Version.new(version)).to be >= Gem::Version.new(at_least)
+    expect(Gem::Version.new(spec[/\*\*Version:\*\* (\d+\.\d+\.\d+)/, 1])).to be >= Gem::Version.new(version)
+    [ spec, row ]
+  end
+
+  it "records spec 121's changes to spec 021 in its changelog (spec 121 AC-6.4)" do
+    spec, row = name_row("021-create-game-join-qr", "1.6.0")
+
+    %w[D1 AC-1.1 AC-1.4 AC-1.9 FR-9 Non-Goals].each { |item| expect(row).to include(item) }
+    expect(spec).to match(/^- \[ \] \*\*AC-1\.9\*\*/)
+    expect(spec).to include("| `name` | string, null |")
+    expect(spec).not_to include("Add a phases table, a position column, a game name,")
+  end
+
+  it "records spec 121's changes to spec 028 in its changelog (spec 121 AC-6.4)" do
+    spec, row = name_row("028-resume-game", "1.1.0")
+
+    %w[D3 D4 D9 FR-2 AC-1.1 AC-3.2 AC-8.1].each { |item| expect(row).to include(item) }
+    expect(spec).to include("#121 builds it")
+    expect(spec).not_to include("A game name chosen by the host (D4). The card shows when the game started; a name is a follow-up.")
+  end
+
+  it "records spec 121's addition to the host page row of spec 022's route table in its changelog (spec 121 AC-6.4)" do
+    spec, row = name_row("022-phase-lifecycle", "1.10.0")
+
+    expect(row).to include("FR-9").and include("host page")
+    expect(spec).to match(%r{`GET /games/:id/host` \| No orders\. The game's name or start date,})
+  end
+
+  it "says in the README that a game can be named when it is created (spec 121 AC-6.5)" do
+    readme = File.read(File.expand_path("../../README.md", __dir__))
+    section = readme[/## Coming back to a game.*?(?=\n## |\z)/m].to_s
+
+    expect(section).to include("named when it is created").and include("shows when it started")
+  end
 end
