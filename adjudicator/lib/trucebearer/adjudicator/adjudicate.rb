@@ -5,6 +5,7 @@ module Trucebearer
     # Internal: TA.adjudicate's one public door (docs/interface.md, "Adjudicating a movement
     # phase"). Sorts out which order each unit follows, asks the Resolver, and reads the
     # outcome list and the next position from its decisions.
+    # A retreat position goes to AdjudicateRetreat instead.
     module Adjudicate
       module_function
 
@@ -13,14 +14,16 @@ module Trucebearer
         Shape.array!(orders, "orders").each do |order|
           next if Check::ORDERS.any? { |klass| order.is_a?(klass) }
 
-          raise InvalidInput, "\"orders\" must hold only the six order classes, got #{order.inspect}"
+          raise InvalidInput, "\"orders\" must hold only the eight order classes, got #{order.inspect}"
         end
-        raise InvalidInput, "adjudication needs a position in the movement phase, got #{position.phase.inspect}" unless position.phase == :movement
+        unless %i[movement retreat].include?(position.phase)
+          raise InvalidInput, "adjudication needs a position in the movement or retreat phase, got #{position.phase.inspect}"
+        end
 
         repeated = orders.map { |order| [order.power, order.at] }.tally.find { |_, count| count > 1 }
         raise InvalidInput, "#{repeated.first[0]} gave two orders for the province #{repeated.first[1]}" if repeated
 
-        build(position, orders)
+        position.phase == :retreat ? AdjudicateRetreat.build(position, orders) : build(position, orders)
       end
 
       def build(position, orders)

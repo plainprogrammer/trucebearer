@@ -228,6 +228,7 @@ RSpec.describe "TA.legal_orders" do
       expect { TA::Adjudicate }.to raise_error(NameError, /private constant/)
       expect { TA::Resolver }.to raise_error(NameError, /private constant/)
       expect { TA::Retreats }.to raise_error(NameError, /private constant/)
+      expect { TA::AdjudicateRetreat }.to raise_error(NameError, /private constant/)
     end
   end
 end
