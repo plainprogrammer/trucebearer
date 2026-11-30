@@ -77,6 +77,34 @@ RSpec.describe "The Kamal deploy configuration" do
     end
   end
 
+  describe "the About page's settings (spec 051 D3, AC-8.1)" do
+    names = %w[TRUCEBEARER_MODIFICATIONS TRUCEBEARER_MODIFIED_ON TRUCEBEARER_OPERATOR_CONTACT TRUCEBEARER_SOURCE_URL]
+
+    it "passes each as a clear value and none as a secret" do
+      set = DeployConfig.load(deploy_env.merge(names.to_h { |name| [ name, " value of #{name} " ] }))
+
+      names.each do |name|
+        expect(set.dig("env", "clear", name)).to eq("value of #{name}")
+        expect(set.dig("env", "secret")).not_to include(name)
+      end
+    end
+
+    it "renders an empty string for each when unset" do
+      names.each { |name| expect(deploy.dig("env", "clear", name)).to eq("") }
+    end
+
+    it "carries a hostile value through unchanged, apart from squished whitespace" do
+      hostile = "say \"hi\" \\ back: #1 100% {{x}} ${HOME} <b> & more\nnew   line"
+      rendered = DeployConfig.load(deploy_env.merge("TRUCEBEARER_MODIFICATIONS" => hostile))
+
+      expect(rendered.dig("env", "clear", "TRUCEBEARER_MODIFICATIONS")).to eq(hostile.split.join(" "))
+    end
+
+    it "keeps the build-argument example for a local build commented out" do
+      expect(File.read(DeployConfig::PATH)).to match(/^\s*#\s+TRUCEBEARER_VERSION:/)
+    end
+  end
+
   describe "storage" do
     it "mounts a named volume at storage/, where Rails keeps its databases" do
       expect(deploy["volumes"]).to include("web_storage:/rails/storage")

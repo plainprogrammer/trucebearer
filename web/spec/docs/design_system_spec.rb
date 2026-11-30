@@ -45,6 +45,14 @@ RSpec.describe "The design-system document (AC-9.1, 9.2)" do
     %w[phases/_header shared/_banner shared/_confirm].each { |partial| expect(doc).to include(partial) }
   end
 
+  it "lists the parts of Issue 51 as built, with their classes and partials (spec 051 AC-6.2)" do
+    { ".prose" => nil, ".key-value" => nil, ".app-footer" => "shared/_footer" }.each do |klass, partial|
+      line = doc.lines.find { |l| l.include?("`#{klass}`") && l.include?("#51") && l.match?(/built/i) }
+      expect(line).not_to be_nil, "no catalog line names #{klass} with #51 and built"
+      expect(line).to include(partial) if partial
+    end
+  end
+
   it "lists the parts of Issue 23 as built, with their classes and partials (spec 023 AC-6.5)" do
     %w[.unit-row .picker .submit-bar].each do |klass|
       line = doc.lines.find { |l| l.include?("`#{klass}`") && l.include?("#23") && l.match?(/built/i) }

@@ -8,7 +8,11 @@ Releases are git tags named `adjudicator-vX.Y.Z`.
 
 ### Added
 
+- Convoy paradoxes are settled by Szykman's rule in its fleet-holds form, applied to the paradox loop only: the outcomes and the next position of a flagged board are now specified (`paradox` stays `true`), and the twelve paradox cases of 6.F and 6.G (6.F.14 to 6.F.18, 6.F.22 to 6.F.24, 6.F.26 to 6.F.28 and 6.G.11) are fixtures with results (138 adjudicated fixtures in all). `docs/ruleset.md` records the rule and the cases it settles. (#39)
+
 ### Changed
+
+- `docs/interface.md`: the convoy result `:disrupted` also means a convoying fleet that the paradox rule set aside and treated as a hold, dislodged or not. An app that shows `:disrupted` as "dislodged" should read `dislodged` instead. (#39)
 
 ### Fixed
 

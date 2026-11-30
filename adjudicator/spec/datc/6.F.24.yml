@@ -15,19 +15,41 @@ position:
 orders:
   - order: {type: move, power: england, at: edi, destination: nth}
     check: {legal: true}
+    result: succeeded
   - order: {type: support_move, power: england, at: lon, from: edi, to: nth}
     check: {legal: true}
+    result: given
   - order: {type: move, power: england, at: iri, destination: eng}
     check: {legal: true}
+    result: bounced
   - order: {type: support_move, power: england, at: mao, from: iri, to: eng}
     check: {legal: true}
+    result: given
   - order: {type: move, power: france, at: bre, destination: lon}
     check: {legal: true}
+    result: no_route
   - order: {type: convoy, power: france, at: eng, from: bre, to: lon}
     check: {legal: true}
+    result: disrupted
   - order: {type: support_hold, power: france, at: bel, target: eng}
     check: {legal: true}
+    result: given
   - order: {type: move, power: russia, at: nwy, destination: bel}
     check: {legal: true}
+    result: no_route
   - order: {type: convoy, power: russia, at: nth, from: nwy, to: bel}
     check: {legal: true}
+    result: disrupted
+    dislodged: true
+after:
+  units:
+    - {power: england, type: fleet, at: nth}
+    - {power: england, type: fleet, at: lon}
+    - {power: england, type: fleet, at: iri}
+    - {power: england, type: fleet, at: mao}
+    - {power: france, type: army, at: bre}
+    - {power: france, type: fleet, at: eng}
+    - {power: france, type: fleet, at: bel}
+    - {power: russia, type: army, at: nwy}
+  dislodged:
+    - {power: russia, type: fleet, at: nth, from: edi}

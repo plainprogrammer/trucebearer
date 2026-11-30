@@ -113,15 +113,13 @@ RSpec.describe Datc do
     end
   end
 
-  it "reads a paradox mark, and refuses one with an after or any value but true (AC-6.4 of spec 015)" do
-    pending_case = good.merge("paradox" => true)
-    expect(parse(pending_case).paradox).to be(true)
+  it "reads a paradox mark with an after, and refuses one without an after or with any value but true (AC-5.1 of spec 039)" do
+    paradox_case = with_after(good, "result" => "held").merge("paradox" => true)
+    expect(parse(paradox_case).paradox).to be(true)
     expect(parse(good).paradox).to be(false)
-    with_after = pending_case.merge("orders" => [good["orders"][0].merge("result" => "held")],
-                                    "after" => { "units" => [{ "power" => "england", "type" => "fleet", "at" => "lon" }] })
-    [with_after, good.merge("paradox" => false), good.merge("paradox" => "yes"),
-     pending_case.merge("orders" => [good["orders"][0].merge("result" => "held")])].each do |data|
-      expect { parse(data) }.to raise_error(Datc::FormatError, /6\.X\.1/)
+    [good.merge("paradox" => true), paradox_case.merge("paradox" => false),
+     paradox_case.merge("paradox" => "yes"), paradox_case.merge("paradox" => nil)].each do |data|
+      expect { parse(data) }.to raise_error(Datc::FormatError, /paradox/)
     end
   end
 

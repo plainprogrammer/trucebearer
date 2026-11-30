@@ -143,6 +143,16 @@ RSpec.describe "Spec amendments" do
     expect(spec).not_to include("`GET /up`, `GET /`, `GET /styleguide` | No. Static, no game data")
   end
 
+  it "records spec 051's route in spec 022's changelog and route table (spec 051 AC-8.5)" do
+    spec = File.read(File.expand_path("../../docs/specs/022-phase-lifecycle/spec.md", __dir__))
+    row = spec.lines.find { |line| line.start_with?("| 1.9.0 |") }
+
+    expect(row).not_to be_nil
+    expect(row).to include("FR-9").and include("GET /about").and include("spec 051")
+    expect(Gem::Version.new(spec[/\*\*Version:\*\* (\d+\.\d+\.\d+)/, 1])).to be >= Gem::Version.new("1.9.0")
+    expect(spec.lines.find { |line| line.start_with?("| `GET /about`") }).to include("No game data")
+  end
+
   it "has a README section for coming back to a game (spec 028 AC-8.4)" do
     readme = File.read(File.expand_path("../../README.md", __dir__))
     section = readme[/## Coming back to a game.*?(?=\n## |\z)/m].to_s
