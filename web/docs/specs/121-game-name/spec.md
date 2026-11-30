@@ -1,7 +1,7 @@
 # Feature 121: An optional name for a game
 
 **Status:** Draft
-**Version:** 0.2.0
+**Version:** 0.2.1
 **Created:** 2026-11-29
 **Last Updated:** 2026-11-29
 **Issue:** #121
