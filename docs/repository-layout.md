@@ -78,9 +78,9 @@ Each pull request touches one side only. Root files change in pull requests of t
 
 ## The About page
 
-- The app's "About this instance" page (`/about`, built in #51 and PR #132) is linked from every page. It shows the source link that AGPL section 13 requires, the version and commit of the build, whether the build claims to be a published version, and the operator's description of any modifications (the place the additional term in `web/NOTICE` requires). `docs/architecture.md` lists the settings it reads, and `web/README.md` explains them.
+- The app's "About this instance" page (`/about`, built in #51 and PR #132) is linked from every page. It shows the source link that AGPL section 13 requires, the version and commit of the build when it claims a published release, whether the build claims to be a published version, and the operator's description of any modifications (the place the additional term in `web/NOTICE` requires). `docs/architecture.md` lists the settings it reads, and `web/README.md` explains them.
 - Four settings are the operator's own words, all optional: `TRUCEBEARER_MODIFICATIONS` (how this instance differs from the published program), `TRUCEBEARER_MODIFIED_ON` (the date of the latest change, `YYYY-MM-DD`), `TRUCEBEARER_OPERATOR_CONTACT` (how to reach the operator) and `TRUCEBEARER_SOURCE_URL` (where the instance's own source is offered, which an operator who modified the program must set).
-- Two build arguments come from the image job, not from the operator: `TRUCEBEARER_VERSION` (the release version without the `web-v`) and `TRUCEBEARER_COMMIT` (the tagged commit's full SHA). The page treats them as a claim, not a proof.
+- Two build arguments are set when the image is built, not through the four settings above: `TRUCEBEARER_VERSION` (the release version without the `web-v` prefix) and `TRUCEBEARER_COMMIT` (the tagged commit's full SHA). The image job passes them for a release tag, and an operator building from a tag checkout can pass them through `builder.args`. The page treats them as a claim, not a proof.
 
 ## CI
 

@@ -40,10 +40,11 @@ web/app/assets/fonts/OFL.txt. The second is the five unit and supply-center
 SVGs in web/app/assets/images/icons/ (army.svg, army-small.svg, fleet.svg,
 fleet-small.svg, supply-center.svg). They are unchanged copies of the
 masters in assets/icons/ and stay under CC BY-SA 4.0 (see assets/LICENSE).
-The third is the brand icons in web/public/ that come from
-assets/brand/rails/public/ (favicon.ico, icon.svg, icon.png, icon-192.png,
-icon-maskable-192.png, icon-maskable-512.png and apple-touch-icon.png).
-Those copies stay under CC BY-SA 4.0 too (see assets/brand/README.md).
+The third is the brand icons that are copied from
+assets/brand/rails/public/ into web/public/ (favicon.ico, icon.svg,
+icon.png, icon-192.png, icon-maskable-192.png, icon-maskable-512.png and
+apple-touch-icon.png). Those copies stay under CC BY-SA 4.0 too (see
+assets/brand/README.md).
 See web/NOTICE for the details.
 
 Trademarks
