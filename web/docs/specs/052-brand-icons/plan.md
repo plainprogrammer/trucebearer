@@ -1,7 +1,8 @@
 # Plan 052: Brand icons and the web app manifest
 
 **Spec:** `web/docs/specs/052-brand-icons/spec.md` (v1.1.0, approved at Gate A)
-**Base:** `main` at f0201f3. The stylesheets stand at 32,248 of 32,768 bytes and this plan does not touch them.
+**Plan version:** 1.0.1 (changed after the Opus review: verdict approve with changes, no blocking finding; the changes are listed in the last section)
+**Base:** `main` at 37972f5 (merged in; #137 landed, with its edit to `docs/design-system.md`). The stylesheets stand at 32,248 of 32,768 bytes and this plan does not touch them.
 **Branch:** `web/52-brand-icons`
 **Created:** 2026-11-29
 
@@ -11,7 +12,7 @@
 - Test first, RSpec. Each phase writes its specs before its code and runs them red. A spec that earlier code already satisfies is shown able to fail by a scratch edit, reverted before the commit.
 - No new dependency, no migration, no CSS, no JavaScript, no model. No new setting or environment variable.
 - Words: the game's name appears nowhere under `app/`, `lib/` or `spec/` (`spec/styles/words_spec.rb` scans them, and the new manifest description is under `app/`, so it covers AC-3.5's name clause).
-- Commit messages are plain imperative sentences ending with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. One git operation per shell call. No force-push. `main` comes in by merge. Push and fetch over https with the gh credential helper (pre-approved).
+- Commit messages are plain imperative sentences ending with the `Co-Authored-By:` line the session's attribution gives (Claude Sonnet 5.5). One git operation per shell call. No force-push. `main` comes in by merge. Push and fetch over https with the gh credential helper (pre-approved).
 - Run everything from `web/`. Never two test runs at once in this worktree. Do not touch `.env` files, `config/master.key` or `config/credentials*`.
 - Nothing in `app/`, `lib/` or `config/` may contain the text `assets/brand` (AC-2.4), comments included.
 
@@ -202,7 +203,7 @@ end
 
 ### 1.3 Code (green)
 
-`config/routes.rb`, replacing the two commented lines under "Render dynamic PWA files":
+`config/routes.rb`, replacing lines 73 to 75 (the generator's comment "Render dynamic PWA files ..." and its two commented routes):
 
 ```ruby
   # The web app manifest (spec 052 D3), served as JSON from /manifest.json by the framework's PWA controller. There is no service
@@ -211,7 +212,7 @@ end
   get "manifest.json" => "rails/pwa#manifest", as: :pwa_manifest, defaults: { format: :json }, format: false
 ```
 
-`app/views/layouts/application.html.erb`: delete the `apple-mobile-web-app-capable` meta (line 6) and replace lines 14 to 19 (the PWA comment, the commented manifest line and the three icon links) with:
+`app/views/layouts/application.html.erb`: replace the PWA comment, the commented manifest line and the three icon links (lines 14 to 19 of the file as it stands) with the block below, then delete the `apple-mobile-web-app-capable` meta (line 6):
 
 ```erb
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
@@ -227,9 +228,11 @@ end
     "GET /manifest.json" => { shows: :none, revealed: :none, sweep: ->(_c) { "/manifest.json" }, why: "the web app manifest: static, the same for every viewer, no cookie (spec 052)" },
 ```
 
-Run the three specs and `spec/requests/order_secrecy_spec.rb`, `spec/requests/footer_spec.rb`, `spec/requests/layout_spec.rb`. The invariance sweep now requests `/manifest.json` as six viewers; if it cannot compare a JSON body, adjust the sweep's body normalizer, not the manifest. Commit: "Link the brand icons and the manifest from the layout head".
+Run the three specs and `spec/requests/order_secrecy_spec.rb`, `spec/requests/footer_spec.rb`, `spec/requests/layout_spec.rb`. The invariance sweep now requests `/manifest.json` as six viewers; it compares only the three game cookies and the body, so a JSON body needs nothing changed. No existing spec is edited to make room (AC-7.3). Commit: "Link the brand icons and the manifest from the layout head".
 
-**Verification:** the five Phase 1 AC groups pass; `grep -rn "icon.png" app/views` finds nothing.
+**Verification:** the Phase 1 specs pass; `grep -n "icon.png" app/views/layouts/application.html.erb` finds nothing (the manifest template keeps `/icon.png` as its 512-pixel icon).
+
+Three specs of this phase pass before any code (AC-1.5, AC-4.6, and the route-table half of AC-3.7 once the route exists). Each is shown able to fail by a scratch edit, reverted before the commit: AC-1.5 with `<script>navigator.serviceWorker</script>` in the layout, AC-4.6 with an empty `app/views/layouts/extra.html.erb`, AC-3.7 with a temporary `get "manifest"` route.
 
 ## Phase 2: The seven files (Story 2)
 
@@ -344,9 +347,9 @@ cd web
 for f in favicon.ico icon.svg icon.png icon-192.png icon-maskable-192.png icon-maskable-512.png apple-touch-icon.png; do cp ../assets/brand/rails/public/$f public/$f; done
 ```
 
-Run both specs green, then show the byte spec able to fail: append a byte to `public/icon-192.png`, see AC-2.1 name it, `git checkout public/icon-192.png` (restore from the commit that added it, or recopy). Commit: "Add the brand icons to public".
+Run both specs green, then show the byte spec able to fail: append a byte to `public/icon-192.png`, see AC-2.1 name it, then recopy it with `cp ../assets/brand/rails/public/icon-192.png public/`. Commit: "Add the brand icons to public".
 
-**Verification:** `cmp` of each pair prints nothing; `git status` shows `icon.svg` and `icon.png` modified and five files added.
+**Verification:** `cmp` of each pair prints nothing; `git status` shows `icon.svg` and `icon.png` modified and five files untracked until they are added.
 
 ## Phase 3: The manifest (Story 3)
 
@@ -398,7 +401,10 @@ RSpec.describe "The manifest", type: :request do
   it "sets no cookie and is the same with or without the game cookies (AC-3.6)" do
     get "/manifest.json"
     plain = [ response.status, response.body, response.headers["Set-Cookie"] ]
-    get "/manifest.json", headers: { "Cookie" => "host_abc=1; seat_abc=2; step_in_abc=3" }
+    cookies["host_abc"] = "1"
+    cookies["seat_abc"] = "2"
+    cookies["step_in_abc"] = "3"
+    get "/manifest.json"
 
     expect(plain.last).to be_nil
     expect(response.headers["Set-Cookie"]).to be_nil
@@ -407,7 +413,7 @@ RSpec.describe "The manifest", type: :request do
 end
 ```
 
-(The first `RSpec.describe` of Phase 1 and this one may share one file with a single `require`; the plan keeps them as two blocks.) Red: the template still has `red`, one icon and no `lang`.
+(The first `RSpec.describe` of Phase 1 and this one may share one file with a single `require`; the plan keeps them as two blocks.) Red: the template still has `red`, two icon entries and no `lang`, `id` or `short_name`.
 
 ### 3.2 Code (green)
 
@@ -497,14 +503,15 @@ RSpec.describe "The brand icons' notice and documentation" do
   it "names each copied file, its source, and CC BY-SA 4.0 with assets/LICENSE (AC-6.1)" do
     BrandIcons::NAMES.each { |name| expect(notice).to include(name) }
     expect(notice).to include("assets/brand/rails/public/")
-    expect(notice).to include("CC BY-SA 4.0 (see assets/LICENSE)")
+    expect(notice).to include("apple-touch-icon.png) are unchanged copies of the files in assets/brand/rails/public/")
+    expect(notice).to include("in the repository root, kept byte for byte, and are CC BY-SA 4.0 (see assets/LICENSE)")
     expect(notice).to include("The unit and supply-center drawings inlined by the app are copies") # the earlier sentences stay
   end
 
   it "keeps the design-system section on the brand icons and the manifest (AC-6.4)" do
     expect(doc).to include("## Brand icons and the manifest")
     section = doc[/## Brand icons and the manifest.*?(?=\n## |\z)/m]
-    [ "assets/brand/rails/public/", "never edited", "#22262B", "minimal-ui", "spec/assets/brand_icons_spec.rb" ].each do |text|
+    [ "assets/brand/rails/public/", "never edited", "#22262B", "minimal-ui", "spec/assets/brand_icons_spec.rb", "spec/requests/manifest_spec.rb" ].each do |text|
       expect(section).to include(text)
     end
   end
@@ -515,26 +522,28 @@ AC-6.2 is `spec/docs/license_map_spec.rb` run unchanged. Red: no sentence, no se
 
 ### 5.2 Code (green)
 
-`NOTICE`, appended to the end of the "Artwork" paragraph (the paragraph ends "...(see assets/LICENSE). The wordmark is set in Fraunces ..."), after the unit-drawings sentence:
+`NOTICE`: the lines of the "Artwork" paragraph from "copies of the master artwork" to its end (lines 46 to 51 today) become the text below, re-wrapped at 74 columns or fewer; no blank line is added, and the paragraph "Fonts" and the last paragraph (which `NoticeText` reads) are untouched:
 
 ```
-The seven brand icon files in public/ (favicon.ico, icon.svg, icon.png,
+copies of the master artwork in the repository root, kept byte for byte in
+app/assets/images/icons/, and are CC BY-SA 4.0 (see assets/LICENSE). The
+seven brand icon files in public/ (favicon.ico, icon.svg, icon.png,
 icon-192.png, icon-maskable-192.png, icon-maskable-512.png and
 apple-touch-icon.png) are unchanged copies of the files in
 assets/brand/rails/public/ in the repository root, kept byte for byte, and
-are CC BY-SA 4.0 (see assets/LICENSE).
+are CC BY-SA 4.0 (see assets/LICENSE). The wordmark is set in Fraunces, an
+SIL Open Font License 1.1 typeface by The Fraunces Project Authors,
+outlined to vector shapes.
 ```
 
-(Inserted so the paragraph reads on from the unit-drawings sentence; the wordmark sentence follows it.)
-
-`docs/design-system.md`, a new last section:
+`docs/design-system.md`, a new last section (after "Component catalog", at the end of the file as merged):
 
 ```markdown
 ## Brand icons and the manifest
 
-The favicon, the app icons and the apple-touch icon in `web/public/` are byte-for-byte copies of the files in `assets/brand/rails/public/` (CC BY-SA 4.0, `assets/LICENSE`). They are never edited here: change the master in `assets/brand/masters/`, render it again, copy the file over, and `spec/assets/brand_icons_spec.rb` fails until the copy matches. The manifest (`app/views/pwa/manifest.json.erb`) restates `assets/brand/rails/manifest-icons.json`, and the same spec compares them.
+The favicon, the app icons and the apple-touch icon in `web/public/` are byte-for-byte copies of the files in `assets/brand/rails/public/` (CC BY-SA 4.0, `assets/LICENSE`). They are never edited here: change the master in `assets/brand/masters/`, render it again, copy the file over, and `spec/assets/brand_icons_spec.rb` fails until the copy matches. The manifest (`app/views/pwa/manifest.json.erb`) restates `assets/brand/rails/manifest-icons.json`, and `spec/requests/manifest_spec.rb` compares them.
 
-The manifest's `theme_color` and `background_color`, and the layout's `theme-color` meta, are Iron `#22262B`, the brand package's value (`--tb-iron`). The app's own palette does not name this color; it is the browser toolbar's tint, not part of a page. `display` is `minimal-ui`, not `standalone`: a seat is held by a cookie, and an iOS home-screen app keeps its cookies apart from Safari, so the home-screen icon must open an ordinary Safari tab. Revisit it when sign-in (#42) lands. The layout has no `apple-mobile-web-app-capable` meta for the same reason. There is no service worker.
+The manifest's `theme_color` and `background_color`, and the layout's `theme-color` meta, are Iron `#22262B`, the brand package's value (`--tb-iron`). It is the same Iron as `--color-text`, used here as the tint of the browser's toolbar, not as part of a page. `display` is `minimal-ui`, not `standalone`: a seat is held by a cookie, and an iOS home-screen app keeps its cookies apart from Safari, so the home-screen icon must open an ordinary Safari tab. Revisit it when sign-in (#42) lands. The layout has no `apple-mobile-web-app-capable` meta for the same reason. There is no service worker.
 ```
 
 Run `bundle exec rspec spec/docs`. Commit: "Record the brand icons' notice and where they come from".
@@ -547,7 +556,7 @@ Run `bundle exec rspec spec/docs`. Commit: "Record the brand icons' notice and w
 
 1. `bundle exec rspec` (once; no other run at the same time). All green, and no spec weakened (`git diff main -- spec/` shows added lines and the one classification line only, apart from the new files).
 2. `bundle exec rubocop` on the changed Ruby files.
-3. `git diff --name-only main...HEAD` lists only `web/` paths; `git diff --stat main -- app/assets/stylesheets` is empty; `wc -c app/assets/stylesheets/*.css` still 32,248.
+3. `git diff --name-only main...HEAD` lists only `web/` paths; `git diff --name-only main -- app/views` lists exactly `app/views/layouts/application.html.erb` and `app/views/pwa/manifest.json.erb` (AC-7.2: no other view, and `/styleguide` gets nothing); `git diff --stat main -- app/assets/stylesheets` is empty; `wc -c app/assets/stylesheets/*.css` still 32,248.
 4. Run the app (`bin/rails server`), `curl -sI` each of the seven files and `/manifest.json` for 200, `curl -s /` and read the head; open `/` and `/404.html`'s tab icon in a browser through the Orca browser and confirm the favicon is the mark (a screenshot is not kept in the repository).
 5. Merge `main` when it moves; re-run the suite after the merge.
 6. The pull request description carries: the root `NOTICE` wording of D2 for #130, the manual check for #71 (the iOS home-screen icon opens Safari and shows the player's saved games), and the Opus review's findings with how each was handled.
@@ -564,4 +573,10 @@ Run `bundle exec rspec spec/docs`. Commit: "Record the brand icons' notice and w
 | D2, D8, FR-4, Story 6 | 5 |
 | D7, FR-5 | 1 to 5 |
 | D10, AC-7.1 | 1 |
+| AC-3.5 (the description's words) | 3, by `spec/styles/words_spec.rb`, which scans `app/` |
+| AC-6.2 | 5, by `spec/docs/license_map_spec.rb` run unchanged |
 | AC-7.2, AC-7.3, review checks | 6 |
+
+## Changes after the Opus review (plan 1.0.1)
+
+No blocking finding. Applied: the Phase 1 verification greps only the layout; the sentence that invited editing the sweep is gone (AC-7.3); the routes edit names lines 73 to 75; the layout edit says which lines are meant; the Phase 2 restore step recopies instead of `git checkout`; the NOTICE edit gives the exact final text and wrap; the AC-6.1 test asserts the new sentence, not the old one; the design-system text no longer says the palette lacks Iron and names `manifest_spec.rb` for the icons comparison (a small departure from spec D7, which put it in the byte spec; FR-5 allows request specs); AC-7.2 has a command; the already-green specs name their scratch edits; AC-3.6 sets cookies through the session's jar; the coverage table names AC-3.5 and AC-6.2; the commit trailer follows the session's attribution.
