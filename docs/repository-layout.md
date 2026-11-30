@@ -45,7 +45,7 @@ trucebearer/
 ├── LICENSE              AGPL-3.0-or-later (root files)
 ├── NOTICE               license map, trademark acknowledgement and credits
 ├── TRADEMARKS.md        how the name and logo may be used
-├── assets/              original artwork, icons and the logo (CC BY-SA 4.0)
+├── assets/              original artwork: icons, brand package (logo, wordmark, app icons) (CC BY-SA 4.0)
 ├── docs/                decisions both sides rely on (CC BY-SA 4.0)
 ├── .github/
 │   ├── ISSUE_TEMPLATE/  adjudicator request, interface change
@@ -76,10 +76,16 @@ Agent instructions live in `AGENTS.md` files so that tools other than Claude Cod
 
 Each pull request touches one side only. Root files change in pull requests of their own.
 
+## The About page
+
+- The app's "About this instance" page (`/about`, built in #51 and PR #132) is linked from every page. It shows the source link that AGPL section 13 requires, the version and commit of the build, whether the build claims to be a published version, and the operator's description of any modifications (the place the additional term in `web/NOTICE` requires). `docs/architecture.md` lists the settings it reads, and `web/README.md` explains them.
+- Four settings are the operator's own words, all optional: `TRUCEBEARER_MODIFICATIONS` (how this instance differs from the published program), `TRUCEBEARER_MODIFIED_ON` (the date of the latest change, `YYYY-MM-DD`), `TRUCEBEARER_OPERATOR_CONTACT` (how to reach the operator) and `TRUCEBEARER_SOURCE_URL` (where the instance's own source is offered, which an operator who modified the program must set).
+- Two build arguments come from the image job, not from the operator: `TRUCEBEARER_VERSION` (the release version without the `web-v`) and `TRUCEBEARER_COMMIT` (the tagged commit's full SHA). The page treats them as a claim, not a proof.
+
 ## CI
 
 - **Gem job.** In `.github/workflows/adjudicator.yml`. Runs when `adjudicator/**` or the root `.ruby-version` changes, and runs the gem's specs, using the Ruby version in the root `.ruby-version`.
-- **App job.** In `.github/workflows/web.yml`. Runs when `web/**`, `assets/icons/**`, the root `.ruby-version` or the workflow file itself changes, and runs the app's specs against the gem release pinned in `web/Gemfile`.
+- **App job.** In `.github/workflows/web.yml`. Runs when `web/**`, `assets/icons/**`, `assets/brand/**`, the root `.ruby-version` or the workflow file itself changes, and runs the app's specs against the gem release pinned in `web/Gemfile`.
 - **Early warning job.** In `.github/workflows/early-warning.yml`. Runs when `adjudicator/**` changes in a pull request, when `adjudicator/**` or `web/**` changes on `main`, or when started by hand. It runs the app's specs against the gem's latest code. It never blocks a merge, and it must never be a required check. It warns that the next gem release will break the app. It sets `ADJUDICATOR_PATH` to the gem's folder, and `web/Gemfile` then uses that folder in place of the pinned release.
 - **Image job.** In `.github/workflows/web-image.yml`. Builds the app's Docker image from `web/Dockerfile`, for `linux/amd64`, the same file Kamal builds from. Pushing a tag `web-vX.Y.Z` (or `web-vX.Y.Z-prerelease`) publishes `ghcr.io/plainprogrammer/trucebearer:X.Y.Z`; a stable tag also moves `:X.Y` and `:latest`, a prerelease tag moves neither, and a tag of any other shape fails the job. The tags carry no `v`, so they suit Kamal's `--version` option once `web/config/deploy.yml` points at the registry (today it still builds locally and uses `localhost:5555`). `:latest` follows the most recent stable tag pushed, so push tags in version order. The image gets the standard OCI labels (source, revision, version, created, title, description, url, licenses) and two build arguments, `TRUCEBEARER_VERSION` (`X.Y.Z`, with any prerelease suffix) and `TRUCEBEARER_COMMIT` (the tagged commit's full SHA). A pull request that changes the workflow file, or a manual run, builds the image and discards it: no sign-in, no push. The job holds `packages: write` and signs in with the run's own `GITHUB_TOKEN`.
 
@@ -95,7 +101,6 @@ Each pull request touches one side only. Root files change in pull requests of t
 ## Left for the builder
 
 - If a Rails generator ever creates a `.ruby-version` or a `.github/` in `web/`, delete it. Don't move it: the root `.ruby-version` applies, and GitHub reads workflows only from the root `.github/`.
-- Copying the brand package into `assets/` when the app needs it. Copies inside `web/` stay CC BY-SA 4.0; `web/NOTICE` already says so.
-- The app's "About this instance" page, linked from every page: the source link that AGPL section 13 requires, the upstream version and commit, whether the build matches a published version, and the operator's description of any modifications (the place the additional term in `web/NOTICE` requires).
+- Copying the brand files the app needs from `assets/brand/` (the brand package, added in #31 and PR #131) into `web/`. Copies inside `web/` stay CC BY-SA 4.0; `web/NOTICE` already says so.
 - Never excluding `LICENSE` or `NOTICE` from the Docker image through `.dockerignore`.
 - A pointer to `web/NOTICE` in each source file's header, if the attorney says AGPL section 7 needs one (guardrails question 11).
