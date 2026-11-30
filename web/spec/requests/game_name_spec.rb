@@ -214,4 +214,222 @@ RSpec.describe "Naming a game", type: :request do
       expect(doc.at_css("main p[data-game-started]").text).to include("Started")
     end
   end
+
+  # A phone that holds the seat (or the host cookie) of a game that Game.start! made, as spec 028's request specs build them.
+  def phone_for(started, *kinds)
+    open_session.tap do |session|
+      kinds.each do |kind|
+        token = kind == :host ? started.host_token : started.seat_token
+        session.get "/games/#{started.game.public_id}/#{kind}-link", params: { token: token }
+      end
+    end
+  end
+
+  def cards(phone) = Nokogiri::HTML5(phone.response.body).css("main a.game-card")
+
+  describe "the game card (AC-2.1, AC-2.2, AC-2.3, AC-2.5)" do
+    it "shows the name as the title and the date as the note for a named game" do
+      started = Game.start!(power: "england", name: "Friday group")
+      phone = phone_for(started, :seat)
+      phone.get "/"
+
+      card = cards(phone).first
+      expect(card.at_css(".game-card__title").text.squish).to eq("Friday group")
+      notes = card.css(".game-card__note").map { |note| note.text.squish }
+      expect(notes).to eq([ "Started #{started.game.created_at.utc.strftime('%-d %b %Y')}" ])
+      expect(card.at_css(".game-card__note time")["datetime"]).to eq(started.game.created_at.utc.iso8601)
+      expect(card["href"]).to eq("/games/#{started.game.public_id}")
+      expect(card.at_css(".phase-header__title").text).to eq(started.game.current_phase.title)
+      expect(card.text).to include("England")
+    end
+
+    it "shows the date as the title and no second date for a game with no name, as spec 028 shipped it" do
+      started = Game.start!(power: "england")
+      phone = phone_for(started, :seat)
+      phone.get "/"
+
+      card = cards(phone).first
+      expect(card.at_css(".game-card__title").text.squish).to eq("Started #{started.game.created_at.utc.strftime('%-d %b %Y')}")
+      expect(card.css(".game-card__note")).to be_empty
+      expect(card.css("time").size).to eq(1)
+    end
+
+    it "puts the date line before the words a host sees" do
+      started = Game.start!(power: "germany", name: "Friday group")
+      phone = phone_for(started, :seat, :host)
+      phone.get "/"
+
+      notes = cards(phone).first.css(".game-card__note").map { |note| note.text.squish }
+      expect(notes).to eq([ "Started #{started.game.created_at.utc.strftime('%-d %b %Y')}", "You host this game" ])
+    end
+
+    it "tells two games with one name apart by the date line" do
+      older = Game.start!(power: "england", name: "Friday group")
+      newer = Game.start!(power: "england", name: "Friday group")
+      older.game.update_columns(created_at: Time.utc(2026, 3, 3, 12))
+      newer.game.update_columns(created_at: Time.utc(2026, 4, 4, 12))
+      phone = open_session
+      [ older, newer ].each { |started| phone.get "/games/#{started.game.public_id}/seat-link", params: { token: started.seat_token } }
+      phone.get "/"
+
+      expect(cards(phone).map { |card| card.at_css(".game-card__title").text.squish }).to eq([ "Friday group", "Friday group" ])
+      expect(cards(phone).map { |card| card.at_css(".game-card__note").text.squish }).to eq([ "Started 4 Apr 2026", "Started 3 Mar 2026" ])
+    end
+
+    it "is plain text: the card is its only link and holds no break and no element but its own" do
+      started = Game.start!(power: "england", name: "Friday group")
+      phone = phone_for(started, :seat)
+      phone.get "/"
+
+      card = cards(phone).first
+      expect(card.css("a")).to be_empty
+      expect(card.at_css(".game-card__title").elements).to be_empty
+      expect(card.css("br")).to be_empty
+    end
+
+    it "keeps the home page no-store" do
+      phone = phone_for(Game.start!(power: "england", name: "Friday group"), :seat)
+      phone.get "/"
+
+      expect(phone.response.headers["Cache-Control"]).to include("no-store")
+    end
+  end
+
+  describe "the host page (AC-2.4, AC-2.6, AC-2.7)" do
+    def host_page(name)
+      created = create_game(name: name)
+      created.session.get "/games/#{created.game.public_id}/host"
+      created.session
+    end
+
+    it "shows a named game's name in bold and then the date, under an h1 that is still Your game" do
+      session = host_page("Friday group")
+      doc = page(session)
+
+      expect(doc.at_css("main h1").text).to eq("Your game")
+      expect(doc.at_css("title").text).not_to include("Friday group")
+      name = doc.at_css("main p[data-game-name]")
+      expect(name.elements.map(&:name)).to eq([ "strong" ])
+      expect(name.text).to eq("Friday group")
+      started = doc.at_css("main p.text-muted[data-game-started]")
+      expect(started.text.squish).to start_with("Started ")
+      expect(started.elements.map(&:name)).to eq([ "time" ])
+      expect(name.css("a, br")).to be_empty
+      expect(started.css("a, br")).to be_empty
+      expect(doc.css("main p[data-game-name]").first.next_element).to eq(started)
+    end
+
+    it "shows the date alone for a game with no name" do
+      doc = page(host_page(nil))
+
+      expect(doc.css("main p[data-game-name]")).to be_empty
+      expect(doc.css("main p[data-game-started]").size).to eq(1)
+    end
+
+    it "stays no-store" do
+      expect(host_page("Friday group").response.headers["Cache-Control"]).to include("no-store")
+    end
+  end
+
+  describe "the name is a name and nothing else (AC-3.1 to AC-3.5)" do
+    hostile = [
+      "<script>alert(1)</script>",
+      %("><img src=x onerror=alert(1)>),
+      "&amp;",
+      "<b>bold</b>",
+      "'; DROP TABLE games; --"
+    ]
+
+    hostile.each do |name|
+      it "draws #{name.inspect} as the characters typed, on the card and the host page" do
+        created = create_game(name: name)
+        stored = created.game.name
+        created.session.get "/"
+        card = Nokogiri::HTML5(created.session.response.body).at_css("main a.game-card .game-card__title")
+
+        expect(card.text).to eq(stored)
+        expect(card.elements).to be_empty
+        main = Nokogiri::HTML5(created.session.response.body).at_css("main")
+        expect(main.css("script, img, b")).to be_empty
+
+        created.session.get "/games/#{created.game.public_id}/host"
+        host = Nokogiri::HTML5(created.session.response.body).at_css("main")
+        expect(host.at_css("p[data-game-name] strong").text).to eq(stored)
+        expect(host.css("script, img, b")).to be_empty
+        expect(Game.count).to eq(1) # the games table is intact
+      end
+    end
+
+    it "escapes the markup in the raw body (AC-3.1)" do
+      created = create_game(name: "<script>alert(1)</script>")
+      created.session.get "/games/#{created.game.public_id}/host"
+
+      expect(created.session.response.body).to include("&lt;script&gt;alert(1)&lt;/script&gt;")
+      expect(created.session.response.body).not_to include("<script>alert(1)")
+    end
+
+    it "shows an ampersand entity as five typed characters (AC-3.2)" do
+      created = create_game(name: "&amp;")
+      created.session.get "/games/#{created.game.public_id}/host"
+
+      expect(page(created.session).at_css("main p[data-game-name]").text).to eq("&amp;")
+      expect(created.session.response.body).to include("&amp;amp;")
+    end
+
+    it "puts a hostile name in the refused form's value attribute, escaped, with no second input (AC-3.3)" do
+      session = open_session
+      typed = %("><input autofocus onfocus=alert(1)>)
+      refused(name: typed, power: "", session: session)
+
+      doc = page(session)
+      expect(doc.css("input[name=name]").size).to eq(1)
+      expect(doc.at_css("input[name=name]")["value"]).to eq(typed)
+      expect(session.response.body).to include("&quot;&gt;&lt;input autofocus")
+      expect(doc.css("input[autofocus], input[onfocus]")).to be_empty
+    end
+
+    it "draws quotes and apostrophes as typed (AC-3.5)" do
+      [ "Friday group", "Dad's table", %(Tuesday "board" night) ].each do |name|
+        Rails.cache.clear
+        created = create_game(name: name)
+        created.session.get "/games/#{created.game.public_id}/host"
+
+        expect(page(created.session).at_css("main p[data-game-name]").text).to eq(name)
+      end
+    end
+
+    it "draws no bidirectional control (AC-3.4)" do
+      created = create_game(name: "Fri\u202Eday\u2066")
+      created.session.get "/"
+
+      expect(Nokogiri::HTML5(created.session.response.body).at_css("main .game-card__title").text).to eq("Friday")
+    end
+  end
+
+  describe "the pages the name stays off (AC-2.8)" do
+    it "is on no seat, join, stranger or results page and in no title, before or after a reveal" do
+      created = create_game(power: "germany", name: "Quartzfield table")
+      game = created.game
+      id = game.public_id
+      _seat, token = game.take_seat!("france")
+      player = open_session
+      player.get "/games/#{id}/seat-link", params: { token: token }
+      pages = lambda do
+        [ [ player, "/games/#{id}" ], [ player, "/games/#{id}/phases/1/orders" ], [ open_session, "/join/#{game.join_code}" ],
+          [ open_session, "/join" ], [ open_session, "/games/#{id}" ], [ open_session, "/games/#{id}/host" ],
+          [ created.session, "/games/#{id}/phases/1/results" ], [ player, "/games/#{id}/phases/1/results" ],
+          [ created.session, "/games/#{id}/host/phases/1/results" ] ]
+      end
+      check = lambda do
+        pages.call.each do |session, path|
+          session.get path
+          expect(session.response.body).not_to include("Quartzfield"), path
+        end
+      end
+
+      check.call
+      created.session.post "/games/#{id}/host/phases/1/reveal"
+      check.call
+    end
+  end
 end

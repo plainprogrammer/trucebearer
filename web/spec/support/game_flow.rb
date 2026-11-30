@@ -8,11 +8,11 @@ module GameFlow
 
   # Posts the new-game form in a fresh session and follows the redirect, which is the one page that shows the host link.
   # Returns the game, the host token read from that page, and the session (which holds the host and seat cookies).
-  def create_game(power: "england", host: nil, https: false)
+  def create_game(power: "england", host: nil, https: false, name: nil)
     session = open_session
     session.host!(host) if host
     session.https! if https
-    session.post "/games", params: { passphrase: PASSPHRASE, power: power }
+    session.post "/games", params: { passphrase: PASSPHRASE, power: power, name: name }.compact
     session.follow_redirect!
     link = Nokogiri::HTML5(session.response.body).at_css("#host-link")["value"]
     Created.new(Game.order(:id).last, link[/token=([^&]+)/, 1], session)
