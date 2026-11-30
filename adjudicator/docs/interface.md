@@ -22,14 +22,16 @@ Each section below arrives in the release shown here. Before 1.0, any minor vers
 |---|---|
 | Identifiers | 0.1.0 |
 | Map | 0.1.0 |
-| Value objects: all but `Outcome` and `Adjudication` | 0.1.0 |
+| Value objects: all but those named below | 0.1.0 |
 | Value objects: `Outcome` and `Adjudication` | 0.2.0 |
-| Value objects: `NextPhase` | 0.3.0 |
+| Value objects: the `Retreat`, `Disband` and `Build` orders, `AdjustmentCount` and `NextPhase` | 0.3.0 |
 | Checking an order | 0.1.0 |
 | Legal orders | 0.1.0 |
-| Errors: all but adjudication | 0.1.0 |
+| Checking an order and Legal orders: the retreat, disband and build orders, eight new rejection reasons and a wider `:wrong_phase` | 0.3.0 |
+| Errors: all but adjudication and the entry points of 0.3.0 | 0.1.0 |
 | Adjudicating a movement phase | 0.2.0 |
 | Errors: adjudication | 0.2.0 |
+| Errors: the entry points of 0.3.0 (`TA.retreat_options`, `TA.adjustment_counts`, `TA.capture_centers`, `TA.legal_builds`, `TA.next_phase`) | 0.3.0 |
 | Convoy paradoxes: the outcomes of a flagged board are specified (Szykman's rule) | 0.3.0 |
 | Retreats | 0.3.0 |
 | Adjustments | 0.3.0 |
@@ -278,9 +280,9 @@ start.ownership.key?(:bel)               # => false
 
 ## Value objects
 
-*Arrives in 0.1.0, except `TA::Outcome` and `TA::Adjudication`, which arrive in 0.2.0.*
+*Arrives in 0.1.0, except `TA::Outcome` and `TA::Adjudication`, which arrive in 0.2.0, and the retreat, disband and build orders, `TA::AdjustmentCount` and `TA::NextPhase`, which arrive in 0.3.0.*
 
-Locations, units, dislodged units, positions, orders and check results are value objects, and so are the outcome and adjudication results that arrive in 0.2.0 and `TA::NextPhase`, the next-phase result, that arrives in 0.3.0. (The adjustment count that arrives in 0.3.0 is a query result of the same kind as the map: an immutable `Data` object, but with no hash form, so only the rules about immutability and `new` apply to it. See [Adjustments](#adjustments).) These rules hold for every one of them:
+Locations, units, dislodged units, positions, orders and check results are value objects, and so are the outcome and adjudication results that arrive in 0.2.0 and `TA::NextPhase`, the next-phase result, that arrives in 0.3.0. (The adjustment count that arrives in 0.3.0, `TA::AdjustmentCount`, is a query result: an immutable `Data` object with no hash form and no `format`, so only the rules about immutability and `new` apply to it. See [Adjustments](#adjustments).) These rules hold for every one of them:
 
 - **Immutable.** Each is a Ruby `Data` class. Its fields can't be changed after it is built.
 - **`new` takes symbols.** Identifiers are passed as symbols, as set out in [Identifiers](#identifiers).
@@ -969,7 +971,7 @@ result.outcomes.last.dislodged           # => true   (the fleet was set aside, a
 
 ### The next position
 
-In 0.2.0, `position` is a snapshot taken after the moves. It has:
+The `position` of a movement-phase result (since 0.2.0) is a snapshot taken after the moves. It has:
 
 - the same season and year, with phase `:retreat`, whether or not any unit was dislodged;
 - in `units`, every unit that wasn't dislodged, at its location after the moves;
@@ -1000,14 +1002,15 @@ The real next phase (the new season, phase and year) is `TA.next_phase`'s (see [
 
 ### DATC scope
 
-Adjudication gives the DATC v3.4 preferred results for the movement test cases 6.A to 6.G. The retreat cases 6.H.1 to 6.H.17 and the retreat step of 6.F.7 are under [Retreats](#retreats). Case by case, with the status of each, the result is in [the DATC compliance report](datc-compliance.md).
+Adjudication gives the DATC v3.4 preferred results for the movement test cases 6.A to 6.G. The retreat cases 6.H.1 to 6.H.17 and the retreat step of 6.F.7 are under [Retreats](#retreats), and the build and civil-disorder cases of 6.I and 6.J under [Adjustments](#adjustments). Case by case, with the status of each, the result is in [the DATC compliance report](datc-compliance.md).
 
 - **Encoding.** A move marked "via convoy" in the DATC's notation is a `MoveViaConvoy`. Every other move is a `Move`.
 - **Matching a result** means the same moves succeed and fail, the same units are dislodged, and the units end in the same places. Outcome labels may differ, since DATC 4.E.2 leaves naming free.
 
 The exceptions are:
 
-- the departures listed in `ruleset.md` (6.B.2, 6.B.9, 6.B.12).
+- the departures 6.B.2 and 6.B.12, recorded in `ruleset.md`;
+- 6.B.9, which is not encoded: a support names a province only, so the coast the case turns on can't be written in an order (see `ruleset.md`).
 
 6.B.14, which is a build, is not a movement fixture: it is one of the adjustment cases (see [DATC scope for adjustments](#datc-scope-for-adjustments)).
 
@@ -1189,7 +1192,7 @@ TA.adjustment_counts(germany).find { _1.power == :germany }.builds   # => 1
 
 ### Ownership after a fall
 
-`TA.capture_centers(position)` returns the position with its `ownership` updated: in a position of season `:fall`, every supply center that holds a unit of `units` belongs to that unit's power afterwards. A center that holds no unit keeps its owner, or stays unowned. Nothing else changes, and a dislodged unit captures nothing. In a spring position it returns the position unchanged. It never decides that a fall is over: `TA.next_phase` calls it once the fall's retreat phase is over, then decides whether the adjustment phase is needed. A power with disbands due always needs it; a power owed builds needs it only when `TA.legal_builds` lists at least one build for it, since a phase in which nothing could be ordered would only keep the host waiting. This refines the plain reading of `TA.adjustment_counts` ("builds above 0") that the 0.3.0 text of this section gave to the next-phase step (see [The next phase](#the-next-phase)).
+`TA.capture_centers(position)` returns the position with its `ownership` updated: in a position of season `:fall`, every supply center that holds a unit of `units` belongs to that unit's power afterwards. A center that holds no unit keeps its owner, or stays unowned. Nothing else changes, and a dislodged unit captures nothing. In a spring position it returns the position unchanged. It never decides that a fall is over: `TA.next_phase` calls it once the fall's retreat phase is over, then decides whether the adjustment phase is needed. A power with disbands due always needs it; a power owed builds needs it only when `TA.legal_builds` lists at least one build for it, since a phase in which nothing could be ordered would only keep the host waiting. This refines the plain reading of `TA.adjustment_counts` ("builds above 0"), which would play an adjustment phase for a power that is owed builds but has nowhere to build (see [The next phase](#the-next-phase)).
 
 ```ruby
 fall = TA::Position.new(map: "classic", season: :fall, year: 1901, phase: :retreat, units: [army.(:germany, :bel)], ownership: {}, dislodged_units: [], standoffs: [])
