@@ -1,7 +1,7 @@
 # Feature 052: Brand icons and the web app manifest
 
-**Status:** Draft
-**Version:** 1.0.1
+**Status:** Approved
+**Version:** 1.1.0
 **Created:** 2026-11-29
 **Last Updated:** 2026-11-29
 **Issue:** #52
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.1.0 | 2026-11-29 | Approved at Gate A by maintainer ruling, with one change. `display` is `minimal-ui`, not `standalone` (D4, AC-3.1): on iOS a standalone home-screen app keeps its cookies apart from Safari, a seat is held by a cookie, and a player could lose their seat. To make the iOS home-screen icon open a normal Safari tab, the layout's `apple-mobile-web-app-capable` meta (which makes iOS treat the page as a standalone app whatever the manifest says) is removed (D5, AC-1.6). Revisit after sign-in (#42). Iron for `theme_color` and no cache-busting are confirmed (Open Questions 1 and 3). |
 | 1.0.1 | 2026-11-29 | Changed after the first Fable review (verdict: approve with changes).<br>• **B1:** an unrouted path never reaches a controller, so `/manifest` and `/service-worker` answer the framework's 404 (the static page in production), not the stranger response (D3, AC-3.7, Error Scenarios).<br>• **B2:** AC-6.2 no longer claims that `web/NOTICE` names every license on the About page (it does not; the existing license spec checks both notice files).<br>• **M1:** AC-2.6 names the helper it exercises. **M2:** AC-2.2 is top level only. **M3:** the manifest link comes from the route helper, and AC-5.1 compares parsed attributes. **M4:** routing ACs test behavior, not a comment, and D3 says what happens to `service-worker.js`. **M5, M6:** installed-app cookies and the toolbar tint are recorded in Open Questions 1 and 2 and in the Story 7 and accessibility wording. **M7:** the CI path-filter gap is stated in D7.<br>• Nits: review-only ACs are labeled, AC-1.5 and AC-4.6 tightened, AC-3.6 also sends cookies, AC-6.1 normalizes whitespace. |
 | 1.0.0 | 2026-11-29 | First draft. The coordinator confirmed the route (feature, web only) and four points: one head edit in the layout, favicon links on the static pages and no manifest there, the manifest route on and the service worker off, and `web/NOTICE` updated here while the root `NOTICE` line goes into #130. |
 
@@ -80,7 +81,7 @@ The brand package merged in #131 (`assets/brand/`) holds finished files for exac
 | `description` | `Enter your secret orders on your phone and have each turn adjudicated, around a physical board.` | One sentence in the app's own words; no rulebook text, no game name |
 | `start_url` | `/` | The home page lists the player's saved games and offers resume (spec 028), so an installed app opens where a returning player needs it. No tracking parameter |
 | `scope` | `/` | Every page of the app, including `/games/...` and `/join/...`, stays inside the installed window |
-| `display` | `standalone` | The layout already declares `apple-mobile-web-app-capable` and `mobile-web-app-capable`, so the app is meant to run without browser chrome; every screen carries its own way back (header link, in-page buttons) |
+| `display` | `minimal-ui` | A seat is held by a cookie. On iOS an app opened from the home screen in standalone mode keeps its cookies apart from Safari's, so a player who joined in the browser could open the icon and find no seat. With `minimal-ui` the iOS icon opens a normal Safari tab, which has the cookie. Maintainer ruling at Gate A; it can be revisited when sign-in (#42) removes the dependence on the cookie |
 | `lang` | `en` | The layout's `lang` |
 | `theme_color` | `#22262B` | Iron, from `assets/brand/rails/manifest-icons.json` and `assets/brand/tokens/colors.css` (`--tb-iron`) |
 | `background_color` | `#22262B` | The same file; the launch screen shows a maskable icon whose dark half is Iron, so the screen and the icon read as one |
@@ -98,7 +99,7 @@ No `orientation` (the app does not lock one), no `categories`, no `screenshots`,
 <meta name="theme-color" content="#22262B">
 ```
 
-The manifest link is written with the route helper, so the route is the one source of the URL; the other four tags are literal HTML. The `.ico` is listed first as the fallback, and the SVG second so that browsers that read SVG favicons choose it. The apple-touch icon is the 180-pixel file, not the 512-pixel one. `theme-color` has no `media` variants, because the app is light only (architecture, "Design system"). The value is the manifest's `theme_color` (D4); a spec asserts the two and the brand package's value are the same (AC-3.4). The layout's existing `application-name`, `mobile-web-app-capable` and `apple-mobile-web-app-capable` metas stay.
+The manifest link is written with the route helper, so the route is the one source of the URL; the other four tags are literal HTML. The `.ico` is listed first as the fallback, and the SVG second so that browsers that read SVG favicons choose it. The apple-touch icon is the 180-pixel file, not the 512-pixel one. `theme-color` has no `media` variants, because the app is light only (architecture, "Design system"). The value is the manifest's `theme_color` (D4); a spec asserts the two and the brand package's value are the same (AC-3.4). The layout's `apple-mobile-web-app-capable` meta is removed: on iOS it makes a home-screen copy run as a standalone app (with its own cookies) whatever the manifest's `display` says, which is what D4 rules out. `application-name` and `mobile-web-app-capable` stay as they are; on Android the manifest's `display` is the setting that decides, and an Android copy shares Chrome's cookies either way.
 
 **D6. The static error pages get the two favicon links and nothing else.** `public/400.html`, `404.html`, `406-unsupported-browser.html`, `422.html` and `500.html` are plain files with their own `<head>`, served when the app can't draw a page. Each gets the first two lines of D5 (the `.ico` and the SVG) after its `robots` meta. They get no manifest link, no apple-touch link and no `theme-color`: they are not installable pages and carry their own colors.
 
@@ -142,6 +143,7 @@ Request specs fetch each of the seven URLs and expect 200, an `image/` content t
 - [ ] **AC-1.3** Given each `href` of those links When it is requested Then it answers 200 (D1, D3)
 - [ ] **AC-1.4** Given the route table Then a route named `pwa_manifest` exists and no route is named `pwa_service_worker` or points at `rails/pwa#service_worker`
 - [ ] **AC-1.5** Given the home page response Then it holds no `serviceWorker` and no `service-worker` text, so nothing registers a worker
+- [ ] **AC-1.6** Given the home page response Then the head has no `meta name="apple-mobile-web-app-capable"`, and keeps `application-name` (`Trucebearer`) and `mobile-web-app-capable`
 
 ### Story 2: The files are the brand package's, byte for byte (D7)
 
@@ -166,7 +168,7 @@ Request specs fetch each of the seven URLs and expect 200, an `image/` content t
 
 **Acceptance criteria:**
 
-- [ ] **AC-3.1** Given a request for `/manifest.json` Then the response is 200, its body is JSON, and it has `name` and `short_name` `Trucebearer`, `id`, `start_url` and `scope` `/`, `display` `standalone`, `lang` `en`, and the `description` of D4
+- [ ] **AC-3.1** Given a request for `/manifest.json` Then the response is 200, its body is JSON, and it has `name` and `short_name` `Trucebearer`, `id`, `start_url` and `scope` `/`, `display` `minimal-ui`, `lang` `en`, and the `description` of D4
 - [ ] **AC-3.2** Given the manifest's `icons` Then they equal, entry for entry and in order, the `icons` of `assets/brand/rails/manifest-icons.json` (`src`, `sizes`, `type`, `purpose`), and every `src` is a file in `web/public/`
 - [ ] **AC-3.3** Given each icon of the manifest When its PNG header is read Then the width and height equal its `sizes`
 - [ ] **AC-3.4** Given the manifest, the layout's `theme-color` and the brand package Then `theme_color` and `background_color` equal the package's `theme_color` and `background_color` and the layout's `theme-color`, and each equals `--tb-iron` in `assets/brand/tokens/colors.css`, compared without regard to letter case
@@ -278,9 +280,9 @@ Request specs fetch each of the seven URLs and expect 200, an `image/` content t
 
 ## Open Questions
 
-1. **D4 and D5: Iron or Ice for `theme_color`.** Recommended: Iron `#22262B`, because the brand package states it (`manifest-icons.json`) and the three-way check (AC-3.4) ties the manifest, the head and the package together. The alternative is Ice `#A7C4D4`, the app header's own fill, so that a phone's status bar and the page header read as one surface. It would differ from the package, so the check would hold the manifest to `--tb-ice` instead and the brand file would no longer be the one source. The choice shows: Iron tints the browser toolbar dark above the Ice header of a light-only app, on every page, so this is the one visible effect of the Issue. To confirm at Gate A.
-2. **D4: `standalone` or the browser's own chrome.** Recommended: `standalone`, which the layout's two `capable` metas already ask for. If the maintainer would rather keep an address bar on installed copies, the value becomes `minimal-ui` and AC-3.1 changes with it. A risk to check by hand (Issue #71, not by a spec): seats are held by a cookie, and a home-screen copy on iOS may keep its cookies apart from Safari, so a player who joined in the browser might open the installed app and see no saved games. The layout's `apple-mobile-web-app-capable` meta already makes iOS do this today; the manifest adds the same behavior on Android.
-3. **D9: no cache-busting for redrawn icons.** Recommended: accept the one-year `public/` cache and rename a file if the mark ever changes. A fingerprinted route would be another moving part for files that rarely change. To confirm at Gate A.
+1. **D4 and D5: Iron or Ice for `theme_color`. Settled at Gate A: Iron.** Recommended: Iron `#22262B`, because the brand package states it (`manifest-icons.json`) and the three-way check (AC-3.4) ties the manifest, the head and the package together. The alternative is Ice `#A7C4D4`, the app header's own fill, so that a phone's status bar and the page header read as one surface. It would differ from the package, so the check would hold the manifest to `--tb-ice` instead and the brand file would no longer be the one source. The choice shows: Iron tints the browser toolbar dark above the Ice header of a light-only app, on every page, so this is the one visible effect of the Issue. 
+2. **D4: `minimal-ui` rather than `standalone`. Settled at Gate A by maintainer ruling.** Seats are held by a cookie, and on iOS a standalone home-screen app keeps its own cookies, so a player who joined in Safari could open the installed icon and see no saved games. `minimal-ui` opens a normal Safari tab on iOS, and needs the `apple-mobile-web-app-capable` meta removed (D5, AC-1.6). Revisit after sign-in (#42). The manual iPhone check (Issue #71, not a spec) is that the home-screen icon opens Safari and shows the player's saved games.
+3. **D9: no cache-busting for redrawn icons. Settled at Gate A: accepted.** Recommended: accept the one-year `public/` cache and rename a file if the mark ever changes. A fingerprinted route would be another moving part for files that rarely change. 
 
 ## Out of Scope (Future Considerations)
 
