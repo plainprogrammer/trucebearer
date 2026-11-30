@@ -158,6 +158,19 @@
     </ul>
   </section>
 
+  <section data-component="glyph" class="stack" aria-labelledby="sg-glyph">
+    <h2 id="sg-glyph">Glyphs</h2>
+    <p>Fourteen small drawings from Tabler Icons (MIT). A glyph sits before its word and never replaces it, and it takes the colour of its text. The outcome tags, the seat list and the banners further down show them in use. "Absent" is drawn by no page yet.</p>
+    <ul class="sg-glyphs">
+      <% StyleguideHelper::GLYPH_GROUPS.each do |group, names| %>
+        <% names.each do |name| %>
+          <li class="sg-glyph"><%= glyph(name) %><span><%= group %>: <%= name.tr("_", " ") %> (<%= GlyphHelper::GLYPH_FILES.fetch(name) %>.svg)</span></li>
+        <% end %>
+      <% end %>
+    </ul>
+    <p class="sg-bg-ice-pale">On <code>ice-pale</code>: <% GlyphHelper::GLYPH_FILES.each_key do |name| %><%= glyph(name) %><% end %></p>
+  </section>
+
   <section data-component="mono-text" class="stack" aria-labelledby="sg-mono">
     <h2 id="sg-mono">Mono text</h2>
     <p>The <code>mono</code> class sets text in the one self-hosted monospace. It is for codes and tags, not for sentences.</p>

@@ -107,6 +107,17 @@ RSpec.describe "Stylesheet rules" do
     expect(block.bytesize).to be <= 2800
   end
 
+  it "keeps the glyph block within 200 bytes and to its four properties (spec 082 AC-7.4)" do
+    css = File.read(File.join(Stylesheets::DIR, "components.css")) # the raw file, as the game card's check reads it
+    block = css[/^  \/\* ---- Glyph \(#82\)[^\n]* ---- \*\/.*?(?=\n  \/\* ----|\n\}|\z)/m].to_s
+
+    expect(block).not_to be_empty
+    expect(block.bytesize).to be <= 200
+    declarations = block.scan(/^\s+([a-z-]+):\s*([^;]+);/)
+    expect(declarations.map(&:first)).to eq(%w[width height margin-inline-end vertical-align])
+    expect(declarations.map(&:last)).to eq(%w[1em 1em 0.25em -0.125em])
+  end
+
   it "sets touch-action and safe-area insets, and sizes fields at 1rem (AC-1.4, 1.6, 3.5)" do
     css = files.map { |f| Stylesheets.read(f) }.join("\n")
     components = Stylesheets.rules(Stylesheets.read(File.join(Stylesheets::DIR, "components.css")))

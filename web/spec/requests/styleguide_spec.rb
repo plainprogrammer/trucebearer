@@ -3,7 +3,7 @@ require_relative "../support/stylesheets"
 
 RSpec.describe "Style guide", type: :request do
   components = %w[button link list field choice power-badge heading-text unit-icon supply-center-icon mono-text
-                join-code qr-card power-tile host-section phase-header banner confirm unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer]
+                join-code qr-card power-tile host-section phase-header banner confirm unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer glyph]
   # The documented pairs other than the power pairs (spec FR-3).
   non_power_pair_count = Contrast::DOCUMENTED_PAIRS.size
 
@@ -24,6 +24,19 @@ RSpec.describe "Style guide", type: :request do
     it "responds with 200 and one section for each component (AC-5.1)" do
       expect(response).to have_http_status(:ok)
       expect(page.css("section[data-component]").map { |s| s["data-component"] }).to match_array(components)
+    end
+
+    it "shows every glyph, grouped, with its Tabler file (spec 082 AC-7.1, AC-7.2)" do
+      section = page.at_css("section[data-component=glyph]")
+      names = GlyphHelper::GLYPH_FILES.keys
+
+      expect(section.css("svg.glyph").map { |svg| svg["class"].split.last }).to include(*names.map { |n| "glyph--#{n.tr('_', '-')}" })
+      expect(section.css("li").map(&:text).join(" ")).to include(*GlyphHelper::GLYPH_FILES.values.map { |file| "#{file}.svg" })
+      expect(section.css("ul.seat-status")).to be_empty # the three components are not drawn again here
+      expect(page.css("[id]").map { |node| node["id"] }.tally.values.max).to eq(1)
+      expect(page.css("section[data-component=banner] .banner svg.glyph").size).to eq(3)
+      expect(page.css("section[data-component=seat-status] .seat-status__state svg.glyph").size).to eq(21)
+      expect(page.css("section[data-component=results] .outcome-tag svg.glyph")).not_to be_empty
     end
 
     it "shows the segmented toggle: a legend and exactly one checked radio in each sample (spec 027 AC-9.4)" do

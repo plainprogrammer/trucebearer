@@ -24,6 +24,12 @@ RSpec.describe "Glyphs on the pages", type: :request do
     expect(checked).to be >= 12
   end
 
+  it "draws the style guide's absent glyph there, and only there (AC-7.1)" do
+    get "/styleguide"
+
+    expect(response.body).to include("glyph--absent")
+  end
+
   it "shows the seat list's glyphs on the seat page and the host page (AC-4.1)" do
     [ "/games/#{id}", "/games/#{id}/host" ].each do |path|
       created.session.get path

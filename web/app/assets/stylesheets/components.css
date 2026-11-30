@@ -376,6 +376,14 @@
   .supply-center-icon--russia { --_owner: var(--color-power-russia); }
   .supply-center-icon--turkey { --_owner: var(--color-power-turkey); }
 
+  /* ---- Glyph (#82): inline drawing, the size of its text ---- */
+  .glyph {
+    width: 1em;
+    height: 1em;
+    margin-inline-end: 0.25em;
+    vertical-align: -0.125em;
+  }
+
   /* ---- Mono text: the face for codes, abbreviations and tags ---- */
   .mono {
     font-family: var(--font-mono);
