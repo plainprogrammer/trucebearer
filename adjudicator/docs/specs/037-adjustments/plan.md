@@ -8,7 +8,7 @@
 - Work only under `adjudicator/`. The "Interface change" Issue (label `web`) is opened with the pull request, never a file in `web/`.
 - Test first: every step writes the spec, runs it red for the right reason, then writes the code, then green. The baseline is `bundle exec rspec` in `adjudicator/`: 3049 examples, 0 failures (run on the branch before any edit). The gem has no linter.
 - Run specs one process at a time. Fixtures and spec comments cite case numbers only: never quote the DATC. No name contains or echoes the game's trademarked name or its three-letter prefix.
-- Commit after each step, one git operation per shell call, messages in plain imperative sentences ending with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
+- Commit once per step that ends green, one git operation per shell call, messages in plain imperative sentences ending with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. The only red commit is the first spec of Phase 1 (as in spec 036); every other "write the spec, red" step is committed together with the code that turns it green.
 - Style of the gem files: `# frozen_string_literal: true`, `module Trucebearer; module Adjudicator`, internal modules `private_constant`.
 
 ## Goal
@@ -28,7 +28,7 @@ Add the adjustment phase to the three phase-dispatching entry points (`TA.check`
 3. **`AdjustmentCount` is not `Marshalable`** and has no `to_h`: it is a query result (spec D3). Its constructor checks the invariant.
 4. **`Adjudication.check_list!` takes the position** so it can read the phase. It runs after the existing checks, so existing error messages and their order don't change.
 5. **The seven powers come from `Map.classic.powers`** (already sorted by id), so `adjustment_counts` is sorted for free.
-6. **Existing assertions replaced** (spec AC-3.9, AC-5.6, AC-6.17). Each is named in the phase that changes it: `check_retreat_spec.rb:51`, `legal_orders_spec.rb:55` and `:224`, `legal_orders_agreement_spec.rb:35`, `legal_orders_retreat_spec.rb:38`, `adjudicate_input_spec.rb:14` and `:31` and `:96`, `adjudicate_retreat_spec.rb:107`, `adjudicate_examples_spec.rb:50`, `retreat_examples_spec.rb:92`, `outcome_spec.rb:39`, `check_result_spec.rb:41`, `check_reasons_spec.rb:46`.
+6. **Existing assertions replaced** (spec AC-3.9, AC-5.6, AC-6.17). Each is named in the phase that changes it: `check_retreat_spec.rb:51`, `legal_orders_spec.rb:55` and `:224`, `adjudicate_input_spec.rb:14` and `:31` and `:96`, `adjudicate_retreat_spec.rb:107`, `adjudicate_examples_spec.rb:50`, `retreat_examples_spec.rb:92`, `outcome_spec.rb:39`, `check_result_spec.rb:41`, `check_reasons_spec.rb:46`.
 
 ## Files
 
@@ -119,9 +119,13 @@ RSpec.describe "TA.adjustment_counts" do
     expect(count_of(position, :italy).then { [_1.builds, _1.disbands] }).to eq([0, 0])
   end
 
-  it "answers for a position of any phase and ignores dislodged units (AC-1.1)" do
+  it "answers for a position of any phase and doesn't count dislodged units (AC-1.1)" do
     movement = Board.position(Board.unit(:france, :army, "par"))
     expect(count_of(movement, :france).units).to eq(1)
+    retreat = TA::Position.new(map: "classic", season: :fall, year: 1901, phase: :retreat, units: [Board.unit(:france, :army, "par")],
+                               ownership: { par: :france }, standoffs: [],
+                               dislodged_units: [TA::DislodgedUnit.new(unit: Board.unit(:france, :army, "pic"), attacker_from: :bel, by_convoy: false)])
+    expect(count_of(retreat, :france)).to eq(TA::AdjustmentCount.new(power: :france, centers: 1, units: 1, builds: 0, disbands: 0))
   end
 
   it "refuses an argument that isn't a position, naming it (AC-2.6)" do
@@ -140,8 +144,10 @@ Add `spec/trucebearer/adjudicator/adjustment_values_spec.rb` with the `Adjustmen
 ```ruby
 # frozen_string_literal: true
 
+require "json"
 require "trucebearer/adjudicator"
 require_relative "../../support/board"
+require_relative "../../support/adjusting"
 
 # The value objects the adjustment phase adds or widens (Story 9 of spec 037).
 RSpec.describe "adjustment value objects" do
@@ -220,24 +226,23 @@ module Trucebearer
       # TA.adjustment_counts: one AdjustmentCount for each power, sorted by power.
       def counts(position)
         Shape.instance_of!(position, Position, "position")
-        owned = position.ownership.values.tally
-        held = position.units.map(&:power).tally
-        MAP.powers.map do |power|
-          centers = owned.fetch(power.id, 0)
-          units = held.fetch(power.id, 0)
-          AdjustmentCount.new(power: power.id, centers: centers, units: units,
-                              builds: [centers - units, 0].max, disbands: [units - centers, 0].max)
-        end
+        MAP.powers.map { |power| count_for(position, power.id) }
       end
 
-      def count_for(position, power) = counts(position).find { |entry| entry.power == power }
+      # One power's count. `reason` calls this for every order, so it works out one power only.
+      def count_for(position, power)
+        centers = position.ownership.count { |_, owner| owner == power }
+        units = position.units.count { |unit| unit.power == power }
+        AdjustmentCount.new(power: power, centers: centers, units: units,
+                            builds: [centers - units, 0].max, disbands: [units - centers, 0].max)
+      end
     end
     private_constant :Adjustments
   end
 end
 ```
 
-In `lib/trucebearer/adjudicator.rb` add `require_relative "adjudicator/adjustment_count"` after `outcome`'s requires? Order matters only for constants at load: add `adjustment_count` after `shape`/`location`... put it right after `position` (it needs `Shape` only), and `adjustments` after `retreats` (needs `Map`, `Position`, `AdjustmentCount`). Add the entry point:
+In `lib/trucebearer/adjudicator.rb` add `require_relative "adjudicator/adjustment_count"` right after the `position` require (it needs only `Shape`), and `require_relative "adjudicator/adjustments"` after the `retreats` require (it needs `Map`, `Position`, `AdjustmentCount`). Phase 5 adds `adjudicate_adjustment` before the `adjudicate` require. Add the entry point:
 
 ```ruby
     # How many units each power may build or must disband (docs/interface.md, "Adjustments"): seven
@@ -377,7 +382,7 @@ and a new method:
         when :coast then value.nil? ? nil : Shape.text_of(value, COASTS, "coast", "coast")
 ```
 
-and below the existing definitions: `Build = define("build", :unit_type, :coast, defaults: { coast: nil })`; `private_constant :COASTS` next to `private_constant :TYPES`. Update the header comment to "The nine orders". Update `Check::ORDERS` to add `Order::Build` and the message "nine order classes" in `check.rb`, `adjudicate.rb`, `outcome.rb` (message text only here; behaviour in later phases). Run the new spec: green; run `bundle exec rspec spec/trucebearer/adjudicator/order_spec.rb spec/trucebearer/adjudicator/marshal_spec.rb`: green (they pin the earlier classes; if one pins a message that includes "eight", update the message text in that spec). Commit "Add the build order".
+and below the existing definitions: `Build = define("build", :unit_type, :coast, defaults: { coast: nil })`; `private_constant :COASTS` next to `private_constant :TYPES`. Update the header comment to "The nine orders". `Check::ORDERS` and the "nine order classes" messages are changed in Phase 3 (with the routing that judges a `Build`), not here, so that no `Build` is ever accepted by `TA.check` before it is judged. Run the new spec: green; run `bundle exec rspec spec/trucebearer/adjudicator/order_spec.rb spec/trucebearer/adjudicator/marshal_spec.rb`: green. Add a `Build` with a coast and one without to the `objects` list of `marshal_spec.rb`, so it gets the full set of Marshal examples (round trip, a tampered payload raising, hooks hidden). If an earlier spec pins a message that includes "eight", update its text. Commit "Add the build order".
 
 ### Step 2: `TA.capture_centers`, red then green
 
@@ -438,7 +443,7 @@ RSpec.describe "TA.capture_centers" do
                                 units: [Board.unit(:france, :army, "bur"), Board.unit(:france, :army, "pic"),
                                         Board.unit(:france, :army, "par"), Board.unit(:france, :fleet, "bre"),
                                         Board.unit(:germany, :army, "bel")],
-                                ownership: { par: :france, bre: :france, mar: :france, bel: :germany }.merge(ber: :germany, kie: :germany, mun: :germany),
+                                ownership: { par: :france, bre: :france, mar: :france, spa: :france, bel: :germany }.merge(ber: :germany, kie: :germany, mun: :germany),
                                 dislodged_units: [], standoffs: [])
     moved = TA.adjudicate(movement, [O::Hold.new(power: :germany, at: :bel),
                                      O::Move.new(power: :france, at: :pic, destination: L.new(province: :bel)),
@@ -448,9 +453,8 @@ RSpec.describe "TA.capture_centers" do
     before_counts = TA.adjustment_counts(movement).find { _1.power == :france }
     after_counts = TA.adjustment_counts(after).find { _1.power == :france }
     expect(after.ownership[:bel]).to eq(:france)
-    expect(after_counts.centers).to eq(before_counts.centers + 1)
-    expect(after_counts.units).to eq(4)
-    expect([after_counts.builds, after_counts.disbands]).to eq([0, 0])
+    expect([before_counts.centers, before_counts.units]).to eq([4, 4])
+    expect([after_counts.centers, after_counts.units, after_counts.builds, after_counts.disbands]).to eq([5, 4, 1, 0])
   end
 
   it "refuses an argument that isn't a position, naming it (AC-2.6)" do
@@ -459,7 +463,7 @@ RSpec.describe "TA.capture_centers" do
 end
 ```
 
-(In AC-2.5's board France owns 3 centers and has 4 units, so before it had 1 disband due; after taking Belgium it has 4 centers and 4 units: `before_counts.centers` is 3, `after_counts.centers` 4, no builds or disbands. The retreat phase is resolved with no orders, and Germany's dislodged army in Belgium disbands by the implied `Disband`.) Run: red, `NoMethodError: undefined method 'capture_centers'`. Add to `adjustments.rb`:
+(In AC-2.5's board France owns Paris, Brest, Marseilles and Spain, has four units, and so owes nothing; its supported army takes Belgium, Germany's army there is disbanded by the implied `Disband` of the retreat phase, `TA.capture_centers` gives Belgium to France, and the count becomes 5 centers, 4 units, 1 build.) Run: red, `NoMethodError: undefined method 'capture_centers'`. Add to `adjustments.rb`:
 
 ```ruby
       # TA.capture_centers: in a fall, each center holding a unit goes to that unit's power
@@ -501,6 +505,7 @@ Create `spec/trucebearer/adjudicator/check_adjustment_spec.rb`. Positions (all `
 require "trucebearer/adjudicator"
 require_relative "../../support/board"
 require_relative "../../support/adjusting"
+require_relative "../../support/reasons_table"
 
 # TA.check for builds, and for disbands in an adjustment position (Stories 3 and 4 of spec 037).
 RSpec.describe "TA.check in the adjustment phase" do
@@ -647,7 +652,7 @@ RSpec.describe "TA.check in the adjustment phase" do
 end
 ```
 
-The spec reads `ReasonsTable.row("Build")` and `"Disband (adjustment)"` from `interface.md`, so Step 3 adds those rows (the spec is red until then, and for `uninitialized` reasons first). Replace the one existing assertion `check_retreat_spec.rb:51`: the example "gives wrong_phase for every class in an adjustment position (AC-3.6)" loops over `[rt(...), db(...), Hold]`; change the list to `[rt(:italy, :mar, "spa"), O::Hold.new(power: :italy, at: :mar)]` and rename it "gives wrong_phase for a retreat and a movement order in an adjustment position"; the `Disband` in an adjustment position is covered by `check_adjustment_spec.rb`. Run `bundle exec rspec spec/trucebearer/adjudicator/check_adjustment_spec.rb`: red (`wrong_phase` everywhere, and the missing table rows). Commit "Write the adjustment check specs".
+The spec reads `ReasonsTable.row("Build")` and `"Disband (adjustment)"` from `interface.md`, so Step 3 adds those rows (the spec is red until then, and for `uninitialized` reasons first). Replace the one existing assertion `check_retreat_spec.rb:51`: the example "gives wrong_phase for every class in an adjustment position (AC-3.6)" loops over `[rt(...), db(...), Hold]`; change the list to `[rt(:italy, :mar, "spa"), O::Hold.new(power: :italy, at: :mar)]` and rename it "gives wrong_phase for a retreat and a movement order in an adjustment position"; the `Disband` in an adjustment position is covered by `check_adjustment_spec.rb`. Run `bundle exec rspec spec/trucebearer/adjudicator/check_adjustment_spec.rb`: red (`wrong_phase` everywhere, and the missing table rows). Do not commit yet: Step 2 turns it green.
 
 ### Step 2: The code, green
 
@@ -691,7 +696,7 @@ Add to `adjustments.rb`:
       end
 ```
 
-`check.rb` (`reason_for`): add as the first line:
+`check.rb`: add `Order::Build` to `ORDERS`, change the message in `call` (and the ones in `adjudicate.rb` and `outcome.rb`) to "nine order classes", and in `reason_for` add as the first line:
 
 ```ruby
         if order.is_a?(Order::Build) || (order.is_a?(Order::Disband) && position.phase == :adjustment)
@@ -714,7 +719,7 @@ In `docs/interface.md`, "Rejection reasons": add two rows after the `Disband` ro
 and add the five new reasons to "What each reason means" (Phase 8 rewrites the surrounding text; here only the meaning lines are added so the table and code agree), for example: "`:no_builds_due`: a build is ordered by a power whose count has no builds (its owned centers don't outnumber its units).". Because `ReasonsTable.row` keys are the first cell, the existing "Disband" row (`none further`) has no backticks so is not read (`select ... include?("`")`) and the new rows are. Update the existing specs that pin the reasons:
 
 - `check_result_spec.rb:41`: "has the 25 reasons of the interface table, in its order": the size 25 and the list gets the five at the end.
-- `check_reasons_spec.rb:46`: both "has the 20 reasons" examples become 25; the `examples` hash used by "returns each of the 20 reasons for its own example" gains the five (a `Build` or an adjustment `Disband` with the position): reuse the `cases` of `check_adjustment_spec.rb` by moving them to `Adjusting` as `Adjusting.reason_cases`; add `no_disbands_due`, `no_such_unit`/`foreign_unit` already present.
+- `check_reasons_spec.rb:46`: both "has the 20 reasons" examples become 25; the `examples` hash used by "returns each of the 20 reasons for its own example" gains the five (a `Build` or an adjustment `Disband` with the position): write the five examples in that file's own `examples` hash (a `Build` or an adjustment `Disband` with its position, as `check_adjustment_spec.rb` builds them); `no_such_unit` and `foreign_unit` are already there.
 - `adjudicate_input_spec.rb:96`: `TA::CheckResult::REASONS - %i[wrong_phase attacker_province occupied standoff]` also subtracts the five new reasons (`no_builds_due not_home_center center_not_owned fleet_not_allowed no_disbands_due`): a movement position gives none of them.
 
 Run the three files and `check_adjustment_spec.rb`: green. Run the full suite: green (the surface pin was already updated). Commit "Check builds and disbands in the adjustment phase".
@@ -734,6 +739,7 @@ Create `spec/support/adjustment_boards.rb` (used by Phases 4 and 7):
 
 require_relative "board"
 require_relative "adjusting"
+require_relative "adjustment_reference"
 
 # Seeded adjustment-phase positions with random orders, for the agreement and reference specs
 # (Stories 5 and 8 of spec 037).
@@ -746,9 +752,10 @@ module AdjustmentBoards
 
   module_function
 
-  # `count` pairs of [position, orders]. Owners are random (a third of the centers unowned), each power
-  # gets between 0 and 3 units more or fewer than its centers, on random free places, a fleet naming a
-  # coast where needed. Every tenth board gives one power no center at all.
+  # `count` pairs of [position, orders]. A home center belongs to its power three times in four, any other
+  # center to a random power (a third of them to nobody). Each power gets between 0 and 3 units more or
+  # fewer than its centers, on random free places, a fleet naming a coast where needed. Every tenth board
+  # takes every center from one power and gives it one to three units.
   def boards(count:, seed:)
     rng = Random.new(seed)
     Array.new(count) { |index| board(rng, index) }
@@ -757,16 +764,21 @@ module AdjustmentBoards
   def positions(**counts) = boards(**counts).map(&:first)
 
   def board(rng, index)
-    ownership = CENTERS.each_with_object({}) do |center, owned|
-      owned[center] = POWERS.sample(random: rng) if rng.rand(3).positive?
+    ownership = {}
+    CENTERS.each do |center|
+      home = MAP.province(center).home
+      if home && rng.rand(4) < 3 then ownership[center] = home
+      elsif rng.rand(3).positive? then ownership[center] = POWERS.sample(random: rng)
+      end
     end
     ownership.delete_if { |_, power| power == POWERS.last } if (index % 10).zero?
     taken = {}
     units = POWERS.flat_map do |power|
       wanted = [ownership.values.count(power) + rng.rand(-3..3), 0].max
+      wanted = rng.rand(1..3) if (index % 10).zero? && power == POWERS.last
       Array.new(wanted) { unit_for(rng, power, taken) }.compact
     end
-    season = rng.rand(4).zero? ? :spring : :fall
+    season = index.even? ? :fall : :spring
     position = TA::Position.new(map: "classic", season: season, year: 1901 + index, phase: :adjustment, units: units,
                                 ownership: ownership, dislodged_units: [], standoffs: [])
     [position, orders_for(rng, position)]
@@ -791,7 +803,7 @@ module AdjustmentBoards
     homes = CENTERS.select { |center| MAP.province(center).home }
     orders = Array.new(rng.rand(0..9)) do
       case rng.rand(8)
-      when 0..2 then build(rng, rng.rand(3).zero? ? CENTERS.sample(random: rng) : homes.sample(random: rng))
+      when 0..2 then targeted_build(rng, position) || build(rng, rng.rand(3).zero? ? CENTERS.sample(random: rng) : homes.sample(random: rng))
       when 3..5 then disband(rng, position)
       when 6 then O::Hold.new(power: POWERS.sample(random: rng), at: LAND.sample(random: rng))
       else O::Retreat.new(power: POWERS.sample(random: rng), at: LAND.sample(random: rng),
@@ -800,6 +812,21 @@ module AdjustmentBoards
     end
     orders += orders.sample(rng.rand(0..2), random: rng) # duplicates
     orders.shuffle(random: rng)
+  end
+
+  # Half the time: a build by a power that has builds due, in one of its own home centers.
+  def targeted_build(rng, position)
+    return nil if rng.rand(2).zero?
+
+    owed = POWERS.select { |power| AdjustmentReference.count(position, power)[0].positive? }
+    power = owed.sample(random: rng)
+    return nil unless power
+
+    center = MAP.home_centers(power).sample(random: rng)
+    info = MAP.province(center)
+    type = info.type == :inland || rng.rand(2).zero? ? :army : :fleet
+    coast = type == :fleet && !info.coasts.empty? ? info.coasts.sample(random: rng) : nil
+    O::Build.new(power: power, at: center, unit_type: type, coast: coast)
   end
 
   def build(rng, province)
@@ -908,7 +935,7 @@ RSpec.describe "legal builds and legal disbands" do
 end
 ```
 
-(The file also `require "json"`.) Existing assertions replaced in this step: `legal_orders_spec.rb:55` "is empty in the retreat phase and in the adjustment phase, for a unit that is on the board" keeps `retreat` only (`%i[retreat].each`), because `Board.position(unit, phase: :adjustment)` has no ownership and the power's whole army is then due to disband (the new behaviour is in this spec); `legal_orders_agreement_spec.rb:35` loops `%i[retreat adjustment]`, change to `%i[retreat]` and add the adjustment agreement with `AdjustmentBoards` to `legal_builds_spec.rb` (done above); `legal_orders_retreat_spec.rb:38`: the adjustment position there gets `ownership` giving France enough centers (`"ownership" => {"mar" => "france", "par" => "france", "bur" => "france"}`), keeping the `[]` assertion for a unit that needn't disband. Run `legal_builds_spec.rb`: red (`NoMethodError: legal_builds`). Commit "Write the legal build and disband specs".
+(The file also `require "json"`.) Existing assertions replaced in this step: `legal_orders_spec.rb:55` "is empty in the retreat phase and in the adjustment phase, for a unit that is on the board" keeps `retreat` only (`%i[retreat].each`), because `Board.position(unit, phase: :adjustment)` has no ownership and the power's whole army is then due to disband (the new behaviour is in this spec); `legal_orders_agreement_spec.rb:35` and `legal_orders_retreat_spec.rb:38` need no edit: in the starting position every power owns as many centers as it has units, so the adjustment iteration there stays `[]` and zero, and the dislodged army at Marseilles is not in `units`; the adjustment agreement is in `legal_builds_spec.rb` (above). Run `legal_builds_spec.rb`: red (`NoMethodError: legal_builds`). Do not commit yet: Step 2 turns it green.
 
 ### Step 2: The code, green
 
@@ -1096,7 +1123,7 @@ RSpec.describe "TA.adjudicate in the adjustment phase" do
   it "removes the missing units by civil disorder, as implied disbands listed after the submitted ones by province (AC-6.6)" do
     board = adjustment_board(units: [Board.unit(:russia, :army, "pru"), Board.unit(:russia, :army, "lvn"), Board.unit(:russia, :army, "mos"),
                                      Board.unit(:france, :army, "par"), Board.unit(:france, :army, "pic"), Board.unit(:france, :army, "gas")],
-                             ownership: { stp: :russia, mos: :russia, par: :france })
+                             ownership: { stp: :russia, mos: :russia, par: :france, bre: :france })
     result = run(board, [db(:france, :gas)])
     expect(results(result)).to eq([["Disband", :gas, :disbanded, true], ["Disband", :pru, :disbanded, false]])
     expect(stands(result).keys.sort).to eq(%i[lvn mos par pic])
@@ -1115,23 +1142,26 @@ RSpec.describe "TA.adjudicate in the adjustment phase" do
   end
 
   it "voids orders of the wrong kind and leaves a power with nothing due alone (AC-6.8)" do
-    board = adjustment_board(units: [Board.unit(:france, :army, "par"), Board.unit(:france, :army, "pic"), Board.unit(:italy, :army, "rom")],
-                             ownership: { par: :france, rom: :italy, mos: :russia })
-    result = run(board, [bd(:france, :bre, :army), db(:russia, :mos), db(:italy, :rom), bd(:russia, :mos, :army)])
-    expect(results(result)).to eq([["Build", :bre, :void, true], ["Disband", :mos, :void, true],
-                                   ["Disband", :rom, :void, true], ["Build", :mos, :succeeded, true], ["Disband", :pic, :disbanded, false]])
-    expect(stands(result).keys.sort).to eq(%i[mos par rom])
+    board = adjustment_board(units: [Board.unit(:france, :army, "par"), Board.unit(:france, :army, "pic"), Board.unit(:italy, :army, "rom"),
+                                     Board.unit(:russia, :army, "mos")],
+                             ownership: { par: :france, rom: :italy, mos: :russia, sev: :russia, stp: :russia })
+    wrong_kind = [bd(:france, :bre, :army), db(:russia, :mos), bd(:russia, :nap, :army), db(:italy, :rom)]
+    expect(wrong_kind.map { |order| TA.check(board, order).reasons }).to eq([[:no_builds_due], [:no_disbands_due], [:not_home_center], [:no_disbands_due]])
+    result = run(board, wrong_kind + [bd(:russia, :sev, :army)])
+    expect(results(result)).to eq([["Build", :bre, :void, true], ["Disband", :mos, :void, true], ["Build", :nap, :void, true],
+                                   ["Disband", :rom, :void, true], ["Build", :sev, :succeeded, true], ["Disband", :pic, :disbanded, false]])
+    expect(stands(result).keys.sort).to eq(%i[mos par rom sev])
   end
 
   it "voids a movement order and a Retreat in an adjustment phase, and a Build or Disband elsewhere (AC-6.9)" do
     voided = run(france, [O::Hold.new(power: :france, at: :par), O::Retreat.new(power: :france, at: :par, destination: L.new(province: :bur))])
     expect(results(voided).first(2)).to eq([["Hold", :par, :void, true], ["Retreat", :par, :void, true]])
     movement = Board.position(Board.unit(:france, :army, "par"))
-    with = run(movement, [bd(:france, :par, :army), db(:france, :par)])
+    with = run(movement, [bd(:france, :bre, :army), db(:france, :par)])
     without = run(movement, [])
-    expect(results(with).first(2)).to eq([["Build", :par, :void, true], ["Disband", :par, :void, true]])
+    expect(results(with).first(2)).to eq([["Build", :bre, :void, true], ["Disband", :par, :void, true]])
     expect(with.position).to eq(without.position)
-    expect { run(movement, [bd(:france, :par, :army), bd(:france, :par, :army)]) }.to raise_error(TA::InvalidInput)
+    expect { run(movement, [bd(:france, :par, :army), bd(:france, :par, :army)]) }.to raise_error(TA::InvalidInput, /two orders/)
     retreat = TA::Position.new(map: "classic", season: :fall, year: 1901, phase: :retreat, ownership: {}, standoffs: [],
                                units: [Board.unit(:france, :army, "par")],
                                dislodged_units: [TA::DislodgedUnit.new(unit: Board.unit(:italy, :army, "mar"), attacker_from: :gas, by_convoy: false)])
@@ -1171,12 +1201,23 @@ RSpec.describe "TA.adjudicate in the adjustment phase" do
 
   it "makes no build when no home center is free, and leaves the position as it was (AC-6.14)" do
     blocked = adjustment_board(units: [Board.unit(:austria, :army, "ber"), Board.unit(:austria, :army, "kie"), Board.unit(:austria, :army, "mun")],
-                               ownership: { ber: :germany, kie: :germany, mun: :germany })
+                               ownership: { ber: :germany, kie: :germany, mun: :germany, vie: :austria, bud: :austria, tri: :austria })
     expect(count_of(blocked, :germany).builds).to eq(3)
     expect(TA.legal_builds(blocked, :germany)).to eq([])
     result = run(blocked, [bd(:germany, :ber, :army), bd(:germany, :kie, :fleet), bd(:germany, :mun, :army)])
     expect(results(result).map { _1[2] }).to eq(%i[void void void])
     expect(result.position).to eq(blocked)
+  end
+
+  it "makes no build when none of the power's home centers is owned (AC-6.14)" do
+    abroad = adjustment_board(units: [], ownership: { hol: :germany, bel: :germany })
+    expect(count_of(abroad, :germany).builds).to eq(2)
+    expect(TA.legal_builds(abroad, :germany)).to eq([])
+    result = run(abroad, [bd(:germany, :ber, :army), bd(:germany, :hol, :army)])
+    expect(results(result).map { _1[2] }).to eq(%i[void void])
+    expect(TA.check(abroad, bd(:germany, :ber, :army)).reasons).to eq([:center_not_owned])
+    expect(TA.check(abroad, bd(:germany, :hol, :army)).reasons).to eq([:not_home_center])
+    expect(result.position).to eq(abroad)
   end
 
   it "drops a stale dislodged unit and standoff, and a dislodged unit doesn't block a build (AC-6.15)" do
@@ -1199,7 +1240,7 @@ RSpec.describe "TA.adjudicate in the adjustment phase" do
 end
 ```
 
-Existing assertions replaced in this step, all of which assert "an adjustment position raises": `adjudicate_input_spec.rb:14` ("raises for a position that isn't in the movement or retreat phase, naming the phase") becomes "no longer raises for an adjustment position" with `expect { TA.adjudicate(adjustment, []) }.not_to raise_error`; `adjudicate_input_spec.rb:31` (`twice` on the adjustment position expects a raise naming the phase) becomes "does not raise for two orders for one province in an adjustment position, and still raises in the movement and retreat phases", and the order-of-errors example keeps its `nil` and `[nil, nil]` expectations; `adjudicate_retreat_spec.rb:107`, `adjudicate_examples_spec.rb:50` (rename the example "raises for two orders of one power for one province" and drop the adjustment line) and `retreat_examples_spec.rb:92` (rename "no longer raises for a retreat position" and drop the adjustment line). `outcome_spec.rb:39`: "lists the eleven results" with `:ignored` appended; the interface line is updated in Phase 8 (until then keep the example reading the document and update the `- `result`: one of ...` line in the same commit as the code to stay green). Run the new specs: red (`undefined method` and `ArgumentError`, `adjustment position raises`). Commit "Write the adjustment adjudication specs".
+Existing assertions replaced in this step, all of which assert "an adjustment position raises": `adjudicate_input_spec.rb:14` ("raises for a position that isn't in the movement or retreat phase, naming the phase") becomes "no longer raises for an adjustment position" with `expect { TA.adjudicate(adjustment, []) }.not_to raise_error`; `adjudicate_input_spec.rb:31` (`twice` on the adjustment position expects a raise naming the phase) becomes "does not raise for two orders for one province in an adjustment position, and still raises in the movement and retreat phases", and the order-of-errors example keeps its `nil` and `[nil, nil]` expectations; `adjudicate_retreat_spec.rb:107`, `adjudicate_examples_spec.rb:50` (rename the example "raises for two orders of one power for one province" and drop the adjustment line) and `retreat_examples_spec.rb:92` (rename "no longer raises for a retreat position" and drop the adjustment line). `outcome_spec.rb:39`: "lists the eleven results" with `:ignored` appended; the interface line is updated in Phase 8 (until then keep the example reading the document and update the `- `result`: one of ...` line in the same commit as the code to stay green). Run the new specs: red (`undefined method` and `ArgumentError`, `adjustment position raises`). Do not commit yet: Step 2 turns it green.
 
 ### Step 2: The code, green
 
@@ -1491,7 +1532,7 @@ module DatcAdjustment
 end
 ```
 
-Create `spec/datc/datc_adjustment_loader_spec.rb` (AC-7.3), modelled on `datc_retreat_loader_spec.rb`: a good sample hash (`6.I.7`'s data inline) that parses; and a table of bad samples (unknown top-level key, missing `counts`, `case` not matching the name, unknown result `"built"`, a check with a reason that doesn't exist, an order with an unknown `unit_type`, `position` without `ownership`, an `implied` entry with a missing `at`, `counts` entry with an unknown key) each expecting `Datc::FormatError` with a message that names the problem. Run: red (`cannot load such file datc_adjustment`). Green once the file exists. Commit "Read the adjustment fixtures".
+Create `spec/datc/datc_adjustment_loader_spec.rb` (AC-7.3), modelled on `datc_retreat_loader_spec.rb`: a good sample hash (`6.I.7`'s data inline) that parses; and a table of bad samples (unknown top-level key, missing `counts`, `case` not matching the name, unknown result `"built"`, a check with a reason that doesn't exist, an order with an unknown `unit_type`, `position` without `ownership`, an `implied` entry with a missing `at`, `counts` entry with an unknown key) each expecting `Datc::FormatError` with a message that names the problem. Run: red (`cannot load such file datc_adjustment`). Green once the file exists. Commit "Read the adjustment fixtures" (the loader and its spec are green on their own).
 
 ### Step 2: The 20 fixtures and the runner
 
@@ -1566,6 +1607,8 @@ Write the 20 fixtures in `spec/datc/adjustment/`, each in the format above; the 
 | 6.I.6 | germany: war hol | germany army hol | build army war (not_home_center, void) | none | hol |
 | 6.I.7 | russia: mos bud | none | build army mos (legal, succeeded); build army mos (legal, ignored) | none | mos |
 | 6.B.14 | russia: stp | none | build fleet stp, no coast (coast_required, void); build army stp (legal, succeeded) | none | army stp |
+
+(The second order of 6.B.14 is ours: the case itself remarks that a refused build leaves the right to build for later orders, and the fixture's summary says so. It is what AC-6.5 needs.)
 | 6.J.1 | france: par | france army par, army pic | disband gol (no_such_unit, void); disband pic (legal, disbanded); disband par (legal, ignored) | none | par |
 | 6.J.2 | france: par | france army par, fleet nth, fleet eng | disband nth (legal, disbanded); disband nth (legal, ignored) | france eng | par |
 | 6.J.3 | russia: stp | russia army lvn, army pru | none | russia pru | lvn |
@@ -1635,7 +1678,7 @@ after:
     - {power: france, type: army, at: par}
 ```
 
-Run `bundle exec rspec spec/datc`: green (every example corresponds to a passing engine). Also add to the loader spec a check that every fixture file name is in `IDS`. Commit "Encode the DATC adjustment cases".
+Update the comments in `spec/datc/datc_check_spec.rb` and `spec/datc/datc_adjudicate_spec.rb` that call 6.B.14 "left out" (it is encoded in `spec/datc/adjustment/`; their assertions read only the top-level fixture files and don't change). Run `bundle exec rspec spec/datc`: green (every example corresponds to a passing engine). Also add to the loader spec a check that every fixture file name is in `IDS`. Commit "Encode the DATC adjustment cases".
 
 ---
 
@@ -1774,9 +1817,9 @@ RSpec.describe "TA.adjudicate on random adjustment phases" do
 
   it "covers builds, disbands, ignored orders, civil disorder, split coasts and an empty power (AC-8.1)" do
     expect(boards.size).to eq(240)
-    expect(rows.count { |list| list.any? { |row| row[2] == :succeeded } }).to be >= 40
-    expect(rows.count { |list| list.any? { |row| row[2] == :ignored } }).to be >= 25
-    expect(rows.count { |list| list.any? { |row| row[2] == :void } }).to be >= 100
+    expect(rows.count { |list| list.any? { |row| row[2] == :succeeded } }).to be >= 50
+    expect(rows.count { |list| list.any? { |row| row[2] == :ignored } }).to be >= 40
+    expect(rows.count { |list| list.any? { |row| row[2] == :void } }).to be >= 150
     expect(rows.count { |list| list.any? { |row| row[0] == O::Disband && row[2] == :disbanded && row[3] == false } }).to be >= 60
     expect(boards.count { |position, _| position.units.any? { |unit| unit.location.coast } }).to be >= 20
     expect(boards.count { |position, _| Board.powers.any? { |power| position.ownership.values.count(power).zero? && position.units.any? { |unit| unit.power == power } } }).to be >= 20
@@ -1810,7 +1853,7 @@ RSpec.describe "TA.adjudicate on random adjustment phases" do
 end
 ```
 
-(`AC-8.2`'s "removals equal `disbands` whenever it has any" holds because the power has at least `disbands` units.) If the coverage example's counts aren't met by the seed, raise the board count or adjust the thresholds in the same commit; record the final numbers in the commit message. Run: green on the first run if the gem is right; any mismatch is a rule disagreement to resolve (read the spec, decide which side is wrong, and fix it, never loosen the spec). Commit "Check random adjustment phases against a reference".
+(`AC-8.2`'s "removals equal `disbands` whenever it has any" holds because the power has at least `disbands` units.) The thresholds were estimated by running the generator against a stand-in reference for seed 372 and 240 boards (70 boards with a build made, 62 with an ignored order, 202 with a void order, about 236 with a civil-disorder removal, 138 with a unit on a split coast, 28 with a power that has units and no center). If the real run is below a threshold, fix the generator (never lower a threshold below what AC-8.1 needs) and record the final numbers in the commit message. Run: green on the first run if the gem is right; any mismatch is a rule disagreement to resolve (read the spec, decide which side is wrong, and fix it, never loosen the spec). Commit "Check random adjustment phases against a reference".
 
 ---
 
@@ -1895,7 +1938,7 @@ Finish the surface pin in `legal_orders_spec.rb`:
       expect { TA::AdjudicateAdjustment }.to raise_error(NameError, /private constant/)
 ```
 
-Run `adjustment_examples_spec.rb`: red until the document has the section. Commit "Write the adjustment interface examples spec".
+This spec reads no document (like the earlier examples specs), so it passes as soon as it is written; the document is checked by reading the diff against AC-10.2 and by the specs that read it (`ReasonsTable`, `outcome_spec`). Do not commit yet.
 
 ### Step 2: The documents
 
@@ -1993,7 +2036,7 @@ TA.adjudicate(nil, [])                                # raises TA::InvalidInput
 Adjustments give the DATC v3.4 preferred results for the build cases 6.I.1 to 6.I.7 and 6.B.14 and the civil-disorder cases 6.J.1 to 6.J.12, each a fixture in the gem's specs.
 ````
 
-The examples above are the ones `adjustment_examples_spec.rb` runs. The edits, in the order of the file: the Releases table (`Adjustments | 0.3.0`); "Value objects" (the intro list, and the `format` bullet's last sentence now says `AdjustmentCount` is a query result with no hash form); `TA::Order` (nine classes, `"build"`); `Province fields and location fields` (`Build#at` a province field, `unit_type` and `coast` the new kinds); `TA::Order::Disband` (also in the adjustment phase) and a new `#### TA::Order::Build` entry; `TA::Outcome` (`result` adds `:ignored`; `submitted` mentions the implied disband of civil disorder); "Impossible objects" (the `Build` outcome, the adjustment `Adjudication` rules); "When each order type is legal" (a pointer to Adjustments); "Rejection reasons" (the table rows added in Phase 3, plus the "What each reason means" lines: `:wrong_phase` (the new `Build` and `Disband` classes), `:no_such_unit`, `:occupied`, `:coast_not_allowed`, `:coast_required` (also for builds) and the five new ones); "Legal orders" (the `Empty` bullet); "Adjudicating a movement phase" (the three raise cases become two for movement and retreat, with the duplicate rule noted per phase, and the example that raises on an adjustment position is removed); "Outcomes" (a `Build` row, `Disband` adds `:ignored`, the `:succeeded` and `:disbanded` lines widen, and the shared-symbol sentence says `:ignored` covers both of its conditions as one); "The `dislodged` flag" and "Void orders" (a `Build` or a `Disband` is void in the movement phase too); "The next position" and "Adjudicating a retreat phase" (the ownership sentences now point at `TA.capture_centers`, which #38 calls); "DATC scope" (6.B.14 leaves the exceptions and the adjustment cases are listed); "Errors" (the three new entry points join the argument errors, and the sentence that adjudicating a position that isn't a movement or retreat one raises goes). Run `adjustment_examples_spec.rb`, `check_reasons_spec.rb` and `outcome_spec.rb`: green.
+The examples above are the ones `adjustment_examples_spec.rb` runs. The edits, in the order of the file: the Releases table (`Adjustments | 0.3.0`); "Value objects" (the intro list, and the `format` bullet's last sentence now says `AdjustmentCount` is a query result with no hash form); `TA::Order` (nine classes, `"build"`); `Province fields and location fields` (`Build#at` a province field, `unit_type` and `coast` the new kinds); `TA::Order::Disband` (also in the adjustment phase) and a new `#### TA::Order::Build` entry; `TA::Outcome` (`result` adds `:ignored`; `submitted` mentions the implied disband of civil disorder); "Impossible objects" (the `Build` outcome, the adjustment `Adjudication` rules); "When each order type is legal" (a pointer to Adjustments); "Rejection reasons" (the table rows added in Phase 3, plus the "What each reason means" lines: `:wrong_phase` (the new `Build` and `Disband` classes), `:no_such_unit`, `:occupied`, `:coast_not_allowed`, `:coast_required` (also for builds) and the five new ones); "Legal orders" (the `Empty` bullet) and "Legal orders in a retreat position" (empty in an adjustment position only for a unit that needn't go); "Checking a retreat order" (`Disband` also belongs to an adjustment phase); `TA::Outcome` (the `order` bullet, "eight order classes" becomes nine); "Adjudicating a movement phase" (the three raise cases become two for movement and retreat, with the duplicate rule noted per phase, and the example that raises on an adjustment position is removed); "Outcomes" (a `Build` row, `Disband` adds `:ignored`, the `:succeeded` and `:disbanded` lines widen, and the shared-symbol sentence says `:ignored` covers both of its conditions as one); "The `dislodged` flag" and "Void orders" (a `Build` or a `Disband` is void in the movement phase too); "The next position" and "Adjudicating a retreat phase" (the ownership sentences now point at `TA.capture_centers`, which #38 calls); "DATC scope" (6.B.14 leaves the exceptions and the adjustment cases are listed); "Errors" (the three new entry points join the argument errors, and the sentence that adjudicating a position that isn't a movement or retreat one raises goes). Run `adjustment_examples_spec.rb`, `check_reasons_spec.rb` and `outcome_spec.rb`: green.
 
 `docs/ruleset.md`: add rows for 4.D.4, 4.D.5, 4.D.6, 4.D.7, 4.D.8, 4.C.3 and 4.C.4 (and 4.B.7 for the coast), the capture rule (rulebook: a center is taken by the unit standing in it at the end of a fall; no DATC section, so "rulebook"), and our own contract choices (`:ignored` apart from `:void`; no exception for a duplicate in the adjustment phase; one count per power from its owned centers and its units); bring the 4.E.2 row to "eleven result symbols"; add the adjustment exception to the 4.D.3 row and to the departures entry on duplicate orders; add "Adjustments: none" to "Departures from preferred results".
 
