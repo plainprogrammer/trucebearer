@@ -23,6 +23,7 @@ require_relative "adjudicator/resolver"
 require_relative "adjudicator/adjudicate_retreat"
 require_relative "adjudicator/adjudicate_adjustment"
 require_relative "adjudicator/adjudicate"
+require_relative "adjudicator/phase_step"
 
 module Trucebearer
   # The rules engine: checks orders and adjudicates each phase of a game turn.
@@ -63,5 +64,11 @@ module Trucebearer
     # by province, army before fleet, then coast. Empty when the position isn't in the adjustment phase or the
     # power has no builds due. Raises InvalidInput only for an argument of the wrong class.
     def self.legal_builds(position, power) = Adjustments.legal_builds(position, power)
+
+    # Works out the phase that follows the one that has just been adjudicated (docs/interface.md, "The next phase"):
+    # a NextPhase with the position to play, the power that has won alone (or nil) and the phase skipped
+    # (:adjustment or nil). Raises InvalidInput only for an argument that is not a position, and for a
+    # position in the movement phase, which is never the end of a phase.
+    def self.next_phase(position) = PhaseStep.call(position)
   end
 end

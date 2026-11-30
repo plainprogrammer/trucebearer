@@ -220,16 +220,18 @@ RSpec.describe "TA.legal_orders" do
   describe "the public surface (AC-7.5)" do
     # #14 added adjudicate, Outcome and Adjudication (docs/specs/014-adjudicate-movement/spec.md);
     # #36 added retreat_options (docs/specs/036-retreats/spec.md);
-    # #37 adds the adjustment entry points (docs/specs/037-adjustments/spec.md).
+    # #37 adds the adjustment entry points (docs/specs/037-adjustments/spec.md);
+    # #38 adds next_phase and NextPhase (docs/specs/038-next-phase/spec.md).
     it "adds only legal_orders and retreat_options, and keeps the generator private" do
       expect(TA.singleton_methods(false)).to contain_exactly(:check, :legal_orders, :adjudicate, :retreat_options, :adjustment_counts,
-                                                      :capture_centers, :legal_builds)
+                                                      :capture_centers, :legal_builds, :next_phase)
       expect(TA.constants).to contain_exactly(:Adjudication, :AdjustmentCount, :CheckResult, :DislodgedUnit, :InvalidInput, :Location, :Map,
                                               :NextPhase, :Order, :Outcome, :Position, :Unit, :VERSION)
       expect { TA::LegalOrders }.to raise_error(NameError, /private constant/)
       expect { TA::Adjudicate }.to raise_error(NameError, /private constant/)
       expect { TA::Resolver }.to raise_error(NameError, /private constant/)
       expect { TA::Retreats }.to raise_error(NameError, /private constant/)
+      expect { TA::PhaseStep }.to raise_error(NameError, /private constant/)
       expect { TA::AdjudicateRetreat }.to raise_error(NameError, /private constant/)
       expect { TA::Adjustments }.to raise_error(NameError, /private constant/)
       expect { TA::AdjudicateAdjustment }.to raise_error(NameError, /private constant/)
