@@ -1,0 +1,33 @@
+case: "6.H.9"
+summary: A province emptied by a unit that left it and lost its attack is not contested, so a dislodged unit may retreat there
+position:
+  units:
+    - {power: england, type: fleet, at: hel}
+    - {power: england, type: fleet, at: den}
+    - {power: germany, type: army, at: ber}
+    - {power: germany, type: fleet, at: kie}
+    - {power: germany, type: army, at: sil}
+    - {power: russia, type: army, at: pru}
+orders:
+  - order: {type: move, power: england, at: hel, destination: kie}
+  - order: {type: support_move, power: england, at: den, from: hel, to: kie}
+  - order: {type: move, power: germany, at: ber, destination: pru}
+  - order: {type: support_move, power: germany, at: sil, from: ber, to: pru}
+  - order: {type: move, power: russia, at: pru, destination: ber}
+dislodged:
+  - {power: germany, type: fleet, at: kie, from: hel, options: [bal, ber, hol]}
+  - {power: russia, type: army, at: pru, from: ber, options: [lvn, war]}
+retreats:
+  - order: {type: retreat, power: germany, at: kie, destination: ber}
+    check: {legal: true}
+    result: succeeded
+  - order: {type: disband, power: russia, at: pru}
+    check: {legal: true}
+    result: disbanded
+after:
+  units:
+    - {power: england, type: fleet, at: den}
+    - {power: england, type: fleet, at: kie}
+    - {power: germany, type: army, at: pru}
+    - {power: germany, type: army, at: sil}
+    - {power: germany, type: fleet, at: ber}

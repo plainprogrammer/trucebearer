@@ -1,0 +1,25 @@
+case: "6.F.7"
+summary: A fleet dislodged while convoying leaves the landing province uncontested, so it may retreat into it
+position:
+  units:
+    - {power: england, type: fleet, at: nth}
+    - {power: england, type: army, at: lon}
+    - {power: germany, type: fleet, at: hel}
+    - {power: germany, type: fleet, at: ska}
+orders:
+  - order: {type: convoy, power: england, at: nth, from: lon, to: hol}
+  - order: {type: move, power: england, at: lon, destination: hol}
+  - order: {type: support_move, power: germany, at: hel, from: ska, to: nth}
+  - order: {type: move, power: germany, at: ska, destination: nth}
+dislodged:
+  - {power: england, type: fleet, at: nth, from: ska, options: [bel, den, edi, eng, hol, nwg, nwy, yor]}
+retreats:
+  - order: {type: retreat, power: england, at: nth, destination: hol}
+    check: {legal: true}
+    result: succeeded
+after:
+  units:
+    - {power: germany, type: fleet, at: hel}
+    - {power: england, type: army, at: lon}
+    - {power: germany, type: fleet, at: nth}
+    - {power: england, type: fleet, at: hol}

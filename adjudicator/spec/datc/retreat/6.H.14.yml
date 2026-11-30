@@ -1,0 +1,34 @@
+case: "6.H.14"
+summary: A support order from the movement phase gives a retreat no help, and two retreats to one province both fail
+position:
+  units:
+    - {power: england, type: army, at: pic}
+    - {power: england, type: fleet, at: eng}
+    - {power: france, type: army, at: par}
+    - {power: france, type: army, at: bre}
+    - {power: france, type: army, at: bur}
+    - {power: germany, type: army, at: mun}
+    - {power: germany, type: army, at: mar}
+orders:
+  - order: {type: support_move, power: england, at: eng, from: pic, to: bel}
+  - order: {type: move, power: france, at: par, destination: pic}
+  - order: {type: support_move, power: france, at: bre, from: par, to: pic}
+  - order: {type: support_move, power: germany, at: mun, from: mar, to: bur}
+  - order: {type: move, power: germany, at: mar, destination: bur}
+dislodged:
+  - {power: france, type: army, at: bur, from: mar, options: [bel, gas, par, ruh]}
+  - {power: england, type: army, at: pic, from: par, options: [bel]}
+retreats:
+  - order: {type: retreat, power: france, at: bur, destination: bel}
+    check: {legal: true}
+    result: bounced
+  - order: {type: retreat, power: england, at: pic, destination: bel}
+    check: {legal: true}
+    result: bounced
+after:
+  units:
+    - {power: france, type: army, at: bre}
+    - {power: germany, type: army, at: bur}
+    - {power: england, type: fleet, at: eng}
+    - {power: germany, type: army, at: mun}
+    - {power: france, type: army, at: pic}

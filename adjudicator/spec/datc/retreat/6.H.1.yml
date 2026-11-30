@@ -1,0 +1,36 @@
+case: "6.H.1"
+summary: "A retreat phase takes no supports: the one given is void, and two fleets retreating to one province both go"
+position:
+  units:
+    - {power: austria, type: fleet, at: tri}
+    - {power: austria, type: army, at: ser}
+    - {power: turkey, type: fleet, at: gre}
+    - {power: italy, type: army, at: ven}
+    - {power: italy, type: army, at: tyr}
+    - {power: italy, type: fleet, at: ion}
+    - {power: italy, type: fleet, at: aeg}
+orders:
+  - order: {type: support_move, power: italy, at: ven, from: tyr, to: tri}
+  - order: {type: move, power: italy, at: tyr, destination: tri}
+  - order: {type: move, power: italy, at: ion, destination: gre}
+  - order: {type: support_move, power: italy, at: aeg, from: ion, to: gre}
+dislodged:
+  - {power: austria, type: fleet, at: tri, from: tyr, options: [adr, alb]}
+  - {power: turkey, type: fleet, at: gre, from: ion, options: [alb, bul/sc]}
+retreats:
+  - order: {type: retreat, power: austria, at: tri, destination: alb}
+    check: {legal: true}
+    result: bounced
+  - order: {type: support_move, power: austria, at: ser, from: tri, to: alb}
+    check: {legal: false, reason: wrong_phase}
+    result: void
+  - order: {type: retreat, power: turkey, at: gre, destination: alb}
+    check: {legal: true}
+    result: bounced
+after:
+  units:
+    - {power: austria, type: army, at: ser}
+    - {power: italy, type: army, at: tri}
+    - {power: italy, type: army, at: ven}
+    - {power: italy, type: fleet, at: gre}
+    - {power: italy, type: fleet, at: aeg}

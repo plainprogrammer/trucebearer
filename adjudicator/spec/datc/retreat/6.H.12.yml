@@ -1,0 +1,46 @@
+case: "6.H.12"
+summary: A unit dislodged by a sea-borne attack may retreat to where that attacker started, even when it was sailing the other way
+position:
+  units:
+    - {power: england, type: army, at: lvp}
+    - {power: england, type: fleet, at: iri}
+    - {power: england, type: fleet, at: eng}
+    - {power: england, type: fleet, at: nth}
+    - {power: france, type: fleet, at: bre}
+    - {power: france, type: fleet, at: mao}
+    - {power: russia, type: army, at: edi}
+    - {power: russia, type: fleet, at: nwg}
+    - {power: russia, type: fleet, at: nao}
+    - {power: russia, type: army, at: cly}
+orders:
+  - order: {type: move_via_convoy, power: england, at: lvp, to: edi}
+  - order: {type: convoy, power: england, at: iri, from: lvp, to: edi}
+  - order: {type: convoy, power: england, at: eng, from: lvp, to: edi}
+  - order: {type: convoy, power: england, at: nth, from: lvp, to: edi}
+  - order: {type: move, power: france, at: bre, destination: eng}
+  - order: {type: support_move, power: france, at: mao, from: bre, to: eng}
+  - order: {type: move_via_convoy, power: russia, at: edi, to: lvp}
+  - order: {type: convoy, power: russia, at: nwg, from: edi, to: lvp}
+  - order: {type: convoy, power: russia, at: nao, from: edi, to: lvp}
+  - order: {type: support_move, power: russia, at: cly, from: edi, to: lvp}
+dislodged:
+  - {power: england, type: fleet, at: eng, from: bre, options: [bel, lon, pic, wal]}
+  - {power: england, type: army, at: lvp, from: edi, by_convoy: true, options: [edi, wal, yor]}
+retreats:
+  - order: {type: retreat, power: england, at: lvp, destination: edi}
+    check: {legal: true}
+    result: succeeded
+  - order: {type: disband, power: england, at: eng}
+    check: {legal: true}
+    result: disbanded
+after:
+  units:
+    - {power: russia, type: army, at: cly}
+    - {power: france, type: fleet, at: eng}
+    - {power: england, type: fleet, at: iri}
+    - {power: russia, type: army, at: lvp}
+    - {power: france, type: fleet, at: mao}
+    - {power: russia, type: fleet, at: nao}
+    - {power: england, type: fleet, at: nth}
+    - {power: russia, type: fleet, at: nwg}
+    - {power: england, type: army, at: edi}

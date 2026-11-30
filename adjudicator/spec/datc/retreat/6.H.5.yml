@@ -1,0 +1,20 @@
+case: "6.H.5"
+summary: A unit may not retreat to the province it was attacked from
+position:
+  units:
+    - {power: russia, type: fleet, at: con}
+    - {power: russia, type: fleet, at: bla}
+    - {power: turkey, type: fleet, at: ank}
+orders:
+  - order: {type: support_move, power: russia, at: con, from: bla, to: ank}
+  - order: {type: move, power: russia, at: bla, destination: ank}
+dislodged:
+  - {power: turkey, type: fleet, at: ank, from: bla, options: [arm]}
+retreats:
+  - order: {type: retreat, power: turkey, at: ank, destination: bla}
+    check: {legal: false, reason: attacker_province}
+    result: void
+after:
+  units:
+    - {power: russia, type: fleet, at: ank}
+    - {power: russia, type: fleet, at: con}

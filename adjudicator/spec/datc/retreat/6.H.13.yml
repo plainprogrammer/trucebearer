@@ -1,0 +1,23 @@
+case: "6.H.13"
+summary: A convoy order from the movement phase gives a retreat no route
+position:
+  units:
+    - {power: england, type: army, at: pic}
+    - {power: england, type: fleet, at: eng}
+    - {power: france, type: army, at: par}
+    - {power: france, type: army, at: bre}
+orders:
+  - order: {type: convoy, power: england, at: eng, from: pic, to: lon}
+  - order: {type: move, power: france, at: par, destination: pic}
+  - order: {type: support_move, power: france, at: bre, from: par, to: pic}
+dislodged:
+  - {power: england, type: army, at: pic, from: par, options: [bel, bur]}
+retreats:
+  - order: {type: retreat, power: england, at: pic, destination: lon}
+    check: {legal: false, reason: not_reachable}
+    result: void
+after:
+  units:
+    - {power: france, type: army, at: bre}
+    - {power: england, type: fleet, at: eng}
+    - {power: france, type: army, at: pic}
