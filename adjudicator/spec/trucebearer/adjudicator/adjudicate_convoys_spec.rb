@@ -161,7 +161,7 @@ RSpec.describe "TA.adjudicate: convoys" do
       expect(result.paradox).to be(true)
       expect(result.position.units.size + result.position.dislodged_units.size).to eq(10)
       # The circle is outside the paradox, so its results stand; the paradox's own outcomes are
-      # unspecified until #39 and are not checked here.
+      # settled by Szykman's rule and pinned by the DATC fixtures (spec/datc), not checked here.
       expect(results(result, 10).last(6)).to eq(%i[succeeded succeeded succeeded given given given])
     end
 

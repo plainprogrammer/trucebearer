@@ -1,0 +1,111 @@
+name: Web image
+
+# Builds the Rails app's Docker image from web/Dockerfile, the same file Kamal builds from.
+# - A pushed tag web-vX.Y.Z (or web-vX.Y.Z-prerelease) publishes ghcr.io/<owner>/<repo>:X.Y.Z. A stable tag also publishes
+#   :X.Y and :latest; a prerelease tag never moves either. Tags carry no "v", so they suit Kamal's --version option.
+# - A pull request that changes this file, or a manual run, builds the image and throws it away: no login, no push.
+# docs/repository-layout.md, "Checking the image job", says how to check a dry run and a first real tag.
+
+on:
+  push:
+    tags:
+      - "web-v*"
+  pull_request:
+    paths:
+      - ".github/workflows/web-image.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: Web image build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The job alone may write to the registry; it signs in with the run's own token, which exists only for this run.
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Only a pushed tag publishes. Any other run gets the version 0.0.0-dryrun and pushes nothing. A tag that is not
+      # web-vX.Y.Z or web-vX.Y.Z-prerelease fails here, before anything is built.
+      - name: Work out the version and whether to publish
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          publish=false
+          version=0.0.0-dryrun
+          minor=
+          stable=false
+          if [ "$EVENT" = push ] && [ "$REF_TYPE" = tag ]; then
+            if ! [[ "$REF_NAME" =~ ^web-v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+              echo "::error::The tag $REF_NAME is not web-vX.Y.Z or web-vX.Y.Z-prerelease"
+              exit 1
+            fi
+            publish=true
+            version="${REF_NAME#web-v}"
+            if [[ "$version" != *-* ]]; then
+              stable=true
+              minor="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            fi
+          fi
+          {
+            echo "publish=$publish"
+            echo "version=$version"
+            echo "minor=$minor"
+            echo "stable=$stable"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # The log lists every tag and label this step makes, so a dry run shows what a real tag would publish.
+      - name: Work out the image tags and labels
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/${{ github.repository }}
+          flavor: latest=false
+          tags: |
+            type=raw,value=${{ steps.plan.outputs.version }}
+            type=raw,value=${{ steps.plan.outputs.minor }},enable=${{ steps.plan.outputs.stable == 'true' }}
+            type=raw,value=latest,enable=${{ steps.plan.outputs.stable == 'true' }}
+          labels: |
+            org.opencontainers.image.title=Trucebearer
+            org.opencontainers.image.description=The Trucebearer web app: secret orders on phones, adjudicated each turn.
+            org.opencontainers.image.licenses=AGPL-3.0-or-later
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.plan.outputs.version }}
+
+      - name: Sign in to the GitHub container registry
+        if: steps.plan.outputs.publish == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # web/Dockerfile does not read the two build arguments yet; until it does, Docker warns that they are unused.
+      - name: Build the image, and push it for a release tag
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: web
+          file: web/Dockerfile
+          platforms: linux/amd64
+          build-args: |
+            TRUCEBEARER_VERSION=${{ steps.plan.outputs.version }}
+            TRUCEBEARER_COMMIT=${{ github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          push: ${{ steps.plan.outputs.publish == 'true' }}
+          provenance: false

@@ -116,7 +116,7 @@ RSpec.describe "TA.adjudicate: the examples of docs/interface.md" do
     expect(by_sea.outcomes.map(&:result)).to eq(%i[succeeded given])
   end
 
-  it "flags the convoy paradox of the paradox_pos example" do
+  it "flags the convoy paradox of the paradox_pos example and settles it (AC-5.4 of spec 039)" do
     paradox_pos = TA::Position.new(map: "classic", season: :spring, year: 1901, phase: :movement, ownership: {},
                                    dislodged_units: [], standoffs: [],
                                    units: [TA::Unit.new(power: :england, type: :fleet, location: L.new(province: :lon)),
@@ -130,6 +130,8 @@ RSpec.describe "TA.adjudicate: the examples of docs/interface.md" do
       O::Convoy.new(power: :france, at: :eng, from: :bre, to: :lon)
     ])
     expect(result.paradox).to be(true)
+    expect(result.outcomes.map(&:result)).to eq(%i[succeeded given no_route disrupted])
+    expect(result.outcomes.last.dislodged).to be(true)
     expect(result.position).to be_a(TA::Position)
     expect(result.position.units.size + result.position.dislodged_units.size).to eq(4)
   end

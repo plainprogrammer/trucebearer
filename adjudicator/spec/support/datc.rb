@@ -16,8 +16,8 @@ require_relative "board"
 # A case with `after:` is adjudicated (spec/datc/datc_adjudicate_spec.rb). Every order of such
 # a case carries a `check:` and a `result:`, and the implied holds are worked out from the
 # checks, so the expectation doesn't depend on the engine. A case with `paradox: true` holds a
-# convoy paradox whose result is pending (#39): it has no `after:` and no `result:`, and is
-# only tested for the flag and a valid position.
+# convoy paradox, settled by Szykman's rule (docs/specs/039-convoy-paradoxes/spec.md): it has an
+# `after:` and a `result:` on every order like any adjudicated case, and the flag must be set.
 module Datc
   class FormatError < StandardError; end
 
@@ -34,19 +34,20 @@ module Datc
   DISLODGED_KEYS = %w[power type at from by_convoy].freeze
   RESULTS = %w[void held no_route bounced succeeded unmatched cut given disrupted].freeze
 
-  # The cases that carry `after:`: the ones adjudicated. The checking runner expects these
-  # files and the ones with `paradox: true`.
+  # The cases that carry `after:`: the ones adjudicated, the paradox cases included. The
+  # checking runner expects exactly these files.
   ADJUDICATED = (
     (1..12).map { |n| "6.A.#{n}" } +
     [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16, 17, 18, 19].map { |n| "6.B.#{n}" } +
     (1..9).map { |n| "6.C.#{n}" } +
     (1..35).map { |n| "6.D.#{n}" } +
     (1..15).map { |n| "6.E.#{n}" } +
-    ((1..30).to_a - [14, 15, 16, 17, 18, 22, 23, 24, 26, 27, 28]).map { |n| "6.F.#{n}" } +
-    ((1..20).to_a - [11]).map { |n| "6.G.#{n}" }
+    (1..30).map { |n| "6.F.#{n}" } +
+    (1..20).map { |n| "6.G.#{n}" }
   ).sort.freeze
-  # The convoy paradoxes the contract leaves to #39 (docs/interface.md, "DATC scope").
-  PARADOX_PENDING = (
+  # The convoy paradoxes of the contract's list (docs/interface.md, "DATC scope"): each has
+  # `paradox: true` and is settled by the paradox rule.
+  PARADOX_CASES = (
     [14, 15, 16, 17, 18, 22, 23, 24, 26, 27, 28].map { |n| "6.F.#{n}" } + %w[6.G.11]
   ).sort.freeze
   CHECK_KEYS = %w[legal reason].freeze
@@ -72,7 +73,7 @@ module Datc
     entries = Array(data["orders"]).map { |entry| build_entry(entry, name) }
     paradox = data.fetch("paradox", false)
     fail!(name, "\"paradox\" must be true when given, got #{paradox.inspect}") unless [true, false].include?(paradox) && (paradox || !data.key?("paradox"))
-    fail!(name, "a case with \"paradox\" has no \"after\", since its result is pending") if paradox && data.key?("after")
+    fail!(name, "a case with \"paradox\" needs an \"after\", since its result is fixed") if paradox && !data.key?("after")
     after = data.key?("after") ? build_after(data["after"], position, entries, name) : nil
     fail!(name, "an order has a \"result\" but the case has no \"after\"") if after.nil? && entries.any?(&:result)
     Case.new(id: name, departure: departure, position: position, entries: entries, after: after, paradox: paradox)

@@ -12,13 +12,27 @@ position:
 orders:
   - order: {type: convoy, power: england, at: nth, from: lon, to: bel}
     check: {legal: true}
+    result: disrupted
   - order: {type: move, power: england, at: lon, destination: bel}
     check: {legal: true}
+    result: no_route
   - order: {type: support_move, power: england, at: eng, from: lon, to: bel}
     check: {legal: true}
+    result: given
   - order: {type: support_hold, power: france, at: bel, target: nth}
     check: {legal: true}
+    result: given
   - order: {type: support_move, power: germany, at: hel, from: ska, to: nth}
     check: {legal: true}
+    result: given
   - order: {type: move, power: germany, at: ska, destination: nth}
     check: {legal: true}
+    result: bounced
+after:
+  units:
+    - {power: england, type: fleet, at: nth}
+    - {power: england, type: army, at: lon}
+    - {power: england, type: fleet, at: eng}
+    - {power: france, type: fleet, at: bel}
+    - {power: germany, type: fleet, at: hel}
+    - {power: germany, type: fleet, at: ska}

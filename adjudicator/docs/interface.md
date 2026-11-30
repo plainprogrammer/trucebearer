@@ -29,6 +29,7 @@ Each section below arrives in the release shown here. Before 1.0, any minor vers
 | Errors: all but adjudication | 0.1.0 |
 | Adjudicating a movement phase | 0.2.0 |
 | Errors: adjudication | 0.2.0 |
+| Convoy paradoxes: the outcomes of a flagged board are specified (Szykman's rule) | 0.3.0 |
 | Retreats | 0.3.0 |
 | Adjustments | 0.3 |
 
@@ -823,7 +824,7 @@ TA.adjudicate(TA::Position.from_h(result.position.to_h.merge("phase" => "adjustm
 
 - **Matching.** A support to move, or a convoy, matches a move when both name the same origin province and the same destination province. Coasts don't count, and neither does whether the move is plain or via convoy (DATC 6.G.10, 6.G.14, 6.G.17). A support to hold matches a unit that doesn't move.
 - **Moves.** A unit moves when the order it follows is a `Move` or a `MoveViaConvoy`, whether or not the move works (DATC 6.D.8). The order a unit follows is its owner's legal order for it, or else its implied hold.
-- **Working convoy route.** For a move that goes by convoy, a convoy chain (see [Terms used in checking](#terms-used-in-checking)) in which each fleet gives a legal convoy order that matches the move, and no fleet is dislodged. A single working route is enough, so the move loses its route only when every chain is broken (DATC 4.A.1).
+- **Working convoy route.** For a move that goes by convoy, a convoy chain (see [Terms used in checking](#terms-used-in-checking)) in which each fleet gives a legal convoy order that matches the move, and no fleet is dislodged. A single working route is enough, so the move loses its route only when every chain is broken (DATC 4.A.1). A fleet that the paradox rule set aside (see [Convoy paradoxes](#convoy-paradoxes)) carries nothing, whether or not it is dislodged.
 - **Convoy paradox.** A set of orders with no consistent result, or with more than one, because whether a convoying fleet is dislodged turns, directly or by way of other orders, on the move of an army that fleet is carrying (DATC 4.A.2). Units moving in a circle, with no such dependency, are not a paradox (DATC 6.C.4, 6.C.6).
 
 ### Outcomes
@@ -849,7 +850,7 @@ What each outcome means:
 - `:succeeded`: the unit moved to its destination.
 - `:unmatched`: for a support, the supported unit isn't following a matching order, so a support to hold for a unit that moves is unmatched. For a convoy, no matching army move went by convoy, which includes an army that went by land.
 - `:cut`: the support was cut, including when the supporter itself was dislodged (DATC 6.D.17).
-- `:disrupted`: this convoying fleet was dislodged. Other fleets on the same route are not marked. This may widen in 0.3, when paradoxes are resolved (#39).
+- `:disrupted`: the convoy did not stand: this convoying fleet was dislodged, or the paradox rule of a convoy paradox set it aside and treated it as a hold (`dislodged` tells which). Other fleets on the same route are not marked.
 - `:given`: the support or the convoy was given.
 - `:disbanded`: the dislodged unit was removed by a `Disband` order, in a retreat phase (see [Retreats](#retreats)).
 
@@ -900,9 +901,13 @@ by_land.outcomes.map(&:result)           # => [:succeeded, :held]    (by land; t
 
 ### Convoy paradoxes
 
-When the orders hold a convoy paradox, `adjudicate` still returns a result, with `paradox: true`. The flag is `true` exactly when the orders hold a convoy paradox, as defined under [Terms used in adjudication](#terms-used-in-adjudication), and `false` otherwise. While the flag is set, every outcome value and where each unit ends up are unspecified until 0.3, even for orders that have nothing to do with the paradox (DATC 4.A.2). The next position is still a valid `TA::Position`.
+*The flag arrived in 0.2.0; the outcomes of a flagged board are specified from 0.3.0.*
 
-The flag is set for each pending case listed under [DATC scope](#datc-scope), and clear for every case that section requires. Resolving paradoxes is #39.
+When the orders hold a convoy paradox, `adjudicate` sets `paradox: true` and settles the paradox by Szykman's rule (DATC 4.A.2, recorded in `ruleset.md`). The flag is `true` exactly when the orders hold a convoy paradox, as defined under [Terms used in adjudication](#terms-used-in-adjudication), and `false` otherwise; settling the paradox does not clear it.
+
+The rule: each convoying fleet that is part of the paradox is treated as if it had been ordered to hold instead of to convoy. The army it carried then has no route through it, so its move fails when every one of its routes goes through such a fleet, and everything else is adjudicated as usual: the fleet can be attacked, supported and dislodged like any holding fleet. Convoys that are not part of the paradox are untouched. A fleet set aside this way has the convoy result `:disrupted`, whether or not it was dislodged. Every outcome of a flagged board, and the next position, follow from this and are specified; the next position is a valid `TA::Position`.
+
+The flag is set for each paradox case of 6.F and 6.G (6.F.14 to 6.F.18, 6.F.22 to 6.F.24, 6.F.26 to 6.F.28 and 6.G.11, see [DATC scope](#datc-scope)), and clear for 6.F.19, 6.F.20, 6.F.21, 6.F.25 and 6.F.29.
 
 The position below has the shape of the simplest convoy paradox (DATC 6.F.14). France's army in Brest attacks London by convoy, which would cut the support from London. That support decides whether the convoying fleet in the English Channel is dislodged.
 
@@ -919,8 +924,8 @@ result = TA.adjudicate(paradox_pos, [
   O::Move.new(power: :france, at: :bre, destination: L.new(province: :lon)),
   O::Convoy.new(power: :france, at: :eng, from: :bre, to: :lon)])
 result.paradox                           # => true
-# The outcome values and where each unit ends up are unspecified until 0.3 (#39),
-# but result.position is still a valid TA::Position.
+result.outcomes.map(&:result)            # => [:succeeded, :given, :no_route, :disrupted]
+result.outcomes.last.dislodged           # => true   (the fleet was set aside, and Wales takes the Channel)
 ```
 
 ### The next position
@@ -965,9 +970,8 @@ The exceptions are:
 
 - the departures listed in `ruleset.md` (6.B.2, 6.B.9, 6.B.12);
 - 6.B.14, which is a build;
-- the paradox cases, pending #39: 6.F.14 to 6.F.18, 6.F.22 to 6.F.24, 6.F.26 to 6.F.28, and 6.G.11.
 
-Under the DATC's preferred rules, 6.F.19, 6.F.20, 6.F.21, 6.F.25 and 6.F.29 hold no paradox, so they are required.
+The paradox cases (6.F.14 to 6.F.18, 6.F.22 to 6.F.24, 6.F.26 to 6.F.28 and 6.G.11) are required too, with the results of Szykman's rule, which the DATC prefers. 6.F.19, 6.F.20, 6.F.21, 6.F.25 and 6.F.29 hold no paradox under the preferred rules, so they are required with the paradox flag clear.
 
 ## Errors
 

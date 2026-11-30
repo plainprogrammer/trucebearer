@@ -43,8 +43,8 @@ module Trucebearer
     # outcome for every order, then an implied hold for every unit that has none, and the
     # position after the moves. Raises InvalidInput for an argument of the wrong class, a
     # position that isn't in the movement or retreat phase, or one power giving two orders for one
-    # province; a broken rule is an outcome, never an error. A convoy paradox is flagged, not
-    # resolved (#39).
+    # province; a broken rule is an outcome, never an error. A convoy paradox is flagged, and
+    # settled by Szykman's rule (docs/ruleset.md, 4.A.2).
     def self.adjudicate(position, orders) = Adjudicate.call(position, orders)
   end
 end
