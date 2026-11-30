@@ -10,6 +10,11 @@
       <label class="field__label" for="passphrase">Passphrase</label>
       <input class="control" id="passphrase" type="text" name="passphrase" autocomplete="off" autocapitalize="off">
     </div>
+    <div class="field">
+      <label class="field__label" for="game-name">Game name (optional)</label>
+      <%= text_field_tag :name, @name, id: "game-name", class: "control", maxlength: Game::NAME_LIMIT, autocomplete: "off", "aria-describedby": "game-name-hint" %>
+      <span class="field__hint" id="game-name-hint">This is optional. Up to <%= Game::NAME_LIMIT %> characters. It shows on your game's card and on the host page.</span>
+    </div>
     <p>Then take your power.</p>
     <%= power_tiles %>
   <% end %>
