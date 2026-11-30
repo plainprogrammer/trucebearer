@@ -1,7 +1,7 @@
 # Feature 121: An optional name for a game
 
 **Status:** Approved
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Created:** 2026-11-29
 **Last Updated:** 2026-11-29
 **Issue:** #121
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.0.1 | 2026-11-29 | Patch while planning (Opus plan review): FR-3 has no `game_title` helper; the card partial draws the title branch itself, so the AC-3.6 scan of the helper's file can hold. No other change |
 | 1.0.0 | 2026-11-29 | Approved at Gate A by the coordinator under the maintainer's delegation: D1 to D8 as written (not on the seat page, no edit after creation, host text unfiltered). The spec 022 amendment is numbered 1.10.0, because PR #132 (#51) already adds 1.9.0 and a `GET /about` row to spec 022 |
 | 0.2.1 | 2026-11-29 | Minor fixes from the second Fable review (approved with minor fixes): the amended specs are three in Goals and AC-6.4, the model normalises the attribute (D1, FR-1), the echo is the cleaned name everywhere, AC-3.6 scans whole words, three accepted edge cases of D2 are recorded, and the style guide's intro sentence is listed |
 | 0.2.0 | 2026-11-29 | Changed after the first Fable review (verdict: changes required, 6 blocking, 12 non-blocking, all taken).<br>• **B1, B2:** D2's normalisation is reordered and completed: invisible and format characters are removed first (a tab or newline is whitespace, not a control to delete), a name with no visible character is none, and the bidirectional marks are covered by the same rule.<br>• **B3:** AC-4.3 is an exact set (the name appears in a response if and only if the allowed pair holds), it runs in the sweep's base game and after one reveal (so the real results pages are covered), the sweep's name differs from the style guide's sample name, and `create_game` gains `name:`.<br>• **B4:** the markup ACs look inside `main`, not the whole page (the importmap script is in every page).<br>• **B5:** the host page's name lines are fixed markup (D3, FR-3), and the scans name their files.<br>• **B6:** D8 lists everything that would become false: spec 028 FR-2, D9, AC-3.2, AC-8.1, AC-8.2; spec 021 D1 and AC-1.4; spec 022 FR-9's host page row (a third amended spec, 1.9.0), and the style guide gets a fourth, named sample instead of changing the three.<br>• Non-blocking: the echo is the cleaned name cut to 40; the privacy and logging wording is accurate; combining marks and invalid encoding are recorded; the test rate limit and the budget order are noted; D7's reason is stated more strongly; the reach of the name for a host with a seat is noted for Gate A |
@@ -217,7 +218,7 @@ A migration adds `games.name` (string, null) and the check constraint of D1. It 
 
 ### FR-3: Showing it
 
-`GameCardsHelper#game_title(game)` returns the name (plain, escaped text) or "Started <date>"; the card's title line uses it, and its note line uses the existing `game_started` when there is a name. The host page's two paragraphs (D3) are a partial, `hosts/_game_name.html.erb`, rendered under the `h1`. No other view reads `game.name`, except `games/new` for the echo. The style guide's fourth sample is a second sample game that has a `name`; the first stays as it is.
+The card's title line is drawn in the partial `home/_game_card` as the name, escaped by `<%= %>`, or "Started <date>" through the existing `game_started`; there is no title helper, so the scan of AC-3.6 (which forbids `safe_join` and its kin) holds for the helper's file. The note line uses `game_started` when there is a name. The host page's two paragraphs (D3) are a partial, `hosts/_game_name.html.erb`, rendered under the `h1`. No other view reads `game.name`, except `games/new` for the echo. The style guide's fourth sample is a second sample game that has a `name`; the first stays as it is.
 
 ## Non-Functional Requirements
 
