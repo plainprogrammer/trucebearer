@@ -169,3 +169,9 @@ Outcome (succeeded, bounced, cut, dislodged), seat state (submitted, not submitt
 ### Map-only icons (1.x, not drawn yet)
 
 Home-center marker, dislodged and stand-off markers, move, support and convoy arrows, pale territory tints of the power colors.
+
+## Brand icons and the manifest
+
+The favicon, the app icons and the apple-touch icon in `web/public/` are byte-for-byte copies of the files in `assets/brand/rails/public/` (CC BY-SA 4.0, `assets/LICENSE`). They are never edited here: change the master in `assets/brand/masters/`, render it again, copy the file over, and `spec/assets/brand_icons_spec.rb` fails until the copy matches. The manifest (`app/views/pwa/manifest.json.erb`) restates `assets/brand/rails/manifest-icons.json`, and `spec/requests/manifest_spec.rb` compares them.
+
+The manifest's `theme_color` and `background_color`, and the layout's `theme-color` meta, are Iron `#22262B`, the brand package's value (`--tb-iron`). It is the same Iron as `--color-text`, used here as the tint of the browser's toolbar, not as part of a page. `display` is `minimal-ui`, not `standalone`: a seat is held by a cookie, and an iOS home-screen app keeps its cookies apart from Safari, so the home-screen icon must open an ordinary Safari tab. Revisit it when sign-in (#42) lands. The layout has no `apple-mobile-web-app-capable` meta for the same reason. There is no service worker.
