@@ -1,7 +1,7 @@
 # Feature 045: Upgrade to adjudicator-v0.3.0
 
-**Status:** Draft
-**Version:** 0.2.0
+**Status:** Approved
+**Version:** 1.0.0
 **Created:** 2026-11-30
 **Last Updated:** 2026-11-30
 **Issue:** #45
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.0.0 | 2026-11-30 | Approved at Gate A by the coordinator under the maintainer's delegation (round 2 of the Fable review approved), with D4 (keep and reword the paradox banner) and D2's close decision (this pull request closes #134 only; #135 and #144 stay open with a comment listing what remains for #46) |
 | 0.2.0 | 2026-11-30 | Changed after the first Fable review (2 blocking, 9 non-blocking, all taken): the styleguide's every-tag check becomes a subset check (D5, D8); AC-5.3 names the text spec 025 really has, and AC-5.4 the third Known limit of 029; amendments for specs 023 and 082 and `docs/design-system.md` (AC-5.5); AC-2.2 and AC-2.3 trace to the files that hold the loader and column examples; AC-4.3 exempts the sentences with no unit; the paradox sentence and the two new words are fixed here (D4, D5); the results fixture builder gets a phase argument (D8); the #144 comments and two "must do" bullets get their own rows (D2); the order-words and retreat-row gaps are named for #46 |
 | 0.1.0 | 2026-11-30 | First draft, for review and Gate A |
 
