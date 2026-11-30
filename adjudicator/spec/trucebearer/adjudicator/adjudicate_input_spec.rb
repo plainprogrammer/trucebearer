@@ -10,8 +10,7 @@ RSpec.describe "TA.adjudicate: input, void orders and implied holds" do
   let(:adjustment) { TA::Position.from_h(start.to_h.merge("phase" => "adjustment")) }
 
   describe "what it refuses" do
-    it "raises for a position that isn't in the movement phase, naming the phase (AC-5.1)" do
-      expect { TA.adjudicate(retreat, []) }.to raise_error(TA::InvalidInput, /retreat/)
+    it "raises for a position that isn't in the movement or retreat phase, naming the phase (AC-5.1)" do
       expect { TA.adjudicate(adjustment, []) }.to raise_error(TA::InvalidInput, /adjustment/)
     end
 
@@ -29,7 +28,7 @@ RSpec.describe "TA.adjudicate: input, void orders and implied holds" do
 
     it "raises the errors in a fixed order: wrong class, then phase, then duplicates (AC-5.2)" do
       twice = [hd(:england, :lon), hd(:england, :lon)]
-      expect { TA.adjudicate(retreat, twice) }.to raise_error(TA::InvalidInput, /retreat/)
+      expect { TA.adjudicate(adjustment, twice) }.to raise_error(TA::InvalidInput, /adjustment/)
       expect { TA.adjudicate(nil, twice) }.to raise_error(TA::InvalidInput, /position/)
       expect { TA.adjudicate(retreat, [nil, nil]) }.to raise_error(TA::InvalidInput, /nil/)
     end
@@ -93,7 +92,8 @@ RSpec.describe "TA.adjudicate: input, void orders and implied holds" do
     end
 
     it "is void exactly when TA.check says the order is illegal, never dislodged, always submitted (AC-6.1)" do
-      expect(cases.keys).to match_array(TA::CheckResult::REASONS - [:wrong_phase])
+      # A movement position can't give the three reasons that only a retreat order has.
+      expect(cases.keys).to match_array(TA::CheckResult::REASONS - %i[wrong_phase attacker_province occupied standoff])
       cases.each do |reason, (position, order)|
         expect(TA.check(position, order).reasons).to eq([reason])
         outcome = TA.adjudicate(position, [order]).outcomes.first

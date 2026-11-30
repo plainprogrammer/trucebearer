@@ -5,23 +5,25 @@ module Trucebearer
     # Internal: checks one order against a position, following the precedence tables of
     # docs/interface.md `## Checking an order`. TA.check is its one public door.
     module Check
-      ORDERS = [Order::Hold, Order::Move, Order::MoveViaConvoy,
-                Order::SupportHold, Order::SupportMove, Order::Convoy].freeze
+      ORDERS = [Order::Hold, Order::Move, Order::MoveViaConvoy, Order::SupportHold, Order::SupportMove,
+                Order::Convoy, Order::Retreat, Order::Disband].freeze
 
       module_function
 
       def call(position, order)
         Shape.instance_of!(position, Position, "position")
         unless ORDERS.any? { |klass| order.is_a?(klass) }
-          raise InvalidInput, "\"order\" must be one of the six order classes, got #{order.inspect}"
+          raise InvalidInput, "\"order\" must be one of the eight order classes, got #{order.inspect}"
         end
 
         reason = reason_for(position, order)
         reason ? CheckResult.new(legal: false, reasons: [reason]) : CheckResult.new(legal: true, reasons: [])
       end
 
-      # The first failing condition's reason, or nil when the order is legal.
+      # The first failing condition's reason, or nil when the order is legal. A retreat-phase order
+      # is judged by Retreats; a movement order needs a movement phase, as before.
       def reason_for(position, order)
+        return Retreats.reason(position, order) if Retreats.order?(order)
         return :wrong_phase unless position.phase == :movement
 
         unit = unit_at(position, order.at)
@@ -46,6 +48,12 @@ module Trucebearer
         by_chain = unit.type == :army && Reach.chain?(position, order.at, destination.province)
         return :not_reachable if coasts.empty? && !by_chain
 
+        coast_reason(unit, destination, coasts)
+      end
+
+      # The coast conditions of a move or a retreat, tried in order: an army names no coast, and a
+      # fleet going to a split-coast province names a coast it can reach (strict, 4.B.2 and 4.B.6).
+      def coast_reason(unit, destination, coasts)
         if unit.type == :army
           destination.coast ? :coast_not_allowed : nil
         elsif Map.classic.coasts(destination.province).empty?

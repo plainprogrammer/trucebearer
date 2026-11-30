@@ -9,10 +9,14 @@ RSpec.describe "TA.check: the reasons table" do
 
   let(:start) { TA::Map.classic.starting_position }
 
-  # One position and one order for each of the 17 reasons (AC-7.1).
+  # One position and one order for each of the 20 reasons (AC-7.1).
   let(:examples) do
     lon_bel = Board.position(u(:england, :army, "lon"), u(:england, :army, "bel"))
     convoys = Board.position(u(:england, :army, "lon"), u(:england, :fleet, "nth"), u(:england, :fleet, "eng"))
+    retreat = TA::Position.new(map: "classic", season: :fall, year: 1901, phase: :retreat, ownership: {},
+                               units: [u(:france, :army, "mar"), u(:france, :army, "bur")],
+                               dislodged_units: [TA::DislodgedUnit.new(unit: u(:italy, :army, "mar"), attacker_from: :gas, by_convoy: false)],
+                               standoffs: [:pie])
     {
       wrong_phase: [TA::Position.from_h(start.to_h.merge("phase" => "retreat")), O::Hold.new(power: :england, at: :lon)],
       no_such_unit: [start, O::Hold.new(power: :england, at: :wal)],
@@ -31,16 +35,19 @@ RSpec.describe "TA.check: the reasons table" do
       move_impossible: [lon_bel, O::SupportMove.new(power: :england, at: :lon, from: :bel, to: :yor)],
       not_fleet_at_sea: [start, O::Convoy.new(power: :england, at: :lon, from: :lvp, to: :bel)],
       bad_endpoints: [convoys, O::Convoy.new(power: :england, at: :nth, from: :lon, to: :lon)],
-      not_on_chain: [convoys, O::Convoy.new(power: :england, at: :eng, from: :lon, to: :nwy)]
+      not_on_chain: [convoys, O::Convoy.new(power: :england, at: :eng, from: :lon, to: :nwy)],
+      attacker_province: [retreat, O::Retreat.new(power: :italy, at: :mar, destination: L.new(province: :gas))],
+      occupied: [retreat, O::Retreat.new(power: :italy, at: :mar, destination: L.new(province: :bur))],
+      standoff: [retreat, O::Retreat.new(power: :italy, at: :mar, destination: L.new(province: :pie))]
     }
   end
 
-  it "has the 17 reasons of the document's table, and the code accepts exactly those (AC-7.1)" do
-    expect(ReasonsTable.all.size).to eq(17)
+  it "has the 20 reasons of the document's table, and the code accepts exactly those (AC-7.1)" do
+    expect(ReasonsTable.all.size).to eq(20)
     expect(ReasonsTable.all).to match_array(TA::CheckResult::REASONS)
   end
 
-  it "returns each of the 17 reasons for its own example (AC-7.1)" do
+  it "returns each of the 20 reasons for its own example (AC-7.1)" do
     expect(examples.keys).to match_array(ReasonsTable.all)
     examples.each do |reason, (position, order)|
       expect(Board.verdict(position, order)).to eq([reason]), "expected #{reason}"
@@ -54,6 +61,9 @@ RSpec.describe "TA.check: the reasons table" do
     expect(ReasonsTable.row("SupportHold")).to eq(%i[own_province no_unit not_reachable])
     expect(ReasonsTable.row("SupportMove")).to eq(%i[own_province same_province no_unit not_reachable move_impossible])
     expect(ReasonsTable.row("Convoy")).to eq(%i[not_fleet_at_sea bad_endpoints no_unit not_on_chain])
+    expect(ReasonsTable.row("Retreat")).to eq(
+      %i[own_province not_reachable coast_not_allowed coast_required coast_unreachable attacker_province occupied standoff]
+    )
   end
 
   describe "the sweep (AC-7.2)" do

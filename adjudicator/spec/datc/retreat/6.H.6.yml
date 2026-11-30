@@ -1,0 +1,27 @@
+case: "6.H.6"
+summary: A province left empty by a standoff is closed to a retreat
+position:
+  units:
+    - {power: austria, type: army, at: bud}
+    - {power: austria, type: army, at: tri}
+    - {power: germany, type: army, at: mun}
+    - {power: germany, type: army, at: sil}
+    - {power: italy, type: army, at: vie}
+orders:
+  - order: {type: support_move, power: austria, at: bud, from: tri, to: vie}
+  - order: {type: move, power: austria, at: tri, destination: vie}
+  - order: {type: move, power: germany, at: mun, destination: boh}
+  - order: {type: move, power: germany, at: sil, destination: boh}
+dislodged:
+  - {power: italy, type: army, at: vie, from: tri, options: [gal, tyr]}
+standoffs: [boh]
+retreats:
+  - order: {type: retreat, power: italy, at: vie, destination: boh}
+    check: {legal: false, reason: standoff}
+    result: void
+after:
+  units:
+    - {power: austria, type: army, at: bud}
+    - {power: germany, type: army, at: mun}
+    - {power: germany, type: army, at: sil}
+    - {power: austria, type: army, at: vie}

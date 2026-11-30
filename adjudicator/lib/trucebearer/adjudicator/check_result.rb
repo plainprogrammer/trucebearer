@@ -42,6 +42,7 @@ module Trucebearer
       not_army not_adjacent no_convoy_route
       same_province no_unit move_impossible
       not_fleet_at_sea bad_endpoints not_on_chain
+      attacker_province occupied standoff
     ].freeze
   end
 end

@@ -1,0 +1,32 @@
+case: "6.H.10"
+summary: A retreat that is illegal never stops a legal retreat to the same province
+position:
+  units:
+    - {power: england, type: army, at: kie}
+    - {power: germany, type: army, at: ber}
+    - {power: germany, type: army, at: mun}
+    - {power: germany, type: army, at: pru}
+    - {power: russia, type: army, at: war}
+    - {power: russia, type: army, at: sil}
+orders:
+  - order: {type: move, power: germany, at: ber, destination: kie}
+  - order: {type: support_move, power: germany, at: mun, from: ber, to: kie}
+  - order: {type: move, power: russia, at: war, destination: pru}
+  - order: {type: support_move, power: russia, at: sil, from: war, to: pru}
+dislodged:
+  - {power: england, type: army, at: kie, from: ber, options: [den, hol, ruh]}
+  - {power: germany, type: army, at: pru, from: war, options: [ber, lvn]}
+retreats:
+  - order: {type: retreat, power: england, at: kie, destination: ber}
+    check: {legal: false, reason: attacker_province}
+    result: void
+  - order: {type: retreat, power: germany, at: pru, destination: ber}
+    check: {legal: true}
+    result: succeeded
+after:
+  units:
+    - {power: germany, type: army, at: kie}
+    - {power: germany, type: army, at: mun}
+    - {power: russia, type: army, at: pru}
+    - {power: russia, type: army, at: sil}
+    - {power: germany, type: army, at: ber}

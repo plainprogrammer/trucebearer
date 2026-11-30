@@ -1,0 +1,31 @@
+case: "6.H.7"
+summary: Two units retreating to the same province are both disbanded
+position:
+  units:
+    - {power: austria, type: army, at: bud}
+    - {power: austria, type: army, at: tri}
+    - {power: germany, type: army, at: mun}
+    - {power: germany, type: army, at: sil}
+    - {power: italy, type: army, at: vie}
+    - {power: italy, type: army, at: boh}
+orders:
+  - order: {type: support_move, power: austria, at: bud, from: tri, to: vie}
+  - order: {type: move, power: austria, at: tri, destination: vie}
+  - order: {type: support_move, power: germany, at: mun, from: sil, to: boh}
+  - order: {type: move, power: germany, at: sil, destination: boh}
+dislodged:
+  - {power: italy, type: army, at: boh, from: sil, options: [gal, tyr]}
+  - {power: italy, type: army, at: vie, from: tri, options: [gal, tyr]}
+retreats:
+  - order: {type: retreat, power: italy, at: boh, destination: tyr}
+    check: {legal: true}
+    result: bounced
+  - order: {type: retreat, power: italy, at: vie, destination: tyr}
+    check: {legal: true}
+    result: bounced
+after:
+  units:
+    - {power: germany, type: army, at: boh}
+    - {power: austria, type: army, at: bud}
+    - {power: germany, type: army, at: mun}
+    - {power: austria, type: army, at: vie}

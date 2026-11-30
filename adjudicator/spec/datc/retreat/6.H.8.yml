@@ -1,0 +1,42 @@
+case: "6.H.8"
+summary: Three units retreating to the same province are all disbanded
+position:
+  units:
+    - {power: england, type: army, at: lvp}
+    - {power: england, type: fleet, at: yor}
+    - {power: england, type: fleet, at: nwy}
+    - {power: germany, type: army, at: kie}
+    - {power: germany, type: army, at: ruh}
+    - {power: russia, type: fleet, at: edi}
+    - {power: russia, type: army, at: swe}
+    - {power: russia, type: army, at: fin}
+    - {power: russia, type: fleet, at: hol}
+orders:
+  - order: {type: move, power: england, at: lvp, destination: edi}
+  - order: {type: support_move, power: england, at: yor, from: lvp, to: edi}
+  - order: {type: support_move, power: germany, at: kie, from: ruh, to: hol}
+  - order: {type: move, power: germany, at: ruh, destination: hol}
+  - order: {type: support_move, power: russia, at: swe, from: fin, to: nwy}
+  - order: {type: move, power: russia, at: fin, destination: nwy}
+dislodged:
+  - {power: russia, type: fleet, at: edi, from: lvp, options: [cly, nth, nwg]}
+  - {power: russia, type: fleet, at: hol, from: ruh, options: [bel, hel, nth]}
+  - {power: england, type: fleet, at: nwy, from: fin, options: [bar, nth, nwg, ska, stp/nc]}
+retreats:
+  - order: {type: retreat, power: england, at: nwy, destination: nth}
+    check: {legal: true}
+    result: bounced
+  - order: {type: retreat, power: russia, at: edi, destination: nth}
+    check: {legal: true}
+    result: bounced
+  - order: {type: retreat, power: russia, at: hol, destination: nth}
+    check: {legal: true}
+    result: bounced
+after:
+  units:
+    - {power: england, type: army, at: edi}
+    - {power: germany, type: army, at: hol}
+    - {power: germany, type: army, at: kie}
+    - {power: russia, type: army, at: nwy}
+    - {power: russia, type: army, at: swe}
+    - {power: england, type: fleet, at: yor}
