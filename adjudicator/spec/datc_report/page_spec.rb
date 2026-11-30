@@ -77,4 +77,30 @@ RSpec.describe "docs/datc-compliance.md" do
       end
     end
   end
+
+  describe "links" do
+    # A heading's anchor as GitHub renders it: lower case, punctuation other than hyphens dropped, spaces to hyphens.
+    def anchors(path)
+      File.read(path, encoding: "UTF-8").scan(/^[#]{1,6} (.+)$/).flatten
+          .map { |text| text.downcase.gsub(/[^\p{Alnum}\s-]/, "").gsub(/\s/, "-") }
+    end
+
+    it "points every relative link of the page at a file, and a heading that exists (AC-5.7)" do
+      page = File.read(page_path, encoding: "UTF-8")
+      links = page.scan(/\]\(([^)]+)\)/).flatten.reject { |target| target.start_with?("http") }
+      expect(links).not_to be_empty
+      links.each do |target|
+        file, anchor = target.split("#", 2)
+        path = File.expand_path(file, File.dirname(page_path))
+        expect(File.file?(path)).to be(true), "#{target}: no such file"
+        expect(anchors(path)).to include(anchor), "#{target}: no such heading" if anchor
+      end
+    end
+
+    it "is linked from the README and from the DATC scope of the interface (AC-5.4)" do
+      expect(File.read(File.join(root, "README.md"), encoding: "UTF-8")).to include("docs/datc-compliance.md")
+      scope = File.read(File.join(root, "docs/interface.md"), encoding: "UTF-8")[/^### DATC scope\n.*?(?=^## )/m]
+      expect(scope).to include("datc-compliance.md")
+    end
+  end
 end
