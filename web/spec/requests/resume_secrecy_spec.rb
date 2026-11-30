@@ -3,9 +3,10 @@ require "rails_helper"
 # Spec 028 Story 3: a browser's home page names its own games and nothing about any other (D2, D8).
 RSpec.describe "What the home page shows each browser", type: :request do
   # Three games, each with its own powers, its own start day and its own phase title, so a leak of any one of them can be seen.
-  let!(:a) { Game.start!(power: "england") }
-  let!(:b) { Game.start!(power: "france") }
-  let!(:c) { Game.start!(power: "germany") }
+  # Spec 121: each game has a name of its own, so a name that leaks can be told from the others.
+  let!(:a) { Game.start!(power: "england", name: "Alder table") }
+  let!(:b) { Game.start!(power: "france", name: "Birch table") }
+  let!(:c) { Game.start!(power: "germany", name: "Cedar table") }
   let(:games) { { a: a.game, b: b.game, c: c.game } }
 
   before do
@@ -54,10 +55,16 @@ RSpec.describe "What the home page shows each browser", type: :request do
 
     others = lambda do |phone, hidden|
       body = phone.response.body
-      hidden.flat_map { |g| [ g.public_id, g.join_code, g.created_at.strftime("%-d %b %Y"), g.current_phase.title ] }.each do |text|
+      hidden.flat_map { |g| [ g.public_id, g.join_code, g.name, g.created_at.strftime("%-d %b %Y"), g.current_phase.title ] }.each do |text|
         expect(body).not_to include(text)
       end
     end
+    # And each page holds the names of exactly its own games' cards (spec 121 AC-4.1), read from the raw body, not only the cards.
+    named = ->(phone) { games.values.select { |g| phone.response.body.include?(g.name) }.map(&:name) }
+    expect(named.call(only_a)).to eq([ "Alder table" ])
+    expect(named.call(b_and_c)).to match_array([ "Birch table", "Cedar table" ])
+    expect(named.call(nobody)).to be_empty
+    expect(named.call(junk)).to be_empty
     others.call(only_a, [ b.game, c.game ])
     others.call(b_and_c, [ a.game ])
     others.call(nobody, games.values)
@@ -71,17 +78,24 @@ RSpec.describe "What the home page shows each browser", type: :request do
     expect(junk.response.body).not_to match(/England|France|Germany/)
   end
 
-  it "lists no game for a cookie that does not verify (AC-3.3)" do
+  # The cookies that must not verify, each as a way to give a fresh phone one of them for game A (spec 028 AC-3.3, spec 121 AC-4.2).
+  def bad_cookie_sets
     id_a = a.game.public_id
     id_b = b.game.public_id
-    sets = {
+    {
       "B's raw seat value under A's name (fails at the signature)" => ->(s) { s.cookies["seat_#{id_a}"] = phone([ b.game, "seat", b.seat_token ]).cookies["seat_#{id_b}"] },
       "a value signed under A's name that holds B's seat token (fails at the digest)" => ->(s) { s.cookies["seat_#{id_a}"] = signed("seat_#{id_a}", b.seat_token) },
       "a host cookie that holds A's seat token" => ->(s) { s.cookies["host_#{id_a}"] = signed("host_#{id_a}", a.seat_token) },
       "an unsigned value" => ->(s) { s.cookies["seat_#{id_a}"] = a.seat_token },
       "a tampered signed value" => ->(s) { s.cookies["seat_#{id_a}"] = signed("seat_#{id_a}", a.seat_token).sub(/.\z/) { |ch| ch == "a" ? "b" : "a" } },
-      "a game that does not exist" => ->(s) { s.cookies["seat_zzzzzzzzzzzz"] = signed("seat_zzzzzzzzzzzz", a.seat_token) }
+      "a game that does not exist" => ->(s) { s.cookies["seat_zzzzzzzzzzzz"] = signed("seat_zzzzzzzzzzzz", a.seat_token) },
+      "a junk value" => ->(s) { %w[host seat].each { |kind| s.cookies["#{kind}_#{id_a}"] = "junk" } }
     }
+  end
+
+  it "lists no game for a cookie that does not verify (AC-3.3)" do
+    id_a = a.game.public_id
+    sets = bad_cookie_sets
     sets.each do |label, build|
       session = open_session.tap(&build)
       session.get "/"
@@ -93,6 +107,20 @@ RSpec.describe "What the home page shows each browser", type: :request do
     control = open_session.tap { |s| s.cookies["seat_#{id_a}"] = signed("seat_#{id_a}", a.seat_token) }
     control.get "/"
     expect(hrefs(control)).to eq([ "/games/#{id_a}" ]), "the helper must produce a cookie the app accepts"
+  end
+
+  it "shows no game's name for a cookie that does not verify, on the home page, the stranger page or the host page (spec 121 AC-4.2)" do
+    id_a = a.game.public_id
+    reissued = phone([ a.game, "seat", a.seat_token ])
+    a.game.reissue_seat!(a.game.seat_for(a.seat_token)) # the cookie reissued is now the old token's
+    sets = bad_cookie_sets.merge("a seat cookie whose seat was reissued" => ->(s) { s.cookies["seat_#{id_a}"] = reissued.cookies["seat_#{id_a}"] })
+    sets.each do |label, build|
+      session = open_session.tap(&build)
+      [ "/", "/games/#{id_a}", "/games/#{id_a}/host" ].each do |path|
+        session.get path
+        games.each_value { |g| expect(session.response.body).not_to include(g.name), "#{label} on #{path}" }
+      end
+    end
   end
 
   it "answers junk for an existing game, junk for a missing one and no cookie with the same page (AC-3.4)" do
@@ -161,7 +189,10 @@ RSpec.describe "What the home page shows each browser", type: :request do
     entry = SecrecyRoutes::APP["GET /"]
 
     expect(entry).to include(shows: :none, revealed: :none)
-    expect(entry[:why]).to include("cookies").and include("never an order")
+    expect(entry[:why]).to include("cookies").and include("never an order").and include("name")
+    expect(SecrecyRoutes::APP["GET /games/:public_id/host"]).to include(shows: :none)
+    expect(SecrecyRoutes::APP["GET /games/:public_id/host"][:why]).to include("name")
+    expect(SecrecyRoutes::APP["POST /games"][:why]).to include("name")
   end
 
   it "keeps the home page free of any order, count or submitted state (AC-3.12)" do

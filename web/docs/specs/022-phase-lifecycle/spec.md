@@ -1,7 +1,7 @@
 # Feature 022: The phase lifecycle, open until the host reveals
 
 **Status:** Approved
-**Version:** 1.9.0
+**Version:** 1.10.0
 **Created:** 2026-11-26
 **Last Updated:** 2026-11-29
 **Issue:** #22
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.10.0 | 2026-11-29 | Amended by spec 121 (an optional game name, #121). **FR-9:** the route table's row for `GET /games/:id/host` also lists what the page shows of the game itself, its name (or the date it started). The table is about orders and the name is no order; the row is amended so that it stays an accurate list of what the host page shows. |
 | 1.9.0 | 2026-11-29 | Amended by spec 051 (the About page, #51): FR-9's route table gets a `GET /about` row ("No game data"), as `/about` is classified `shows: :none, revealed: :none` in `spec/support/secrecy_routes.rb`. No other requirement changes. |
 | 1.8.0 | 2026-11-26 | Amended by spec 028 (resuming a game, #28). **FR-9:** the route table's row for `GET /` no longer says "no game data": it lists the games the request's cookies verify for, each as a start date, an open phase's title and the viewer's power, and never an order, a count or a submitted state. The sweep and `spec/requests/resume_secrecy_spec.rb` prove it. |
 | 1.7.0 | 2026-11-26 | Amended by spec 027 (the position editor, #27).<br>• The note that #27 "must re-check or clear" saved orders is decided (spec 027 D3, AC-5.1): an edit that moves units (add, move, remove) clears every seat's saved orders and submission for the open phase, in the edit's transaction, with the same `Seat#clear_orders!` the reissue uses; an ownership or date edit clears nothing. Nothing is re-checked, because a re-check would show through the status stream which seats had ordered.<br>• Dislodged units stay a matter for the retreat and adjustment phases of gem 0.3.0 (spec 027 Non-Goals); #27 edits the open movement phase's units and ownership only.<br>• `Phase` refuses a changed `position` once `revealed_at` is set (spec 027 D7, AC-7.13); `reveal!` writes with `update_all` and is unaffected.<br>• The seat page and the seat's own order screen each draw one notice that the host moved units (spec 027 D3, AC-5.6): a time only, the same for every seat, so FR-9 and AC-7.x hold. |
@@ -347,7 +348,7 @@ As in D3, built by `RulesEngine.next_movement_position(position)`: the position 
 | `GET /games/new`, `POST /games` | No. A form, and a redirect to the host page |
 | `GET /join`, `POST /join`, `GET /join/:code`, `POST /join/:code/seat` | No. Codes and open powers only |
 | `GET /games/:id` (seat page) | **Own state and own count only** ("Not submitted", "2 of 3 ordered"); never the content of an order |
-| `GET /games/:id/host` | No orders. Phase header, history, dislodged units of a revealed phase, the Reveal button |
+| `GET /games/:id/host` | No orders. The game's name or start date, phase header, history, dislodged units of a revealed phase, the Reveal button |
 | `GET /games/:id/host-link`, `GET /games/:id/seat-link` | No. They set a cookie and redirect |
 | `GET` and `POST /games/:id/host/close` | No |
 | `GET` and `POST /games/:id/host/seats/:power/reissue`, `GET .../qr` | No orders shown. **But a reissue is a path to a seat's orders**, closed by D9: the reissue deletes that seat's saved orders and submission for the open phase |

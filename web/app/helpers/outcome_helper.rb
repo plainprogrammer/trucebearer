@@ -7,7 +7,13 @@ module OutcomeHelper
     "dislodged" => "Dislodged"
   }.freeze
 
+  # Only these four have a glyph (spec 082 D7); the others stay words alone.
+  OUTCOME_GLYPHS = { "succeeded" => :succeeded, "bounced" => :bounced, "cut" => :cut, "dislodged" => :dislodged }.freeze
+
   def outcome_words(kind) = OUTCOME_WORDS.fetch(kind.to_s)
+
+  # The glyph that goes before the word of this kind, or nil. It depends on the kind alone, as the word does.
+  def outcome_glyph(kind) = OUTCOME_GLYPHS[kind.to_s]
 
   # The tags a row shows, in order: Dislodged first, then its result, except that "Held" beside "Dislodged" reads as a contradiction.
   def outcome_tags(row)

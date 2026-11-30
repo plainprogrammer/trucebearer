@@ -70,8 +70,9 @@ Rails.application.routes.draw do
 
   root "home#index"
 
-  # Render dynamic PWA files from app/views/pwa/* (remember to link manifest in application.html.erb)
-  # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
+  # The web app manifest (spec 052 D3), served as JSON from /manifest.json by the framework's PWA controller.
+  get "manifest.json" => "rails/pwa#manifest", as: :pwa_manifest, defaults: { format: :json }, format: false
+  # No service worker, on purpose: nothing registers one, and this route stays out until a spec decides what the app may do offline.
   # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
   # Defines the root path route ("/")

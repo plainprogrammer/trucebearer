@@ -82,7 +82,7 @@ RSpec.describe "The design-system document (AC-9.1, 9.2)" do
     line = doc.lines.find { |l| l.include?("`.game-card`") && l.include?("#28") && l.match?(/built/i) }
 
     expect(line).not_to be_nil, "no catalog line names .game-card with #28 and built"
-    expect(line).to include("home/_game_card").and include("game_started").and include("Start date, phase header, your power")
+    expect(line).to include("home/_game_card").and include("game_started").and include("#121").and include("Name or start date, phase header, your power")
   end
 
   it "lists the segmented toggle of Issue 27 as built, with its class and partial (spec 027 AC-10.6)" do

@@ -14,18 +14,21 @@ RSpec.describe "The license map against the notice files" do
     expect(root_notice).to include("CC BY-SA 4.0")
     expect(web_notice).to include("SIL Open Font License 1.1")
     expect(root_notice).to include("SIL Open Font License 1.1")
+    expect(web_notice).to include("MIT License") # the glyphs (spec 082); the root file's line is repository Issue #140
   end
 
   it "names each holder and year in one of the two files" do
     expect(both).to include("© 2026 James Thompson")
     expect(both).to include("© 2017 IBM Corp.")
     expect(both).to include("© The Fraunces Project Authors")
+    expect(web_notice).to include("© 2020-2026 Paweł Kuna")
   end
 
   it "has a row of the page for each of those, with the same strings (AC-4.6)" do
     licenses = AboutHelper::LICENSES.map { |_, license, _| license }.join(" ")
 
-    [ "AGPL-3.0-or-later", "CC BY-SA 4.0", "SIL Open Font License 1.1", "© 2026 James Thompson", "© 2017 IBM Corp.", "© The Fraunces Project Authors" ].each do |text|
+    [ "AGPL-3.0-or-later", "CC BY-SA 4.0", "SIL Open Font License 1.1", "© 2026 James Thompson", "© 2017 IBM Corp.", "© The Fraunces Project Authors",
+       "MIT License", "© 2020-2026 Paweł Kuna" ].each do |text|
       expect(licenses).to include(text)
       expect(both).to include(text)
     end
