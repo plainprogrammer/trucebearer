@@ -1,0 +1,18 @@
+summary: "France owns no center but still has two armies: disbands are due, so the adjustment phase is played"
+given:
+  season: fall
+  year: 1901
+  phase: retreat
+  units:
+    - {power: france, type: army, at: bur}
+    - {power: france, type: army, at: pic}
+expect:
+  position:
+    season: fall
+    year: 1901
+    phase: adjustment
+    units:
+      - {power: france, type: army, at: bur}
+      - {power: france, type: army, at: pic}
+  winner: null
+  skipped: null

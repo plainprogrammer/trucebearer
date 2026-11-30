@@ -1,0 +1,18 @@
+summary: "An Austrian army stands in a neutral center when the retreat phase is over (it may have retreated there; the position cannot show it): the center is taken"
+given:
+  season: fall
+  year: 1901
+  phase: retreat
+  units:
+    - {power: austria, type: army, at: ser}
+  ownership: {tri: austria, vie: austria, bud: austria}
+expect:
+  position:
+    season: fall
+    year: 1901
+    phase: adjustment
+    units:
+      - {power: austria, type: army, at: ser}
+    ownership: {tri: austria, vie: austria, bud: austria, ser: austria}
+  winner: null
+  skipped: null

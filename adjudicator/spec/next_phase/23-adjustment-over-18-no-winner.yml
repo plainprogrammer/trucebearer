@@ -1,0 +1,18 @@
+summary: "The victory is not checked after the adjustment phase: eighteen centers there give no winner and the next spring follows"
+given:
+  season: fall
+  year: 1901
+  phase: adjustment
+  units: []
+  owners:
+    germany: [ank, bel, ber, bre, bud, bul, con, den, edi, gre, hol, kie, lon, lvp, mar, mos, mun, nap]
+expect:
+  position:
+    season: spring
+    year: 1902
+    phase: movement
+    units: []
+    owners:
+      germany: [ank, bel, ber, bre, bud, bul, con, den, edi, gre, hol, kie, lon, lvp, mar, mos, mun, nap]
+  winner: null
+  skipped: null

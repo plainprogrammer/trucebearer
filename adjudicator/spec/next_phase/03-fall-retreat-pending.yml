@@ -1,0 +1,14 @@
+summary: "The same in the fall: it comes back as it is, and the French army standing in Munich does not take the center yet"
+given:
+  season: fall
+  year: 1901
+  phase: retreat
+  units:
+    - {power: france, type: army, at: mun}
+  ownership: {mun: germany}
+  dislodged:
+    - {power: germany, type: army, at: mun, from: bur, by_convoy: false}
+expect:
+  position: same
+  winner: null
+  skipped: null

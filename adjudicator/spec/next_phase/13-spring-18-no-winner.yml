@@ -1,0 +1,18 @@
+summary: "A power with eighteen centers in the spring has not won: the check is made at the end of a fall only"
+given:
+  season: spring
+  year: 1901
+  phase: retreat
+  units: []
+  owners:
+    germany: [ank, bel, ber, bre, bud, bul, con, den, edi, gre, hol, kie, lon, lvp, mar, mos, mun, nap]
+expect:
+  position:
+    season: fall
+    year: 1901
+    phase: movement
+    units: []
+    owners:
+      germany: [ank, bel, ber, bre, bud, bul, con, den, edi, gre, hol, kie, lon, lvp, mar, mos, mun, nap]
+  winner: null
+  skipped: null

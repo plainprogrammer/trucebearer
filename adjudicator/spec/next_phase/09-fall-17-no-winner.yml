@@ -1,0 +1,18 @@
+summary: "Germany owns seventeen centers, one short: nobody wins, and with builds due and home centers free the adjustment phase is played"
+given:
+  season: fall
+  year: 1901
+  phase: retreat
+  units: []
+  owners:
+    germany: [ank, bel, ber, bre, bud, bul, con, den, edi, gre, hol, kie, lon, lvp, mar, mos, mun]
+expect:
+  position:
+    season: fall
+    year: 1901
+    phase: adjustment
+    units: []
+    owners:
+      germany: [ank, bel, ber, bre, bud, bul, con, den, edi, gre, hol, kie, lon, lvp, mar, mos, mun]
+  winner: null
+  skipped: null

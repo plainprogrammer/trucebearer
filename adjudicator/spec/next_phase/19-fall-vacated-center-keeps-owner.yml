@@ -1,0 +1,18 @@
+summary: "Germany's army left Munich for Silesia: an empty center keeps its owner, and one army for one center leaves nothing to adjust"
+given:
+  season: fall
+  year: 1901
+  phase: retreat
+  units:
+    - {power: germany, type: army, at: sil}
+  ownership: {mun: germany}
+expect:
+  position:
+    season: spring
+    year: 1902
+    phase: movement
+    units:
+      - {power: germany, type: army, at: sil}
+    ownership: {mun: germany}
+  winner: null
+  skipped: adjustment

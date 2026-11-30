@@ -1,0 +1,20 @@
+summary: "Germany owns three centers and has two armies, and Kiel is free: a build is due, so the adjustment phase is played"
+given:
+  season: fall
+  year: 1901
+  phase: retreat
+  units:
+    - {power: germany, type: army, at: pru}
+    - {power: germany, type: army, at: sil}
+  ownership: {kie: germany, mun: germany, war: germany}
+expect:
+  position:
+    season: fall
+    year: 1901
+    phase: adjustment
+    units:
+      - {power: germany, type: army, at: pru}
+      - {power: germany, type: army, at: sil}
+    ownership: {kie: germany, mun: germany, war: germany}
+  winner: null
+  skipped: null

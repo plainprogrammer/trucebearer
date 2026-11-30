@@ -1,0 +1,58 @@
+summary: "Germany wins with eighteen centers though nineteen armies stand (a disband would be due) and Italy is owed builds: the game is over and no adjustment phase is played"
+given:
+  season: fall
+  year: 1901
+  phase: retreat
+  units:
+    - {power: germany, type: army, at: boh}
+    - {power: germany, type: army, at: bur}
+    - {power: germany, type: army, at: pic}
+    - {power: germany, type: army, at: gas}
+    - {power: germany, type: army, at: ruh}
+    - {power: germany, type: army, at: sil}
+    - {power: germany, type: army, at: gal}
+    - {power: germany, type: army, at: tyr}
+    - {power: germany, type: army, at: pie}
+    - {power: germany, type: army, at: tus}
+    - {power: germany, type: army, at: apu}
+    - {power: germany, type: army, at: alb}
+    - {power: germany, type: army, at: arm}
+    - {power: germany, type: army, at: fin}
+    - {power: germany, type: army, at: lvn}
+    - {power: germany, type: army, at: pru}
+    - {power: germany, type: army, at: ukr}
+    - {power: germany, type: army, at: wal}
+    - {power: germany, type: army, at: yor}
+  owners:
+    germany: [ank, bel, ber, bre, bud, bul, con, den, edi, gre, hol, kie, lon, lvp, mar, mos, mun, nap]
+  ownership: {rom: italy, ven: italy}
+expect:
+  position:
+    season: fall
+    year: 1901
+    phase: retreat
+    units:
+      - {power: germany, type: army, at: boh}
+      - {power: germany, type: army, at: bur}
+      - {power: germany, type: army, at: pic}
+      - {power: germany, type: army, at: gas}
+      - {power: germany, type: army, at: ruh}
+      - {power: germany, type: army, at: sil}
+      - {power: germany, type: army, at: gal}
+      - {power: germany, type: army, at: tyr}
+      - {power: germany, type: army, at: pie}
+      - {power: germany, type: army, at: tus}
+      - {power: germany, type: army, at: apu}
+      - {power: germany, type: army, at: alb}
+      - {power: germany, type: army, at: arm}
+      - {power: germany, type: army, at: fin}
+      - {power: germany, type: army, at: lvn}
+      - {power: germany, type: army, at: pru}
+      - {power: germany, type: army, at: ukr}
+      - {power: germany, type: army, at: wal}
+      - {power: germany, type: army, at: yor}
+    owners:
+      germany: [ank, bel, ber, bre, bud, bul, con, den, edi, gre, hol, kie, lon, lvp, mar, mos, mun, nap]
+    ownership: {rom: italy, ven: italy}
+  winner: germany
+  skipped: null

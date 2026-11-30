@@ -1,0 +1,19 @@
+summary: "A standoff left empty in the fall does not survive into the next position, which is the spring when nothing is due"
+given:
+  season: fall
+  year: 1901
+  phase: retreat
+  units:
+    - {power: france, type: army, at: par}
+  ownership: {par: france}
+  standoffs: [bur]
+expect:
+  position:
+    season: spring
+    year: 1902
+    phase: movement
+    units:
+      - {power: france, type: army, at: par}
+    ownership: {par: france}
+  winner: null
+  skipped: adjustment

@@ -1,0 +1,19 @@
+summary: "An adjustment position left holding a dislodged unit and a standoff by hand: the next spring position holds neither"
+given:
+  season: fall
+  year: 1901
+  phase: adjustment
+  units:
+    - {power: france, type: army, at: bur}
+  dislodged:
+    - {power: germany, type: army, at: bur, from: mun, by_convoy: false}
+  standoffs: [pic]
+expect:
+  position:
+    season: spring
+    year: 1902
+    phase: movement
+    units:
+      - {power: france, type: army, at: bur}
+  winner: null
+  skipped: null
