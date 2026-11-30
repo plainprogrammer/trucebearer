@@ -4,7 +4,7 @@ You are working on the rules engine. It is a plain Ruby gem. It takes a position
 
 ## The boundary
 
-- **The gem knows:** maps as data, powers, provinces, coasts, units, order types, checking a single order against a position, adjudicating a full set of orders for a phase, retreat options, adjustment counts, and the resulting position.
+- **The gem knows:** maps as data, powers, provinces, coasts, units, order types, checking a single order against a position, adjudicating a full set of orders for a phase, retreat options, adjustment counts, working out the next phase and a solo victory, and the resulting position.
 - **The gem does not know:** games, seats, accounts, hosts, clocks, persistence, HTTP, or how anything is displayed.
 - **No Rails.** Don't depend on Rails, ActiveSupport or anything in `web/`. Prefer the standard library. A runtime dependency needs an Issue that explains why first.
 - What crosses the boundary is the gem's value objects: immutable `Data` classes with a documented hash form (`to_h` and `from_h`). Anything the app stores carries a `format` version, so any phase can be replayed. `docs/interface.md` is the contract with the app.
@@ -19,9 +19,10 @@ You are working on the rules engine. It is a plain Ruby gem. It takes a position
 | Path | Holds |
 |---|---|
 | `lib/trucebearer/adjudicator/` | The engine |
-| `data/maps/` | Map definitions as data files: provinces, coasts, adjacencies, supply centers, home centers. The classic map comes first. Maps are never code |
+| `data/maps/` | Map definitions as data files: provinces, coasts, adjacencies, supply centers, home centers, the victory threshold. The classic map comes first. Maps are never code |
 | `spec/` | Unit specs |
 | `spec/datc/` | DATC scenarios encoded as original, data-driven fixtures |
+| `spec/next_phase/` | Hand-written scenarios for the step between phases and the solo victory, which the DATC has no cases for |
 | `docs/interface.md` | The public interface the app relies on |
 | `docs/ruleset.md` | Every rules choice the engine makes, with the DATC section that decides it |
 | `docs/reference/` | Reading material kept as-is. It holds `datc-v3.4.html`, the DATC v3.4 reference copy |
