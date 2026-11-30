@@ -1,7 +1,7 @@
 # Feature 040: Publish a DATC compliance report
 
-**Status:** Draft
-**Version:** 1.1.1
+**Status:** Approved
+**Version:** 1.2.0
 **Created:** 2026-11-30
 **Last Updated:** 2026-11-30
 **Issue:** #40
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.2.0 | 2026-11-30 | Gate A approved by the coordinator under the maintainer's delegation, as proposed (round 2 approved; no third round). FR-5's rewording of the two summaries (6.H.5, 6.H.15) is approved, and the no-quoting check stays strict. |
 | 1.1.1 | 2026-11-30 | Gate A review round 2 (approve, eight non-blocking, all folded in): every AC has a home in FR-4, the anchor rule, entity decoding and UTF-8 scope are stated, AC-4.5 strips the case number, AC-5.9 keeps the map exception, and two orderings and a line count are fixed. |
 | 1.1.0 | 2026-11-30 | Folded in the Gate A review (round 1, changes required, two blocking, nine non-blocking):<br>• Blocking: the no-quoting check fails today on two existing summaries (6.H.5, 6.H.15), so FR-5 now lists those two files as summary-only rewordings; the paradox citation no longer relies on a row's position (FR-3 names it by a marker in its question cell, and generation fails unless exactly one row matches).<br>• AC-3.4 states its grammar; AC-4.1 checks each description cell, note cell and paragraph on its own and fixes the tokenising; UTF-8 reads are explicit; the order is numeric; the generator takes its input and output paths so specs can run it on copies; review checks are labelled; the status rules say what a retreat or adjustment fixture may carry; section descriptions must not echo the DATC's section titles; the link check covers heading anchors. |
 | 1.0.0 | 2026-11-30 | Initial draft. The design (a generated page, plus a spec that fails when the page and the fixtures disagree) is the one the coordinator called "the right direction" when it confirmed the route. |
