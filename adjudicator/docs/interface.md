@@ -31,7 +31,7 @@ Each section below arrives in the release shown here. Before 1.0, any minor vers
 | Errors: adjudication | 0.2.0 |
 | Convoy paradoxes: the outcomes of a flagged board are specified (Szykman's rule) | 0.3.0 |
 | Retreats | 0.3.0 |
-| Adjustments | 0.3 |
+| Adjustments | 0.3.0 |
 
 ## Identifiers
 
@@ -270,14 +270,14 @@ start.ownership.key?(:bel)               # => false
 
 *Arrives in 0.1.0, except `TA::Outcome` and `TA::Adjudication`, which arrive in 0.2.0.*
 
-Locations, units, dislodged units, positions, orders and check results are value objects, and so are the outcome and adjudication results that arrive in 0.2.0. These rules hold for every one of them:
+Locations, units, dislodged units, positions, orders and check results are value objects, and so are the outcome and adjudication results that arrive in 0.2.0. (The adjustment count that arrives in 0.3.0 is a query result of the same kind as the map: an immutable `Data` object, but with no hash form, so only the rules about immutability and `new` apply to it. See [Adjustments](#adjustments).) These rules hold for every one of them:
 
 - **Immutable.** Each is a Ruby `Data` class. Its fields can't be changed after it is built.
 - **`new` takes symbols.** Identifiers are passed as symbols, as set out in [Identifiers](#identifiers).
 - **`to_h` gives the hash form.** Its keys are strings all the way down, and its values are only strings, integers, booleans, `nil`, arrays and hashes, so it can be written as JSON with no custom handling.
 - **`from_h` takes exactly that shape.** That is the shape `JSON.parse` returns. A missing key or an unknown key raises `TA::InvalidInput`. So does a `"type"` that doesn't match the order class whose `from_h` was called.
 - **Round trip.** Converting an object with `to_h`, writing it as JSON, parsing that JSON and rebuilding it with `from_h` always gives an object equal to the original.
-- **`format`.** Storable objects (positions, orders and check results, and from 0.2.0 adjudication results) carry a `"format"` key in their hash form. Its value is the integer `1`. There is one value for the whole gem, and it goes up whenever any hash form changes. A storable object's hash form is the same wherever it appears, so an order nested inside another object (from 0.2.0, inside an outcome) still carries `"format"`. A missing or unknown `format` raises `TA::InvalidInput`. Other value objects only ever appear nested, and carry no `format`.
+- **`format`.** Storable objects (positions, orders and check results, and from 0.2.0 adjudication results) carry a `"format"` key in their hash form. Its value is the integer `1`. There is one value for the whole gem, and it goes up whenever any hash form changes. A storable object's hash form is the same wherever it appears, so an order nested inside another object (from 0.2.0, inside an outcome) still carries `"format"`. A missing or unknown `format` raises `TA::InvalidInput`. Other value objects only ever appear nested, and carry no `format`. The one exception is `TA::AdjustmentCount` (from 0.3.0): it is a query result that is never stored or nested, so it has no hash form and no `format`.
 - **Canonical order.** List fields are put into a fixed order when the object is built, and then frozen (see [Canonical order](#canonical-order)).
 - **Validated on construction.** Every value object is checked against the classic map, whether it is built with `new` or with `from_h`. An object that can't exist on that map raises `TA::InvalidInput` (see [Impossible objects](#impossible-objects)). This will be revisited if other maps arrive.
 - **`Marshal`.** A `Marshal.dump` and `Marshal.load` round trip keeps all of the above: it returns an equal, deeply frozen object, and a payload in the form `Marshal.dump` writes for these objects, edited to describe an impossible object, raises `TA::InvalidInput` on load, as `from_h` would. `Marshal.load` is still never safe on bytes you don't trust: a payload built by hand in Ruby's plain struct format skips every check, and no Ruby code in the gem can stop that. This matters for anything that caches values with `Marshal`, as Rails' default cache does.
@@ -296,7 +296,9 @@ Every field of an order that names a place is one of two kinds:
 - A **province field** holds a province identifier and nothing else. It never holds a coast. A coast given in a province field is malformed input, and raises `TA::InvalidInput`.
 - A **location field** holds a `TA::Location`: a province, plus a coast when the province has split coasts.
 
-In orders, `at`, `target`, `from` and `to` are province fields. `Move#destination` and `Retreat#destination` are the only location fields.
+In orders, `at`, `target`, `from` and `to` are province fields (this includes `Build#at`). `Move#destination` and `Retreat#destination` are the only location fields.
+
+Two fields of `TA::Order::Build` (from 0.3.0) are of neither kind. `unit_type` is a unit-type identifier, `:army` or `:fleet`. `coast` is a coast identifier or `nil`, and when set it must be one of the coasts of the order's `at` province (see [Build orders](#build-orders)).
 
 ### `TA::Location`
 
@@ -372,12 +374,12 @@ TA::Position.from_h(JSON.parse(JSON.generate(position.to_h))) == position   # =>
 
 ### `TA::Order`
 
-`TA::Order` is a module that holds the eight order classes: the six movement orders below, and the two retreat-phase orders `Retreat` and `Disband` (see [Retreats](#retreats)). Every order carries `format`, and its hash form has a `"type"` key naming the order class. Every order has these two fields:
+`TA::Order` is a module that holds the nine order classes: the six movement orders below, the two retreat-phase orders `Retreat` and `Disband` (see [Retreats](#retreats)), and the adjustment-phase order `Build` (see [Adjustments](#adjustments)). Every order carries `format`, and its hash form has a `"type"` key naming the order class. Every order has these two fields:
 
 - `power`: the power giving the order.
 - `at`: a province field, the province of the ordered unit.
 
-`TA::Order.from_h` reads `"type"` and builds the matching class. The types are `"hold"`, `"move"`, `"move_via_convoy"`, `"support_hold"`, `"support_move"`, `"convoy"`, `"retreat"` and `"disband"`. Any other type raises `TA::InvalidInput`. Each order class also has its own `from_h`, which raises `TA::InvalidInput` when given a hash of another type.
+`TA::Order.from_h` reads `"type"` and builds the matching class. The types are `"hold"`, `"move"`, `"move_via_convoy"`, `"support_hold"`, `"support_move"`, `"convoy"`, `"retreat"`, `"disband"` and `"build"`. Any other type raises `TA::InvalidInput`. Each order class also has its own `from_h`, which raises `TA::InvalidInput` when given a hash of another type.
 
 ```ruby
 O.from_h({"format" => 1, "type" => "hold", "power" => "england", "at" => "lon"})
@@ -463,7 +465,16 @@ O::Convoy.new(power: :england, at: :nth, from: :lon, to: :nwy).to_h
 
 #### `TA::Order::Disband`
 
-*Arrives in 0.3.0.* A dislodged unit is removed in the retreat phase. Type `"disband"`. Fields: `power` and `at` only. See [Retreats](#retreats).
+*Arrives in 0.3.0.* A unit is removed: a dislodged unit in the retreat phase, and, in an adjustment phase, a unit of the board that its power gives up (see [Adjustments](#adjustments)). Type `"disband"`. Fields: `power` and `at` only. See [Retreats](#retreats).
+
+#### `TA::Order::Build`
+
+*Arrives in 0.3.0.* A new unit is placed in a home center in the adjustment phase. Type `"build"`. Fields: `power`, `at` (a province field, the province where the unit is built), `unit_type` (`:army` or `:fleet`) and `coast` (a coast of `at`, or `nil`; it defaults to `nil`). See [Build orders](#build-orders).
+
+```ruby
+O::Build.new(power: :russia, at: :stp, unit_type: :fleet, coast: :sc).to_h
+# => {"format" => 1, "type" => "build", "power" => "russia", "at" => "stp", "unit_type" => "fleet", "coast" => "sc"}
+```
 
 ### `TA::CheckResult`
 
@@ -485,9 +496,9 @@ TA::CheckResult.new(legal: true, reasons: []).to_h
 
 What happened to one order in an adjudicated phase. It carries no `format` of its own, since it only ever appears inside an adjudication result, but its `order` keeps the order's own `format`. Only the fields are described here. What each value means comes later (see [Adjudicating a movement phase](#adjudicating-a-movement-phase)).
 
-- `order`: one of the eight order classes above.
+- `order`: one of the nine order classes above.
 - `result`: one of `:void`, `:held`, `:no_route`, `:bounced`, `:succeeded`, `:unmatched`, `:cut`, `:given`, `:disrupted`, `:disbanded` or `:ignored`.
-- `submitted`: `true` for an order that was handed in, `false` for an implied hold (or, in a retreat phase, an implied disband).
+- `submitted`: `true` for an order that was handed in, `false` for an implied hold (or an implied disband: in a retreat phase the removal of a dislodged unit with no legal order, in an adjustment phase the removal by civil disorder).
 - `dislodged`: `true` when the unit following this order was dislodged, otherwise `false`.
 
 ```ruby
@@ -593,8 +604,9 @@ TA::CheckResult.new(legal: false, reasons: [:own_province, :not_reachable])
 
 # From 0.2.0: an outcome with a result its order class can't have, a void order that is dislodged,
 # a move that succeeded and was dislodged, or an implied hold that isn't a held Hold. From 0.3.0,
-# also a retreat or disband that is dislodged, and an implied outcome that is neither a held Hold nor
-# a disbanded Disband.
+# also a retreat, disband or build that is dislodged (the last one from 0.3.0 with the adjustment
+# phase), and an implied outcome that is neither a held Hold nor a disbanded Disband. A Build outcome
+# is `:void`, `:succeeded` or `:ignored` only, so `:held` for a Build is impossible too.
 hold = O::Hold.new(power: :england, at: :lon)
 TA::Outcome.new(order: hold, result: :bounced, submitted: true, dislodged: false)
 TA::Outcome.new(order: hold, result: :void, submitted: true, dislodged: true)
@@ -606,12 +618,23 @@ TA::Outcome.new(order: O::Disband.new(power: :england, at: :lon), result: :void,
 
 # From 0.2.0: an adjudication with a submitted outcome after an implied hold (from 0.3.0, or an implied disband), with implied holds
 # that aren't in ascending order of province, or with two submitted outcomes for one power and
-# province (TA.adjudicate refuses such orders). Its position may be in any phase.
+# province, unless its position is in the adjustment phase. (From 0.3.0, `TA.adjudicate` raises for such
+# orders in a movement or retreat phase only: in an adjustment phase the later one is `:ignored`.)
 held = ->(power, at, submitted) { TA::Outcome.new(order: O::Hold.new(power: power, at: at), result: :held, submitted: submitted, dislodged: false) }
 TA::Adjudication.new(outcomes: [held.(:france, :bre, false), held.(:england, :lon, true)], paradox: false, position: a)
 TA::Adjudication.new(outcomes: [held.(:france, :bre, false), held.(:england, :bel, false)], paradox: false, position: a)
 TA::Adjudication.new(outcomes: [held.(:england, :lon, true), held.(:england, :lon, true)], paradox: false, position: a)
+
+# From 0.3.0, an adjudication whose position is not in the adjustment phase with a result of `:ignored`,
+# or with a Build outcome other than `:void`; and one whose position is in the adjustment phase with an
+# implied hold (an adjustment phase has implied disbands only).
+build = O::Build.new(power: :germany, at: :kie, unit_type: :army)
+TA::Adjudication.new(outcomes: [TA::Outcome.new(order: build, result: :succeeded, submitted: true, dislodged: false)], paradox: false, position: a)
+TA::Adjudication.new(outcomes: [held.(:england, :lon, false)], paradox: false,
+  position: TA::Position.from_h(a.to_h.merge("phase" => "adjustment")))
 ```
+
+An `Adjudication` may hold two submitted outcomes for one power and province only when its position is in the adjustment phase, where `TA.adjudicate` makes the later of two such orders `:ignored` (see [Adjustments](#adjustments)). The result `:ignored`, and a `Build` outcome that is not `:void`, likewise belong to an adjustment result. An adjustment result has no implied hold.
 
 ## Checking an order
 
@@ -668,7 +691,7 @@ TA.check(start, O::Convoy.new(power: :england, at: :lon, from: :lvp, to: :bel))
 
 ### When each order type is legal
 
-Every one of the six movement orders first needs a movement-phase position, a unit in its `at` province, and that unit to belong to the order's `power`. (`Retreat` and `Disband` are judged under [Retreats](#retreats).) Beyond that:
+Every one of the six movement orders first needs a movement-phase position, a unit in its `at` province, and that unit to belong to the order's `power`. (`Retreat` and `Disband` are judged under [Retreats](#retreats) and, for a `Disband` in an adjustment phase and for `Build`, under [Adjustments](#adjustments).) Beyond that:
 
 - **Hold** needs nothing more.
 - **Move** is legal when the destination is a province other than the unit's own (DATC 6.A.4, 6.A.5) and either the unit can reach it, or the unit is an army and the position has a convoy chain from its province to the destination. A fleet never moves by convoy chain (DATC 6.A.1, 6.A.7). The destination's coast must also fit: an army names none, and a fleet moving to a province with split coasts names one it can reach.
@@ -702,13 +725,13 @@ Each order type checks its conditions in the order below, and the first that fai
 
 What each reason means:
 
-- `:wrong_phase`: the order's class doesn't belong to the position's phase: a movement order belongs to a movement phase, a retreat or disband order to a retreat phase. No other reason is ever given alongside it.
-- `:no_such_unit`: there is no unit in the order's `at` province, so the ordered unit isn't on the board. For a retreat or disband order, there is no dislodged unit there.
+- `:wrong_phase`: the order's class doesn't belong to the position's phase: a movement order belongs to a movement phase, a `Retreat` to a retreat phase, a `Build` to an adjustment phase, and a `Disband` to a retreat phase and to an adjustment phase. No other reason is ever given alongside it.
+- `:no_such_unit`: there is no unit in the order's `at` province, so the ordered unit isn't on the board. For a retreat order, or a disband in a retreat phase, there is no dislodged unit there. For a disband in an adjustment phase, no unit of `units` stands there.
 - `:foreign_unit`: the ordered unit belongs to a power other than the one giving the order (DATC 6.A.6).
 - `:own_province`: the order points at the unit's own province. For a move or a retreat, that is the destination. For a support to hold, it is the supported province. For a support to move, it is either the origin or the destination (DATC 6.A.4, 6.A.5, 6.A.8, 6.D.34).
 - `:not_reachable`: the unit can't reach the province it needs to. For a move, that is the destination, with no convoy chain to help an army. For a retreat, the destination is one no single step reaches: a convoy never carries a retreat (DATC 6.H.3, 6.H.13). For a support, it is the supported province or the destination (DATC 6.A.1, 6.A.7, 6.A.10).
-- `:coast_not_allowed`: an army's move or retreat names a coast. This is the strict option of DATC 4.B.6, and departs from the preferred result of 6.B.12 (see `ruleset.md`).
-- `:coast_required`: a fleet's move or retreat to a province with split coasts names no coast, even when only one coast is in reach. This is the strict option of DATC 4.B.2, and departs from the preferred result of 6.B.2 (see `ruleset.md`).
+- `:coast_not_allowed`: an army's move or retreat names a coast, or an army is built with a coast. This is the strict option of DATC 4.B.6, and departs from the preferred result of 6.B.12 (see `ruleset.md`).
+- `:coast_required`: a fleet's move or retreat to a province with split coasts names no coast, even when only one coast is in reach, or a fleet is built in such a province with no coast named. This is the strict option of DATC 4.B.2, and departs from the preferred result of 6.B.2 (see `ruleset.md`); for a build it is the case of 6.B.14.
 - `:coast_unreachable`: a fleet's move or retreat names a coast it can't reach. The coast is never corrected for the caller (DATC 4.B.3, 6.B.3).
 - `:not_army`: a move via convoy is ordered for a fleet.
 - `:not_adjacent`: a move via convoy names a province the army couldn't reach by land (DATC 4.A.3).
@@ -720,7 +743,7 @@ What each reason means:
 - `:bad_endpoints`: a convoy's origin and destination are the same province, or either of them isn't coastal.
 - `:not_on_chain`: the convoying fleet isn't part of any minimal convoy chain from the origin to the destination (DATC 6.G.19).
 - `:attacker_province`: a retreat goes to the province the attack came from, and the attack didn't come by convoy. The whole province is closed, both coasts included (DATC 6.H.5, 6.H.10, 6.H.15).
-- `:occupied`: a retreat goes to a province where a unit of `units` stands.
+- `:occupied`: a retreat goes to a province where a unit of `units` stands, or a build is ordered in one (on any coast, whoever owns the unit; DATC 6.I.3, 6.I.4).
 - `:standoff`: a retreat goes to a province left empty by a standoff, both coasts included (DATC 6.H.6, 6.H.17).
 - `:no_builds_due`: a build is ordered by a power whose count has no builds (its owned centers don't outnumber its units).
 - `:not_home_center`: a build is ordered in a province that isn't a home center of the ordering power (DATC 6.I.6).
@@ -740,7 +763,7 @@ What each reason means:
 - **Supports for moves nobody has ordered** are included, since checking doesn't look at other orders.
 - **One move per coast.** A fleet that can reach a province with split coasts gets one move for each coast it can reach, and no move without a coast.
 - **Moves by convoy.** For an army with a convoy chain to a province, a province it can't reach by land appears as a plain move only. A province it can reach by land appears both as a plain move and as a move via convoy.
-- **Empty, never an exception.** The list is empty when the position isn't in a movement or retreat phase (for a retreat position, see [Retreats](#retreats)), or when the unit isn't on the board (in a retreat position, isn't one of its dislodged units). A unit is on the board only when the position holds a unit with the same power, type and location. Only an argument that isn't a `TA::Position` or a `TA::Unit` raises `TA::InvalidInput`.
+- **Empty, never an exception.** The list is empty when the unit isn't on the board (in a retreat position, isn't one of its dislodged units). In an adjustment position it is empty too, for every unit whose power has no disbands due (see [Adjustments](#adjustments)). For a retreat position, see [Retreats](#retreats). A unit is on the board only when the position holds a unit with the same power, type and location. Only an argument that isn't a `TA::Position` or a `TA::Unit` raises `TA::InvalidInput`.
 
 ### List order
 
@@ -787,13 +810,12 @@ TA.legal_orders(retreat, fleet)                                                 
 
 *Arrives in 0.2.0.*
 
-`TA.adjudicate(position, orders)` takes a `TA::Position` in the movement phase (for the retreat phase, see [Retreats](#retreats)) and an `Array` of orders, and returns a `TA::Adjudication`: an outcome for every order, whether a convoy paradox was found, and the position after the moves.
+`TA.adjudicate(position, orders)` takes a `TA::Position` in the movement phase (for the retreat phase, see [Retreats](#retreats); for the adjustment phase, see [Adjustments](#adjustments)) and an `Array` of orders, and returns a `TA::Adjudication`: an outcome for every order, whether a convoy paradox was found, and the position after the moves.
 
-It raises `TA::InvalidInput` in three cases only:
+For a position in the movement or retreat phase it raises `TA::InvalidInput` in two cases only:
 
-- an argument is of the wrong class: `position` isn't a `TA::Position`, `orders` isn't an `Array`, or an element of `orders` isn't one of the eight order classes;
-- the position isn't in the movement or retreat phase;
-- one power gives two orders that name the same province in `at`, whether or not a unit stands there, and whether the two orders are identical or not. The app keeps one order per unit, so this is an input-contract choice, not one of the options in DATC 4.D.3.
+- an argument is of the wrong class: `position` isn't a `TA::Position`, `orders` isn't an `Array`, or an element of `orders` isn't one of the nine order classes;
+- one power gives two orders that name the same province in `at`, whether or not a unit stands there, and whether the two orders are identical or not. The app keeps one order per unit, so this is an input-contract choice, not one of the options in DATC 4.D.3. Only the movement and retreat phases keep this rule: an adjustment phase never raises for it (see [Adjustments](#adjustments)).
 
 Orders from different powers for the same unit never raise. Any order from a power that doesn't own the unit is void, and the owner's order stands.
 
@@ -819,13 +841,11 @@ result.position.standoffs                # => [:gal]
 
 TA.adjudicate(start, [O::Hold.new(power: :england, at: :lon), O::Hold.new(power: :england, at: :lon)])
 # raises TA::InvalidInput   # two orders from England for the unit in London
-TA.adjudicate(TA::Position.from_h(result.position.to_h.merge("phase" => "adjustment")), [])
-# raises TA::InvalidInput   # an adjustment position (a retreat position is resolved, see Retreats)
 ```
 
 ### The outcome list
 
-`outcomes` holds one `TA::Outcome` for each order passed in, in the order they were given, including orders that turn out to be void. After those comes one implied hold for each unit whose owner gave no legal order for it. An implied hold is a `TA::Order::Hold` given by the unit's owner, with `submitted: false`. The implied holds are sorted by province identifier. (In a retreat phase the implied outcomes are disbands, see [Retreats](#retreats).)
+`outcomes` holds one `TA::Outcome` for each order passed in, in the order they were given, including orders that turn out to be void. After those comes one implied hold for each unit whose owner gave no legal order for it. An implied hold is a `TA::Order::Hold` given by the unit's owner, with `submitted: false`. The implied holds are sorted by province identifier. (In a retreat phase the implied outcomes are disbands, see [Retreats](#retreats); in an adjustment phase they are the disbands of civil disorder and there is no implied hold, see [Adjustments](#adjustments).)
 
 ### Terms used in adjudication
 
@@ -846,7 +866,8 @@ Each outcome's `result` is one symbol. For each order type, the conditions below
 | SupportHold, SupportMove | `:unmatched`, `:cut`, `:given` |
 | Convoy | `:unmatched`, `:disrupted`, `:given` |
 | Retreat | `:bounced`, `:succeeded` |
-| Disband | `:disbanded` |
+| Disband | `:disbanded`, `:ignored` |
+| Build | `:succeeded`, `:ignored` |
 
 What each outcome means:
 
@@ -854,21 +875,22 @@ What each outcome means:
 - `:held`: the unit stayed in place.
 - `:no_route`: the move needed a convoy route and had no working one, either because no fleet convoyed it or because the convoy was disrupted.
 - `:bounced`: the move didn't happen. This covers a bounce against a stronger or equal unit, a standoff, and a lost head-to-head battle. For a retreat, it means another legal retreat named the same province, so every one of them failed and the units are disbanded (see [Retreats](#retreats)).
-- `:succeeded`: the unit moved to its destination.
+- `:succeeded`: the unit moved to its destination. For a retreat, the unit retreated there. For a build, the unit was placed (see [Adjustments](#adjustments)).
 - `:unmatched`: for a support, the supported unit isn't following a matching order, so a support to hold for a unit that moves is unmatched. For a convoy, no matching army move went by convoy, which includes an army that went by land.
 - `:cut`: the support was cut, including when the supporter itself was dislodged (DATC 6.D.17).
 - `:disrupted`: the convoy did not stand: this convoying fleet was dislodged, or the paradox rule of a convoy paradox set it aside and treated it as a hold (`dislodged` tells which). Other fleets on the same route are not marked.
 - `:given`: the support or the convoy was given.
-- `:disbanded`: the dislodged unit was removed by a `Disband` order, in a retreat phase (see [Retreats](#retreats)).
+- `:disbanded`: the unit was removed by a `Disband`: a dislodged unit in a retreat phase (see [Retreats](#retreats)), or a unit of the board in an adjustment phase, whether ordered or removed by civil disorder (see [Adjustments](#adjustments)).
+- `:ignored`: the order passed checking, but it had no effect, and only an adjustment phase gives this result. Either its power had already used up its allowance of builds or disbands, or an earlier carried-out order had already used the same province (a build) or the same unit (a disband). It is kept apart from `:void`, which always means that the order failed checking (see [Adjustments](#adjustments)).
 
 Two further promises:
 
 - The result of a support or a convoy never depends on whether the move it helped succeeded.
-- A condition with the same name gets the same symbol under every order type (`:void`, `:unmatched`, `:given`), and within an order type no two different conditions share a symbol. The cases grouped under `:bounced` (a bounce, a standoff and a lost head-to-head battle) count as one condition.
+- A condition with the same name gets the same symbol under every order type (`:void`, `:unmatched`, `:given`), and within an order type no two different conditions share a symbol. The cases grouped under `:bounced` (a bounce, a standoff and a lost head-to-head battle) count as one condition, and so do the two cases of `:ignored` (the allowance used up, and the place or unit already used). The reading is per order class: `:succeeded` for a move, a retreat and a build are three conditions of three classes, and the symbol is not shared between two conditions of one class.
 
 ### The dislodged flag
 
-An outcome's `dislodged` is `true` only on the outcome of the order the unit actually followed: its owner's legal order, or its implied hold. The outcome of a void order always has `dislodged: false`. So a support can be both `:cut` and dislodged, and a hold can be both `:held` and dislodged. In a retreat phase every `dislodged` flag is `false`.
+An outcome's `dislodged` is `true` only on the outcome of the order the unit actually followed: its owner's legal order, or its implied hold. The outcome of a void order always has `dislodged: false`, and a `Build` or a `Disband` is void in a movement phase, so its flag is `false` there. So a support can be both `:cut` and dislodged, and a hold can be both `:held` and dislodged. In a retreat phase and in an adjustment phase every `dislodged` flag is `false`.
 
 ### Void orders
 
@@ -878,7 +900,7 @@ Each of these is `:void`, and none of them raises:
 - an order from a power that doesn't own the unit;
 - an order for a unit that isn't on the board.
 
-When a unit's owner gave no legal order for it in a movement phase, the unit gets an implied hold, which other units can still support (DATC 4.E.1). A retreat or disband order in a movement phase is void too.
+When a unit's owner gave no legal order for it in a movement phase, the unit gets an implied hold, which other units can still support (DATC 4.E.1). A retreat, disband or build order in a movement phase is void too (a `Build` is void in a retreat phase as well).
 
 ```ruby
 result = TA.adjudicate(start, [O::Hold.new(power: :france, at: :lon)])
@@ -964,7 +986,7 @@ result.position.dislodged_units
 result.position.units.find { _1.location.province == :vie }.power   # => :germany
 ```
 
-The real next phase (the new season, phase and year, and the change of supply-center ownership after a fall) is #38's. Until it arrives, the app builds the next movement position itself, from the position that [resolving the retreat phase](#adjudicating-a-retreat-phase) gives and the host's edits. `TA.adjudicate` now resolves a retreat position (see [Retreats](#retreats)).
+The real next phase (the new season, phase and year) is #38's. The change of supply-center ownership after a fall is `TA.capture_centers` (see [Ownership after a fall](#ownership-after-a-fall)), which #38 calls. Until #38 arrives, the app builds the next movement position itself, from the position that [resolving the retreat phase](#adjudicating-a-retreat-phase) gives (passed through `TA.capture_centers` after a fall) and the host's edits. `TA.adjudicate` also resolves a retreat position (see [Retreats](#retreats)) and an adjustment position (see [Adjustments](#adjustments)).
 
 ### DATC scope
 
@@ -975,8 +997,9 @@ Adjudication gives the DATC v3.4 preferred results for the movement test cases 6
 
 The exceptions are:
 
-- the departures listed in `ruleset.md` (6.B.2, 6.B.9, 6.B.12);
-- 6.B.14, which is a build;
+- the departures listed in `ruleset.md` (6.B.2, 6.B.9, 6.B.12).
+
+6.B.14, which is a build, is not a movement fixture: it is one of the adjustment cases (see [DATC scope for adjustments](#datc-scope-for-adjustments)).
 
 The paradox cases (6.F.14 to 6.F.18, 6.F.22 to 6.F.24, 6.F.26 to 6.F.28 and 6.G.11) are required too, with the results of Szykman's rule, which the DATC prefers. 6.F.19, 6.F.20, 6.F.21, 6.F.25 and 6.F.29 hold no paradox under the preferred rules, so they are required with the paradox flag clear.
 
@@ -992,13 +1015,12 @@ It is raised for:
 - a coast in a province field (see [Province fields and location fields](#province-fields-and-location-fields));
 - an impossible value object (see [Impossible objects](#impossible-objects));
 - an unknown power, province or coast given to a map query, or a bad unit type or location given to `Map#adjacent?` (see [Map](#map));
-- an argument of the wrong class given to `TA.check`, `TA.legal_orders`, `TA.retreat_options` (from 0.3.0) or (from 0.2.0) `TA.adjudicate`;
-- from 0.2.0, one power giving two orders that name the same province, whether or not a unit stands there (see [Adjudicating a movement phase](#adjudicating-a-movement-phase));
-- from 0.2.0, adjudicating a position that isn't in the movement phase (from 0.3.0, the movement or retreat phase).
+- an argument of the wrong class given to `TA.check`, `TA.legal_orders`, `TA.retreat_options`, `TA.adjustment_counts`, `TA.capture_centers` or `TA.legal_builds` (the last four from 0.3.0) or (from 0.2.0) `TA.adjudicate`;
+- from 0.2.0, one power giving two orders that name the same province, whether or not a unit stands there, in a movement phase or (from 0.3.0) a retreat phase (see [Adjudicating a movement phase](#adjudicating-a-movement-phase)). In an adjustment phase it raises nothing: the later legal order is `:ignored` (see [Adjustments](#adjustments)).
 
 Every message includes the offending key or value. The one exception, from 0.2.0, is three messages for impossible adjudication objects (a void order that is dislodged, a move that succeeded and was dislodged, and a submitted outcome after an implied hold). They name the rule that was broken, not a value.
 
-A rules failure is never an exception. A broken rule shows up as a rejection reason from `TA.check` (from 0.2.0, also as an outcome from `TA.adjudicate`). Once positions and orders have been built without raising, checking, listing legal orders and (from 0.3.0) listing retreat options raise nothing else, and from 0.2.0 neither does adjudicating.
+A rules failure is never an exception. A broken rule shows up as a rejection reason from `TA.check` (from 0.2.0, also as an outcome from `TA.adjudicate`). Once positions and orders have been built without raising, checking, listing legal orders and (from 0.3.0) listing retreat options and builds raise nothing else, and from 0.2.0 neither does adjudicating.
 
 ```ruby
 O.from_h({"format" => 1, "type" => "hold", "power" => "england"})                            # missing "at"
@@ -1074,7 +1096,7 @@ TA.retreat_options(contested, italian_army)
 
 ### Checking a retreat order
 
-`TA.check(position, order)` takes `Order::Retreat` and `Order::Disband` besides the six movement orders. Every order first needs a position in the phase its class belongs to (the six movement orders to a movement phase, `Retreat` and `Disband` to a retreat phase), then a dislodged unit at `at`, and that unit to belong to `power`. The reasons are in the table under [Rejection reasons](#rejection-reasons). For a retreat order, `:no_such_unit` means no dislodged unit stands at `at`, so a unit that wasn't dislodged is `:no_such_unit` too. A `Retreat` is legal exactly when its destination is one of the unit's retreat options.
+`TA.check(position, order)` takes `Order::Retreat` and `Order::Disband` besides the six movement orders (and `Order::Build`, see [Adjustments](#adjustments)). Every order first needs a position in the phase its class belongs to (the six movement orders to a movement phase, `Retreat` to a retreat phase, `Build` to an adjustment phase, and `Disband` to a retreat phase or an adjustment phase; a `Disband` in an adjustment phase is judged under [Adjustments](#adjustments)). In a retreat phase an order then needs a dislodged unit at `at`, and that unit to belong to `power`. The reasons are in the table under [Rejection reasons](#rejection-reasons). For a retreat order, `:no_such_unit` means no dislodged unit stands at `at`, so a unit that wasn't dislodged is `:no_such_unit` too. A `Retreat` is legal exactly when its destination is one of the unit's retreat options.
 
 ```ruby
 to = ->(province) { O::Retreat.new(power: :austria, at: :vie, destination: L.new(province: province)) }
@@ -1089,7 +1111,7 @@ TA.check(vienna, to.(:gal)).reasons                                 # => [:wrong
 
 ### Legal orders in a retreat position
 
-For a dislodged unit of a retreat position, `TA.legal_orders(position, unit)` is the `Disband` first (the order the unit follows when nobody orders it), then one `Retreat` for each option, by destination province and then coast. It agrees with `TA.check` exactly, as in the movement phase. For a unit that isn't a dislodged unit of the position, or in any other phase than a movement or a retreat phase, the list is empty.
+For a dislodged unit of a retreat position, `TA.legal_orders(position, unit)` is the `Disband` first (the order the unit follows when nobody orders it), then one `Retreat` for each option, by destination province and then coast. It agrees with `TA.check` exactly, as in the movement phase. For a unit that isn't a dislodged unit of the position, the list is empty. In an adjustment position the list is empty too, unless the unit is one of the position's units and its power has disbands due, when it is that unit's `Disband` (see [Legal builds and disbands](#legal-builds-and-disbands)).
 
 ```ruby
 TA.legal_orders(retreat, austrian_army).first        # => O::Disband.new(power: :austria, at: :vie)
@@ -1098,14 +1120,14 @@ TA.legal_orders(retreat, austrian_army).drop(1).map { _1.destination.province } 
 
 ### Adjudicating a retreat phase
 
-`TA.adjudicate(position, orders)` takes a position in the retreat phase and any orders, and returns a `TA::Adjudication`. Each dislodged unit follows its owner's legal order for it, or else an implied `Disband`. Legal `Retreat` orders that name the same destination province all fail, even when they name different coasts (DATC 6.H.7, 6.H.8). An order that fails checking is void and takes no part, so an illegal retreat never makes a legal one fail (DATC 6.H.10). A movement order given in a retreat phase is void (DATC 6.H.1, 6.H.2, 6.H.4).
+`TA.adjudicate(position, orders)` takes a position in the retreat phase and any orders, and returns a `TA::Adjudication`. Each dislodged unit follows its owner's legal order for it, or else an implied `Disband`. Legal `Retreat` orders that name the same destination province all fail, even when they name different coasts (DATC 6.H.7, 6.H.8). An order that fails checking is void and takes no part, so an illegal retreat never makes a legal one fail (DATC 6.H.10). A movement order given in a retreat phase is void (DATC 6.H.1, 6.H.2, 6.H.4), and so is a `Build`.
 
 - `outcomes`: one for each order passed in, in the order given, then one implied `Disband` for each dislodged unit with no legal order, sorted by province, with `submitted: false`.
 - A `Retreat` outcome is `:void`, `:bounced` (another unit retreats to the same province, so all of them are disbanded) or `:succeeded`. A `Disband` outcome is `:void` or `:disbanded`. Every `dislodged` flag is `false`: nothing is dislodged in a retreat phase.
 - `paradox` is `false`.
-- `position`: the same season, year and phase `:retreat`; `units` holds every unit that wasn't dislodged and each unit that retreated, at its destination; `dislodged_units` and `standoffs` are empty; `ownership` is unchanged. A retreat-phase position with an empty `dislodged_units` is the "retreat phase is over" state: resolving it gives the same units and no outcomes. The next season, phase and year, and the change of supply-center ownership after a fall, come from #38; that step takes this position.
+- `position`: the same season, year and phase `:retreat`; `units` holds every unit that wasn't dislodged and each unit that retreated, at its destination; `dislodged_units` and `standoffs` are empty; `ownership` is unchanged. A retreat-phase position with an empty `dislodged_units` is the "retreat phase is over" state: resolving it gives the same units and no outcomes. The next season, phase and year come from #38, which takes this position. After a fall, #38 first passes it through `TA.capture_centers` for the change of supply-center ownership (see [Ownership after a fall](#ownership-after-a-fall)).
 
-It raises `TA::InvalidInput` for an argument of the wrong class, for a position in the adjustment phase (until the adjustment phase arrives), and for two orders from one power that name the same province, whatever their classes. Nothing else raises.
+It raises `TA::InvalidInput` for an argument of the wrong class, and for two orders from one power that name the same province, whatever their classes. Nothing else raises.
 
 ```ruby
 moved = TA.adjudicate(retreat, [O::Retreat.new(power: :austria, at: :vie, destination: L.new(province: :gal))])
@@ -1130,7 +1152,93 @@ Retreats give the DATC v3.4 preferred results for the retreat cases 6.H.1 to 6.H
 
 ## Adjustments
 
-*Coming in 0.3.* Issue #37 will fill in this section.
+*Arrives in 0.3.0.*
+
+After a fall, each power's supply centers decide its adjustment phase: a power with more centers than units may build, a power with more units than centers must disband. This section says how the count is worked out, how ownership changes after a fall, what a build or a disband may be, and how the phase is resolved. The three entry points of the earlier phases look at the position's `phase`: `TA.check` and `TA.legal_orders` take adjustment-phase orders, and `TA.adjudicate` resolves the phase. Three more are new: `TA.adjustment_counts`, `TA.capture_centers` and `TA.legal_builds`. Only the position's `phase` picks the rules; its season is not looked at.
+
+The examples use these positions. `russia` owns its four home centers and has no unit; `france` owns Paris and has an army there and one in Picardy; `germany` owns Kiel, Munich and Warsaw and has armies in Prussia and Silesia.
+
+```ruby
+board = ->(units, owned) { TA::Position.new(map: "classic", season: :fall, year: 1901, phase: :adjustment, units: units, ownership: owned, dislodged_units: [], standoffs: []) }
+army = ->(power, province) { TA::Unit.new(power: power, type: :army, location: L.new(province: province)) }
+russia = board.([], {mos: :russia, sev: :russia, stp: :russia, war: :russia})
+france = board.([army.(:france, :par), army.(:france, :pic)], {par: :france})
+germany = board.([army.(:germany, :pru), army.(:germany, :sil)], {kie: :germany, mun: :germany, war: :germany})
+```
+
+### Counts
+
+`TA.adjustment_counts(position)` returns seven `TA::AdjustmentCount` values, one for each power, sorted by power. Each holds `power`, `centers` (the supply centers `ownership` gives the power), `units` (its units in `units`), `builds` (`centers - units` when that is positive, else 0) and `disbands` (`units - centers` when that is positive, else 0). It looks at `ownership` and `units` only, so it works for a position of any phase, and it doesn't count dislodged units. An `AdjustmentCount` is a read-only query result: an immutable `Data` object with no hash form and no `format`. `builds` is the number of builds a power is entitled to. How many it can place depends on its free home centers, which `TA.legal_builds` shows. A power that owns no center and has no unit has nothing to do, and every count of it is 0.
+
+```ruby
+TA.adjustment_counts(france).find { _1.power == :france }
+# => #<data Trucebearer::Adjudicator::AdjustmentCount power=:france, centers=1, units=2, builds=0, disbands=1>
+TA.adjustment_counts(germany).find { _1.power == :germany }.builds   # => 1
+```
+
+### Ownership after a fall
+
+`TA.capture_centers(position)` returns the position with its `ownership` updated: in a position of season `:fall`, every supply center that holds a unit of `units` belongs to that unit's power afterwards. A center that holds no unit keeps its owner, or stays unowned. Nothing else changes, and a dislodged unit captures nothing. In a spring position it returns the position unchanged. It never decides that a fall is over: the next-phase step (#38) calls it once the fall's retreat phase is over, then asks `TA.adjustment_counts` of the result whether anyone has anything to build or disband.
+
+```ruby
+fall = TA::Position.new(map: "classic", season: :fall, year: 1901, phase: :retreat, units: [army.(:germany, :bel)], ownership: {}, dislodged_units: [], standoffs: [])
+TA.capture_centers(fall).ownership   # => {bel: :germany}
+```
+
+### Build orders
+
+`TA::Order::Build` is a ninth order class, type `"build"`. Fields: `power`, `at` (a province field, the home center), `unit_type` (`:army` or `:fleet`) and `coast` (a coast of `at`, or `nil`; it defaults to `nil`). A fleet built in a split-coast province names the coast. A coast that the province doesn't have raises `TA::InvalidInput`, like any location. An army that names a coast, or a fleet that names none in a split-coast province, can still be made as an object, and checking refuses it. A disband in this phase is the `Order::Disband` of the retreat phase, with `at` the province of one of the power's units.
+
+```ruby
+O::Build.new(power: :russia, at: :stp, unit_type: :fleet, coast: :sc).to_h
+# => {"format" => 1, "type" => "build", "power" => "russia", "at" => "stp", "unit_type" => "fleet", "coast" => "sc"}
+```
+
+### The rule for a build and for a disband
+
+A build is legal when all of these hold, tried in this order, the first failing one giving its reason: the position is in the adjustment phase (`:wrong_phase`); the power has builds due (`:no_builds_due`); the province is a home center of the ordering power (`:not_home_center`, DATC 6.I.6); the power owns it now (`:center_not_owned`, 6.I.5); no unit of `units` stands in it, on any coast (`:occupied`, 6.I.3, 6.I.4); a fleet needs a province that can hold one (`:fleet_not_allowed`, 6.I.2); an army names no coast (`:coast_not_allowed`); a fleet in a split-coast province names a coast (`:coast_required`, 6.B.14). A disband in an adjustment position is legal when: a unit of `units` stands at `at` (`:no_such_unit`), it belongs to `power` (`:foreign_unit`), and the power has disbands due (`:no_disbands_due`). `TA.check` judges one order and the position only, never another order. A dislodged unit left in a position's `dislodged_units` is not on the board in this phase, so it blocks no build.
+
+```ruby
+TA.check(russia, O::Build.new(power: :russia, at: :stp, unit_type: :fleet)).reasons          # => [:coast_required]
+TA.check(russia, O::Build.new(power: :russia, at: :bel, unit_type: :army)).reasons           # => [:not_home_center]
+TA.check(france, O::Disband.new(power: :france, at: :gol)).reasons                           # => [:no_such_unit]
+TA.check(france, O::Disband.new(power: :france, at: :pic)).legal                             # => true
+```
+
+### Legal builds and disbands
+
+`TA.legal_builds(position, power)` returns the `Build` orders the power may legally give, by province, then army before fleet, then coast. It is `[]` when the position isn't in the adjustment phase or the power has no builds due. `TA.legal_orders(position, unit)` in an adjustment position is the unit's `Disband` when it is one of the position's units and its power has disbands due, else `[]`. Each agrees with `TA.check` exactly. A `position` that isn't a `TA::Position`, a `power` that isn't a power identifier, or a `unit` that isn't a `TA::Unit` raises `TA::InvalidInput`.
+
+```ruby
+TA.legal_builds(russia, :russia).map { [_1.at, _1.unit_type, _1.coast] }
+# => [[:mos, :army, nil], [:sev, :army, nil], [:sev, :fleet, nil], [:stp, :army, nil], [:stp, :fleet, :nc], [:stp, :fleet, :sc], [:war, :army, nil]]
+TA.legal_orders(france, army.(:france, :par))   # => [O::Disband.new(power: :france, at: :par)]
+TA.legal_orders(germany, army.(:germany, :pru)) # => []
+```
+
+### Adjudicating an adjustment phase
+
+`TA.adjudicate(position, orders)` takes a position in the adjustment phase and orders of any of the nine classes. Each order is first checked alone: one that fails is `:void`. The legal orders are then carried out in the order given: a `Build` while its power has builds left and no earlier build used the province, a `Disband` while its power has disbands left and no earlier disband removed the unit; any other legal order is `:ignored` and does nothing (DATC 6.I.1, 6.I.7, 6.J.1, 6.J.2). A power that orders fewer builds than its count makes fewer: unordered builds are not made, and there are no default builds (DATC 4.D.7). A power that removes too few units has the rest removed by civil disorder, one at a time: the unit farthest from the power's owned supply centers first (the fewest steps over the map's province graph, whatever the unit or the province, a coast making no difference), then fleets before armies, then by the province's English name (DATC 6.J.3 to 6.J.12). Each such removal is an implied `Disband` with `submitted: false`.
+
+- `outcomes`: one for each order passed in, in the order given, then one implied `Disband` for each unit removed by civil disorder, sorted by province. A `Build` outcome is `:void`, `:succeeded` or `:ignored`; a `Disband` outcome is `:void`, `:disbanded` or `:ignored`. No outcome is dislodged.
+- `paradox` is `false`.
+- `position`: the same season and year and phase `:adjustment`; `units` holds the surviving and the built units; `ownership` is unchanged; `dislodged_units` and `standoffs` are empty. **An adjudicated adjustment position is the "adjustment over" state:** the next position is the spring of the next year, which the next-phase step (#38) works out. Nothing in the position tells a pending adjustment phase from a finished one (a power may have declined builds and so still show a count), so this is the contract.
+- It raises `TA::InvalidInput` for an argument of the wrong class only. Two orders from one power that name one province don't raise in this phase: the later legal one is `:ignored`.
+
+```ruby
+build = ->(province) { O::Build.new(power: :germany, at: province, unit_type: :army) }
+result = TA.adjudicate(germany, [build.(:war), build.(:kie), build.(:mun)])
+result.outcomes.map(&:result)                         # => [:void, :succeeded, :ignored]
+result.position.units.map { _1.location.province }    # => [:kie, :pru, :sil]
+TA.adjudicate(france, []).outcomes.map { [_1.order.at, _1.result, _1.submitted] }   # => [[:pic, :disbanded, false]]
+TA.adjudicate(france, [O::Disband.new(power: :france, at: :pic), O::Disband.new(power: :france, at: :pic)]).outcomes.map(&:result)
+# => [:disbanded, :ignored]
+TA.adjudicate(nil, [])                                # raises TA::InvalidInput
+```
+
+### DATC scope for adjustments
+
+Adjustments give the DATC v3.4 preferred results for the build cases 6.I.1 to 6.I.7 and 6.B.14 and the civil-disorder cases 6.J.1 to 6.J.12, each a fixture in the gem's specs (`spec/datc/adjustment/`).
 
 ## Change rules
 
