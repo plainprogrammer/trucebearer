@@ -1,6 +1,6 @@
 # Design system
 
-The visual rules every screen of the web app builds to. Screens #21 to #28 take their parts from the catalog at the end of this page, and add each new part to `/styleguide` in the same pull request.
+The visual rules every screen of the web app builds to. Screens #21 to #28 and #51 take their parts from the catalog at the end of this page, and add each new part to `/styleguide` in the same pull request.
 
 Where things live:
 
@@ -144,6 +144,9 @@ Class names follow the pattern of the base stylesheet: block, `__element`, `--va
 | Result group | `.result-group` (`--reading`; partials `results/_group`, and `results/_section` for the heading, banners, groups and the list of earlier results) | #25 (built) | Grouped by power; the host's reading variant has larger type, and groups holding a dislodged unit come first |
 | Segmented toggle | `.segmented` (partial `shared/_segmented`) | #27 (built) | Army or fleet, spring or fall; a radio group drawn as joined buttons, the selected option in `primary` with `on-primary`; the radios stay real, clipped to a pixel, and the label is the 44-pixel target |
 | Game card | `.game-card` (partial `home/_game_card`, helper `game_started`) | #28 (built) | Start date, phase header, your power: one link to a game on the home page, with "You host this game" for a host |
+| Prose | `.prose` | #51 (built) | Running text with a line of about 65 characters and one spacing step between blocks; the About page's sentences and notices |
+| Key-value list | `.key-value` | #51 (built) | A `dl` of ruled rows with the term in muted small text above the value; values break long words; the build rows, the operator's contact and the license map. Links in it are 44 pixels tall. No mono face |
+| Footer | `.app-footer` (partial `shared/_footer`) | #51 (built) | After `main`, before `.app-actions`, on every page: one 44-pixel link, "About this instance", to `/about`. No setting hides it |
 
 ### 1.0 screens
 
@@ -158,8 +161,6 @@ Class names follow the pattern of the base stylesheet: block, `__element`, `--va
 | Drift check | designed with decision #35 | #49 |
 | Timeline, event log | `.timeline`, `.event-log` | #50 |
 | Supply-center table | `.sc-table` (final standings) | #50 |
-| Prose page, key-value list | `.prose`, `.key-value` | #51 |
-| Footer | `.app-footer` linking "About this instance" | #51 |
 
 ### Glyphs (#82)
 
