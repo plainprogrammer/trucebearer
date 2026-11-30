@@ -1,5 +1,5 @@
 case: "6.H.15"
-summary: A fleet may not retreat to the other coast of the province its attacker came from
+summary: "A fleet's retreat to the far coast of its attacker's origin province is refused as well, because the whole province is closed"
 position:
   units:
     - {power: turkey, type: fleet, at: con}

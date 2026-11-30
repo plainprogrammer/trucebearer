@@ -2,7 +2,7 @@
 
 This file is the contract between the gem and anything that uses it, including the Trucebearer web app. Whatever is described here, callers may rely on. Whatever isn't described here is internal and may change in any release.
 
-Everything that crosses the boundary, in either direction, is an immutable value object. Every value object has a hash form, which can be saved as JSON and rebuilt into an equal object later. The ones the app stores also carry a `format` version (see [Value objects](#value-objects)). The map is the one exception: it is queried, never stored (see [Map](#map)).
+Everything that crosses the boundary, in either direction, is an immutable value object. Every value object except `TA::AdjustmentCount` has a hash form, which can be saved as JSON and rebuilt into an equal object later; `TA::AdjustmentCount` is a query result with no hash form by design (see [Adjustments](#adjustments)). The ones the app stores also carry a `format` version (see [Value objects](#value-objects)). The map is an exception of another kind: it is queried, never stored (see [Map](#map)).
 
 The examples in this file use these abbreviations:
 
@@ -1000,7 +1000,7 @@ The real next phase (the new season, phase and year) is `TA.next_phase`'s (see [
 
 ### DATC scope
 
-Adjudication gives the DATC v3.4 preferred results for the movement test cases 6.A to 6.G. The retreat cases 6.H.1 to 6.H.17 and the retreat step of 6.F.7 are under [Retreats](#retreats).
+Adjudication gives the DATC v3.4 preferred results for the movement test cases 6.A to 6.G. The retreat cases 6.H.1 to 6.H.17 and the retreat step of 6.F.7 are under [Retreats](#retreats). Case by case, with the status of each, the result is in [the DATC compliance report](datc-compliance.md).
 
 - **Encoding.** A move marked "via convoy" in the DATC's notation is a `MoveViaConvoy`. Every other move is a `Move`.
 - **Matching a result** means the same moves succeed and fail, the same units are dislodged, and the units end in the same places. Outcome labels may differ, since DATC 4.E.2 leaves naming free.

@@ -1,5 +1,5 @@
 case: "6.H.5"
-summary: A unit may not retreat to the province it was attacked from
+summary: "A retreat into the province the attack came from is refused"
 position:
   units:
     - {power: russia, type: fleet, at: con}

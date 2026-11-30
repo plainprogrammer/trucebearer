@@ -25,9 +25,10 @@ You are working on the rules engine. It is a plain Ruby gem. It takes a position
 | `spec/next_phase/` | Hand-written scenarios for the step between phases and the solo victory, which the DATC has no cases for |
 | `docs/interface.md` | The public interface the app relies on |
 | `docs/ruleset.md` | Every rules choice the engine makes, with the DATC section that decides it |
+| `docs/datc-compliance.md` | The DATC compliance report: every chapter 6 case and its status. Generated from the fixtures by `bin/datc_report`; regenerate it and commit the result whenever a fixture or `docs/ruleset.md` changes. A spec in `bundle exec rspec` fails when it is stale |
 | `docs/reference/` | Reading material kept as-is. It holds `datc-v3.4.html`, the DATC v3.4 reference copy |
 | `CHANGELOG.md` | Changes since the last release, under "Unreleased" |
-| `bin/` | Development and release scripts. `bin/release_tools/` is the release script's own code; it is not gem code and never ships |
+| `bin/` | Development and release scripts. `bin/release_tools/` is the release script's own code, and `bin/datc_report_tools/` is the DATC report script's; neither is gem code and neither ships |
 
 The gem skeleton was written by hand to fit this layout. It holds the gemspec, `Gemfile`, `Gemfile.lock`, `Rakefile`, `.rspec`, `.gitignore`, the entry point `lib/trucebearer/adjudicator.rb` with its `version.rb`, and `spec/spec_helper.rb`. Don't run `bundle gem` over the folder.
 
