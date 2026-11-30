@@ -4,10 +4,11 @@ require "trucebearer/adjudicator"
 require_relative "../../support/random_convoy_boards"
 require_relative "../../support/reference"
 
-# Convoys on seeded random boards (spec 015, Story 8). Small boards are checked against the
-# brute-force reference of spec/support/reference.rb, which says whether a board holds a paradox
-# and what every result must be; large boards are checked for validity, and, when no paradox
-# is flagged, for being a consistent result.
+# Convoys on seeded random boards (spec 015, Story 8; spec 039, Story 3). Small boards are
+# checked against the brute-force reference of spec/support/reference.rb, which says whether a
+# board holds a paradox and what every result must be, and, for a flagged board, that the
+# fleets the paradox rule turned into holds settle it; large boards are checked for validity,
+# and, when no paradox is flagged, for being a consistent result.
 RSpec.describe "TA.adjudicate on random boards with convoys" do
   small = Array.new(500) { |index| [index, Random.new(15_000 + index)] }.map do |index, rng|
     position, orders = RandomConvoyBoards.board(rng)
@@ -16,6 +17,11 @@ RSpec.describe "TA.adjudicate on random boards with convoys" do
   large = Array.new(150) { |index| [index, Random.new(34_000 + index)] }.map do |index, rng|
     position, orders = RandomConvoyBoards.board(rng, size: rng.rand(13..34))
     [index, position, orders, TA.adjudicate(position, orders)]
+  end
+
+  def turned_fleets(position, orders)
+    entries = Reference.entries(position, orders)
+    TA.const_get(:Resolver).new(position, entries.map(&:order)).turned_provinces
   end
 
   def outcome_for(adjudication, entry)
@@ -49,7 +55,10 @@ RSpec.describe "TA.adjudicate on random boards with convoys" do
       entries = Reference.entries(position, orders)
       solutions = Reference.solutions(entries)
       expect(adjudication.paradox).to be(solutions.size != 1), "board #{index}"
-      next if adjudication.paradox
+      if adjudication.paradox
+        check_paradox_rule(index, position, orders, entries, adjudication)
+        next
+      end
 
       wanted = Reference.results(entries, solutions.first)
       entries.each do |entry|
@@ -59,18 +68,44 @@ RSpec.describe "TA.adjudicate on random boards with convoys" do
     end
   end
 
+  # A flagged board is settled by the rule (spec 039, AC-3.3): the turned fleets carry a convoyed
+  # move and are attacked by a move that shares a cycle of the read graph with its route, and with
+  # them carrying nothing the board has one consistent result, which the adjudication gives.
+  def check_paradox_rule(index, position, orders, entries, adjudication)
+    turned = turned_fleets(position, orders)
+    expect(turned).not_to be_empty, "board #{index}"
+    graph = Reference.read_graph(entries)
+    turned.each do |province|
+      fleet = entries.find { |entry| entry.province == province }
+      carried = entries.select { |move| move.move? && Reference.convoy?(move, entries) && Reference.carries?(fleet, move) }
+      attackers = entries.select { |move| move.move? && move.destination == province }
+      expect(carried.product(attackers).any? { |move, attacker| Reference.on_one_cycle?(graph, [:route, move], [:move, attacker]) })
+        .to be(true), "board #{index}, fleet in #{province}"
+    end
+    once = Reference.solutions(entries, turned: turned)
+    expect(once.size).to eq(1), "board #{index}"
+    wanted = Reference.results(entries, once.first, turned: turned)
+    entries.each do |entry|
+      outcome = outcome_for(adjudication, entry)
+      expect([outcome.result, outcome.dislodged]).to eq(wanted.fetch(entry)), "board #{index}, unit at #{entry.province}"
+    end
+    expect(adjudication.position.dislodged_units.to_h { |lost| [lost.unit.location.province, [lost.attacker_from, lost.by_convoy]] })
+      .to eq(Reference.attackers(entries, once.first)), "board #{index}"
+  end
+
   it "holds each hard shape in at least 20 small boards, counted from the orders and the reference (AC-8.1)" do
     counts = Hash.new(0)
     small.each do |_, position, orders, adjudication|
       entries = Reference.entries(position, orders)
       counts[:convoyed] += 1 if entries.any? { |entry| entry.move? && Reference.convoy?(entry, entries) }
-      counts[:carrier_dislodged] += 1 if adjudication.outcomes.any? { |o| o.order.is_a?(O::Convoy) && o.result == :disrupted }
+      counts[:carrier_dislodged] += 1 if adjudication.outcomes.any? { |o| o.order.is_a?(O::Convoy) && o.dislodged }
+      counts[:turned] += 1 if adjudication.paradox
       counts[:swap_by_convoy] += 1 if Reference.circles(entries).any? { |circle| circle.size == 2 }
       counts[:circle_with_convoy] += 1 if Reference.circles(entries).any? { |circle| circle.size >= 3 && circle.any? { |move| Reference.convoy?(move, entries) } }
       counts[:paradox] += 1 if Reference.paradox?(entries)
       counts[:convoyed_no_paradox] += 1 if entries.any? { |entry| entry.move? && Reference.convoy?(entry, entries) } && !Reference.paradox?(entries)
     end
-    expect(counts.values_at(:convoyed, :carrier_dislodged, :swap_by_convoy, :circle_with_convoy, :paradox, :convoyed_no_paradox).min).to be >= 20,
+    expect(counts.values_at(:convoyed, :carrier_dislodged, :swap_by_convoy, :circle_with_convoy, :paradox, :convoyed_no_paradox, :turned).min).to be >= 20,
            counts.inspect
   end
 
@@ -99,7 +134,9 @@ RSpec.describe "TA.adjudicate on random boards with convoys" do
     end
   end
 
-  it "gives the same flag, a valid position and, with no paradox, the same results for shuffled orders (AC-8.6)" do
+  # The position sorts its units, so the resolver always sees them in the same order; shuffling the
+  # orders checks that the orders are matched to their units, not the resolver's internal order.
+  it "gives the same flag, position and results for shuffled orders, paradox or not (AC-8.6, AC-3.5 of spec 039)" do
     key = lambda do |adjudication|
       adjudication.outcomes.to_h { |o| [o.order, [o.result, o.submitted, o.dislodged]] }
     end
@@ -107,7 +144,7 @@ RSpec.describe "TA.adjudicate on random boards with convoys" do
       shuffled = TA.adjudicate(position, orders.shuffle(random: Random.new(number)))
       expect(shuffled.paradox).to be(adjudication.paradox), "board #{index}"
       expect(placed_once(position, shuffled)).to be(true), "board #{index}"
-      expect([key.call(shuffled), shuffled.position]).to eq([key.call(adjudication), adjudication.position]) unless adjudication.paradox
+      expect([key.call(shuffled), shuffled.position]).to eq([key.call(adjudication), adjudication.position]), "board #{index}"
     end
   end
 

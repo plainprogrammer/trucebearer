@@ -48,7 +48,7 @@ module Reference
   end
 
   # Every fact that follows from `success` ({move entry => true/false}).
-  def facts(entries, success)
+  def facts(entries, success, turned: [])
     at = entries.to_h { |entry| [entry.province, entry] }
     moves = entries.select(&:move?)
     into = moves.group_by(&:destination)
@@ -60,7 +60,7 @@ module Reference
     route = moves.to_h do |move|
       next [move, true] unless convoyed.include?(move)
 
-      seas = entries.select { |fleet| carries?(fleet, move) && !dislodged[fleet] }.map(&:province)
+      seas = entries.select { |fleet| carries?(fleet, move) && !dislodged[fleet] && !turned.include?(fleet.province) }.map(&:province)
       [move, linked?(seas, move.province, move.destination)]
     end
     facts = { at: at, moves: moves, into: into, convoyed: convoyed, dislodged: dislodged, route: route, success: success }
@@ -163,8 +163,8 @@ module Reference
     strength > against && rivals.all? { |rival| strength > rival }
   end
 
-  def consistent?(entries, success)
-    facts = facts(entries, success)
+  def consistent?(entries, success, turned: [])
+    facts = facts(entries, success, turned: turned)
     facts[:moves].all? { |move| success[move] == demanded(move, facts, entries) }
   end
 
@@ -187,21 +187,81 @@ module Reference
   end
 
   # Every consistent choice that circular movement leaves.
-  def solutions(entries)
+  def solutions(entries, turned: [])
     moves = entries.select(&:move?)
     raise "too many moves (#{moves.size})" if moves.size > 12
 
     all = [true, false].repeated_permutation(moves.size).map { |values| moves.zip(values).to_h }
-                       .select { |success| consistent?(entries, success) }
+                       .select { |success| consistent?(entries, success, turned: turned) }
     circles = circles(entries)
     all.reject do |success|
       circles.any? do |circle|
-        circle.none? { |move| success[move] } && consistent?(entries, success.merge(circle.to_h { |move| [move, true] }))
+        circle.none? { |move| success[move] } && consistent?(entries, success.merge(circle.to_h { |move| [move, true] }), turned: turned)
       end
     end
   end
 
   def paradox?(entries) = solutions(entries).size != 1
+
+  # {decision => the decisions it reads}, for every move's success [:move, entry] and every
+  # convoyed move's route [:route, entry], from the orders alone (docs/specs/039-convoy-paradoxes,
+  # "Which fleets: the loop"). Every move and every route counts as open here, so this graph is
+  # larger than the resolver's: each loop of the resolver is a cycle of it.
+  def read_graph(entries)
+    at = entries.to_h { |entry| [entry.province, entry] }
+    moves = entries.select(&:move?)
+    into = moves.group_by(&:destination)
+    convoyed = moves.select { |move| convoy?(move, entries) }
+    supporters = lambda do |move|
+      entries.select { |s| s.order.is_a?(O::SupportMove) && s.order.from == move.province && s.order.to == move.destination }
+    end
+    hold_supporters = ->(province) { entries.select { |s| s.order.is_a?(O::SupportHold) && s.order.target == province } }
+    graph = {}
+    moves.each do |move|
+      reads = []
+      reads << [:route, move] if convoyed.include?(move)
+      occupant = at[move.destination]
+      reads << [:move, occupant] if occupant&.move?
+      helpers = supporters.call(move) + hold_supporters.call(move.destination)
+      helpers += supporters.call(occupant) if occupant&.move?
+      ((into[move.destination] || []) - [move]).each do |rival|
+        helpers += supporters.call(rival)
+        reads << [:route, rival] if convoyed.include?(rival)
+        rival_target = at[rival.destination]
+        reads << [:move, rival_target] if rival_target&.move?
+      end
+      helpers.uniq.each do |support|
+        (into[support.province] || []).each do |attacker|
+          reads << [:move, attacker]
+          reads << [:route, attacker] if convoyed.include?(attacker)
+        end
+      end
+      graph[[:move, move]] = reads.uniq
+    end
+    convoyed.each do |move|
+      fleets = entries.select { |fleet| carries?(fleet, move) }
+      graph[[:route, move]] = fleets.flat_map { |fleet| into[fleet.province] || [] }.uniq.map { |attacker| [:move, attacker] }
+    end
+    graph
+  end
+
+  # Is each of these decisions reachable from the other in the read graph?
+  def on_one_cycle?(graph, first, second)
+    reach = lambda do |from|
+      seen = [from]
+      stack = [from]
+      until stack.empty?
+        (graph[stack.pop] || []).each do |node|
+          next if seen.include?(node)
+
+          seen << node
+          stack << node
+        end
+      end
+      seen
+    end
+    reach.call(first).include?(second) && reach.call(second).include?(first)
+  end
 
   # {dislodged province => [the attacker's province, whether it went by convoy]} under `success`.
   def attackers(entries, success)
@@ -213,8 +273,8 @@ module Reference
   end
 
   # The result symbol each entry's order must get, and whether it is dislodged, under `success`.
-  def results(entries, success)
-    facts = facts(entries, success)
+  def results(entries, success, turned: [])
+    facts = facts(entries, success, turned: turned)
     entries.to_h do |entry|
       result =
         case entry.order
@@ -225,7 +285,7 @@ module Reference
           matched?(entry, facts[:at]) ? (cut?(entry, facts) ? :cut : :given) : :unmatched
         when O::Convoy
           if facts[:convoyed].any? { |move| carries?(entry, move) }
-            facts[:dislodged][entry] ? :disrupted : :given
+            facts[:dislodged][entry] || turned.include?(entry.province) ? :disrupted : :given
           else
             :unmatched
           end
