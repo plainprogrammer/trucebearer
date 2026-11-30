@@ -650,7 +650,7 @@ An `Adjudication` may hold two submitted outcomes for one power and province onl
 
 ## Checking an order
 
-*Arrives in 0.1.0.*
+*Arrives in 0.1.0. From 0.3.0 it also checks the retreat, disband and build orders, with eight more rejection reasons and a wider `:wrong_phase`.*
 
 `TA.check(position, order)` takes a `TA::Position` and one order, and returns a `TA::CheckResult` saying whether that order is legal in that position.
 
@@ -765,7 +765,7 @@ What each reason means:
 
 ## Legal orders
 
-*Arrives in 0.1.0.*
+*Arrives in 0.1.0. From 0.3.0 it also lists the orders of a retreat or an adjustment position.*
 
 `TA.legal_orders(position, unit)` takes a `TA::Position` and a `TA::Unit`, and returns an `Array` of every legal order for that unit.
 

@@ -16,7 +16,7 @@ Releases are git tags named `adjudicator-vX.Y.Z`.
 
 ### Changed
 
-- `TA.adjudicate` now takes a retreat-phase position or an adjustment-phase position and resolves it; it raised `TA::InvalidInput` for both before. Every phase now has a result, so a position in no phase it takes is no longer an error (#36, #37).
+- `TA.adjudicate` now takes a retreat-phase position or an adjustment-phase position and resolves it; it raised `TA::InvalidInput` for both before. Every phase now has a result, so no position raises for its phase (#36, #37).
 - `TA.legal_orders` lists the orders of a dislodged unit in a retreat-phase position, and a unit's `Disband` in an adjustment-phase position when its power has disbands due; it was empty for every position that wasn't in a movement phase (#36, #37).
 - `:bounced` is also the result of a retreat that failed because another retreat named the same province; the unit is disbanded (#36).
 - `:wrong_phase` now means that the order's class doesn't belong to the position's phase: a movement order needs a movement phase, a `Retreat` a retreat phase, a `Disband` a retreat or an adjustment phase, and a `Build` an adjustment phase. The answer for the six movement orders is unchanged. `TA.check` and `TA.adjudicate` accept nine order classes (six before), an order of the wrong phase being `:wrong_phase` from `TA.check` and `:void` from `TA.adjudicate` (#36, #37).
