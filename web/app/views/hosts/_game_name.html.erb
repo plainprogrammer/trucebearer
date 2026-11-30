@@ -1,0 +1,3 @@
+<%# The host page's name lines (spec 121 D3): the name, when there is one, then when the game started. locals: game %>
+<% if game.name %><p data-game-name><strong><%= game.name %></strong></p><% end %>
+<p class="text-muted" data-game-started>Started <%= game_started(game) %></p>

@@ -205,7 +205,7 @@
 
   <section data-component="game-card" class="stack" aria-labelledby="sg-game-card">
     <h2 id="sg-game-card">Game card</h2>
-    <p>One link to a game on the home page: when it started, the open phase, and your power. A host sees the words "You host this game"; a host with no seat has no badge.</p>
+    <p>One link to a game on the home page: its name, or when it started if it has none, the open phase, and your power. A named card also says when it started. A host sees the words "You host this game"; a host with no seat has no badge.</p>
     <ul class="game-cards">
       <% StyleguideHelper::SAMPLE_ENTRIES.each do |entry| %>
         <li><%= render "home/game_card", entry: entry.with(phase: sample_phase) %></li>

@@ -14,15 +14,35 @@ class Game < ApplicationRecord
 
   CODE_TRIES = 5
 
+  NAME_LIMIT = 40 # characters, counted after cleaning (spec 121 D2); the games_name_is_none_or_1_to_40 check says the same
+  NAME_CONTROLS = /[\p{Cc}\p{Cf}&&[^[:space:]\u200C\u200D]]/ # control and format characters, except whitespace and the two joiners
+  NAME_SPACES = /[[:space:]\u115F\u1160\u3164\uFFA0\u2800]+/ # whitespace and the blank-looking fillers
+  NAME_VISIBLE = /[\p{L}\p{N}\p{P}\p{S}]/
+
+  # The one place a game's name is cleaned (spec 121 D2): control and format characters (which include the bidirectional ones and
+  # the invisible spaces) go, every run of whitespace becomes one space, and a result with nothing visible in it, or a value that is
+  # not text, is no name (nil).
+  def self.clean_name(value)
+    return nil unless value.is_a?(String)
+
+    cleaned = value.gsub(NAME_CONTROLS, "").gsub(NAME_SPACES, " ").strip
+    cleaned.match?(NAME_VISIBLE) ? cleaned : nil
+  end
+
+  # Active Record turns an array assigned to a string attribute into text before this runs, so the controller cleans the raw
+  # parameter first (spec 121 FR-1).
+  normalizes :name, with: ->(value) { clean_name(value) }
+  validates :name, length: { maximum: NAME_LIMIT }
+
   # Makes a game and the host's seat in one step. A clash on the join code (or the public id) is retried (spec FR-3).
-  def self.start!(power:)
+  def self.start!(power:, name: nil)
     tries = 0
     begin
       transaction(requires_new: true) do
         host_token = Token.generate
         seat_token = Token.generate
         game = create!(public_id: SecureRandom.alphanumeric(12), host_token_digest: Token.digest(host_token),
-                       join_code: JoinCode.generate)
+                       join_code: JoinCode.generate, name: name)
         game.seats.create!(power: power, token_digest: Token.digest(seat_token))
         game.phases.create!(number: 1, position: RulesEngine.starting_position)
         Started.new(game: game, host_token: host_token, seat_token: seat_token)
