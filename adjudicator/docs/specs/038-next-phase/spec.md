@@ -1,7 +1,7 @@
 # Feature 038: Work out the next phase and detect a solo victory
 
-**Status:** Draft
-**Version:** 1.1.0
+**Status:** Approved
+**Version:** 1.1.1
 **Created:** 2026-11-29
 **Last Updated:** 2026-11-29
 **Issue:** #38
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.1.1 | 2026-11-29 | Gate A approved by the coordinator under the maintainer's delegation; no second review round. D6 is accepted: a build owed with no free home center does not keep the adjustment phase alive, since nothing could be ordered. `docs/ruleset.md` and `docs/interface.md` say so plainly, as a refinement of the wording of spec 037. No "Interface change" Issue, since everything is an addition (the pull request says why). The coordinator comments on #144 and opens the `repo` Issue for the `docs/architecture.md` boundary list. Status is now Approved |
 | 1.1.0 | 2026-11-29 | Folded in the Gate A review (round 1, approve with changes, four blocking) and the maintainer's ruling on the timing of the solo victory:<br>• **Ruling:** option A (D5): checked at the end of a fall, right after `TA.capture_centers`, before the adjustment phase. The pending markers are gone.<br>• AC-7.5 carves out the assertion that pins the public method list (AC-7.4); AC-5.3 and its fixture now resolve the retreat first and test the count after capture; AC-3.8 runs the real 037 chain (the dislodged army, the pending retreat, then the step); D6 is marked for the maintainer to see.<br>• Smaller: the example's undefined variable, D7's "carry on" wording, AC-5.8's use of the private loader, AC-3.1, AC-3.9, AC-5.9 and AC-9.2 made testable or removed, the "Changed" versus Interface-change question (additions only), 25 fixtures, two-year walks with a biased generator, a second sample of odd hand-made positions |
 | 1.0.0 | 2026-11-29 | Initial draft. The route and the entry point, the raising rules, the retreat-pending rule, the skip rule, the exclusions and the unchanged `format` were put to the coordinator first and accepted. The timing of the solo victory (D5) was left to the maintainer |
 
@@ -75,7 +76,7 @@ A retreat position with no dislodged units may still hold standoffs (the movemen
 
 The maintainer ruled on the timing: this reading, and not the other one, in which the winner would be found after the adjustment phase. Ownership is the same in both, so the winner would be the same; the difference is only whether one more phase is played. The DATC has no case for it, and the rulebook is not in the repository, so `docs/ruleset.md` records it as the maintainer's ruling.
 
-**D6. After a fall, the adjustment phase is played when some power has something to do. Otherwise it is skipped. (accepted by the coordinator; the extra condition for builds refines the wording of spec 037 D4, which the maintainer ruled on, so it is for the maintainer to see at Gate A)** The step builds the candidate adjustment position (the position after the ownership change, in the fall of the same year, phase `:adjustment`, no dislodged units or standoffs) and asks of it, for each power, whether it has a count:
+**D6. After a fall, the adjustment phase is played when some power has something to do. Otherwise it is skipped. (accepted at Gate A; the extra condition for builds refines the wording of spec 037 D4, and `docs/ruleset.md` and `docs/interface.md` say so)** The step builds the candidate adjustment position (the position after the ownership change, in the fall of the same year, phase `:adjustment`, no dislodged units or standoffs) and asks of it, for each power, whether it has a count:
 
 - **Disbands:** a power with `disbands` above 0 has something to do.
 - **Builds:** a power with `builds` above 0 has something to do only when `TA.legal_builds` lists at least one build for it. A power that is owed builds but has no free home center can't act, and an empty phase would only make the host wait for orders that can't be given.
@@ -344,7 +345,7 @@ No target. The step runs one ownership change, one count and at most seven legal
 
 ## Open Questions
 
-None blocking. The maintainer ruled on the one choice that was theirs (item 1); item 2 is a refinement of a wording they ruled on, put to them at Gate A.
+None blocking. The maintainer ruled on the one choice that was theirs (item 1); item 2 is a refinement of a wording they ruled on, accepted at Gate A.
 
 1. **D5: when a solo victory is checked. Ruled by the maintainer: option A.** At the end of the fall, after the ownership change and before the adjustment phase, so that no adjustment phase is played in a game that has been won.
 2. **D6: the skip rule reads the legal builds, not the count alone.** A power that is owed a build and has no free home center does not keep the phase alive. If the maintainer prefers the plain reading of spec 037 D4 ("builds above 0"), the cost is one clause of D6 and AC-3.5.
