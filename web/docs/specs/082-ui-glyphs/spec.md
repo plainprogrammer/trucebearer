@@ -1,7 +1,7 @@
 # Feature 082: The UI glyphs
 
-**Status:** Draft
-**Version:** 1.1.0
+**Status:** Approved
+**Version:** 1.1.1
 **Created:** 2026-11-29
 **Last Updated:** 2026-11-29
 **Issue:** #82
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.1.1 | 2026-11-29 | Approved at Gate A by the coordinator under the maintainer's delegation, with the second Fable review's two wording fixes applied (AC-4.3 excepts `/styleguide`; D10 compares the glyph in the raw payload string). All six Open Questions are settled as recommended (below). The root `NOTICE` change is repository Issue #140 (AC-6.3). |
 | 1.1.0 | 2026-11-29 | Changed after the first Fable review (verdict: approve with changes).<br>• **B1:** the live seat-status payload has its own allowlist spec (`spec/models/status_payload_secrecy_spec.rb`) that forbids any child in the state span and any digit; it is the one secrecy spec this Issue edits, and D10 and AC-5.4 now say exactly how.<br>• **B2:** the glyph is written with no whitespace (the helper drops the blank text nodes of Tabler's files), and the gap to the word is a CSS margin instead of a space, so every word and text assertion in the existing specs holds unchanged (D5, D7, D8, AC-2.7, AC-3.1, AC-3.3, AC-4.1). The CSS block cap is 200 bytes.<br>• **B3:** `about_spec.rb` and `license_map_spec.rb` are named, with the edits each needs (D2, AC-6.2).<br>• Non-blocking: AC-1.5 as parsed attributes; LICENSE's SHA-256 recorded; the `icons_spec` grep for the literal `svg` stated plainly (AC-2.9); `absent` checked by a source scan (AC-4.3, AC-5.5); AC-5.3 as a review check; AC-7.5 made measurable; AC-2.8 by stubbing reads; the Glyphs section placed before the disclaimer; the catalog rows named; the style guide section points at the three components instead of re-rendering them; the banner's unknown-kind raise is a stated decision (Open Question 6); the root `NOTICE` Issue is opened before the merge (AC-6.3). |
 | 1.0.0 | 2026-11-29 | First draft. The coordinator confirmed the route (feature, web only, spec 082) and asked that the root `NOTICE` wording be written out here (D2). |
 
@@ -227,7 +228,7 @@ Only the four outcomes the Issue names get a glyph, and the six others stay word
 
 - [ ] **AC-6.1** Given `web/NOTICE` When it is read Then it has a "Glyphs" section that names Tabler Icons, the repository, the release `v3.53.0`, "(C) 2020-2026 Paweł Kuna", the MIT License, `app/assets/images/glyphs/LICENSE`, `SOURCE.txt`, and says the files are unchanged copies; and the existing "Artwork" and "Fonts" sections are unchanged
 - [ ] **AC-6.2** Given the About page When it is requested Then its license list has a row "The interface glyphs (Tabler Icons)" with the license "MIT License, © 2020-2026 Paweł Kuna" and the file `web/app/assets/images/glyphs/LICENSE`, after the Plex row and in the order of `AboutHelper::LICENSES`, and, with the edits of D2 to `spec/docs/license_map_spec.rb` and `spec/requests/about_spec.rb` (six rows and six licenses), the specs confirm the row's strings are in the notice files and on the page
-- [ ] **AC-6.3** *(hand-off)* Given the pull request description When it is read Then it states that the root `NOTICE` needs the sentence and the credit line of D2, and names the repository Issue the coordinator opened for it, opened before this pull request merges
+- [ ] **AC-6.3** *(hand-off)* Given the pull request description When it is read Then it states that the root `NOTICE` needs the sentence and the credit line of D2, and names the repository Issue the coordinator opened for it (#140), opened before this pull request merges
 - [ ] **AC-6.4** Given `web/docs/design-system.md` When it is read Then it has a "Glyphs" section built from D1, D5, D7 and D11 (the table of names and Tabler files, the helper and its rules, the three components and the partials, the rule that the control carries the name), the three catalog rows (Banner, Seat status, Result row) keep their Issue numbers and the word "built" that `spec/docs/design_system_spec.rb` finds, gain the word "glyph" with "#82", and name `shared/_banner`, `shared/_seat_status` and `results/_outcome_tag`; and the old sentence "In the playtest these states use words alone" is gone
 
 ### Story 7: The style guide and the stylesheet
@@ -326,6 +327,8 @@ Only the four outcomes the Issue names get a glyph, and the six others stay word
 | A glyph is added to a page by writing an `svg` element in a view | The existing "only the icon helper writes an `svg`" spec fails |
 
 ## Open Questions
+
+All six were settled at Gate A as recommended: `v3.53.0`; six outcomes stay words; the CSS chevron stays; `decorative: true` is the default; the stroke is measured in the browser spec; an unknown banner kind raises.
 
 1. **Release.** The spec recommends `v3.53.0` over the newest tag `v3.54.0` (hours old). Both carry the same fourteen filenames, and the choice has no effect on the design. Say if you would rather have the newest.
 2. **Outcomes without a glyph.** Six outcome kinds (`no_route`, `held`, `given`, `unmatched`, `disrupted`, `void`) stay words alone, because the Issue names four. Recommendation: leave them. A later Issue can map them (D1 says how to add a drawing), with its own review of what each shape implies.
