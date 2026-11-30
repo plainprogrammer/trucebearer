@@ -3,13 +3,14 @@
 require "trucebearer/adjudicator"
 require_relative "../../support/board"
 require_relative "../../support/reasons_table"
+require_relative "../../support/adjusting"
 
 RSpec.describe "TA.check: the reasons table" do
   def u(power, type, at) = Board.unit(power, type, at)
 
   let(:start) { TA::Map.classic.starting_position }
 
-  # One position and one order for each of the 20 reasons (AC-7.1).
+  # One position and one order for each of the 25 reasons (AC-7.1).
   let(:examples) do
     lon_bel = Board.position(u(:england, :army, "lon"), u(:england, :army, "bel"))
     convoys = Board.position(u(:england, :army, "lon"), u(:england, :fleet, "nth"), u(:england, :fleet, "eng"))
@@ -17,6 +18,8 @@ RSpec.describe "TA.check: the reasons table" do
                                units: [u(:france, :army, "mar"), u(:france, :army, "bur")],
                                dislodged_units: [TA::DislodgedUnit.new(unit: u(:italy, :army, "mar"), attacker_from: :gas, by_convoy: false)],
                                standoffs: [:pie])
+    balanced = adjustment_board(units: [u(:russia, :army, "mos")], ownership: { mos: :russia })
+    owing = adjustment_board(ownership: { mos: :russia, sev: :russia, stp: :russia, war: :russia })
     {
       wrong_phase: [TA::Position.from_h(start.to_h.merge("phase" => "retreat")), O::Hold.new(power: :england, at: :lon)],
       no_such_unit: [start, O::Hold.new(power: :england, at: :wal)],
@@ -38,16 +41,21 @@ RSpec.describe "TA.check: the reasons table" do
       not_on_chain: [convoys, O::Convoy.new(power: :england, at: :eng, from: :lon, to: :nwy)],
       attacker_province: [retreat, O::Retreat.new(power: :italy, at: :mar, destination: L.new(province: :gas))],
       occupied: [retreat, O::Retreat.new(power: :italy, at: :mar, destination: L.new(province: :bur))],
-      standoff: [retreat, O::Retreat.new(power: :italy, at: :mar, destination: L.new(province: :pie))]
+      standoff: [retreat, O::Retreat.new(power: :italy, at: :mar, destination: L.new(province: :pie))],
+      no_builds_due: [balanced, O::Build.new(power: :russia, at: :mos, unit_type: :army)],
+      not_home_center: [owing, O::Build.new(power: :russia, at: :bel, unit_type: :army)],
+      center_not_owned: [adjustment_board(ownership: { mos: :russia, war: :russia }), O::Build.new(power: :russia, at: :sev, unit_type: :army)],
+      fleet_not_allowed: [owing, O::Build.new(power: :russia, at: :mos, unit_type: :fleet)],
+      no_disbands_due: [balanced, O::Disband.new(power: :russia, at: :mos)]
     }
   end
 
-  it "has the 20 reasons of the document's table, and the code accepts exactly those (AC-7.1)" do
-    expect(ReasonsTable.all.size).to eq(20)
+  it "has the 25 reasons of the document's table, and the code accepts exactly those (AC-7.1)" do
+    expect(ReasonsTable.all.size).to eq(25)
     expect(ReasonsTable.all).to match_array(TA::CheckResult::REASONS)
   end
 
-  it "returns each of the 20 reasons for its own example (AC-7.1)" do
+  it "returns each of the 25 reasons for its own example (AC-7.1)" do
     expect(examples.keys).to match_array(ReasonsTable.all)
     examples.each do |reason, (position, order)|
       expect(Board.verdict(position, order)).to eq([reason]), "expected #{reason}"

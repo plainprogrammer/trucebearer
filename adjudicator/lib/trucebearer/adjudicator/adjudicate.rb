@@ -14,7 +14,7 @@ module Trucebearer
         Shape.array!(orders, "orders").each do |order|
           next if Check::ORDERS.any? { |klass| order.is_a?(klass) }
 
-          raise InvalidInput, "\"orders\" must hold only the eight order classes, got #{order.inspect}"
+          raise InvalidInput, "\"orders\" must hold only the nine order classes, got #{order.inspect}"
         end
         unless %i[movement retreat].include?(position.phase)
           raise InvalidInput, "adjudication needs a position in the movement or retreat phase, got #{position.phase.inspect}"

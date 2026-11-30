@@ -9,7 +9,7 @@ module Trucebearer
 
       def initialize(order:, result:, submitted:, dislodged:)
         unless Outcome::ALLOWED.key?(order.class)
-          raise InvalidInput, "\"order\" must be one of the eight order classes, got #{order.inspect}"
+          raise InvalidInput, "\"order\" must be one of the nine order classes, got #{order.inspect}"
         end
         Shape.symbol_of(result, Outcome::RESULTS, "result", "result")
         Shape.boolean!(submitted, "submitted")

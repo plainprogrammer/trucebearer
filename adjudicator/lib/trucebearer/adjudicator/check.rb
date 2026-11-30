@@ -6,23 +6,27 @@ module Trucebearer
     # docs/interface.md `## Checking an order`. TA.check is its one public door.
     module Check
       ORDERS = [Order::Hold, Order::Move, Order::MoveViaConvoy, Order::SupportHold, Order::SupportMove,
-                Order::Convoy, Order::Retreat, Order::Disband].freeze
+                Order::Convoy, Order::Retreat, Order::Disband, Order::Build].freeze
 
       module_function
 
       def call(position, order)
         Shape.instance_of!(position, Position, "position")
         unless ORDERS.any? { |klass| order.is_a?(klass) }
-          raise InvalidInput, "\"order\" must be one of the eight order classes, got #{order.inspect}"
+          raise InvalidInput, "\"order\" must be one of the nine order classes, got #{order.inspect}"
         end
 
         reason = reason_for(position, order)
         reason ? CheckResult.new(legal: false, reasons: [reason]) : CheckResult.new(legal: true, reasons: [])
       end
 
-      # The first failing condition's reason, or nil when the order is legal. A retreat-phase order
-      # is judged by Retreats; a movement order needs a movement phase, as before.
+      # The first failing condition's reason, or nil when the order is legal. A Build, and a Disband
+      # in an adjustment position, are judged by Adjustments; a retreat-phase order is judged by
+      # Retreats; a movement order needs a movement phase, as before.
       def reason_for(position, order)
+        if order.is_a?(Order::Build) || (order.is_a?(Order::Disband) && position.phase == :adjustment)
+          return Adjustments.reason(position, order)
+        end
         return Retreats.reason(position, order) if Retreats.order?(order)
         return :wrong_phase unless position.phase == :movement
 

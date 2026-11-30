@@ -48,9 +48,9 @@ RSpec.describe "TA.check for retreat orders" do
     expect(verdict(movement, db(:italy, :mar))).to eq([:wrong_phase])
   end
 
-  it "gives wrong_phase for every class in an adjustment position (AC-3.6)" do
+  it "gives wrong_phase for a retreat and a movement order in an adjustment position (AC-3.6)" do
     adjustment = TA::Position.from_h(position.to_h.merge("phase" => "adjustment"))
-    [rt(:italy, :mar, "spa"), db(:italy, :mar), O::Hold.new(power: :italy, at: :mar)].each do |order|
+    [rt(:italy, :mar, "spa"), O::Hold.new(power: :italy, at: :mar)].each do |order|
       expect(verdict(adjustment, order)).to eq([:wrong_phase])
     end
   end
@@ -95,7 +95,7 @@ RSpec.describe "TA.check for retreat orders" do
     expect(TA::CheckResult::REASONS).to include(:wrong_phase, :not_on_chain)
   end
 
-  it "raises for an order that isn't one of the eight classes, or a position that isn't one (AC-3.7)" do
+  it "raises for an order that isn't one of the nine classes, or a position that isn't one (AC-3.7)" do
     [nil, :hold, { "type" => "hold" }].each do |bad|
       expect { TA.check(position, bad) }.to raise_error(TA::InvalidInput, /#{Regexp.escape(bad.inspect)}/)
     end

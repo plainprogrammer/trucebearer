@@ -696,7 +696,9 @@ Each order type checks its conditions in the order below, and the first that fai
 | SupportMove | `:own_province`, `:same_province`, `:no_unit`, `:not_reachable`, `:move_impossible` |
 | Convoy | `:not_fleet_at_sea`, `:bad_endpoints`, `:no_unit`, `:not_on_chain` |
 | Retreat | `:own_province`, `:not_reachable`, `:coast_not_allowed`, `:coast_required`, `:coast_unreachable`, `:attacker_province`, `:occupied`, `:standoff` |
-| Disband | none further |
+| Disband (retreat) | none further |
+| Build | `:wrong_phase`, `:no_builds_due`, `:not_home_center`, `:center_not_owned`, `:occupied`, `:fleet_not_allowed`, `:coast_not_allowed`, `:coast_required` |
+| Disband (adjustment) | `:no_such_unit`, `:foreign_unit`, `:no_disbands_due` |
 
 What each reason means:
 
@@ -720,6 +722,11 @@ What each reason means:
 - `:attacker_province`: a retreat goes to the province the attack came from, and the attack didn't come by convoy. The whole province is closed, both coasts included (DATC 6.H.5, 6.H.10, 6.H.15).
 - `:occupied`: a retreat goes to a province where a unit of `units` stands.
 - `:standoff`: a retreat goes to a province left empty by a standoff, both coasts included (DATC 6.H.6, 6.H.17).
+- `:no_builds_due`: a build is ordered by a power whose count has no builds (its owned centers don't outnumber its units).
+- `:not_home_center`: a build is ordered in a province that isn't a home center of the ordering power (DATC 6.I.6).
+- `:center_not_owned`: a build is ordered in one of the power's home centers that the power doesn't own now (DATC 6.I.5).
+- `:fleet_not_allowed`: a fleet is built in a province with no coast, that is, an inland province (DATC 6.I.2).
+- `:no_disbands_due`: a disband is ordered in an adjustment position by a power whose count has no disbands (its units don't outnumber its owned centers).
 
 ## Legal orders
 

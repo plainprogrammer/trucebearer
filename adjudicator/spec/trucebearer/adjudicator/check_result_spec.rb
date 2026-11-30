@@ -37,12 +37,13 @@ RSpec.describe TA::CheckResult do
       expect(result.reasons).to eq([:no_unit])
     end
 
-    it "has the 20 reasons of the interface table, in its order" do
-      expect(described_class::REASONS.size).to eq(20)
+    it "has the 25 reasons of the interface table, in its order" do
+      expect(described_class::REASONS.size).to eq(25)
       expect(described_class::REASONS).to eq(
         %i[wrong_phase no_such_unit foreign_unit own_province not_reachable coast_not_allowed coast_required
            coast_unreachable not_army not_adjacent no_convoy_route same_province no_unit move_impossible
-           not_fleet_at_sea bad_endpoints not_on_chain attacker_province occupied standoff]
+           not_fleet_at_sea bad_endpoints not_on_chain attacker_province occupied standoff
+           no_builds_due not_home_center center_not_owned fleet_not_allowed no_disbands_due]
       )
     end
 
@@ -88,8 +89,8 @@ RSpec.describe TA::CheckResult do
       [legal] + described_class::REASONS.map { |reason| described_class.new(legal: false, reasons: [reason]) }
     end
 
-    it "rebuilds an equal object for a legal result and each of the 20 reasons (AC-1.3)" do
-      expect(all.size).to eq(21)
+    it "rebuilds an equal object for a legal result and each of the 25 reasons (AC-1.3)" do
+      expect(all.size).to eq(26)
       all.each do |result|
         expect(described_class.from_h(JSON.parse(JSON.generate(result.to_h)))).to eq(result)
       end

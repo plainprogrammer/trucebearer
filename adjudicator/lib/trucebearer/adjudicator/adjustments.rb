@@ -36,6 +36,35 @@ module Trucebearer
         AdjustmentCount.new(power: power, centers: centers, units: units,
                             builds: [centers - units, 0].max, disbands: [units - centers, 0].max)
       end
+
+      # The first failing condition's reason for a Build, or for a Disband in a position that is
+      # (or isn't) in the adjustment phase; nil when the order is legal.
+      def reason(position, order)
+        return :wrong_phase unless position.phase == :adjustment
+
+        order.is_a?(Order::Build) ? build_reason(position, order) : disband_reason(position, order)
+      end
+
+      def build_reason(position, order)
+        return :no_builds_due unless count_for(position, order.power).builds.positive?
+
+        province = MAP.province(order.at)
+        return :not_home_center unless province.home == order.power
+        return :center_not_owned unless position.ownership[order.at] == order.power
+        return :occupied if position.units.any? { |unit| unit.location.province == order.at }
+        return :fleet_not_allowed if order.unit_type == :fleet && province.type == :inland
+        return :coast_not_allowed if order.unit_type == :army && order.coast
+
+        :coast_required if order.unit_type == :fleet && !province.coasts.empty? && order.coast.nil?
+      end
+
+      def disband_reason(position, order)
+        unit = position.units.find { |candidate| candidate.location.province == order.at }
+        return :no_such_unit unless unit
+        return :foreign_unit unless unit.power == order.power
+
+        :no_disbands_due unless count_for(position, order.power).disbands.positive?
+      end
     end
     private_constant :Adjustments
   end

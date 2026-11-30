@@ -43,6 +43,7 @@ module Trucebearer
       same_province no_unit move_impossible
       not_fleet_at_sea bad_endpoints not_on_chain
       attacker_province occupied standoff
+      no_builds_due not_home_center center_not_owned fleet_not_allowed no_disbands_due
     ].freeze
   end
 end
