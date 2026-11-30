@@ -10,8 +10,9 @@ module RulesEngine
   # The gem's own error class under the app's constant: rescuing this catches what the gem raises.
   InvalidInput = TA::InvalidInput
 
-  ORDER_CLASSES = [ TA::Order::Hold, TA::Order::Move, TA::Order::MoveViaConvoy,
-                    TA::Order::SupportHold, TA::Order::SupportMove, TA::Order::Convoy ].freeze
+  # The nine order classes of gem 0.3.0: the six of the movement phase, then retreat, disband and build.
+  ORDER_CLASSES = [ TA::Order::Hold, TA::Order::Move, TA::Order::MoveViaConvoy, TA::Order::SupportHold, TA::Order::SupportMove,
+                    TA::Order::Convoy, TA::Order::Retreat, TA::Order::Disband, TA::Order::Build ].freeze
   private_constant :ORDER_CLASSES
 
   class << self
