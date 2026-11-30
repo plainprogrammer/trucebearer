@@ -1,0 +1,21 @@
+summary: "Germany owned eighteen centers before the fall but a French army now stands in one of them: it is taken, Germany is at seventeen and nobody has won"
+given:
+  season: fall
+  year: 1901
+  phase: retreat
+  units:
+    - {power: france, type: army, at: nap}
+  owners:
+    germany: [ank, bel, ber, bre, bud, bul, con, den, edi, gre, hol, kie, lon, lvp, mar, mos, mun, nap]
+expect:
+  position:
+    season: fall
+    year: 1901
+    phase: adjustment
+    units:
+      - {power: france, type: army, at: nap}
+    owners:
+      germany: [ank, bel, ber, bre, bud, bul, con, den, edi, gre, hol, kie, lon, lvp, mar, mos, mun]
+    ownership: {nap: france}
+  winner: null
+  skipped: null

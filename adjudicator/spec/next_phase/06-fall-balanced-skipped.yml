@@ -1,0 +1,18 @@
+summary: "France has as many armies as centers and nobody else has anything: no adjustment phase, the next spring follows"
+given:
+  season: fall
+  year: 1901
+  phase: retreat
+  units:
+    - {power: france, type: army, at: par}
+  ownership: {par: france}
+expect:
+  position:
+    season: spring
+    year: 1902
+    phase: movement
+    units:
+      - {power: france, type: army, at: par}
+    ownership: {par: france}
+  winner: null
+  skipped: adjustment

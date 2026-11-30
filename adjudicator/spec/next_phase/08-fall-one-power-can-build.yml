@@ -1,0 +1,26 @@
+summary: "France cannot place its build but Italy can place its own at Naples: the adjustment phase is played"
+given:
+  season: fall
+  year: 1901
+  phase: retreat
+  units:
+    - {power: france, type: army, at: par}
+    - {power: france, type: army, at: bre}
+    - {power: france, type: army, at: mar}
+    - {power: italy, type: army, at: rom}
+    - {power: italy, type: army, at: ven}
+  ownership: {par: france, bre: france, mar: france, bel: france, nap: italy, rom: italy, ven: italy}
+expect:
+  position:
+    season: fall
+    year: 1901
+    phase: adjustment
+    units:
+      - {power: france, type: army, at: par}
+      - {power: france, type: army, at: bre}
+      - {power: france, type: army, at: mar}
+      - {power: italy, type: army, at: rom}
+      - {power: italy, type: army, at: ven}
+    ownership: {par: france, bre: france, mar: france, bel: france, nap: italy, rom: italy, ven: italy}
+  winner: null
+  skipped: null

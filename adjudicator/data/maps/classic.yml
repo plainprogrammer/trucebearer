@@ -9,6 +9,9 @@
 # a number. The loader reads this file with the safe loader only.
 map: "classic"
 
+# How many supply centers win the game alone: more than half of them (34 here).
+victory_centers: 18
+
 powers:
   - { id: "austria", name: "Austria" }
   - { id: "england", name: "England" }

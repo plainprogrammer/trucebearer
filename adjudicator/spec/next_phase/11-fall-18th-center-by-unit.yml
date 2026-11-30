@@ -1,0 +1,21 @@
+summary: "Germany owns seventeen centers and an army stands in a neutral eighteenth: the center is taken first, then counted, and Germany wins"
+given:
+  season: fall
+  year: 1901
+  phase: retreat
+  units:
+    - {power: germany, type: army, at: nap}
+  owners:
+    germany: [ank, bel, ber, bre, bud, bul, con, den, edi, gre, hol, kie, lon, lvp, mar, mos, mun]
+expect:
+  position:
+    season: fall
+    year: 1901
+    phase: retreat
+    units:
+      - {power: germany, type: army, at: nap}
+    owners:
+      germany: [ank, bel, ber, bre, bud, bul, con, den, edi, gre, hol, kie, lon, lvp, mar, mos, mun]
+    ownership: {nap: germany}
+  winner: germany
+  skipped: null

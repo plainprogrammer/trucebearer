@@ -1,0 +1,18 @@
+summary: "An adjustment position in the spring is read the same way: the next position is the spring of the next year"
+given:
+  season: spring
+  year: 1901
+  phase: adjustment
+  units:
+    - {power: france, type: army, at: par}
+  ownership: {par: france}
+expect:
+  position:
+    season: spring
+    year: 1902
+    phase: movement
+    units:
+      - {power: france, type: army, at: par}
+    ownership: {par: france}
+  winner: null
+  skipped: null

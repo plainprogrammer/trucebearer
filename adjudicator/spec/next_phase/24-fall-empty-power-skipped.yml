@@ -1,0 +1,20 @@
+summary: "France and Turkey have as many armies as centers and the other powers have neither centers nor armies: nothing is due, so the adjustment phase is skipped"
+given:
+  season: fall
+  year: 1901
+  phase: retreat
+  units:
+    - {power: france, type: army, at: par}
+    - {power: turkey, type: army, at: smy}
+  ownership: {par: france, smy: turkey}
+expect:
+  position:
+    season: spring
+    year: 1902
+    phase: movement
+    units:
+      - {power: france, type: army, at: par}
+      - {power: turkey, type: army, at: smy}
+    ownership: {par: france, smy: turkey}
+  winner: null
+  skipped: adjustment

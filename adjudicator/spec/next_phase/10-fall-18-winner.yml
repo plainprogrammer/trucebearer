@@ -1,0 +1,19 @@
+summary: "Germany owns eighteen centers at the end of a fall: it has won alone, no adjustment phase follows, and the standoff is dropped"
+given:
+  season: fall
+  year: 1901
+  phase: retreat
+  units: []
+  owners:
+    germany: [ank, bel, ber, bre, bud, bul, con, den, edi, gre, hol, kie, lon, lvp, mar, mos, mun, nap]
+  standoffs: [bur]
+expect:
+  position:
+    season: fall
+    year: 1901
+    phase: retreat
+    units: []
+    owners:
+      germany: [ank, bel, ber, bre, bud, bul, con, den, edi, gre, hol, kie, lon, lvp, mar, mos, mun, nap]
+  winner: germany
+  skipped: null

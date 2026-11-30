@@ -1,0 +1,14 @@
+summary: "A spring retreat position that still holds a dislodged unit comes back as it is: the retreat phase is next"
+given:
+  season: spring
+  year: 1901
+  phase: retreat
+  units:
+    - {power: france, type: army, at: mun}
+  ownership: {mun: germany}
+  dislodged:
+    - {power: germany, type: army, at: mun, from: bur, by_convoy: false}
+expect:
+  position: same
+  winner: null
+  skipped: null

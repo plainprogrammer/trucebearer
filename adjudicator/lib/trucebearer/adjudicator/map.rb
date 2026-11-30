@@ -33,7 +33,8 @@ module Trucebearer
             provinces: raw["provinces"].map { |p| build_province(p) },
             armies: raw["armies"].to_h { |from, tos| [from.to_sym, tos.map(&:to_sym).to_set.freeze] }.freeze,
             fleets: raw["fleets"].to_h { |from, tos| [fleet_key(from), tos.map { |to| fleet_key(to) }.to_set.freeze] }.freeze,
-            starting_units: starting_units
+            starting_units: starting_units,
+            victory_centers: raw["victory_centers"]
           )
         end
 
@@ -57,15 +58,21 @@ module Trucebearer
 
       private_class_method :new
 
-      attr_reader :id, :powers, :provinces, :supply_centers
+      # `victory_centers` is the number of supply centers that win the game alone (docs/interface.md, "Map").
+      attr_reader :id, :powers, :provinces, :supply_centers, :victory_centers
 
-      def initialize(id:, powers:, provinces:, armies:, fleets:, starting_units:)
+      def initialize(id:, powers:, provinces:, armies:, fleets:, starting_units:, victory_centers:)
         @id = id.freeze
         @powers = powers.sort_by(&:id).freeze
         @provinces = provinces.sort_by(&:id).freeze
         @powers_by_id = @powers.to_h { |power| [power.id, power] }.freeze
         @provinces_by_id = @provinces.to_h { |province| [province.id, province] }.freeze
         @supply_centers = @provinces.select(&:supply_center).map(&:id).freeze
+        unless victory_centers.is_a?(Integer) && victory_centers * 2 > @supply_centers.size && victory_centers <= @supply_centers.size
+          raise InvalidInput, "\"victory_centers\" must be an Integer above half of the #{@supply_centers.size} supply centers " \
+                              "and no more than all of them, got #{victory_centers.inspect}"
+        end
+        @victory_centers = victory_centers
         @home_centers = @powers.to_h do |power|
           [power.id, @provinces.select { |province| province.home == power.id }.map(&:id).freeze]
         end.freeze

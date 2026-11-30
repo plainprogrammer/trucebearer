@@ -1,0 +1,14 @@
+summary: "The final position of a won game gives the same answer when it is passed on again"
+given:
+  season: fall
+  year: 1901
+  phase: retreat
+  units:
+    - {power: germany, type: army, at: nap}
+  owners:
+    germany: [ank, bel, ber, bre, bud, bul, con, den, edi, gre, hol, kie, lon, lvp, mar, mos, mun]
+  ownership: {nap: germany}
+expect:
+  position: same
+  winner: germany
+  skipped: null
