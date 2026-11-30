@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 0.2.1 | 2026-11-29 | Minor fixes from the second Fable review (approved with minor fixes): the amended specs are three in Goals and AC-6.4, the model normalises the attribute (D1, FR-1), the echo is the cleaned name everywhere, AC-3.6 scans whole words, three accepted edge cases of D2 are recorded, and the style guide's intro sentence is listed |
 | 0.2.0 | 2026-11-29 | Changed after the first Fable review (verdict: changes required, 6 blocking, 12 non-blocking, all taken).<br>• **B1, B2:** D2's normalisation is reordered and completed: invisible and format characters are removed first (a tab or newline is whitespace, not a control to delete), a name with no visible character is none, and the bidirectional marks are covered by the same rule.<br>• **B3:** AC-4.3 is an exact set (the name appears in a response if and only if the allowed pair holds), it runs in the sweep's base game and after one reveal (so the real results pages are covered), the sweep's name differs from the style guide's sample name, and `create_game` gains `name:`.<br>• **B4:** the markup ACs look inside `main`, not the whole page (the importmap script is in every page).<br>• **B5:** the host page's name lines are fixed markup (D3, FR-3), and the scans name their files.<br>• **B6:** D8 lists everything that would become false: spec 028 FR-2, D9, AC-3.2, AC-8.1, AC-8.2; spec 021 D1 and AC-1.4; spec 022 FR-9's host page row (a third amended spec, 1.9.0), and the style guide gets a fourth, named sample instead of changing the three.<br>• Non-blocking: the echo is the cleaned name cut to 40; the privacy and logging wording is accurate; combining marks and invalid encoding are recorded; the test rate limit and the budget order are noted; D7's reason is stated more strongly; the reach of the name for a host with a seat is noted for Gate A |
 | 0.1.0 | 2026-11-29 | First draft, for review and Gate A |
 
@@ -26,7 +27,7 @@ A group with more than one game on the go has no way to tell them apart. The hom
 - The `.game-card` and the host page show the name when there is one and "Started <date>" when there is not (D3).
 - The name is user text shown on shared screens, so it is normalised, length-limited and always escaped (D2, D5).
 - A name is shown only to a browser that already belongs to the game: one whose host or seat cookie verifies. Nothing else shows it, and the secrecy sweeps prove it (D6).
-- Specs 021 and 028 and the design-system catalog are amended, each with a changelog row (D8).
+- Specs 021, 028 and 022 and the design-system catalog are amended, each spec with a changelog row (D8).
 
 ## Non-Goals
 
@@ -46,7 +47,7 @@ A group with more than one game on the go has no way to tell them apart. The hom
 
 ## Decisions
 
-**D1. One nullable column, `games.name`, and a blank name is none.** A string column, null for "no name". The model normalises on assignment (D2) so that `""`, spaces and any other whitespace-only text become `nil`; a database check constraint (`name IS NULL OR length(name) BETWEEN 1 AND 40`, in the manner of `phases_reveal_is_all_or_nothing`) backs it so no path stores an empty or over-long name. Games made before this feature have a null name and keep showing the date. `Game.start!` gains `name: nil`; every existing caller is unchanged.
+**D1. One nullable column, `games.name`, and a blank name is none.** A string column, null for "no name". The model normalises the attribute on assignment, through `Game.clean_name` (D2, FR-1), so that `""`, spaces and any other whitespace-only text become `nil`; a database check constraint (`name IS NULL OR length(name) BETWEEN 1 AND 40`, in the manner of `phases_reveal_is_all_or_nothing`) backs it so no path stores an empty or over-long name. Games made before this feature have a null name and keep showing the date. `Game.start!` gains `name: nil`; every existing caller is unchanged.
 
 **D2. The length limit is 40 characters, counted after normalisation; the server refuses a longer name.** 40 holds "Friday night group, the long one" with room to spare, and still wraps in a 360-pixel card (D3). `Game.clean_name(value)` does this, in order:
 
@@ -57,7 +58,7 @@ A group with more than one game on the go has no way to tell them apart. The hom
 
 "No name" is `nil`. The limit is then checked on the result with `String#length` (characters, that is code points, not bytes, and SQLite's `length()` agrees). A name over 40 is refused with status 422 and "Keep the name to 40 characters or fewer.", no game is made and no cookie is set. The field also carries `maxlength="40"` so a phone stops typing at the limit; that is a convenience, not the check. (A browser counts UTF-16 units and the server counts code points, so a name with emoji may be stopped earlier in the browser than the server would refuse it. The server is the rule.) The error is shown after the passphrase and power errors, which keep their order and their one message each. A refused form is shown again with the cleaned name in the field, cut to its first 40 characters, so a huge post is not echoed back and a long name that is cut shows the host exactly what one more tap would create; the passphrase is not echoed (it is not today).
 
-Two limits are recorded and accepted: the limit counts code points, so 40 stacked combining marks pass it and can draw over the line above on a shared screen (the card and the host page clip nothing and do not scroll, so the worst case is ugly text, not a layout break); and a request whose `name` is not valid UTF-8 is answered by Rails with a 400 before the controller runs, as spec 021 records for an invalid percent escape.
+Five limits are recorded and accepted: leading or trailing joiners (U+200C, U+200D) survive and count toward the 40; the subdivision flag emoji (England, Scotland, Wales) lose their tag characters and show as a plain flag; private-use and unassigned code points survive beside a visible character and may draw as a box; and the limit counts code points, so 40 stacked combining marks pass it and can draw over the line above on a shared screen (the card and the host page clip nothing and do not scroll, so the worst case is ugly text, not a layout break); and, fifth, a request whose `name` is not valid UTF-8 is answered by Rails with a 400 before the controller runs, as spec 021 records for an invalid percent escape.
 
 Truncating a long name silently was the alternative. Rejected: the host would find "Friday night group, the lon" on every phone and not know why.
 
@@ -101,7 +102,7 @@ The proof is two checks that work together:
 - **Spec 028 (1.1.0):** Goals and Non-Goals (the card shows the name when there is one); D3's card contents; D4 (the title is the name or the date; option (a) is built by #121); D9's catalog words and its "three variants"; FR-2 (the card's words); AC-1.1's card text; AC-3.2 (the list of what another game's page must not hold gains the name); AC-8.1 (the style guide holds four cards, the fourth named) and AC-8.2 (the catalog words); the Out-of-Scope line.
 - **Spec 022 (1.9.0):** FR-9's row for `GET /games/:id/host` lists what the page shows; the game's name is added to it. The table is about orders, and the name is no order; the row is amended so it stays an accurate list.
 - **`docs/design-system.md`:** the `.game-card` row reads "Name or start date, phase header, your power", names #121, and keeps "#28" and "built". `spec/docs/design_system_spec.rb` (which looks for "Start date" at its line 77) is changed to the new words.
-- **The style guide:** the three samples (one game with no name) stay and a fourth, named, sample is added, so the no-name form stays shown; `spec/requests/styleguide_spec.rb` expects four cards.
+- **The style guide:** the three samples (one game with no name) stay and a fourth, named, sample is added, so the no-name form stays shown; `spec/requests/styleguide_spec.rb` expects four cards, and the section's intro sentence (`styleguide/show.html.erb`) says the card shows the name or when the game started.
 - Each amended spec records the change in its own changelog, and `spec/docs/spec_amendments_spec.rb` checks the rows (as 028 did for 021 and 022), finding each by the text "spec 121".
 - `web/README.md` gets one sentence in "Coming back to a game": a game can be given a name when it is created, and a game with none shows when it started.
 
@@ -164,7 +165,7 @@ No route is added.
 - [ ] **AC-3.3** Given a refused form with `"><input autofocus onfocus=alert(1)>` as the name Then the field's `value` attribute is the escaped text, and parsing the page shows one `input` named `name` and no second input
 - [ ] **AC-3.4** Given a name with a bidirectional control or an escape character Then the card text and the host page's name hold none (AC-1.4)
 - [ ] **AC-3.5** Given the names `Friday group`, `Dad's table` and `Tuesday "board" night` Then they are drawn unchanged, with quotes and apostrophes as the characters typed
-- [ ] **AC-3.6** Given the source of `app/views/home/_game_card.html.erb`, `app/views/hosts/_game_name.html.erb`, `app/views/games/new.html.erb` and `app/helpers/game_cards_helper.rb` Then a scan finds none of `raw`, `html_safe`, `sanitize`, `simple_format` or `safe_join` in them (so the name can only reach the page through the escaping helpers)
+- [ ] **AC-3.6** Given the source of `app/views/home/_game_card.html.erb`, `app/views/hosts/_game_name.html.erb`, `app/views/games/new.html.erb` and `app/helpers/game_cards_helper.rb` Then a scan finds none of the words `raw`, `html_safe`, `sanitize`, `simple_format` or `safe_join` (whole words, so "draw" in a comment is no hit) in them (so the name can only reach the page through the escaping helpers)
 
 ### Story 4: A name is shown only to a browser that belongs to the game
 
@@ -199,7 +200,7 @@ No route is added.
 - [ ] **AC-6.1** Given `/styleguide` Then the `game-card` section holds four cards, the three of spec 028 (with no name) and a fourth with a name, and `spec/requests/styleguide_spec.rb` expects four and checks the named one
 - [ ] **AC-6.2** Given `web/docs/design-system.md` Then the `.game-card` line names #28 (built) and #121 and reads "Name or start date, phase header, your power", and `design_system_spec.rb` checks those words
 - [ ] **AC-6.3** Given the stylesheets Then the six files together stay at or under 32,768 bytes, measured as `stylesheet_rules_spec` sums them, on this branch and again after #51's footer (PR #132) is merged in, whichever of the two lands second (it leaves 1,711 bytes today and about 520 after #51); and `stylesheet_rules_spec` passes; the feature uses existing classes and adds a rule only if the system spec shows one is needed, in which case it uses tokens only and no more than 200 bytes
-- [ ] **AC-6.4** Given spec 021 Then its version line is at least 1.6.0 and its changelog has a row for spec 121 that names D1, AC-1.1, AC-1.4, AC-1.9, FR-9 and Non-Goals; given spec 028 Then its version is at least 1.1.0 and its changelog has a row for spec 121 that names D3, D4, D9, FR-2, AC-1.1, AC-3.2 and AC-8.1; given spec 022 Then its version is at least 1.9.0 and its changelog has a row for spec 121 that names FR-9 and the host page; `spec_amendments_spec.rb` checks both rows, and the row of each is found by the text "spec 121"
+- [ ] **AC-6.4** Given spec 021 Then its version line is at least 1.6.0 and its changelog has a row for spec 121 that names D1, AC-1.1, AC-1.4, AC-1.9, FR-9 and Non-Goals; given spec 028 Then its version is at least 1.1.0 and its changelog has a row for spec 121 that names D3, D4, D9, FR-2, AC-1.1, AC-3.2 and AC-8.1; given spec 022 Then its version is at least 1.9.0 and its changelog has a row for spec 121 that names FR-9 and the host page; `spec_amendments_spec.rb` checks all three rows, and the row of each is found by the text "spec 121"
 - [ ] **AC-6.5** Given `web/README.md` Then "Coming back to a game" says a game can be named when it is created and that a game with none shows when it started
 - [ ] **AC-6.6** Given the words of spec 020 AC-6.5 Then the scan of `app/`, `lib/`, `spec/` and `config/routes.rb` still passes: no file, comment or fixture of this feature holds the forbidden words (D7)
 
@@ -207,11 +208,11 @@ No route is added.
 
 ### FR-1: The column
 
-A migration adds `games.name` (string, null) and the check constraint of D1. It is reversible. `db/schema.rb` is regenerated. `Game.clean_name(value)` is the one place D2's steps live. `Game.start!(power:, name: nil)` cleans its argument too (so no caller stores an uncleaned name) and `Game` validates the length (`NAME_LIMIT` = 40); the controller calls `clean_name` first so that it can refuse a long name with the form before any game is made.
+A migration adds `games.name` (string, null) and the check constraint of D1. It is reversible. `db/schema.rb` is regenerated. `Game.clean_name(value)` is the one place D2's steps live. `Game` normalises the `name` attribute with it on assignment (`normalizes`), so no caller stores an uncleaned name, `Game.start!` takes `name: nil`, and `Game` validates the length (`NAME_LIMIT` = 40); the controller calls `clean_name` first so that it can refuse a long name with the form before any game is made.
 
 ### FR-2: The form and the controller
 
-`games/new` gains the field of AC-1.2 (inside the existing `field` markup). `GamesController#create` reads `params[:name]`, cleans it, and passes it to `Game.start!(power:, name:)`. A refusal re-renders `new` with the typed name (cut to 40 characters) in `@name`. The passphrase check still runs first and in the same way (spec 021 AC-1.7).
+`games/new` gains the field of AC-1.2 (inside the existing `field` markup). `GamesController#create` reads `params[:name]`, cleans it, and passes it to `Game.start!(power:, name:)`. A refusal re-renders `new` with the cleaned name (cut to 40 characters) in `@name`. The passphrase check still runs first and in the same way (spec 021 AC-1.7).
 
 ### FR-3: Showing it
 
@@ -239,7 +240,7 @@ A migration adds `games.name` (string, null) and the check constraint of D1. It 
 | Situation | Result |
 |---|---|
 | No name, blank name, whitespace only | A game with no name |
-| Name over 40 characters after normalisation | 422, "Keep the name to 40 characters or fewer.", form again with the typed name, no game |
+| Name over 40 characters after normalisation | 422, "Keep the name to 40 characters or fewer.", form again with the cleaned name cut to 40, no game |
 | Wrong passphrase, valid or invalid name | 422, "That passphrase isn't right.", name echoed (cut to 40), no game |
 | Right passphrase, no power, any name | 422, "Pick one of the seven powers." |
 | `name` is not a string | No name |
