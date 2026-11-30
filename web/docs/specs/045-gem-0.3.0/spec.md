@@ -1,7 +1,7 @@
 # Feature 045: Upgrade to adjudicator-v0.3.0
 
 **Status:** Draft
-**Version:** 0.1.0
+**Version:** 0.2.0
 **Created:** 2026-11-30
 **Last Updated:** 2026-11-30
 **Issue:** #45
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 0.2.0 | 2026-11-30 | Changed after the first Fable review (2 blocking, 9 non-blocking, all taken): the styleguide's every-tag check becomes a subset check (D5, D8); AC-5.3 names the text spec 025 really has, and AC-5.4 the third Known limit of 029; amendments for specs 023 and 082 and `docs/design-system.md` (AC-5.5); AC-2.2 and AC-2.3 trace to the files that hold the loader and column examples; AC-4.3 exempts the sentences with no unit; the paradox sentence and the two new words are fixed here (D4, D5); the results fixture builder gets a phase argument (D8); the #144 comments and two "must do" bullets get their own rows (D2); the order-words and retreat-row gaps are named for #46 |
 | 0.1.0 | 2026-11-30 | First draft, for review and Gate A |
 
 ## Problem Statement
@@ -57,7 +58,7 @@ This feature moves the pin to the tag and makes the **existing movement-phase ga
 | `:disrupted` and `dislodged` on a revealed movement phase; the paradox warning | Results text and rows for retreat and adjustment phases (D2) |
 | Amended specs 019, 022, 025 and 029 | `Phase` and `Seat` handling of orders that are not tied to a unit (a build) |
 
-The maintainer's delegate (the coordinator) confirmed this split, and that `TA.next_phase` stays out of #45 even partly. The comment on #38's Issue saying that #45 "should move the app's own next-phase logic onto `TA.next_phase`" is therefore handed to #46, on purpose, and the pull request says so.
+The maintainer's delegate (the coordinator) confirmed this split, and that `TA.next_phase` stays out of #45 even partly. The first comment on #144 (the note for this upgrade about #38) says that #45 "should move the app's own next-phase logic onto `TA.next_phase`". That is therefore handed to #46, on purpose, and the pull request says so.
 
 **D2. The Interface change Issues, item by item.** "Fixed" means by this feature with a test. "Not applicable" says why. "#46" names the item that #46 carries.
 
@@ -109,25 +110,29 @@ The maintainer's delegate (the coordinator) confirmed this split, and that `TA.n
 | Code to look at: `RulesEngine::ORDER_CLASSES` lists six | **Fixed** (D3). |
 | Code to look at: `Seat::REASONS` lacks the new reasons | **Fixed** (D5). |
 | Code to look at: the text at `seat.rb:13` | **Fixed** (D5). |
-| Code to look at: `PhaseResults` looks up a row's unit by `order["at"]`; a `Build` has no unit there | **Not a crash, rows for it are #46.** A row with no unit already draws (spec 025 D8). A spec confirms an adjustment-phase result draws (Story 4). Showing a build's `unit_type` and `coast` is **#46**. |
+| Code to look at: `PhaseResults` looks up a row's unit by `order["at"]`; a `Build` has no unit there | **Not a crash, rows for it are #46.** A row with no unit already draws (spec 025 D8). A spec confirms an adjustment-phase result and a retreat-phase result draw (Story 4). The text of those rows is **#46**: `order_words` returns nothing for a retreat, disband or build (an empty order line), a retreat row finds the attacker and not the dislodged unit in the position's units so it reads "Order for …", and a build's `unit_type` and `coast` are not shown. |
 | Code to look at: `next_movement_position` keeps ownership and accepts only a retreat position | **#46** (D1). It is unchanged and says so in its comment. |
-| The two comments on #144: check `winner` before `position.phase`; adjudicate an adjustment phase even with no orders submitted | Both are about `TA.next_phase`, so both are **#46**. The hand-off names them. |
+| Must do: check an order as entered with `TA.check` and handle the five new reasons | **Fixed.** `Seat` already checks every order through `RulesEngine.check`; the five new reasons have sentences (D5). |
+| Must do: stop relying on the raise for an adjustment position, on empty `legal_orders` there, and on duplicates raising in that phase | **Fixed** for the raise (spec `:43`). The app never relied on the empty list, and never meets duplicates (Changed 4). |
+| Comment 1 on #144: move the app's own next-phase logic onto `TA.next_phase` | **#46**, by the maintainer's rule (D1). |
+| Comment 2 on #144: check `winner` before `position.phase` | **#46.** It is about reading `TA.next_phase`'s result. |
+| Comment 2 on #144: adjudicate an adjustment phase even when no orders were submitted | **#46.** It is about the flow into `TA.next_phase`. The engine call itself works for an empty order list (Story 2). |
 
 Close decision (for Gate A): **#134 is fully handled and this pull request closes it.** #135 and #144 each keep "what the app must do" items that are #46's (play and sequence the new phases), so this pull request does not close them. It leaves each open with a comment that lists exactly what remains and names #46, and #46 closes them. If the coordinator prefers to close #135 on the ground that its upgrade obligations are all met, that is a one-line change.
 
 **D3. `RulesEngine` takes all nine order classes.** The list of order classes it accepts in `load_order` gains `Retreat`, `Disband` and `Build`. Nothing else in `RulesEngine`'s public interface changes: `adjudicate`, `check`, `legal_orders` and the four loaders pass through. A player can now send a retreat, disband or build order to a movement phase: it is refused with the `:wrong_phase` sentence, which is better than the "couldn't be read" it would get with six classes. Orders for units the seat does not have, or builds on an empty province, are still refused by `Seat` as before; making a build orderable is #46.
 
-**D4. The paradox warning.** The gem now specifies every outcome of a flagged board (the Szykman rule's fleet-holds form; DATC 4.A.2, which is cited by number here and never quoted). The banner stays, with the same marker (`data-paradox`) and the same `warning` tone, because a table may play another paradox rule and the host should know a paradox was settled. Its text changes from "…so these outcomes can't be trusted. Settle this phase by hand." to a sentence that says what the engine did and that a table with another paradox rule can settle the phase by hand. The wording is chosen in the plan, written from scratch, free of the words spec 025 AC-7.3 forbids. *Recommended; Gate A confirms.* The alternative, removing the banner, loses the only sign that a paradox happened.
+**D4. The paradox warning.** The gem now specifies every outcome of a flagged board (the Szykman rule's fleet-holds form; DATC 4.A.2, which is cited by number here and never quoted). The banner stays, with the same marker (`data-paradox`) and the same `warning` tone, because a table may play another paradox rule and the host should know a paradox was settled. Its text changes from "…so these outcomes can't be trusted. Settle this phase by hand." to a sentence that says what the engine did and that a table with another paradox rule can settle the phase by hand. The new sentence, written from scratch and free of the words spec 025 AC-7.3 forbids, is: "The rules engine found a convoy paradox in this phase and settled it with the Szykman rule: each convoying fleet caught in it counts as holding. If your table settles paradoxes another way, settle this phase by hand." *Recommended; Gate A confirms.* The alternative, removing the banner, loses the only sign that a paradox happened. A paradox result stored under 0.2.0 (its outcomes were then unspecified) shows the same sentence; see Known limits.
 
 **D5. Words and sentences, all in one place each.**
-- `OutcomeHelper::OUTCOME_WORDS` gains `disbanded` and `ignored`, so every result the gem can give has a word: eleven results plus "dislodged". No glyph is added (spec 082 D7 keeps four). The plan chooses the two words ("Disbanded" and "Not carried out" are proposed), and the styleguide's outcome sample is unchanged.
-- `Seat::REASONS` gains a sentence for each of `attacker_province`, `occupied`, `standoff`, `no_builds_due`, `not_home_center`, `center_not_owned`, `fleet_not_allowed` and `no_disbands_due`. The sentence for `wrong_phase` becomes about the kind of order and the phase, with no mention of "movement". Sentences for an order not tied to a unit (a build) do not use the unit placeholders.
+- `OutcomeHelper::OUTCOME_WORDS` gains `disbanded` and `ignored`, so every result the gem can give has a word: eleven results plus "dislodged". No glyph is added (spec 082 D7 keeps four). The two words are "Disbanded" and "Not carried out". The styleguide's Results sample is unchanged: it shows ten tags and `styleguide_spec.rb` expected exactly the word table's values, so that one check becomes "every tag the sample shows is a word of the table, and the sample shows the four glyphed ones". The two new words join the sample in #46, which draws those rows.
+- `Seat::REASONS` gains a sentence for each of `attacker_province`, `occupied`, `standoff`, `no_builds_due`, `not_home_center`, `center_not_owned`, `fleet_not_allowed` and `no_disbands_due`. The sentence for `wrong_phase` becomes about the kind of order and the phase, with no mention of "movement". Sentences for an order not tied to a unit (a build), and the one for `occupied`, which a retreat and a build both give, do not use the unit placeholders: `wrong_phase`, `occupied`, `no_builds_due`, `not_home_center`, `center_not_owned`, `fleet_not_allowed` and `no_disbands_due` name no unit; `attacker_province` and `standoff` do.
 
-**D6. Stored results from 0.2.0.** No migration. A 0.2.0 result is a hash form the 0.3.0 gem still reads (`format` stays 1, no existing hash form changes, per the Changelog). A 0.2.0 paradox result (unspecified outcomes) also still loads. It simply shows the new paradox sentence. The app has never been deployed with real players' data that this would matter to, and #30's instance has only playtest games.
+**D6. Stored results from 0.2.0.** No migration. A 0.2.0 result is a hash form the 0.3.0 gem still reads (`format` stays 1, no existing hash form changes, per the Changelog). A 0.2.0 paradox result (unspecified outcomes) also still loads. It simply shows the new paradox sentence. The only stored results are the playtest's own.
 
 **D7. The early-warning job.** `early-warning.yml` triggers on a pull request only when `adjudicator/**` changes, so it will not start on this web-only pull request by itself. It is started by hand on the pushed branch (`gh workflow run early-warning.yml --ref web/45-gem-0.3.0`) and its run is linked in the pull request. It runs the app's specs against the gem's code in the same checkout, which is what the tag points at, so it should be green. If it is not, the pull request names what is red and why. It never blocks a merge.
 
-**D8. Files touched.** The plan lists every file with its reason; the set is: `Gemfile`, `Gemfile.lock`; `app/models/rules_engine.rb` (the class list, and the comments that say "until 1.0 uses what gem 0.3.0 works out"); `app/models/seat.rb` (the sentences); `app/helpers/outcome_helper.rb` (the words); `app/views/results/_section.html.erb` (the paradox sentence); `app/models/phase_results.rb` (a comment that names gem 0.2.0); their specs; the specs this feature amends (019, 022, 025, 029) and `spec/docs/spec_amendments_spec.rb`; and the spec files under `spec/` named in the traceability table. Never `adjudicator/`.
+**D8. Files touched.** The plan lists every file with its reason; the set is: `Gemfile`, `Gemfile.lock`; `app/models/rules_engine.rb` (the class list, and the comments that say "until 1.0 uses what gem 0.3.0 works out"); `app/models/seat.rb` (the sentences); `app/helpers/outcome_helper.rb` (the words); `app/views/results/_section.html.erb` (the paradox sentence); `app/models/phase_results.rb` (a comment that names gem 0.2.0); their specs, including `spec/support/results_fixtures.rb` (the fixture builder takes the phase of the result's position, which it fixes as retreat today) and `spec/requests/styleguide_spec.rb` (D5); the specs this feature amends (019, 022, 023, 025, 029 and 082), `docs/design-system.md` ("the other six kinds") and `spec/docs/spec_amendments_spec.rb`; and the spec files under `spec/` named in the traceability table. Never `adjudicator/`.
 
 ## User Stories and Acceptance Criteria
 
@@ -154,27 +159,28 @@ Close decision (for Gate A): **#134 is fully handled and this pull request close
 
 - [ ] **AC-3.1** Given the DATC 6.F.16 position (a convoying fleet set aside by the paradox rule while both attacks on it bounce) with its orders saved through the seats and the phase revealed When the host page and a seat page are fetched Then the French fleet's convoy outcome has `result` "disrupted" and `dislodged` false in the stored result; its row shows the "Convoy disrupted" tag and no Dislodged tag; the host page has no `data-dislodged` banner; and each page has exactly one `data-paradox` warning.
 - [ ] **AC-3.2** Given the DATC 6.F.14 position with its orders saved through the seats and the phase revealed When the stored result is read Then its convoy outcome is "disrupted" with `dislodged` true, its other three outcomes are the ones the gem documents for this case ("succeeded", "given", "no_route"), the host page has one `data-dislodged` banner for France's fleet, the fleet's row shows the Dislodged tag first and then "Convoy disrupted", and each page has one `data-paradox` warning.
-- [ ] **AC-3.3** Given a stored result whose `paradox` is true When any results view is drawn Then it carries one `warning` banner marked `data-paradox` whose text no longer says that the outcomes "can't be trusted" and no longer tells the host to settle the phase by hand without saying why, and it still passes the words scan of spec 025 AC-7.3; given `paradox` false there is none.
-- [ ] **AC-3.4** Given any real movement result When the results pages are drawn Then `PhaseResults` is unchanged in behavior (it still reads only the hash form), and the existing results, secrecy and system specs pass without change except the paradox sentence's own assertions.
+- [ ] **AC-3.3** Given a stored result whose `paradox` is true When any results view is drawn Then it carries one `warning` banner marked `data-paradox` whose text is the sentence of D4 (compared in full in one spec), does not include "can't be trusted", and passes the words scan of spec 025 AC-7.3; given `paradox` false there is none.
+- [ ] **AC-3.4** Given any real movement result When the results pages are drawn Then `PhaseResults` is unchanged in behavior (it still reads only the hash form), and the existing results, secrecy and system specs pass without change; the only edits to existing results specs are the 6.F.14 example of `real_results_spec.rb` (AC-3.2), the paradox example of `results_spec.rb` (AC-3.3) and the styleguide's every-tag check (D5).
 
 ### Story 4: No result and no refusal can raise
 
 **As a** player **I want** no page to break on a result or reason the gem can now give **So that** the table is never stopped by a crash
 
-- [ ] **AC-4.1** Given the gem's eleven results When `OutcomeHelper` is asked for the words of each Then each has a non-empty word and none raises; the words are "Disbanded" and "Not carried out" for the two new ones, unless the plan names others; `OUTCOME_WORDS.keys` equals the eleven results plus "dislodged" (`spec/helpers/outcome_helper_spec.rb`).
-- [ ] **AC-4.2** Given a stored adjustment-phase result with a succeeded `Build`, an ignored `Build`, a disbanded `Disband` and an implied `Disband`, and a stored retreat-phase result with a succeeded `Retreat`, a bounced `Retreat` and a disbanded `Disband` When the host results page and a seat results page are fetched Then each answers 200 and every row shows the word of its result, with no `KeyError` and no 500 (the text of those rows beyond their tags is #46).
-- [ ] **AC-4.3** Given each of the 25 rejection reasons the gem documents (the 17 of 0.2.0 and the eight new ones) When `Seat::REASONS` is read Then each has its own sentence (none falls to the generic "That order isn't legal."), each formats without error with the unit placeholders, and the sentence for `wrong_phase` does not contain the word "movement" (`spec/models/seat_orders_spec.rb`, extending the example at line 79).
+- [ ] **AC-4.1** Given the gem's eleven results When `OutcomeHelper` is asked for the words of each Then each has a non-empty word and none raises; the words are "Disbanded" and "Not carried out" for the two new ones; `OUTCOME_WORDS.keys` equals the eleven results plus "dislodged" (`spec/helpers/outcome_helper_spec.rb`).
+- [ ] **AC-4.2** Given a stored adjustment-phase result with a succeeded `Build`, an ignored `Build`, a disbanded `Disband` and an implied `Disband`, and a stored retreat-phase result with a succeeded `Retreat`, a bounced `Retreat` and a disbanded `Disband` When the host results page and a seat results page are fetched Then each answers 200 and every row shows the word of its result, with no `KeyError` and no 500 (the text of those rows beyond their tags is #46). The results are built from `RulesEngine.adjudicate` on a real retreat position and a real adjustment position, or by the fixture builder with the phase it now takes (D8).
+- [ ] **AC-4.3** Given each of the 25 rejection reasons the gem documents (the 17 of 0.2.0 and the eight new ones) When `Seat::REASONS` is read Then each has its own sentence (none falls to the generic "That order isn't legal."), each formats without error with the unit placeholders, each names the unit ("army in LON") except the seven of D5 that name none, and the sentence for `wrong_phase` does not contain the word "movement" (`spec/models/seat_orders_spec.rb`, extending the examples at lines 79 to 88).
 - [ ] **AC-4.4** Given a player who saves a build order for the seat's own unit's province in a movement phase When the seat saves it Then the save is refused with the `wrong_phase` sentence and nothing is stored (the order is a gem order class now, so it is checked and not "couldn't be read").
 
 ### Story 5: Earlier specs are brought up to date
 
-**As a** reader of specs 019, 022, 025 and 029 **I want** them to say what changed **So that** none describes the gem as it was
+**As a** reader of specs 019, 022, 023, 025, 029 and 082 **I want** them to say what changed **So that** none describes the gem as it was
 
 - [ ] **AC-5.1** Given spec 019 (now 1.3.0) When read Then its version moves to 1.4.0 and a changelog row says that "the six order types" of AC-2.5 and AC-4.2 and the six classes `load_order` tests are nine from gem 0.3.0, by spec 045, and that nothing else of the boundary changes.
 - [ ] **AC-5.2** Given spec 022 (now 1.10.0) When read Then its version moves to the next free minor and a changelog row says that AC-5.6's "the gem may change this at 0.3.0" and D3's "until 1.0 uses what gem 0.3.0 works out" are settled by spec 045: gem 0.3.0 is in use, `next_movement_position` is unchanged, and the move onto `TA.next_phase` belongs to #46.
-- [ ] **AC-5.3** Given spec 025 (now 1.3.0) When read Then its version moves to the next free minor and a changelog row says that D6's paradox paragraph and AC-7.4's sentence are amended by spec 045 (the outcomes are specified, the warning's text changes, its marker and tone stand) and that its Known limits entry about unspecified paradox outcomes no longer holds.
-- [ ] **AC-5.4** Given spec 029 (now 1.0.1) When read Then a changelog row (a patch) says that its Known limits about unspecified paradox outcomes and about the absence of retreat and build phases describe 0.2.0, and that spec 045 moved the pin to 0.3.0.
-- [ ] **AC-5.5** Given those four specs When `spec/docs/spec_amendments_spec.rb` runs Then one example each finds the row by its text "spec 045" and checks that the version line is that row's own version or a later one, as for the earlier amendments.
+- [ ] **AC-5.3** Given spec 025 (now 1.3.0) When read Then its version moves to the next free minor and a changelog row says that, by spec 045, D6's paradox paragraph and AC-7.4's sentence are amended (the outcomes are specified, the warning's text changes, its marker and tone stand), D6's `disrupted` row and the nine-symbol lines (D6, AC-1.4 and the error table) read eleven, a `disrupted` fleet carries the Dislodged tag only when `dislodged` is true, and AC-8.1's "every tag" is the subset check of D5.
+- [ ] **AC-5.4** Given spec 029 (now 1.0.1) When read Then a changelog row (a patch) says that its Known limits about unspecified paradox outcomes, the absence of retreat and build phases, and a disrupted fleet carrying the Dislodged tag describe 0.2.0, and that spec 045 moved the pin to 0.3.0.
+- [ ] **AC-5.5** Given specs 023 and 082 and `docs/design-system.md` When read Then spec 023's sentence that six order shapes "are all there is" and spec 082's and the design system's "the other six kinds" are amended by changelog rows (023 and 082) and an edit (the design system): the gem has nine order classes (the movement picker covers the six of the movement phase; the other three are #46) and eight outcome kinds show their word alone.
+- [ ] **AC-5.6** Given those six specs When `spec/docs/spec_amendments_spec.rb` runs Then one example each finds the row by its text "spec 045" and checks that the version line is that row's own version or a later one, as for the earlier amendments.
 
 ## Functional Requirements
 
@@ -214,10 +220,12 @@ Close decision (for Gate A): **#134 is fully handled and this pull request close
 - Retreats and builds are still made by hand by the host with the position editor (spec 027) until #46. The game flow never opens a retreat or adjustment phase.
 - A results row for a civil-disorder `Disband` would read "No valid order, so it held" (spec 025 D8) if one were drawn. No flow draws one yet; #46 fixes it.
 - Supply-center ownership after a fall is still corrected by the host (spec 022 D3) until #46.
+- A paradox result stored under 0.2.0 had unspecified outcomes but now shows the sentence that says the engine settled it. Only playtest games hold one.
+- A retreat, disband or build row would show an empty order line, and a retreat row "Order for …", if one were drawn (D2). No flow draws one yet; #46 does.
 
 ## Read first (the Issue's first "Done when" item)
 
-The gem's `CHANGELOG.md` at the tag was read, section 0.3.0, "Added" and "Changed" (nine entries, all accounted for in D2). `adjudicator/docs/interface.md` and `adjudicator/docs/datc-compliance.md` were read; the app uses nothing beyond `interface.md`. The open Interface change Issues are #134, #135 and #144, with the two comments on #144 (`TA.next_phase` order of checks; adjudicate an adjustment phase with no orders) and the note on #38. Nothing else under `gh issue list --label interface` is open for the app.
+The gem's `CHANGELOG.md` at the tag was read, section 0.3.0, "Added" and "Changed" (nine entries, all accounted for in D2). `adjudicator/docs/interface.md` and `adjudicator/docs/datc-compliance.md` were read; the app uses nothing beyond `interface.md`. The open Interface change Issues are #134, #135 and #144, with the two comments on #144 (comment 1, the note for #45 about moving onto `TA.next_phase`; comment 2, the `winner` check and the adjudication of an adjustment phase with no orders). Nothing else under `gh issue list --label interface` is open for the app.
 
 ## Open Questions
 
@@ -233,12 +241,15 @@ Everything in the right-hand column of D1, and any change under `adjudicator/`.
 |---|---|
 | AC-1.1 | `spec/config/gemfile_pin_spec.rb` |
 | AC-1.2 | `BUNDLE_FROZEN=true bundle install` |
-| AC-2.1, AC-2.2, AC-2.3, AC-2.4 | `spec/models/rules_engine_adjudicate_spec.rb` (AC-2.1 written first, it is the example that is red today) |
+| AC-2.1, AC-2.4 | `spec/models/rules_engine_adjudicate_spec.rb` (AC-2.1 written first, it is the example that is red today) |
+| AC-2.2 | `spec/models/rules_engine_spec.rb` (the loader examples) and `spec/models/stored_gem_objects_spec.rb` (the order column) |
+| AC-2.3 | `spec/models/stored_gem_objects_spec.rb` (the adjudication column) |
 | AC-2.5 | `spec/models/phase_reveal_real_engine_spec.rb`, `spec/models/rules_engine_next_phase_spec.rb`, `spec/models/phase_reveal_spec.rb` (unchanged) |
 | AC-3.1, AC-3.2 | `spec/requests/real_results_spec.rb` |
-| AC-3.3 | `spec/requests/results_spec.rb`, `spec/views/results_partials_spec.rb` |
+| AC-3.3 | `spec/requests/results_spec.rb`, `spec/views/results_partials_spec.rb` (sentence in full) |
+| D5's styleguide check | `spec/requests/styleguide_spec.rb` |
 | AC-3.4 | The whole results, secrecy and system suites, and review |
 | AC-4.1 | `spec/helpers/outcome_helper_spec.rb` |
-| AC-4.2 | `spec/requests/real_results_spec.rb` or `spec/requests/results_spec.rb` (the plan chooses) |
+| AC-4.2 | `spec/requests/results_spec.rb`, with `spec/support/results_fixtures.rb` |
 | AC-4.3, AC-4.4 | `spec/models/seat_orders_spec.rb` |
-| AC-5.1 to AC-5.5 | `spec/docs/spec_amendments_spec.rb` |
+| AC-5.1 to AC-5.6 | `spec/docs/spec_amendments_spec.rb` |
