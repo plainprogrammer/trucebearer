@@ -171,7 +171,11 @@ RSpec.describe "Results after the reveal", type: :request do
 
     it "shows one paradox banner for a paradox result and none otherwise (AC-7.4)" do
       revealed_phase_with(game, outcomes: [], paradox: true)
-      each_view { |name, session| expect(page(session).css("section[data-results] [data-paradox]").size).to eq(1), name }
+      each_view do |name, session|
+        expect(page(session).css("section[data-results] [data-paradox]").size).to eq(1), name
+        expect(page(session).at_css("section[data-results] [data-paradox]").text).not_to include("can't be trusted"), name
+        expect(page(session).css("section[data-results]").text).not_to match(/official|licensed|authorized|confirmed|verified|\bfinal\b|real results/i), name
+      end
 
       other = create_game(power: "england")
       revealed_phase_with(other.game, outcomes: [])

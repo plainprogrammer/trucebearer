@@ -6,7 +6,7 @@
   <%= link_to "Skip to orders", "#enter-orders", class: "button button--secondary" if skip %>
   <% if results.paradox? %>
     <%= render "shared/banner", kind: "warning", marker: "paradox",
-          text: "The rules engine found a convoy paradox in this phase, so these outcomes can't be trusted. Settle this phase by hand." %>
+          text: "The rules engine found a convoy paradox in this phase and settled it with the Szykman rule: each convoying fleet caught in it counts as holding. If your table settles paradoxes another way, settle this phase by hand." %>
   <% end %>
   <% if banners %>
     <% results.banners.each do |dislodged| %>

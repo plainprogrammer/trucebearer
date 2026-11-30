@@ -83,6 +83,12 @@ RSpec.describe "results partials", type: :view do
 
     odd = revealed_phase_with(Game.start!(power: "england").game, outcomes: [], paradox: true)
     expect(draw(odd).css("[data-paradox].banner--warning").size).to eq(1)
+
+    # Spec 045 D4, AC-3.3: the engine settles a paradox now, so the banner says what it did and no longer calls the outcomes untrustworthy.
+    paradox_sentence = "Warning: The rules engine found a convoy paradox in this phase and settled it with the Szykman rule: each convoying fleet caught in it counts as holding. If your table settles paradoxes another way, settle this phase by hand."
+    banner = draw(odd).at_css("[data-paradox].banner--warning")
+    expect(banner.text.squish).to eq(paradox_sentence)
+    expect(banner.text).not_to include("can't be trusted")
   end
 
   it "has one banner for each dislodged unit, equal to the Dislodged tags, and none when banners is false (AC-2.2, AC-2.6)" do
