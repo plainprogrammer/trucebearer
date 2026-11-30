@@ -1,0 +1,37 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Writes docs/datc-compliance.md from the DATC fixtures and docs/ruleset.md.
+#
+#   bin/datc_report           rewrite the page
+#   bin/datc_report --check   exit 1 when the page is stale; write nothing
+
+require "optparse"
+require_relative "datc_report_tools/report"
+
+check = false
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: bin/datc_report [--check]"
+  opts.on("--check", "Exit 1 when docs/datc-compliance.md is stale; write nothing") { check = true }
+end
+begin
+  args = parser.parse(ARGV)
+rescue OptionParser::ParseError => e
+  abort "bin/datc_report: #{e.message}\n#{parser}"
+end
+abort parser.to_s unless args.empty?
+
+begin
+  report = DatcReportTools::Report.for(File.expand_path("..", __dir__))
+  if check
+    exit 0 if report.current?
+
+    warn "bin/datc_report: docs/datc-compliance.md is out of date; run bin/datc_report and commit the result"
+    exit 1
+  end
+  report.write
+  puts "Wrote docs/datc-compliance.md"
+rescue DatcReportTools::Error => e
+  warn "bin/datc_report: #{e.message}"
+  exit 1
+end
