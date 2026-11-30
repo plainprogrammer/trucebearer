@@ -432,4 +432,29 @@ RSpec.describe "Naming a game", type: :request do
       check.call
     end
   end
+
+  describe "the name is no oracle and no join-page text (AC-4.4, AC-4.5)" do
+    it "gives a stranger the same page for a named game that exists and one that does not" do
+      created = create_game(name: "Quartzfield table")
+
+      [ "", "/host" ].each do |suffix|
+        stranger_responses(created, suffix: suffix).each do |condition, (existing, missing)|
+          expect(existing).to eq(missing), "#{condition} on #{suffix.inspect}: responses differ"
+          expect(existing[1]).not_to include("Quartzfield")
+        end
+      end
+    end
+
+    it "is on no join page, with a code or without" do
+      created = create_game(name: "Quartzfield table")
+      code = created.game.join_code
+      stranger = open_session
+
+      [ [ :get, "/join" ], [ :get, "/join/#{code}" ], [ :post, "/join" ], [ :post, "/join/#{code}/seat" ], [ :get, "/join/NOSUCH" ] ].each do |verb, path|
+        params = verb == :post ? { code: code, power: "france" } : {}
+        stranger.public_send(verb, path, params: params)
+        expect(stranger.response.body).not_to include("Quartzfield"), "#{verb} #{path}"
+      end
+    end
+  end
 end

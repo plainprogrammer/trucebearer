@@ -77,7 +77,8 @@ RSpec.describe "Order secrecy", type: :request do
 
   # A game with the host on Germany, England and France seated, and a viewer of every kind that is not England.
   describe "the sweep" do
-    let!(:created) { create_game(power: "germany") }
+    let(:game_name) { "Quartzfield table" } # spec 121: the sweep's game has a name, to see where it shows (it is not the style guide sample's)
+    let!(:created) { create_game(power: "germany", name: game_name) }
     let(:game) { created.game }
     let(:id) { game.public_id }
     let!(:england_seat_and_token) do
@@ -152,6 +153,11 @@ RSpec.describe "Order secrecy", type: :request do
       expect(listed["the host, stepped into France"].map(&:first)).to eq([ "/games/#{id}/host" ])
     end
 
+    it "shows the game's name only to a browser that belongs to the game (spec 121 AC-4.3)" do
+      set_orders(:none)
+      name_in_exactly_the_allowed_pages(snapshot)
+    end
+
     ENTRIES = {
       none: {},
       one: { "lon" => [ :move, :lon, :nth ] },
@@ -190,6 +196,20 @@ RSpec.describe "Order secrecy", type: :request do
         end
         [ name, responses ]
       end
+    end
+
+    # Spec 121 AC-4.3: the game's name is in a response if and only if it is the home page for a viewer whose cookies verify, or the host
+    # page for a viewer who holds the host cookie. An exact set: no other pair may hold it and every allowed pair must.
+    NAME_HOME_VIEWERS = [ "another seat", "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ].freeze
+    NAME_HOST_VIEWERS = [ "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ].freeze
+
+    def name_in_exactly_the_allowed_pages(shot)
+      expect(game_name).not_to eq("Friday group") # the style guide's sample name, which every viewer sees on GET /styleguide
+      holding = shot.flat_map { |viewer, routes| routes.select { |_label, response| response[1].include?(game_name) }.keys.map { |label| [ viewer, label ] } }
+      allowed = NAME_HOME_VIEWERS.map { |viewer| [ viewer, "GET /" ] } + NAME_HOST_VIEWERS.map { |viewer| [ viewer, "GET /games/:public_id/host" ] }
+
+      expect(shot.fetch("a stranger")).to include("GET /styleguide")
+      expect(holding).to match_array(allowed)
     end
 
     def differences(before, after, except: [])
@@ -485,6 +505,14 @@ RSpec.describe "Order secrecy", type: :request do
           changed = differences(baseline, snapshot)
           expect(changed).to be_empty, "the pages changed when England's phase-2 orders became #{name}: #{changed.join('; ')}"
         end
+      end
+
+      it "shows the game's name in the same pages after a reveal, results pages included (spec 121 AC-4.3)" do
+        set_orders2(:none)
+        shot = snapshot
+
+        name_in_exactly_the_allowed_pages(shot)
+        expect(shot.fetch("another seat").keys.grep(/results.*\(revealed\)/)).not_to be_empty # the real results pages are in the snapshot
       end
 
       it "differs, when England's submitted state flips, only in England's status row and the open number's reveal confirmation (AC-5.3)" do
