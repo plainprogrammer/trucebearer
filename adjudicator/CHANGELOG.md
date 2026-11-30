@@ -8,7 +8,14 @@ Releases are git tags named `adjudicator-vX.Y.Z`.
 
 ### Added
 
+- Retreat phases (#36). `TA::Order::Retreat` and `TA::Order::Disband` are two more order classes (types `"retreat"` and `"disband"`, `format` 1). `TA.retreat_options(position, unit)` lists where a dislodged unit may retreat to: not its own province, not the province the attack came from (unless it came by convoy), not an occupied province, not a province left empty by a standoff, and, as for moves, only a place one step away with the strict coast rule. `TA.check` judges the two orders with three new reasons (`:attacker_province`, `:occupied`, `:standoff`), `TA.legal_orders` lists a dislodged unit's disband first and then its retreats, and `TA.adjudicate` resolves a retreat phase: legal retreats to one province all fail, a unit with no legal order is disbanded by an implied `Disband`, and the next position stays in the retreat phase with no dislodged units and no standoffs, ready for the next-phase step. The new result `:disbanded` makes ten. All 17 DATC cases of 6.H and the retreat step of 6.F.7 are fixtures in `spec/datc/retreat/`, each run from the movement phase, and 180 seeded random retreat phases are checked against an independent reference. `docs/interface.md` gains the `## Retreats` section and `docs/ruleset.md` records the choices.
+
 ### Changed
+
+- `TA.adjudicate` now takes a retreat-phase position and resolves it; it raised `TA::InvalidInput` for one before. A position in the adjustment phase still raises (#36).
+- `TA.legal_orders` lists the orders of a dislodged unit in a retreat-phase position; it was empty for every position that wasn't in a movement phase (#36).
+- `:bounced` is also the result of a retreat that failed because another retreat named the same province; the unit is disbanded (#36).
+- `:wrong_phase` now means that the order's class doesn't belong to the position's phase (a movement order needs a movement phase, a retreat or disband order a retreat phase); the answer for the six movement orders is unchanged. `TA.check` and `TA.adjudicate` accept eight order classes, a retreat-class order in a movement phase being `:wrong_phase` or `:void` (#36).
 
 ### Fixed
 

@@ -14,7 +14,8 @@ require_relative "../../support/board"
 #   - the TA.adjudicate calls in its own section (#14).
 # The TA::CheckResult examples, the three CheckResult lines at the end of "Impossible
 # objects" and the TA.check examples run in check_examples_spec.rb (#11). The
-# TA.legal_orders examples run in legal_orders_examples_spec.rb (#12).
+# TA.legal_orders examples run in legal_orders_examples_spec.rb (#12). The retreat examples (`## Retreats`)
+# run in retreat_examples_spec.rb (#36).
 RSpec.describe "docs/interface.md examples" do
   describe "TA::Location, TA::Unit and TA::DislodgedUnit" do
     it "gives the hash forms the document shows" do
