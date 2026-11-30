@@ -1,0 +1,13 @@
+case: "6.I.2"
+summary: "A fleet can't be built in an inland home center"
+position:
+  units: []
+  ownership: {mos: russia}
+counts:
+  russia: {builds: 1, disbands: 0}
+orders:
+  - order: {type: build, power: russia, at: mos, unit_type: fleet}
+    check: {legal: false, reason: fleet_not_allowed}
+    result: void
+after:
+  units: []

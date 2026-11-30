@@ -1,0 +1,17 @@
+case: "6.I.7"
+summary: "The same build is ordered twice: the first is made and the repeat has no effect, without an error"
+position:
+  units: []
+  ownership: {mos: russia, bud: russia}
+counts:
+  russia: {builds: 2, disbands: 0}
+orders:
+  - order: {type: build, power: russia, at: mos, unit_type: army}
+    check: {legal: true}
+    result: succeeded
+  - order: {type: build, power: russia, at: mos, unit_type: army}
+    check: {legal: true}
+    result: ignored
+after:
+  units:
+    - {power: russia, type: army, at: mos}

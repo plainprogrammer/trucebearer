@@ -47,13 +47,11 @@ RSpec.describe "TA.adjudicate: the examples of docs/interface.md" do
     expect(result.position.standoffs).to eq([:gal])
   end
 
-  it "raises for two orders of one power for one province, and for an adjustment position" do
+  it "raises for two orders of one power for one province" do
     expect { TA.adjudicate(start, [O::Hold.new(power: :england, at: :lon), O::Hold.new(power: :england, at: :lon)]) }
       .to raise_error(TA::InvalidInput)
     retreat = TA.adjudicate(start, []).position
     expect(TA.adjudicate(retreat, []).outcomes).to eq([])   # a retreat position is resolved
-    adjustment = TA::Position.from_h(retreat.to_h.merge("phase" => "adjustment"))
-    expect { TA.adjudicate(adjustment, []) }.to raise_error(TA::InvalidInput)
   end
 
   it "voids an order from a power that doesn't own the unit, and holds the unit" do

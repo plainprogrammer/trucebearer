@@ -57,6 +57,8 @@ RSpec.describe "Marshal round trips of the value objects" do
     ["SupportHold", -> { O::SupportHold.new(power: :germany, at: :mun, target: :ber) }],
     ["SupportMove", -> { O::SupportMove.new(power: :france, at: :por, from: :mao, to: :spa) }],
     ["Convoy", -> { O::Convoy.new(power: :england, at: :nth, from: :lon, to: :nwy) }],
+    ["Build with a coast", -> { O::Build.new(power: :russia, at: :stp, unit_type: :fleet, coast: :sc) }],
+    ["Build without a coast", -> { O::Build.new(power: :russia, at: :mos, unit_type: :army) }],
     ["CheckResult, legal", -> { TA::CheckResult.new(legal: true, reasons: []) }],
     ["CheckResult, illegal", -> { TA::CheckResult.new(legal: false, reasons: [:no_unit]) }],
     ["Outcome, an implied hold", -> { TA::Outcome.new(order: O::Hold.new(power: :england, at: :lon), result: :held, submitted: false, dislodged: false) }],

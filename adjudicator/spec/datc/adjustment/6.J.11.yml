@@ -1,0 +1,14 @@
+case: "6.J.11"
+summary: "With no orders, one of two armies is removed when the power owns a single center, which is not one of its home centers"
+position:
+  units:
+    - {power: italy, type: army, at: alb}
+    - {power: italy, type: army, at: pie}
+  ownership: {nap: italy}
+counts:
+  italy: {builds: 0, disbands: 1}
+implied:
+  - {power: italy, at: pie}
+after:
+  units:
+    - {power: italy, type: army, at: alb}

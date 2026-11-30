@@ -1,0 +1,15 @@
+case: "6.I.6"
+summary: "A power can't build in a center it owns when that center is another power's home"
+position:
+  units:
+    - {power: germany, type: army, at: hol}
+  ownership: {war: germany, hol: germany}
+counts:
+  germany: {builds: 1, disbands: 0}
+orders:
+  - order: {type: build, power: germany, at: war, unit_type: army}
+    check: {legal: false, reason: not_home_center}
+    result: void
+after:
+  units:
+    - {power: germany, type: army, at: hol}

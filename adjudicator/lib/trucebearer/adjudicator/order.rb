@@ -2,11 +2,14 @@
 
 module Trucebearer
   module Adjudicator
-    # The eight orders: six movement orders and the two retreat-phase orders. Each is a Data
-    # class with the fields power and at (a province field) first, then its own. Storable:
-    # the hash form carries format.
+    # The nine orders: six movement orders, the two retreat-phase orders and the adjustment-phase
+    # build. Each is a Data class with the fields power and at (a province field) first, then its
+    # own. Storable: the hash form carries format.
     module Order
       TYPES = {}
+
+      # Internal: the coasts any province has, for reading a "coast" from a hash form.
+      COASTS = Map.classic.provinces.flat_map(&:coasts).uniq.freeze
 
       def self.from_h(hash)
         Shape.hash!(hash, "order")
@@ -19,12 +22,12 @@ module Trucebearer
       end
 
       # Internal: builds one order class. Called only below.
-      def self.define(type, *own_fields)
+      def self.define(type, *own_fields, defaults: {})
         klass = Data.define(:power, :at, *own_fields)
         klass.class_eval do
           include Shape::Marshalable
           define_method(:initialize) do |**given|
-            super(**given)
+            super(**defaults.merge(given))
             Order.validate!(self)
           end
           define_method(:to_h) { Order.hash_form(type, self) }
@@ -42,16 +45,27 @@ module Trucebearer
           case name
           when :power then Shape.symbol_of(value, Shape::POWERS, "power", "power")
           when :destination then Shape.instance_of!(value, Location, "destination")
+          when :unit_type then Shape.symbol_of(value, Shape::UNIT_TYPES, "unit_type", "unit type")
+          when :coast then check_coast!(order, value)
           else Shape.symbol_of(value, Shape::PROVINCES, name.to_s, "province")
           end
         end
+      end
+
+      # Internal: a build's coast is nil or a coast its province has (as a Location checks).
+      def self.check_coast!(order, value)
+        return if value.nil?
+        raise InvalidInput, "\"coast\" must be a Symbol or nil, got #{value.inspect}" unless value.is_a?(Symbol)
+        return if Map.classic.coasts(order.at).include?(value)
+
+        raise InvalidInput, "province #{order.at.inspect} has no coast #{value.inspect}"
       end
 
       # Internal: the hash form of an order, "format" and "type" first.
       def self.hash_form(type, order)
         fields = order.class.members.to_h do |name|
           value = order.public_send(name)
-          [name.to_s, value.is_a?(Symbol) ? value.to_s : value.to_h]
+          [name.to_s, case value when Symbol then value.to_s when nil then nil else value.to_h end]
         end
         { "format" => Shape::FORMAT, "type" => type }.merge(fields)
       end
@@ -72,6 +86,8 @@ module Trucebearer
         case name
         when :power then Shape.text_of(value, Shape::POWERS, "power", "power")
         when :destination then Location.from_h(value)
+        when :unit_type then Shape.text_of(value, Shape::UNIT_TYPES, "unit_type", "unit type")
+        when :coast then value.nil? ? nil : Shape.text_of(value, COASTS, "coast", "coast")
         else Shape.text_of(value, Shape::PROVINCES, name.to_s, "province")
         end
       end
@@ -84,9 +100,10 @@ module Trucebearer
       Convoy = define("convoy", :from, :to)
       Retreat = define("retreat", :destination)
       Disband = define("disband")
+      Build = define("build", :unit_type, :coast, defaults: { coast: nil })
 
       TYPES.freeze
-      private_constant :TYPES
+      private_constant :TYPES, :COASTS
     end
   end
 end

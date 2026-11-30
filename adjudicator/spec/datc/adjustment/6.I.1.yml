@@ -1,0 +1,24 @@
+case: "6.I.1"
+summary: "Three builds are ordered where one is due: the first is refused, the second is made and the third has no effect"
+position:
+  units:
+    - {power: germany, type: army, at: pru}
+    - {power: germany, type: army, at: sil}
+  ownership: {kie: germany, mun: germany, war: germany}
+counts:
+  germany: {builds: 1, disbands: 0}
+orders:
+  - order: {type: build, power: germany, at: war, unit_type: army}
+    check: {legal: false, reason: not_home_center}
+    result: void
+  - order: {type: build, power: germany, at: kie, unit_type: army}
+    check: {legal: true}
+    result: succeeded
+  - order: {type: build, power: germany, at: mun, unit_type: army}
+    check: {legal: true}
+    result: ignored
+after:
+  units:
+    - {power: germany, type: army, at: kie}
+    - {power: germany, type: army, at: pru}
+    - {power: germany, type: army, at: sil}

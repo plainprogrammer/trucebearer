@@ -1,0 +1,22 @@
+case: "6.J.2"
+summary: "One unit is disbanded twice: the repeat has no effect, and the other fleet goes by civil disorder"
+position:
+  units:
+    - {power: france, type: army, at: par}
+    - {power: france, type: fleet, at: nth}
+    - {power: france, type: fleet, at: eng}
+  ownership: {par: france}
+counts:
+  france: {builds: 0, disbands: 2}
+orders:
+  - order: {type: disband, power: france, at: nth}
+    check: {legal: true}
+    result: disbanded
+  - order: {type: disband, power: france, at: nth}
+    check: {legal: true}
+    result: ignored
+implied:
+  - {power: france, at: eng}
+after:
+  units:
+    - {power: france, type: army, at: par}

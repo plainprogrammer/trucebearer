@@ -1,0 +1,14 @@
+case: "6.J.12"
+summary: "With no orders, the army standing on a captured foreign center stays and the other army is removed"
+position:
+  units:
+    - {power: italy, type: army, at: war}
+    - {power: italy, type: army, at: tus}
+  ownership: {war: italy}
+counts:
+  italy: {builds: 0, disbands: 1}
+implied:
+  - {power: italy, at: tus}
+after:
+  units:
+    - {power: italy, type: army, at: war}

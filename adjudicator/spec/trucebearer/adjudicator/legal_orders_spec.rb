@@ -52,9 +52,9 @@ RSpec.describe "TA.legal_orders" do
   end
 
   describe "an empty list, never an exception (AC-2.1, AC-2.2)" do
-    it "is empty in the retreat phase and in the adjustment phase, for a unit that is on the board" do
+    it "is empty in the retreat phase, for a unit that is on the board (the adjustment phase is in legal_builds_spec)" do
       unit = Board.unit(:england, :army, "lon")
-      %i[retreat adjustment].each do |phase|
+      %i[retreat].each do |phase|
         expect(TA.legal_orders(Board.position(unit, phase: phase), unit)).to eq([])
       end
     end
@@ -219,16 +219,20 @@ RSpec.describe "TA.legal_orders" do
 
   describe "the public surface (AC-7.5)" do
     # #14 added adjudicate, Outcome and Adjudication (docs/specs/014-adjudicate-movement/spec.md);
-    # #36 added retreat_options (docs/specs/036-retreats/spec.md).
+    # #36 added retreat_options (docs/specs/036-retreats/spec.md);
+    # #37 adds the adjustment entry points (docs/specs/037-adjustments/spec.md).
     it "adds only legal_orders and retreat_options, and keeps the generator private" do
-      expect(TA.singleton_methods(false)).to contain_exactly(:check, :legal_orders, :adjudicate, :retreat_options)
-      expect(TA.constants).to contain_exactly(:Adjudication, :CheckResult, :DislodgedUnit, :InvalidInput, :Location, :Map,
+      expect(TA.singleton_methods(false)).to contain_exactly(:check, :legal_orders, :adjudicate, :retreat_options, :adjustment_counts,
+                                                      :capture_centers, :legal_builds)
+      expect(TA.constants).to contain_exactly(:Adjudication, :AdjustmentCount, :CheckResult, :DislodgedUnit, :InvalidInput, :Location, :Map,
                                               :Order, :Outcome, :Position, :Unit, :VERSION)
       expect { TA::LegalOrders }.to raise_error(NameError, /private constant/)
       expect { TA::Adjudicate }.to raise_error(NameError, /private constant/)
       expect { TA::Resolver }.to raise_error(NameError, /private constant/)
       expect { TA::Retreats }.to raise_error(NameError, /private constant/)
       expect { TA::AdjudicateRetreat }.to raise_error(NameError, /private constant/)
+      expect { TA::Adjustments }.to raise_error(NameError, /private constant/)
+      expect { TA::AdjudicateAdjustment }.to raise_error(NameError, /private constant/)
     end
   end
 end

@@ -1,0 +1,14 @@
+case: "6.J.8"
+summary: "With no orders, the army in the far inland province is removed and the fleet stays"
+position:
+  units:
+    - {power: russia, type: army, at: tyr}
+    - {power: russia, type: fleet, at: bal}
+  ownership: {war: russia}
+counts:
+  russia: {builds: 0, disbands: 1}
+implied:
+  - {power: russia, at: tyr}
+after:
+  units:
+    - {power: russia, type: fleet, at: bal}

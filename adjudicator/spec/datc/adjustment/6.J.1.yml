@@ -1,0 +1,22 @@
+case: "6.J.1"
+summary: "One disband is due but three are ordered: the order for a missing unit is refused, the first real one is made and the last has no effect"
+position:
+  units:
+    - {power: france, type: army, at: par}
+    - {power: france, type: army, at: pic}
+  ownership: {par: france}
+counts:
+  france: {builds: 0, disbands: 1}
+orders:
+  - order: {type: disband, power: france, at: gol}
+    check: {legal: false, reason: no_such_unit}
+    result: void
+  - order: {type: disband, power: france, at: pic}
+    check: {legal: true}
+    result: disbanded
+  - order: {type: disband, power: france, at: par}
+    check: {legal: true}
+    result: ignored
+after:
+  units:
+    - {power: france, type: army, at: par}

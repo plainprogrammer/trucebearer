@@ -16,6 +16,7 @@ RSpec.describe "DATC fixtures: adjudication" do
     expect(cases.map(&:id).sort).to eq(Datc::ADJUDICATED)
     expect(Datc.load_all.reject(&:after).map(&:id)).to eq([])
     expect(Datc.load_all.select(&:paradox).map(&:id)).to eq(Datc::PARADOX_CASES)
+    # 6.B.9 is left out; 6.B.14 is a build, encoded in spec/datc/adjustment/ (spec 037).
     left_out = %w[6.B.9 6.B.14]
     expect(cases.map(&:id) & left_out).to eq([])
   end

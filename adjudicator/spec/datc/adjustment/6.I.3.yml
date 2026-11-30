@@ -1,0 +1,15 @@
+case: "6.I.3"
+summary: "A home center that already holds a unit of its owner can't take a build"
+position:
+  units:
+    - {power: germany, type: army, at: ber}
+  ownership: {ber: germany, war: germany}
+counts:
+  germany: {builds: 1, disbands: 0}
+orders:
+  - order: {type: build, power: germany, at: ber, unit_type: army}
+    check: {legal: false, reason: occupied}
+    result: void
+after:
+  units:
+    - {power: germany, type: army, at: ber}

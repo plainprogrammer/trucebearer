@@ -97,14 +97,12 @@ RSpec.describe "TA.adjudicate for a retreat phase" do
   end
 
   it "raises for the inputs it refuses (AC-5.9)" do
-    adjustment = TA::Position.from_h(position.to_h.merge("phase" => "adjustment"))
     expect { TA.adjudicate(position, [db(:austria, :vie), db(:austria, :vie)]) }.to raise_error(TA::InvalidInput, /austria.*vie/)
     expect { TA.adjudicate(position, [rt(:austria, :vie, "gal"), db(:austria, :vie)]) }.to raise_error(TA::InvalidInput, /austria.*vie/)
     expect { TA.adjudicate(position, [O::Hold.new(power: :austria, at: :vie), rt(:austria, :vie, "gal")]) }.to raise_error(TA::InvalidInput, /austria.*vie/)
     expect { TA.adjudicate(position, [:retreat]) }.to raise_error(TA::InvalidInput, /:retreat/)
     expect { TA.adjudicate(position, nil) }.to raise_error(TA::InvalidInput, /orders/)
     expect { TA.adjudicate(nil, []) }.to raise_error(TA::InvalidInput, /position/)
-    expect { TA.adjudicate(adjustment, []) }.to raise_error(TA::InvalidInput, /adjustment/)
   end
 
   it "voids a retreat order given in a movement phase and changes nothing else (AC-5.10)" do
