@@ -1,2 +1,4 @@
-<%# The only writer of .outcome-tag (spec 025 AC-8.2). locals: kind (a result symbol as text, or "dislodged"). The mono face is the .mono class. %>
-<span class="outcome-tag outcome-tag--<%= kind %> mono"><%= outcome_words(kind) %></span>
+<%# The only writer of .outcome-tag (spec 025 AC-8.2). locals: kind (a result symbol as text, or "dislodged"). The mono face is the .mono class.
+    The glyph (spec 082 D7) is chosen by the kind alone and sits directly before the word, with no space; four kinds have one. %>
+<% glyph_name = outcome_glyph(kind) -%>
+<span class="outcome-tag outcome-tag--<%= kind %> mono"><%= glyph(glyph_name) if glyph_name %><%= outcome_words(kind) %></span>

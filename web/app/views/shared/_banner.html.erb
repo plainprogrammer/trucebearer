@@ -1,5 +1,7 @@
-<%# The one place a banner is written, so a glyph can be added here later (#82). locals: kind ("info", "warning" or "danger"), text, and
+<%# The one place a banner is written, and so the one place its glyph is (spec 082 D7). locals: kind ("info", "warning" or "danger"), text, and
     optionally marker, a literal word written as a data attribute so a page can tell one banner from another (spec 025: "paradox",
-    "dislodged"); it is never given user input. Words carry the kind, so colour is never the only signal. %>
+    "dislodged"); it is never given user input. The glyph comes first, chosen by the kind alone, and any other kind raises. Words carry
+    the kind too, so colour is never the only signal. %>
 <% lead = { "warning" => "Warning: ", "danger" => "Error: " }.fetch(kind.to_s, "") %>
-<p class="banner banner--<%= kind %>" role="<%= kind.to_s == "info" ? "status" : "alert" %>"<%= " data-#{marker}".html_safe if local_assigns[:marker] %>><%= lead %><%= text %></p>
+<% glyph_name = { "info" => :info, "warning" => :warning, "danger" => :error }.fetch(kind.to_s) -%>
+<p class="banner banner--<%= kind %>" role="<%= kind.to_s == "info" ? "status" : "alert" %>"<%= " data-#{marker}".html_safe if local_assigns[:marker] %>><%= glyph(glyph_name) %><%= lead %><%= text %></p>

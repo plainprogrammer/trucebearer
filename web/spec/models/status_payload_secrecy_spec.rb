@@ -69,6 +69,10 @@ RSpec.describe "The status payload", type: :channel do
 
   def power_ids = %w[austria england france germany italy russia turkey]
 
+  # Spec 082 D10: the one thing a state span may hold besides its word is the glyph for that word, byte for byte as the helper draws it.
+  def glyph_by_word = { "Submitted" => ApplicationController.helpers.glyph(:submitted), "Not submitted" => ApplicationController.helpers.glyph(:not_submitted) }
+  def glyph_for(word) = glyph_by_word.fetch(word)
+
   # Everything wrong with a payload against the exact allowlist of AC-3.1; empty means it conforms. Whitespace between
   # elements is allowed, and nothing else that is not an element.
   def violations(payload)
@@ -77,6 +81,11 @@ RSpec.describe "The status payload", type: :channel do
     streams = doc.element_children
     found << "not exactly one element at the top" unless streams.size == 1 && streams.first.name == "turbo-stream"
     return found unless found.empty?
+
+    # Compared in the raw string, before any parse: the state span is the glyph for its word, then the word, and nothing else.
+    payload.scan(%r{<span class="seat-status__state">(.*?)</span>}m).flatten.each do |inner|
+      found << "state span is not a glyph and its word" unless glyph_by_word.any? { |word, svg| inner == "#{svg}#{word}" }
+    end
 
     stream = streams.first
     found << "turbo-stream attributes" unless stream.attributes.transform_values(&:value) == { "action" => "update", "method" => "morph", "target" => "seat-status" }
@@ -99,7 +108,7 @@ RSpec.describe "The status payload", type: :channel do
       found << "badge" unless badge.name == "span" && badge["class"] == "power-badge power-badge--#{row['data-power']}" &&
                               badge.attributes.keys == [ "class" ] && badge.text == row["data-power"].capitalize && badge.element_children.empty?
       found << "state" unless state.name == "span" && state["class"] == "seat-status__state" && state.attributes.keys == [ "class" ] &&
-                              [ "Submitted", "Not submitted" ].include?(state.text) && state.element_children.empty?
+                              [ "Submitted", "Not submitted" ].include?(state.text) && state.element_children.map(&:name) == [ "svg" ]
     end
     found
   end
@@ -136,7 +145,8 @@ RSpec.describe "The status payload", type: :channel do
       @game_ids.each { |id| expect(payload).not_to include(id) } # an all-letter public id has no digit to give it away
       text = Nokogiri::HTML5.fragment(payload).at_css("template").text.gsub(/\s+/, " ")
       (provinces + words).each { |word| expect(text).not_to match(/\b#{Regexp.escape(word)}\b/i), word }
-      expect(payload).not_to match(/\d/)
+      # The two glyph drawings hold digits (a size, path data) and are the only place any may be (spec 082 D10).
+      expect(glyph_by_word.values.reduce(payload) { |text, svg| text.gsub(svg, "") }).not_to match(/\d/)
     end
   end
 
@@ -148,7 +158,10 @@ RSpec.describe "The status payload", type: :channel do
       "an extra attribute" => good.sub('<li class="seat-status__row"', '<li data-orders="3" class="seat-status__row"'),
       "a different state word" => good.sub("Not submitted", "Moved"),
       "a different method" => good.sub("morph", "replace"),
-      "text in the template" => good.sub("<template>", "<template>Hold ")
+      "text in the template" => good.sub("<template>", "<template>Hold "),
+      "the glyph of the other word" => good.sub(glyph_for("Not submitted"), glyph_for("Submitted")),
+      "a second child in the state span" => good.sub(%r{(<span class="seat-status__state">.*?)</span>}m) { "#{$1}<i></i></span>" },
+      "a glyph that differs by a byte" => good.sub(glyph_for("Not submitted"), glyph_for("Not submitted").sub('stroke-width="2"', 'stroke-width="3"'))
     }
 
     expect(violations(good)).to be_empty
