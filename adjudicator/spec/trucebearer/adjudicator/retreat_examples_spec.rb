@@ -89,9 +89,7 @@ RSpec.describe "docs/interface.md examples: retreats" do
     expect(both.position.units).to eq([])
   end
 
-  it "no longer raises for a retreat position, and still raises for an adjustment one" do
+  it "no longer raises for a retreat position" do
     expect(TA.adjudicate(retreat, []).position.dislodged_units).to eq([])
-    adjustment = TA::Position.from_h(retreat.to_h.merge("phase" => "adjustment"))
-    expect { TA.adjudicate(adjustment, []) }.to raise_error(TA::InvalidInput)
   end
 end

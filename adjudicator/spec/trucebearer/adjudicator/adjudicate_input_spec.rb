@@ -10,8 +10,8 @@ RSpec.describe "TA.adjudicate: input, void orders and implied holds" do
   let(:adjustment) { TA::Position.from_h(start.to_h.merge("phase" => "adjustment")) }
 
   describe "what it refuses" do
-    it "raises for a position that isn't in the movement or retreat phase, naming the phase (AC-5.1)" do
-      expect { TA.adjudicate(adjustment, []) }.to raise_error(TA::InvalidInput, /adjustment/)
+    it "no longer raises for an adjustment position (AC-5.1)" do
+      expect { TA.adjudicate(adjustment, []) }.not_to raise_error
     end
 
     it "raises for two orders of one power for one province, naming both (AC-5.2)" do
@@ -26,9 +26,15 @@ RSpec.describe "TA.adjudicate: input, void orders and implied holds" do
       expect { TA.adjudicate(start, [hd(:france, :lon), hd(:france, :lon)]) }.to raise_error(TA::InvalidInput, /france.*lon/)
     end
 
-    it "raises the errors in a fixed order: wrong class, then phase, then duplicates (AC-5.2)" do
+    it "does not raise for two orders for one province in an adjustment position, and still raises in the movement and retreat phases (AC-5.2)" do
       twice = [hd(:england, :lon), hd(:england, :lon)]
-      expect { TA.adjudicate(adjustment, twice) }.to raise_error(TA::InvalidInput, /adjustment/)
+      expect { TA.adjudicate(adjustment, twice) }.not_to raise_error
+      expect { TA.adjudicate(start, twice) }.to raise_error(TA::InvalidInput, /england.*lon/)
+      expect { TA.adjudicate(retreat, twice) }.to raise_error(TA::InvalidInput, /england.*lon/)
+    end
+
+    it "raises the errors in a fixed order: wrong class, then the position, then duplicates (AC-5.2)" do
+      twice = [hd(:england, :lon), hd(:england, :lon)]
       expect { TA.adjudicate(nil, twice) }.to raise_error(TA::InvalidInput, /position/)
       expect { TA.adjudicate(retreat, [nil, nil]) }.to raise_error(TA::InvalidInput, /nil/)
     end

@@ -36,8 +36,8 @@ RSpec.describe TA::Outcome do
     expect(described_class.from_h(JSON.parse(JSON.generate(outcome.to_h)))).to eq(outcome)
   end
 
-  it "lists the ten results in the order of the contract (AC-2.5)" do
-    expect(described_class::RESULTS).to eq(%i[void held no_route bounced succeeded unmatched cut given disrupted disbanded])
+  it "lists the eleven results in the order of the contract (AC-2.5)" do
+    expect(described_class::RESULTS).to eq(%i[void held no_route bounced succeeded unmatched cut given disrupted disbanded ignored])
     line = File.read(File.expand_path("../../../docs/interface.md", __dir__))[/^- `result`: one of .*$/]
     expect(line.scan(/`:(\w+)`/).flatten.map(&:to_sym)).to eq(described_class::RESULTS)
   end

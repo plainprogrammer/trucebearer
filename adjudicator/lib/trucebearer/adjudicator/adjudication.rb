@@ -10,7 +10,7 @@ module Trucebearer
         list = Shape.list_of(outcomes, Outcome, "outcomes")
         Shape.boolean!(paradox, "paradox")
         Shape.instance_of!(position, Position, "position")
-        Adjudication.check_list!(list)
+        Adjudication.check_list!(list, position)
         super(outcomes: list.dup.freeze, paradox: paradox, position: position)
       end
 
@@ -27,20 +27,39 @@ module Trucebearer
       end
 
       # The impossible adjudications: a submitted outcome after an implied hold, implied holds
-      # that are not in ascending order of province, and two submitted outcomes for one power
-      # and province (adjudication refuses that input).
-      def self.check_list!(list)
+      # that are not in ascending order of province, and (outside an adjustment phase) two submitted
+      # outcomes for one power and province (adjudication refuses that input).
+      def self.check_list!(list, position)
+        adjustment = position.phase == :adjustment
         submitted, implied = list.partition(&:submitted)
         first_implied = list.index { |outcome| !outcome.submitted }
         if first_implied && list[first_implied..].any?(&:submitted)
           raise InvalidInput, "an outcome of a submitted order comes after an implied hold"
         end
-        Shape.unique!(submitted.map { |outcome| [outcome.order.power, outcome.order.at] },
-                      "two submitted outcomes are for the same power and province")
+        unless adjustment
+          Shape.unique!(submitted.map { |outcome| [outcome.order.power, outcome.order.at] },
+                        "two submitted outcomes are for the same power and province")
+        end
         provinces = implied.map { |outcome| outcome.order.at }
-        return if provinces.each_cons(2).all? { |a, b| a < b }
+        unless provinces.each_cons(2).all? { |a, b| a < b }
+          raise InvalidInput, "implied holds must be in ascending order of province, got #{provinces.inspect}"
+        end
+        check_phase!(list, adjustment)
+      end
 
-        raise InvalidInput, "implied holds must be in ascending order of province, got #{provinces.inspect}"
+      # :ignored and a Build that did something belong to an adjustment phase; an adjustment phase has no implied hold.
+      def self.check_phase!(list, adjustment)
+        list.each do |outcome|
+          if !adjustment && outcome.result == :ignored
+            raise InvalidInput, "the result :ignored belongs to an adjustment phase, got #{outcome.order.inspect}"
+          end
+          if !adjustment && outcome.order.is_a?(Order::Build) && outcome.result != :void
+            raise InvalidInput, "a build outcome other than :void belongs to an adjustment phase, got #{outcome.order.inspect}"
+          end
+          if adjustment && !outcome.submitted && outcome.order.is_a?(Order::Hold)
+            raise InvalidInput, "an adjustment phase has no implied hold, got #{outcome.order.inspect}"
+          end
+        end
       end
     end
   end
