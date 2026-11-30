@@ -24,6 +24,7 @@ Each section below arrives in the release shown here. Before 1.0, any minor vers
 | Map | 0.1.0 |
 | Value objects: all but `Outcome` and `Adjudication` | 0.1.0 |
 | Value objects: `Outcome` and `Adjudication` | 0.2.0 |
+| Value objects: `NextPhase` | 0.3.0 |
 | Checking an order | 0.1.0 |
 | Legal orders | 0.1.0 |
 | Errors: all but adjudication | 0.1.0 |
@@ -279,7 +280,7 @@ start.ownership.key?(:bel)               # => false
 
 *Arrives in 0.1.0, except `TA::Outcome` and `TA::Adjudication`, which arrive in 0.2.0.*
 
-Locations, units, dislodged units, positions, orders and check results are value objects, and so are the outcome and adjudication results that arrive in 0.2.0 and the next-phase result that arrives in 0.3.0. (The adjustment count that arrives in 0.3.0 is a query result of the same kind as the map: an immutable `Data` object, but with no hash form, so only the rules about immutability and `new` apply to it. See [Adjustments](#adjustments).) These rules hold for every one of them:
+Locations, units, dislodged units, positions, orders and check results are value objects, and so are the outcome and adjudication results that arrive in 0.2.0 and `TA::NextPhase`, the next-phase result, that arrives in 0.3.0. (The adjustment count that arrives in 0.3.0 is a query result of the same kind as the map: an immutable `Data` object, but with no hash form, so only the rules about immutability and `new` apply to it. See [Adjustments](#adjustments).) These rules hold for every one of them:
 
 - **Immutable.** Each is a Ruby `Data` class. Its fields can't be changed after it is built.
 - **`new` takes symbols.** Identifiers are passed as symbols, as set out in [Identifiers](#identifiers).
@@ -1024,13 +1025,13 @@ It is raised for:
 - a coast in a province field (see [Province fields and location fields](#province-fields-and-location-fields));
 - an impossible value object (see [Impossible objects](#impossible-objects));
 - an unknown power, province or coast given to a map query, or a bad unit type or location given to `Map#adjacent?` (see [Map](#map));
-- an argument of the wrong class given to `TA.check`, `TA.legal_orders`, `TA.retreat_options`, `TA.adjustment_counts`, `TA.capture_centers`, `TA.legal_builds` or `TA.next_phase` (the last four from 0.3.0) or (from 0.2.0) `TA.adjudicate`;
+- an argument of the wrong class given to `TA.check`, `TA.legal_orders`, `TA.retreat_options`, `TA.adjustment_counts`, `TA.capture_centers`, `TA.legal_builds` or `TA.next_phase` (the last five from 0.3.0) or (from 0.2.0) `TA.adjudicate`;
 - from 0.3.0, a position in the movement phase given to `TA.next_phase`: it is never the end of a phase (see [The next phase](#the-next-phase));
 - from 0.2.0, one power giving two orders that name the same province, whether or not a unit stands there, in a movement phase or (from 0.3.0) a retreat phase (see [Adjudicating a movement phase](#adjudicating-a-movement-phase)). In an adjustment phase it raises nothing: the later legal order is `:ignored` (see [Adjustments](#adjustments)).
 
 Every message includes the offending key or value. The one exception, from 0.2.0, is three messages for impossible adjudication objects (a void order that is dislodged, a move that succeeded and was dislodged, and a submitted outcome after an implied hold). They name the rule that was broken, not a value.
 
-A rules failure is never an exception. A broken rule shows up as a rejection reason from `TA.check` (from 0.2.0, also as an outcome from `TA.adjudicate`). Once positions and orders have been built without raising, checking, listing legal orders and (from 0.3.0) listing retreat options and builds raise nothing else, and from 0.2.0 neither does adjudicating. The one phase-based raise is the movement-phase position given to `TA.next_phase` (from 0.3.0).
+A rules failure is never an exception. A broken rule shows up as a rejection reason from `TA.check` (from 0.2.0, also as an outcome from `TA.adjudicate`). Once positions and orders have been built without raising, checking, listing legal orders and (from 0.3.0) listing retreat options and builds raise nothing else, and from 0.2.0 neither does adjudicating. From 0.3.0, `TA.next_phase` also raises for a position in the movement phase.
 
 ```ruby
 O.from_h({"format" => 1, "type" => "hold", "power" => "england"})                            # missing "at"
@@ -1188,7 +1189,7 @@ TA.adjustment_counts(germany).find { _1.power == :germany }.builds   # => 1
 
 ### Ownership after a fall
 
-`TA.capture_centers(position)` returns the position with its `ownership` updated: in a position of season `:fall`, every supply center that holds a unit of `units` belongs to that unit's power afterwards. A center that holds no unit keeps its owner, or stays unowned. Nothing else changes, and a dislodged unit captures nothing. In a spring position it returns the position unchanged. It never decides that a fall is over: `TA.next_phase` calls it once the fall's retreat phase is over, then decides whether the adjustment phase is needed. A power with disbands due always needs it; a power owed builds needs it only when `TA.legal_builds` lists at least one build for it, since a phase in which nothing could be ordered would only keep the host waiting. This refines the plain reading of `TA.adjustment_counts` ("builds above 0") that spec 037 left to the next-phase step (see [The next phase](#the-next-phase)).
+`TA.capture_centers(position)` returns the position with its `ownership` updated: in a position of season `:fall`, every supply center that holds a unit of `units` belongs to that unit's power afterwards. A center that holds no unit keeps its owner, or stays unowned. Nothing else changes, and a dislodged unit captures nothing. In a spring position it returns the position unchanged. It never decides that a fall is over: `TA.next_phase` calls it once the fall's retreat phase is over, then decides whether the adjustment phase is needed. A power with disbands due always needs it; a power owed builds needs it only when `TA.legal_builds` lists at least one build for it, since a phase in which nothing could be ordered would only keep the host waiting. This refines the plain reading of `TA.adjustment_counts` ("builds above 0") that the 0.3.0 text of this section gave to the next-phase step (see [The next phase](#the-next-phase)).
 
 ```ruby
 fall = TA::Position.new(map: "classic", season: :fall, year: 1901, phase: :retreat, units: [army.(:germany, :bel)], ownership: {}, dislodged_units: [], standoffs: [])
@@ -1272,7 +1273,20 @@ A position can't tell a pending phase from a finished one, so the step reads eac
 | Phase `:retreat`, no dislodged units, season `:fall` | The same, at the end of a year | `TA.capture_centers` makes the ownership change; then the solo victory is checked; then the adjustment phase follows, or the spring of the next year when it is skipped |
 | Phase `:adjustment` | The adjustment phase is over: the caller passes the position `TA.adjudicate` returned for it | The spring of the next year, phase `:movement`, with the same units and ownership. Nothing is skipped and nobody has won |
 
-So the flow is: after every `TA.adjudicate`, pass the position of its result to `TA.next_phase`, and play the phase of the position that comes back. A retreat position that still holds dislodged units comes back as it is, ready for the retreat orders; the adjudicated retreat phase is then passed to `TA.next_phase` again. Never pass a position that `TA.next_phase` returned in the adjustment phase to `TA.next_phase` again before that phase has been adjudicated: it would read as "adjustment over" and skip the phase. A retreat position that holds no dislodged unit looks the same whether a retreat phase was played or was never needed, so the step reports nothing about a skipped retreat phase. Standoffs are dropped from every next position that is not a retreat position (a movement position can't hold them), and so are dislodged units. The season of an adjustment position is not looked at: the next position is always the spring of the next year.
+So the flow is: after every `TA.adjudicate`, pass the position of its result to `TA.next_phase`, and play the phase of the position that comes back. A retreat position that still holds dislodged units comes back as it is, ready for the retreat orders; the adjudicated retreat phase is then passed to `TA.next_phase` again. Never pass a position that `TA.next_phase` returned in the adjustment phase to `TA.next_phase` again before that phase has been adjudicated: it would read as "adjustment over" and skip the phase. Two cautions for the app. First, look at `winner` before `position.phase`: the final position of a won game is in the retreat phase, so choosing the next screen from the phase alone would open an empty retreat phase. Second, an adjustment phase must be adjudicated even when no orders were entered (`TA.adjudicate(position, [])`): that is what applies the civil-disorder disbands, and `TA.next_phase` does not. A retreat position that holds no dislodged unit looks the same whether a retreat phase was played or was never needed, so the step reports nothing about a skipped retreat phase. Standoffs are dropped from every next position that is not a retreat position (a movement position can't hold them), and so are dislodged units. The season of an adjustment position is not looked at: the next position is always the spring of the next year.
+
+The flow in code: a retreat position with a dislodged unit comes back as it is, and the adjudicated retreat phase is then passed on. It uses `army`, `L` and `O` of the [Adjustments](#adjustments) examples.
+
+```ruby
+movement = TA::Position.new(map: "classic", season: :spring, year: 1901, phase: :movement,
+  units: [army.(:austria, :vie), army.(:germany, :boh), army.(:germany, :tyr)], ownership: {}, dislodged_units: [], standoffs: [])
+moved = TA.adjudicate(movement, [O::Hold.new(power: :austria, at: :vie),
+  O::Move.new(power: :germany, at: :boh, destination: L.new(province: :vie)),
+  O::SupportMove.new(power: :germany, at: :tyr, from: :boh, to: :vie)])
+TA.next_phase(moved.position).position == moved.position   # => true   (a unit was dislodged: the retreat phase is next)
+after = TA.next_phase(TA.adjudicate(moved.position, []).position)
+[after.position.season, after.position.phase]       # => [:fall, :movement]
+```
 
 ### `TA::NextPhase`
 
@@ -1301,7 +1315,7 @@ TA.next_phase(nil)                                   # raises TA::InvalidInput
 
 ### When the adjustment phase is skipped
 
-After a fall, the adjustment phase is played when some power has something to do, and skipped otherwise. A power with `disbands` above 0 in its [count](#counts) always has something to do. A power with `builds` above 0 has something to do only when `TA.legal_builds` lists at least one build for it: a power that is owed builds but has no free home center can't act, and an empty phase would only keep the host waiting. This refines the plain reading of "builds above 0", which spec 037 left to the next-phase step; `TA.adjustment_counts` still shows the build. When no power has anything to do, the next position is the spring of the next year and `skipped` is `:adjustment`.
+After a fall, the adjustment phase is played when some power has something to do, and skipped otherwise. A power with `disbands` above 0 in its [count](#counts) always has something to do. A power with `builds` above 0 has something to do only when `TA.legal_builds` lists at least one build for it: a power that is owed builds but has no free home center can't act, and an empty phase would only keep the host waiting. This refines the plain reading of "builds above 0", which the adjustment rules left to the next-phase step; `TA.adjustment_counts` still shows the build. When no power has anything to do, the next position is the spring of the next year and `skipped` is `:adjustment`.
 
 ### The solo victory
 
@@ -1317,17 +1331,6 @@ TA.next_phase(step.position) == step                 # => true
 ### What is left out
 
 A draw (a vote of the players), a year limit (a house rule) and the elimination of a power (it has no center and no unit, which `TA.adjustment_counts` already shows) are not rules the gem decides, so none of them has a result here.
-
-```ruby
-movement = TA::Position.new(map: "classic", season: :spring, year: 1901, phase: :movement,
-  units: [army.(:austria, :vie), army.(:germany, :boh), army.(:germany, :tyr)], ownership: {}, dislodged_units: [], standoffs: [])
-moved = TA.adjudicate(movement, [O::Hold.new(power: :austria, at: :vie),
-  O::Move.new(power: :germany, at: :boh, destination: L.new(province: :vie)),
-  O::SupportMove.new(power: :germany, at: :tyr, from: :boh, to: :vie)])
-TA.next_phase(moved.position).position == moved.position   # => true   (a unit was dislodged: the retreat phase is next)
-after = TA.next_phase(TA.adjudicate(moved.position, []).position)
-[after.position.season, after.position.phase]       # => [:fall, :movement]
-```
 
 ## Change rules
 

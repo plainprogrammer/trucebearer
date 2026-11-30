@@ -18,7 +18,7 @@ RSpec.describe "docs/interface.md examples: the next phase" do
 
   it "gives the adjustment phase, or skips it" do
     step = TA.next_phase(over.(france))
-    expect([step.position.phase, step.skipped, step.winner]).to eq([:adjustment, nil, nil])
+    expect([step.position.phase, step.position.season, step.skipped, step.winner]).to eq([:adjustment, :fall, nil, nil])
     expect(TA.next_phase(over.(germany)).position.phase).to eq(:adjustment)
     step = TA.next_phase(over.(balanced))
     expect([step.position.season, step.position.year, step.position.phase, step.skipped]).to eq([:spring, 1902, :movement, :adjustment])

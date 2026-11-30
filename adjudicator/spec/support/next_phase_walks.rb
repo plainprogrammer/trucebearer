@@ -77,6 +77,7 @@ module NextPhaseWalks
     centers = (MAP.home_centers(power) + (CENTERS - MAP.home_centers(power)).shuffle(random: rng)).first(index.odd? ? 17 : 18)
     ownership = centers.to_h { |center| [center, power] }
     units = centers.map { |center| army(power, center) }
+    units, ownership = win_in_the_fall(rng, power, centers, units, ownership) if index % 12 == 7
     (POWERS - [power]).each do |other|
       (MAP.home_centers(other) - centers).sample(rng.rand(0..2), random: rng).each do |home|
         ownership[home] = other
@@ -84,6 +85,14 @@ module NextPhaseWalks
       end
     end
     [spring(units, ownership), :hold, nil]
+  end
+
+  # The 17-center board of index 7 mod 12: its power also has an army on an unowned neutral center (taken at the end of the
+  # fall, which makes 18) and one army more than it has centers (a disband due, in a game that is over).
+  def win_in_the_fall(rng, power, centers, units, ownership)
+    free = (NEUTRAL - centers).sample(random: rng)
+    spare = (MAP.provinces.reject { |province| province.type == :sea || province.supply_center }.map(&:id)).sample(random: rng)
+    [units + [army(power, free), army(power, spare)], ownership]
   end
 
   # Every power owns its home centers with an army on each, and a neutral center besides (most of the time). All hold.
