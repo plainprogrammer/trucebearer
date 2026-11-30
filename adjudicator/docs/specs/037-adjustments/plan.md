@@ -28,7 +28,7 @@ Add the adjustment phase to the three phase-dispatching entry points (`TA.check`
 3. **`AdjustmentCount` is not `Marshalable`** and has no `to_h`: it is a query result (spec D3). Its constructor checks the invariant.
 4. **`Adjudication.check_list!` takes the position** so it can read the phase. It runs after the existing checks, so existing error messages and their order don't change.
 5. **The seven powers come from `Map.classic.powers`** (already sorted by id), so `adjustment_counts` is sorted for free.
-6. **Existing assertions replaced** (spec AC-3.9, AC-5.6, AC-6.17). Each is named in the phase that changes it: `check_retreat_spec.rb:51`, `legal_orders_spec.rb:55` and `:224`, `adjudicate_input_spec.rb:14` and `:31` and `:96`, `adjudicate_retreat_spec.rb:107`, `adjudicate_examples_spec.rb:50`, `retreat_examples_spec.rb:92`, `outcome_spec.rb:39`, `check_result_spec.rb:41`, `check_reasons_spec.rb:46`.
+6. **Existing assertions replaced** (spec AC-3.9, AC-5.6, AC-6.17). Each is named in the phase that changes it: `check_retreat_spec.rb:51`, `legal_orders_spec.rb:55` and `:224`, `adjudicate_input_spec.rb:14` and `:31` and `:96`, `adjudicate_retreat_spec.rb:107`, `adjudicate_examples_spec.rb:50`, `retreat_examples_spec.rb:92`, `outcome_spec.rb:39`, `check_result_spec.rb:41` and `:92`, `check_reasons_spec.rb:46`, and the example name at `check_retreat_spec.rb:98` ("isn't one of the nine classes").
 
 ## Files
 
@@ -704,7 +704,7 @@ Add to `adjustments.rb`:
         end
 ```
 
-and update the comment above `reason_for`. (A `Disband` in a movement position still reaches `Retreats.reason`, which gives `:wrong_phase`; in a retreat position it is judged by spec 036's rule.) Add `require_relative "adjudicator/adjustments"` after `retreats`.
+and update the comment above `reason_for`. (A `Disband` in a movement position still reaches `Retreats.reason`, which gives `:wrong_phase`; in a retreat position it is judged by spec 036's rule.) (`adjustments` is already required since Phase 1.)
 
 ### Step 3: The reasons table and the reasons specs
 
@@ -718,7 +718,7 @@ In `docs/interface.md`, "Rejection reasons": add two rows after the `Disband` ro
 
 and add the five new reasons to "What each reason means" (Phase 8 rewrites the surrounding text; here only the meaning lines are added so the table and code agree), for example: "`:no_builds_due`: a build is ordered by a power whose count has no builds (its owned centers don't outnumber its units).". Because `ReasonsTable.row` keys are the first cell, the existing "Disband" row (`none further`) has no backticks so is not read (`select ... include?("`")`) and the new rows are. Update the existing specs that pin the reasons:
 
-- `check_result_spec.rb:41`: "has the 25 reasons of the interface table, in its order": the size 25 and the list gets the five at the end.
+- `check_result_spec.rb:41`: "has the 25 reasons of the interface table, in its order": the size 25 and the list gets the five at the end. `check_result_spec.rb:92`, in "rebuilds an equal object for a legal result and each of the 25 reasons": `expect(all.size).to eq(26)` (the legal result and the 25 reasons).
 - `check_reasons_spec.rb:46`: both "has the 20 reasons" examples become 25; the `examples` hash used by "returns each of the 20 reasons for its own example" gains the five (a `Build` or an adjustment `Disband` with the position): write the five examples in that file's own `examples` hash (a `Build` or an adjustment `Disband` with its position, as `check_adjustment_spec.rb` builds them); `no_such_unit` and `foreign_unit` are already there.
 - `adjudicate_input_spec.rb:96`: `TA::CheckResult::REASONS - %i[wrong_phase attacker_province occupied standoff]` also subtracts the five new reasons (`no_builds_due not_home_center center_not_owned fleet_not_allowed no_disbands_due`): a movement position gives none of them.
 
@@ -1607,8 +1607,6 @@ Write the 20 fixtures in `spec/datc/adjustment/`, each in the format above; the 
 | 6.I.6 | germany: war hol | germany army hol | build army war (not_home_center, void) | none | hol |
 | 6.I.7 | russia: mos bud | none | build army mos (legal, succeeded); build army mos (legal, ignored) | none | mos |
 | 6.B.14 | russia: stp | none | build fleet stp, no coast (coast_required, void); build army stp (legal, succeeded) | none | army stp |
-
-(The second order of 6.B.14 is ours: the case itself remarks that a refused build leaves the right to build for later orders, and the fixture's summary says so. It is what AC-6.5 needs.)
 | 6.J.1 | france: par | france army par, army pic | disband gol (no_such_unit, void); disband pic (legal, disbanded); disband par (legal, ignored) | none | par |
 | 6.J.2 | france: par | france army par, fleet nth, fleet eng | disband nth (legal, disbanded); disband nth (legal, ignored) | france eng | par |
 | 6.J.3 | russia: stp | russia army lvn, army pru | none | russia pru | lvn |
@@ -1621,6 +1619,8 @@ Write the 20 fixtures in `spec/datc/adjustment/`, each in the format above; the 
 | 6.J.10 | russia: stp sev | russia army alb, army sev, fleet ska | none | russia alb | sev, ska |
 | 6.J.11 | italy: nap | italy army alb, army pie | none | italy pie | alb |
 | 6.J.12 | italy: war | italy army war, army tus | none | italy tus | war |
+
+(The second order of 6.B.14 is ours: the case itself remarks that a refused build leaves the right to build for later orders, and the fixture's summary says so. It is what AC-6.5 needs. A fixture with no unit, such as 6.I.2, 6.I.7 and 6.B.14, writes `units: []` explicitly: the loader requires the key.)
 
 The `counts` of each fixture lists the owning power's builds and disbands (for example 6.I.1 `germany: {builds: 1, disbands: 0}`, 6.J.2 `france: {builds: 0, disbands: 2}`, 6.J.7 `russia: {builds: 0, disbands: 1}`). For example, `6.I.1.yml`:
 
@@ -1853,7 +1853,7 @@ RSpec.describe "TA.adjudicate on random adjustment phases" do
 end
 ```
 
-(`AC-8.2`'s "removals equal `disbands` whenever it has any" holds because the power has at least `disbands` units.) The thresholds were estimated by running the generator against a stand-in reference for seed 372 and 240 boards (70 boards with a build made, 62 with an ignored order, 202 with a void order, about 236 with a civil-disorder removal, 138 with a unit on a split coast, 28 with a power that has units and no center). If the real run is below a threshold, fix the generator (never lower a threshold below what AC-8.1 needs) and record the final numbers in the commit message. Run: green on the first run if the gem is right; any mismatch is a rule disagreement to resolve (read the spec, decide which side is wrong, and fix it, never loosen the spec). Commit "Check random adjustment phases against a reference".
+(`AC-8.2`'s "removals equal `disbands` whenever it has any" holds because the power has at least `disbands` units.) The thresholds were set from a run of this generator (seed 372, 240 boards) against the reference below: 75 boards with a build made, 67 with an ignored order, 208 with a void order, 235 with a civil-disorder removal, 142 with a unit on a split coast, 27 with a power that has units and no center. The random boards barely reach `:coast_required`, `:coast_not_allowed` and `:fleet_not_allowed` (0, 3 and 9 boards); `check_adjustment_spec` and the fixtures cover those three. If the real run is below a threshold, fix the generator (never lower a threshold below what AC-8.1 needs) and record the final numbers in the commit message. Run: green on the first run if the gem is right; any mismatch is a rule disagreement to resolve (read the spec, decide which side is wrong, and fix it, never loosen the spec). Commit "Check random adjustment phases against a reference".
 
 ---
 
