@@ -52,5 +52,9 @@ module Trucebearer
     # How many units each power may build or must disband (docs/interface.md, "Adjustments"): seven
     # AdjustmentCount values sorted by power. Works for a position of any phase.
     def self.adjustment_counts(position) = Adjustments.counts(position)
+
+    # Updates supply-center ownership after a fall (docs/interface.md, "Adjustments"): each center that
+    # holds a unit goes to that unit's power. A spring position is returned unchanged.
+    def self.capture_centers(position) = Adjustments.capture_centers(position)
   end
 end

@@ -222,7 +222,8 @@ RSpec.describe "TA.legal_orders" do
     # #36 added retreat_options (docs/specs/036-retreats/spec.md);
     # #37 adds the adjustment entry points (docs/specs/037-adjustments/spec.md).
     it "adds only legal_orders and retreat_options, and keeps the generator private" do
-      expect(TA.singleton_methods(false)).to contain_exactly(:check, :legal_orders, :adjudicate, :retreat_options, :adjustment_counts)
+      expect(TA.singleton_methods(false)).to contain_exactly(:check, :legal_orders, :adjudicate, :retreat_options, :adjustment_counts,
+                                                      :capture_centers)
       expect(TA.constants).to contain_exactly(:Adjudication, :AdjustmentCount, :CheckResult, :DislodgedUnit, :InvalidInput, :Location, :Map,
                                               :Order, :Outcome, :Position, :Unit, :VERSION)
       expect { TA::LegalOrders }.to raise_error(NameError, /private constant/)
