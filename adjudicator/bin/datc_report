@@ -31,7 +31,7 @@ begin
   end
   report.write
   puts "Wrote docs/datc-compliance.md"
-rescue DatcReportTools::Error => e
+rescue DatcReportTools::Error, SystemCallError => e
   warn "bin/datc_report: #{e.message}"
   exit 1
 end

@@ -99,6 +99,33 @@ RSpec.describe DatcReportTools::Report do
     expect { report.cases }.to raise_error(DatcReportTools::Error, /6\.F\.7.*different statuses/)
   end
 
+  it "fails when a case with a hand-written note is no longer a preferred case" do
+    path = File.join(@dir, "datc/6.F.19.yml")
+    File.write(path, File.read(path, encoding: "UTF-8").sub(/^summary:/, "paradox: true\nsummary:"))
+    expect { report.cases }.to raise_error(DatcReportTools::Error, /6\.F\.19.*note.*preferred/)
+  end
+
+  it "fails when a case with a departure row of the report's table is no longer a departure" do
+    path = File.join(@dir, "datc/6.B.2.yml")
+    File.write(path, File.read(path, encoding: "UTF-8").sub("departure: true\n", ""))
+    expect { report.cases }.to raise_error(DatcReportTools::Error, /6\.B\.2.*departure row.*not a departure/)
+  end
+
+  it "fails with a message, not a backtrace, on an empty fixture, a fixture with no summary, or bad YAML" do
+    path = File.join(@dir, "datc/6.A.1.yml")
+    File.write(path, "")
+    expect { report.cases }.to raise_error(DatcReportTools::Error, /6\.A\.1\.yml.*not a mapping/)
+    File.write(path, "case: \"6.A.1\"\n")
+    expect { described_class.new(**report_paths).cases }.to raise_error(DatcReportTools::Error, /6\.A\.1\.yml.*no summary/)
+    File.write(path, "case: [unclosed\n")
+    expect { described_class.new(**report_paths).cases }.to raise_error(DatcReportTools::Error, /6\.A\.1\.yml.*not valid YAML/)
+  end
+
+  it "fails with a message when the reference copy can't be read" do
+    File.delete(File.join(@dir, "reference.html"))
+    expect { report.cases }.to raise_error(DatcReportTools::Error, /reference copy.*needed/)
+  end
+
   it "fails when the ruleset.md row of a departure is renamed or removed (AC-2.6)" do
     path = File.join(@dir, "ruleset.md")
     File.write(path, File.read(path, encoding: "UTF-8").sub("| 4.B.6 |", "| 4.B.66 |"))
@@ -166,14 +193,24 @@ RSpec.describe DatcReportTools::Report do
       expect(report.current?).to be(false)
       report.write
       expect(report.current?).to be(true)
-      path = File.join(@dir, "datc/6.B.2.yml")
-      File.write(path, File.read(path, encoding: "UTF-8").sub("departure: true\n", ""))
+      path = File.join(@dir, "datc/6.A.1.yml")
+      File.write(path, File.read(path, encoding: "UTF-8").sub(/^summary:.*$/, "summary: a changed description"))
+      expect(described_class.new(**report_paths).current?).to be(false)
+    end
+
+    it "is stale after a fixture's flag changes (AC-2.2)" do
+      report.write
+      path = File.join(@dir, "datc/6.A.1.yml")
+      File.write(path, File.read(path, encoding: "UTF-8").sub(/^summary:/, "paradox: true\nsummary:"))
       expect(described_class.new(**report_paths).current?).to be(false)
     end
 
     it "reads and writes only the four paths it was given (AC-5.8)" do
+      repository_page = File.join(root, "docs/datc-compliance.md")
+      before = File.binread(repository_page)
       report.write
       expect(Dir.children(@dir).sort).to eq(%w[datc out.md reference.html ruleset.md])
+      expect(File.binread(repository_page)).to eq(before)
     end
   end
 

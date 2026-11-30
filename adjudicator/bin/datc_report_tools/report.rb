@@ -87,7 +87,7 @@ module DatcReportTools
         - **Departure:** the gem's result differs from the preferred one, for a reason recorded in `ruleset.md`.
         - **Not encoded:** the case has no fixture, with the reason.
 
-        Where a case rests on a choice, the row names the row of [`ruleset.md`](ruleset.md#choices) that records it, by the text of its DATC section cell. Only the rows whose first column names a case are cited this way; a case that a row mentions only in its reasoning is not.
+        A case that the first column of a row of [`ruleset.md`](ruleset.md#choices) names cites that row, by the text of its DATC section cell. A case that a row mentions only in its reasoning does not.
 
         ## Summary
 
@@ -118,8 +118,13 @@ module DatcReportTools
 
     # Case numbers, by the id pattern only; nothing else is taken from the reference copy.
     def case_ids
-      @case_ids ||= File.read(@reference_path, encoding: "UTF-8").scan(ID_PATTERN).flatten.uniq
-                        .sort_by { |id| DatcReportTools.case_key(id) }
+      @case_ids ||= read_reference.scan(ID_PATTERN).flatten.uniq.sort_by { |id| DatcReportTools.case_key(id) }
+    end
+
+    def read_reference
+      File.read(@reference_path, encoding: "UTF-8")
+    rescue SystemCallError => e
+      raise Error, "the reference copy is needed to list the case numbers and can't be read: #{e.message}"
     end
 
     def table
@@ -134,7 +139,7 @@ module DatcReportTools
 
     def read_fixture(path, phase)
       name = File.basename(path, ".yml")
-      data = YAML.safe_load_file(path, permitted_classes: [], aliases: false)
+      data = load_fixture(path)
       raise Error, "#{path}: case #{data["case"].inspect} does not match the file name" unless data["case"] == name
       raise Error, "#{path}: #{name} is not a case of the reference copy" unless case_ids.include?(name)
 
@@ -143,7 +148,19 @@ module DatcReportTools
       raise Error, "#{path}: a fixture cannot be both a departure and a paradox case" if departure && paradox
 
       status = if departure then :departure elsif paradox then :paradox else :preferred end
-      Fixture.new(id: name, phase: phase, summary: data["summary"].to_s.strip, status: status)
+      summary = data["summary"].to_s.strip
+      raise Error, "#{path}: the fixture has no summary" if summary.empty?
+
+      Fixture.new(id: name, phase: phase, summary: summary, status: status)
+    end
+
+    def load_fixture(path)
+      data = YAML.safe_load_file(path, permitted_classes: [], aliases: false)
+      raise Error, "#{path}: the fixture is not a mapping" unless data.is_a?(Hash)
+
+      data
+    rescue Psych::Exception => e
+      raise Error, "#{path}: the fixture is not valid YAML (#{e.message})"
     end
 
     def build_cases
@@ -162,9 +179,20 @@ module DatcReportTools
       raise Error, "#{id}: its fixtures carry different statuses (#{statuses.join(", ")})" if statuses.size > 1
 
       status = statuses.first
+      check_hand_written_entries(id, status)
       group = group.sort_by { |fixture| GLOBS.keys.index(fixture.phase) }
       Case.new(id: id, status: status, description: group.first.summary, phases: group.map(&:phase),
                rows: rows_for(id, status), note: NOTES[id] || STATUS_NOTES[status])
+    end
+
+    # A hand-written entry must still fit its case, or the page would contradict the fixtures.
+    def check_hand_written_entries(id, status)
+      if NOTES.key?(id) && status != :preferred
+        raise Error, "#{id}: its note in the report's table is for a preferred case, but its status is #{status}"
+      end
+      return unless DEPARTURE_ROWS.key?(id) && status != :departure
+
+      raise Error, "#{id}: the report's table has a departure row for it, but it is not a departure (#{status})"
     end
 
     def build_missing(id)

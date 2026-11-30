@@ -81,8 +81,12 @@ RSpec.describe "docs/datc-compliance.md" do
   describe "links" do
     # A heading's anchor as GitHub renders it: lower case, punctuation other than hyphens dropped, spaces to hyphens.
     def anchors(path)
-      File.read(path, encoding: "UTF-8").scan(/^[#]{1,6} (.+)$/).flatten
-          .map { |text| text.downcase.gsub(/[^\p{Alnum}\s-]/, "").gsub(/\s/, "-") }
+      fenced = false
+      headings = File.read(path, encoding: "UTF-8").each_line.filter_map do |line|
+        fenced = !fenced if line.start_with?("```")
+        line[/\A[#]{1,6} (.+)$/, 1] unless fenced
+      end
+      headings.map { |text| text.downcase.gsub(/[^\p{Alnum}\s-]/, "").gsub(/\s/, "-") }
     end
 
     it "points every relative link of the page at a file, and a heading that exists (AC-5.7)" do

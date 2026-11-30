@@ -11,7 +11,7 @@ A case has one of four statuses:
 - **Departure:** the gem's result differs from the preferred one, for a reason recorded in `ruleset.md`.
 - **Not encoded:** the case has no fixture, with the reason.
 
-Where a case rests on a choice, the row names the row of [`ruleset.md`](ruleset.md#choices) that records it, by the text of its DATC section cell. Only the rows whose first column names a case are cited this way; a case that a row mentions only in its reasoning is not.
+A case that the first column of a row of [`ruleset.md`](ruleset.md#choices) names cites that row, by the text of its DATC section cell. A case that a row mentions only in its reasoning does not.
 
 ## Summary
 
