@@ -74,6 +74,58 @@ RSpec.describe "Forgery protection", type: :request do
     expect(game.current_phase.number).to eq(1)
   end
 
+  describe "claiming a playtest game (spec 043 AC-3.7, AC-4.4)" do
+    let(:legacy) { legacy_game }
+    let(:link) { "/games/#{legacy.game.public_id}/host-link" }
+
+    def claim_state = [ legacy.game.reload.host_account_id, legacy.game.host_token_digest, Game.count, Seat.count ]
+
+    def refused?(phone, **params)
+      phone.post link, params: params
+      phone.response.status == 422
+    rescue ActionController::InvalidAuthenticityToken
+      true
+    end
+
+    def csrf_token(phone) = Nokogiri::HTML5(phone.response.body).at_css("meta[name=csrf-token]")["content"]
+
+    it "refuses the claim of a signed-in browser without a token, and nothing is claimed" do
+      ActionController::Base.allow_forgery_protection = true
+      phone = sign_in_session(make_account(email: unique_email)).first
+      before = claim_state
+
+      expect(refused?(phone, token: legacy.host_token)).to be(true)
+      expect(claim_state).to eq(before)
+      expect(legacy.game).to be_claimable
+    end
+
+    it "refuses a signed-out post without a token, and stores no return path" do
+      ActionController::Base.allow_forgery_protection = true
+      phone = open_session
+      before = claim_state
+
+      expect(refused?(phone, token: legacy.host_token)).to be(true)
+      expect(claim_state).to eq(before)
+      expect(phone.cookies["sign_in_return"]).to be_nil
+    end
+
+    it "answers a signed-out post with a token by the sign-in redirect and claims nothing, and the same with a signed-in claim, so the check is really on" do
+      ActionController::Base.allow_forgery_protection = true
+      signed_out = open_session
+      signed_out.get link, params: { token: legacy.host_token }
+      signed_out.post link, params: { token: legacy.host_token, authenticity_token: csrf_token(signed_out) }
+      expect(signed_out.response).to have_http_status(:see_other)
+      expect(URI(signed_out.response.location).path).to eq("/sign-in")
+      expect(legacy.game.reload).to be_claimable
+
+      account = make_account(email: unique_email)
+      phone = sign_in_session(account).first
+      phone.get link, params: { token: legacy.host_token }
+      phone.post link, params: { token: legacy.host_token, authenticity_token: Nokogiri::HTML5(phone.response.body).at_css("form input[name=authenticity_token]")["value"] }
+      expect(legacy.game.reload.host_account_id).to eq(account.id)
+    end
+  end
+
   describe "stepping into a seat (spec 026 AC-8.7)" do
     before { game.take_seat!("france") }
 
