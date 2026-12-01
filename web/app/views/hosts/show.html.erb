@@ -10,6 +10,7 @@
   <% else %>
     <%= render "phases/skipped_note", game: @game %>
     <%= render "reopenings/notice", phase: @phase, host: true %>
+    <% @flags.each do |flag| %><%= render "board_flags/drift_flag", flag: flag, game: @game, phase: @phase %><% end %>
     <%= render "results/live", game: @game, phase: @phase %>
   <% end %>
   <%= render "results/section", results: @results, kind: :host, game: @game, earlier: [], banners: !@over, skip: false, game_over: false if @results %>

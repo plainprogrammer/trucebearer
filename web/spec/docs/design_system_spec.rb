@@ -121,6 +121,17 @@ RSpec.describe "The design-system document (AC-9.1, 9.2)" do
     expect(doc.lines.find { |l| l.include?("`.changed-marker`") && l.match?(/\| #47\s*\|\s*$/) }).to be_nil # no longer a row of the 1.0 table
   end
 
+  it "lists the board check and the drift flag of Issue 49 as built, with their partials, and the 1.0 table no longer holds the drift row (spec 049 AC-9.1)" do
+    check = doc.lines.find { |l| l.include?("`.board-check`") && l.include?("#49") && l.match?(/built/i) }
+    flag = doc.lines.find { |l| l.include?("`.drift-flag`") && l.include?("#49") && l.match?(/built/i) }
+    static = doc.lines.find { |l| l.include?("`.unit-row--static`") && l.include?("#49") && l.match?(/built/i) }
+
+    expect(check).to include("board_flags/_check").and include("board_flags/_form").and include("BoardCheckHelper")
+    expect(flag).to include("board_flags/_drift_flag")
+    expect(static).not_to be_nil
+    expect(doc.lines.find { |l| l.include?("Drift check") && l.include?("designed with decision #35") }).to be_nil
+  end
+
   it "says the seat state \"Nothing to do\" is a word with no glyph (spec 046 AC-8.2)" do
     seat_status = doc.lines.find { |l| l.include?("`.seat-status`") && l.include?("#24") }
     expect(seat_status).to include("Nothing to do").and include("no glyph")

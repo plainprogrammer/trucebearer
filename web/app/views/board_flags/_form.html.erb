@@ -1,0 +1,9 @@
+<%# The flag form (spec 049 D2): an optional one-line note and the one button. locals: form_path, id_prefix %>
+<%= form_with url: form_path, class: "stack" do %>
+  <div class="field">
+    <label class="field__label" for="<%= id_prefix %>-note">What looks wrong? (optional)</label>
+    <%= text_field_tag "flag[note]", nil, id: "#{id_prefix}-note", class: "control", maxlength: BoardFlag::NOTE_LIMIT, autocomplete: "off", "aria-describedby": "#{id_prefix}-note-hint" %>
+    <span class="field__hint" id="<%= id_prefix %>-note-hint">One line, up to 140 characters. Don't write your orders here.</span>
+  </div>
+  <button type="submit" class="button button--secondary">This doesn't match the table</button>
+<% end %>

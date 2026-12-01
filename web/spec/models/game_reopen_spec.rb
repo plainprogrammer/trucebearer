@@ -286,7 +286,7 @@ RSpec.describe Game, "#reopen_latest!" do
 
       expect(game).not_to be_over
       expect(game.open_phase.number).to eq(1)
-      expect(Reopening.sole.discarded).to eq("phase" => nil, "step_ins" => [], "seat_reissues" => [], "board_changes" => [])
+      expect(Reopening.sole.discarded).to eq("phase" => nil, "step_ins" => [], "seat_reissues" => [], "board_changes" => [], "drift_flags" => [])
     end
   end
 

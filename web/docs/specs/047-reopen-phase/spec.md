@@ -1,7 +1,7 @@
 # Feature 047: Correct a phase after the reveal
 
 **Status:** Approved
-**Version:** 1.0.1
+**Version:** 1.1.0
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #47 (decision #33; recorded in `docs/architecture.md`, "Reopening a revealed phase")
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.1.0 | 2026-12-01 | Amended by spec 049 (board drift, #49).<br>• **D2 and D5:** the snapshot in `discarded` gains a fifth list, `drift_flags` (for each flag in the removed phase: the power, when it was raised, and when and how it ended, or null for both), and **never the player's note**; every new row carries the key, and rows written before it read as having none. The flags' rows are removed with the phase.<br>• **D12:** the History's reopening row keeps the snapshot's flags and does not draw them until #50 does.<br>• **D4:** the warning's sentence is unchanged and does not count flags.<br>• A flag on the phase that is reopened is left as it was (D1) |
 | 1.0.1 | 2026-12-01 | Patch at Gate B: AC-8.1's screenshots are published on the `pr-media` branch and not committed (the maintainer's rule). No change of behavior |
 | 1.0.0 | 2026-12-01 | Approved at Gate A by the coordinator under the maintainer's delegation. No change to the text |
 | 0.3.0 | 2026-12-01 | After round 2 of the Fable review (approve with minor fixes, all taken): a retreat given up is a changed row, not a taken-out order (the gem gives it an implied disband); the version header; D3 and D9 agree with the ACs; a step-in is active when made at or after the reopening; the chain refusal is in the error table and traceability |

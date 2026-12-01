@@ -7,6 +7,7 @@ class HostsController < ApplicationController
     @seats = @game.seats.index_by(&:power)
     @over = @game.over? # an over game offers no reveal, edit, step-in, reissue or status (spec 046 D11)
     @phase = @game.current_phase
+    @flags = @over ? [] : BoardFlag.open_in(@phase) # the open flags, one banner each (spec 049 D4)
     @reopenable = @game.reopenable_phase # the entry to take back the latest reveal, also in a game that is over (spec 047 D3, D9)
     latest = @game.history.last
     @results = latest && PhaseResults.new(latest)

@@ -327,6 +327,23 @@
     </ul>
   </section>
 
+  <section data-component="board-check" class="stack" aria-labelledby="sg-board-check">
+    <h2 id="sg-board-check">Board check</h2>
+    <p>The seat page's section: where the app has the power's pieces, then the flag form, or what became of the flag. A unit row that is not a link draws no chevron. Shown with the form, an open flag, a flag the host ended by changing the board, and a dismissed one.</p>
+    <% board_samples = { "form" => nil, "open" => StyleguideHelper::SAMPLE_OPEN_FLAG, "edited" => StyleguideHelper::SAMPLE_EDITED_FLAG, "dismissed" => StyleguideHelper::SAMPLE_DISMISSED_FLAG } %>
+    <% board_samples.each do |name, flag| %>
+      <%= render "board_flags/check", position: sample_position, power: "france", title: "Spring 1901 · Movement", dislodged: [], flag: flag,
+                                      form_path: "#sg-board-check", id_prefix: "sg-board-check-#{name}" %>
+    <% end %>
+  </section>
+
+  <section data-component="drift-flag" class="stack" aria-labelledby="sg-drift-flag">
+    <h2 id="sg-drift-flag">Drift flag</h2>
+    <p>The host page's block for one open flag: a warning that names the power, the player's note when there is one, what ends the flag, and the two controls.</p>
+    <%= render "board_flags/drift_flag", flag: StyleguideHelper::SAMPLE_OPEN_FLAG, game: sample_game, phase: sample_phase %>
+    <%= render "board_flags/drift_flag", flag: StyleguideHelper::SAMPLE_BARE_FLAG, game: sample_game, phase: sample_phase %>
+  </section>
+
   <section data-component="picker" class="stack picker" aria-labelledby="sg-picker">
     <h2 id="sg-picker">Picker step</h2>
     <p>The order so far, then the choices. Each step is a page; a choice is a link, and the last pick saves. A retreat lists where the dislodged unit can go, and a build lists what can be raised on a home center.</p>

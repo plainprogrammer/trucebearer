@@ -445,4 +445,35 @@ RSpec.describe "Spec amendments" do
     expect(unreleased).to include("#47")
     expect(unreleased).to include("reopen")
   end
+
+  # Spec 049 AC-9.3: each older spec this feature changes has a changelog row naming it and the decisions it changed.
+  {
+    "022-phase-lifecycle" => %w[FR-9 board-flag],
+    "027-position-editor" => %w[D3],
+    "047-reopen-phase" => %w[D2 D5 D12 drift_flags]
+  }.each do |dir, items|
+    it "records spec 049's changes to #{dir} in its changelog (spec 049 AC-9.3)" do
+      spec = File.read(File.expand_path("../../docs/specs/#{dir}/spec.md", __dir__))
+      row = spec.lines.find { |line| line.start_with?("| ") && line.include?("spec 049") }
+
+      expect(row).not_to be_nil
+      items.each { |item| expect(row).to include(item) }
+      version = row[/\A\| (\d+\.\d+\.\d+) \|/, 1]
+      expect(Gem::Version.new(spec[/\*\*Version:\*\* (\d+\.\d+\.\d+)/, 1])).to be >= Gem::Version.new(version)
+    end
+  end
+
+  it "adds spec 049's two routes to spec 022's route table (spec 049 AC-9.3)" do
+    spec = File.read(File.expand_path("../../docs/specs/022-phase-lifecycle/spec.md", __dir__))
+
+    expect(spec).to match(%r{`POST /games/:id/phases/:n/board-flag`, `POST /games/:id/host/phases/:n/board-flags/:id/dismiss` \| No orders})
+  end
+
+  it "records the board check in the CHANGELOG under Unreleased, in its own lines (spec 049 AC-9.4)" do
+    changelog = File.read(File.expand_path("../../CHANGELOG.md", __dir__))
+    unreleased = changelog[/## Unreleased.*?(?=\n## \d)/m].to_s
+
+    expect(unreleased).to include("#49")
+    expect(unreleased).to include("doesn't match the table")
+  end
 end
