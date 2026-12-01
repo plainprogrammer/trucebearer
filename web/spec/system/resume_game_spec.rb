@@ -141,10 +141,12 @@ RSpec.describe "Resuming a game", type: :system do
   end
 
   it "draws three cards, the empty home page and the stranger page at 360 pixels (AC-6.1 to AC-6.4)" do
-    seat_game = Game.start!(power: "england")
+    seat_game = Game.start!(host: make_account(email: unique_email), power: "england") # another host's game
     _france, france_token = seat_game.game.take_seat!("france")
-    host_with_seat = Game.start!(power: "germany")
-    host_only = Game.start!(power: "russia")
+    host_with_seat = Game.start!(host: host_account, power: "germany")
+    # The host account's own games join the home list in a later phase of spec 043 (D6), so a game it hosts without holding a seat
+    # cookie is not listed yet. The third card is a seat of one more game, another host's.
+    seat_only = Game.start!(host: make_account(email: unique_email), power: "russia")
 
     with_viewport(360) do
       visit "/"
@@ -154,9 +156,9 @@ RSpec.describe "Resuming a game", type: :system do
       screenshot("01-home-empty")
 
       visit "/games/#{seat_game.game.public_id}/seat-link?token=#{france_token}"
-      visit "/games/#{host_with_seat.game.public_id}/host-link?token=#{host_with_seat.host_token}"
+      sign_in_as_host(host_with_seat)
       visit "/games/#{host_with_seat.game.public_id}/seat-link?token=#{host_with_seat.seat_token}"
-      visit "/games/#{host_only.game.public_id}/host-link?token=#{host_only.host_token}"
+      visit "/games/#{seat_only.game.public_id}/seat-link?token=#{seat_only.seat_token}"
       visit "/"
 
       expect(page).to have_css("a.game-card", count: 3)

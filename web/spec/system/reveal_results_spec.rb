@@ -27,7 +27,7 @@ RSpec.describe "Revealing results to every phone", type: :system do
 
   def font_px(selector) = evaluate_script("parseFloat(getComputedStyle(document.querySelector('#{selector}')).fontSize)")
 
-  let(:started) { Game.start!(power: "germany") }
+  let(:started) { Game.start!(host: host_account, power: "germany") }
   let(:game) { started.game }
   let(:id) { game.public_id }
   let!(:england) { game.take_seat!("england") }
@@ -39,7 +39,7 @@ RSpec.describe "Revealing results to every phone", type: :system do
   def host_reveals
     Capybara.using_session(:revealer) do
       with_viewport(360) do
-        visit "/games/#{id}/host-link?token=#{started.host_token}"
+        sign_in_as_host(started)
         click_on "Reveal orders"
         click_button "Reveal orders"
         expect(page).to have_css(".banner--info", text: "was revealed")
@@ -54,7 +54,7 @@ RSpec.describe "Revealing results to every phone", type: :system do
       connected(1) # the order screen holds the results source only
       Capybara.using_session(:host_tab) do
         with_viewport(360) do
-          visit "/games/#{id}/host-link?token=#{started.host_token}"
+          sign_in_as_host(started)
           visit "/games/#{id}/host"
           connected(2)
           Capybara.using_session(:picker) do
@@ -108,7 +108,7 @@ RSpec.describe "Revealing results to every phone", type: :system do
 
   it "keeps the revealing browser's banner and shows the host the reading view (AC-3.3, AC-2.1)" do
     with_viewport(360) do
-      visit "/games/#{id}/host-link?token=#{started.host_token}"
+      sign_in_as_host(started)
       visit "/games/#{id}/host"
       connected(2)
       click_on "Reveal orders"
@@ -135,7 +135,7 @@ RSpec.describe "Revealing results to every phone", type: :system do
   end
 
   it "writes 360-pixel screenshots of a reveal with a mix of outcomes and a dislodged row, only when SCREENSHOTS is set (AC-8.4)" do
-    other = Game.start!(power: "england")
+    other = Game.start!(host: make_account(email: unique_email), power: "england") # its own host: the browser signs in as that account
     hold = ->(power, at) { { "format" => 1, "type" => "hold", "power" => power, "at" => at } }
     mover = ->(power, at, to) { { "format" => 1, "type" => "move", "power" => power, "at" => at, "destination" => { "province" => to, "coast" => nil } } }
     revealed_phase_with(other.game, dislodged: [ %w[england fleet lon] ], outcomes: [
@@ -143,7 +143,7 @@ RSpec.describe "Revealing results to every phone", type: :system do
       [ hold.call("england", "lon"), :held, true, true ], [ mover.call("france", "par", "bur"), :succeeded, true, false ],
       [ hold.call("france", "bre"), :held, false, false ] ])
     with_viewport(360) do
-      visit "/games/#{other.game.public_id}/host-link?token=#{other.host_token}"
+      sign_in_as_host(other)
       visit "/games/#{other.game.public_id}/host"
       expect(page).to have_css("[data-dislodged]", count: 1)
       measure("the host reading view")
@@ -178,7 +178,7 @@ RSpec.describe "Playing a retreat phase on a phone", type: :system do
   end
 
   it "retreats a dislodged army, reveals, shows the retreat in the results and opens the next phase (AC-1.1, AC-2.1, AC-2.2, AC-6.1)" do
-    started = Game.start!(power: "england")
+    started = Game.start!(host: host_account, power: "england")
     game = started.game
     id = game.public_id
     game.open_phase.update_columns(position: rules_position(units: [ %i[germany army vie] ], dislodged: [ %i[austria army vie boh] ],
@@ -207,7 +207,7 @@ RSpec.describe "Playing a retreat phase on a phone", type: :system do
 
     Capybara.using_session(:host) do
       with_viewport(390) do
-        visit "/games/#{id}/host-link?token=#{started.host_token}"
+        sign_in_as_host(started)
         click_on "Reveal orders"
         click_button "Reveal orders"
         expect(page).to have_css(".banner--info", text: "Spring 1901 · Retreat was revealed. It is now Fall 1901 · Movement.")

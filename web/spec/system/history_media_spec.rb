@@ -8,7 +8,7 @@ RSpec.describe "Pull request media: the history and the draw", type: :system, me
   include RulesHelpers
 
   let(:centers) { %w[bel hol den swe nwy spa] }
-  let(:started) { Game.start!(power: "england") }
+  let(:started) { Game.start!(host: host_account, power: "england") }
   let(:game) { started.game }
   let(:id) { game.public_id }
   let!(:france) { game.take_seat!("france") }
@@ -54,7 +54,7 @@ RSpec.describe "Pull request media: the history and the draw", type: :system, me
     end
 
     with_viewport(360, 720) do
-      visit "/games/#{id}/host-link?token=#{started.host_token}"
+      sign_in_as_host(started)
       visit "/games/#{id}/history"
       expect(page).to have_css("[data-removed] li")
       scroll_to("[data-open-block]")
@@ -69,7 +69,7 @@ RSpec.describe "Pull request media: the history and the draw", type: :system, me
 
         using_session(:host) do
           with_viewport(360, 720) do
-            visit "/games/#{id}/host-link?token=#{started.host_token}"
+            sign_in_as_host(started)
             click_on "Declare a draw after #{phase(5).title}"
             expect(page).to have_css("h1", text: "Declare a draw")
             media.screenshot("draw-confirmation")

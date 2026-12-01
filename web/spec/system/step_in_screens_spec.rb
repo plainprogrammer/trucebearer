@@ -22,14 +22,14 @@ RSpec.describe "The step-in screens", type: :system do
   end
 
   it "walks the host into France's seat and out again, and shows France its notice (AC-9.1, AC-9.2)" do
-    started = Game.start!(power: "germany")
+    started = Game.start!(host: host_account, power: "germany")
     game = started.game
     id = game.public_id
     france, france_token = game.take_seat!("france")
     france.save_orders!(game.current_phase, { "par" => json_of(rules_order(:hold, :france, :par)) })
 
     with_viewport(360) do
-      visit "/games/#{id}/host-link?token=#{started.host_token}"
+      sign_in_as_host(started)
       visit "/games/#{id}/seat-link?token=#{started.seat_token}"
       visit "/games/#{id}/host"
       expect(page).to have_css("[data-step-in-entry] li", count: 6) # every power but the host's own; five of them nobody holds (spec 048 D7)
@@ -76,7 +76,7 @@ RSpec.describe "The step-in screens", type: :system do
   end
 
   it "shows the history page with a step-in, a reissue, board changes and a reveal at 360 pixels, and no History on the host page (AC-9.1, spec 026 AC-11.8, spec 050 AC-1.7)" do
-    started = Game.start!(power: "germany")
+    started = Game.start!(host: host_account, power: "germany")
     game = started.game
     id = game.public_id
     france, = game.take_seat!("france")
@@ -88,7 +88,7 @@ RSpec.describe "The step-in screens", type: :system do
     game.current_phase.reveal!
 
     with_viewport(360) do
-      visit "/games/#{id}/host-link?token=#{started.host_token}"
+      sign_in_as_host(started)
       visit "/games/#{id}/host"
       expect(page).to have_css("h1", text: "Your game")
       expect(page).not_to have_css("[data-seat-history]")

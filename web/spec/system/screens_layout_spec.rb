@@ -43,7 +43,7 @@ RSpec.describe "Screens of creating and joining a game", type: :system do
 
   [ 360, 768 ].each do |width|
     it "has no sideways scroll and no small tap target on any screen at #{width} pixels wide" do
-      started = Game.start!(power: "england")
+      started = Game.start!(host: host_account, power: "england")
       game = started.game
       id = game.public_id
       code = game.join_code
@@ -72,7 +72,7 @@ RSpec.describe "Screens of creating and joining a game", type: :system do
         measure_screen("the too-many-tries page", width)
 
         # Signed in: a host link and a seat link, as the host's phone and a seat holder's phone would use them.
-        visit "/games/#{id}/host-link?token=#{started.host_token}"
+        sign_in_as_host(started)
         expect(page).to have_css("h1", text: "Your game")
         visit "/games/#{id}/seat-link?token=#{started.seat_token}"
 

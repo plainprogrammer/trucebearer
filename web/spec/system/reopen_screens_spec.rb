@@ -16,7 +16,7 @@ RSpec.describe "The reopening's screens at 360 pixels", type: :system do
     expect(small).to be_empty, "#{label}: controls under 44 by 44: #{small.join(', ')}"
   end
 
-  let(:started) { Game.start!(power: "germany") }
+  let(:started) { Game.start!(host: host_account, power: "germany") }
   let(:game) { started.game }
   let(:id) { game.public_id }
   let!(:england) { game.take_seat!("england") }
@@ -31,7 +31,7 @@ RSpec.describe "The reopening's screens at 360 pixels", type: :system do
 
   it "lays out the confirmation, the host page with a reopening, the seat page with the notice and a marked results page without scrolling sideways" do
     with_viewport(360) do
-      visit "/games/#{id}/host-link?token=#{started.host_token}"
+      sign_in_as_host(started)
       visit "/games/#{id}/host/phases/1/reopen"
       expect(page).to have_css(".confirm .button--danger")
       measure("the confirmation")

@@ -24,7 +24,7 @@ RSpec.describe "Absent players at phone width", type: :system do
 
   def scroll_to(selector) = execute_script("document.querySelector(#{selector.to_json}).scrollIntoView({ block: 'start' })")
 
-  let(:started) { Game.start!(power: "england") }
+  let(:started) { Game.start!(host: host_account, power: "england") }
   let(:game) { started.game }
   let(:id) { game.public_id }
 
@@ -34,14 +34,14 @@ RSpec.describe "Absent players at phone width", type: :system do
   end
 
   # The host's phone: signed in as the host and as England, the host's own seat.
-  def sign_in_as_host
-    visit "/games/#{id}/host-link?token=#{started.host_token}"
+  def host_phone_signs_in
+    sign_in_as_host(started)
     visit "/games/#{id}/seat-link?token=#{started.seat_token}"
   end
 
   it "lays out the host page, the status list, the step-in screens, the reveal screen and the results (AC-6.7)" do
     with_viewport(360) do
-      sign_in_as_host
+      host_phone_signs_in
 
       visit "/games/#{id}/host"
       expect(page).to have_css("#seat-status [data-power='turkey'] .seat-status__absent", text: "Absent")
@@ -103,7 +103,7 @@ RSpec.describe "Absent players at phone width", type: :system do
   # One clip, "absent-players", and a screenshot of each of the three flows.
   it "captures the status list, a step-in into a power nobody holds, the reveal screen and the results", media: true do
     with_viewport(360, 640) do
-      sign_in_as_host
+      host_phone_signs_in
 
       visit "/games/#{id}/host"
       expect(page).to have_css("#seat-status [data-power='turkey'] .seat-status__absent", text: "Absent")
