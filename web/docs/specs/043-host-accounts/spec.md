@@ -13,7 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
-| 1.1.1 | 2026-12-01 | Amended by spec 181 (claimed seats on the home page, #181), a patch: **D6** and **D10** say that the claimed-seat source is built by #181, not by #44. No behaviour of this spec changes |
+| 1.1.1 | 2026-12-01 | Amended by spec 181 (claimed seats on the home page, #181), a patch: **D6**, **D10** and **AC-6.4** say that the claimed-seat source is built by #181, not by #44, and that a claimed seat is a card too. No behaviour of this spec changes |
 | 1.1.0 | 2026-12-01 | Amended by spec 044 (claiming a guest seat, #44). **AC-8.3:** the comparison of a signed-in and a signed-out browser leaves out the claim offer on a seat page, which by design names the signed-in viewer's own email and says "sign in" to the other (spec 044 D3, D16); every other part of the answers stays equal. No other behaviour changes |
 | 1.0.1 | 2026-12-01 | Patch while planning (Opus plan review): D7 and AC-9.3 let `.empty-state` share the game card's selector, with one rule of its own, at most 150 added bytes in all, because a copy of the card's box costs about 230 bytes. No behaviour changes |
 | 1.0.0 | 2026-12-01 | Approved at Gate A by the coordinator under the maintainer's delegation. The maintainer approved D5 (a valid host cookie also proves a claim), the shape of the return piece (D12, confirmed to #44) and the same-account redirect (D4 check 1). No text change besides this row, the status and the marks on D5 |
@@ -174,7 +174,7 @@ Host or seat (the host's part changes, a seat's does not): `GET /games/:public_i
 - [ ] **AC-6.1** Given a signed-in account that hosts two games Then `/` lists both as `.game-card`s, newest first, each with "You host this game", each linking to the host page (or the seat page when the browser holds the host's own seat), on a browser that holds no cookie of either; and an account that hosts 41 games lists the 40 newest
 - [ ] **AC-6.2** Given a game that is hosted by the account and also has a seat cookie in the browser Then it is one card
 - [ ] **AC-6.3** Given a signed-in browser with seat cookies for games it does not host Then those cards stay, as in spec 028, without "You host this game"
-- [ ] **AC-6.4** Given a signed-in account with no hosted game, no seat cookie and no claimable game Then `/` draws one `.empty-state` in place of the list and no "Your games" heading, keeps "Create a game" and "Join a game", and the `.empty-state` text names no game
+- [ ] **AC-6.4** Given a signed-in account with no hosted game, no seat cookie, no claimable game and no claimed seat (spec 181) Then `/` draws one `.empty-state` in place of the list and no "Your games" heading, keeps "Create a game" and "Join a game", and the `.empty-state` text names no game
 - [ ] **AC-6.5** Given a signed-out browser with no cookie Then `/` has no `.empty-state`, shows "Sign in to host a game" linking to `/sign-in` in place of "Create a game", and keeps "Join a game"; and its page equals today's for a stranger apart from that button
 - [ ] **AC-6.6** Given a browser with a valid legacy host cookie for an unclaimed game, signed in or not Then `/` lists it under "Claim your games" as a card linking to the claim page, and it is not under "Your games"; once claimed it moves to "Your games" for the claimer and is gone for any other browser
 - [ ] **AC-6.7** Given a game with a junk, tampered or foreign cookie Then it is not listed, as in spec 028 AC-2.x, and a game of another account is never listed to this account

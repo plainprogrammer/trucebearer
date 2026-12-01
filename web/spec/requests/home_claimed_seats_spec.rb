@@ -260,15 +260,19 @@ RSpec.describe "Claimed seats on the home page", type: :request do
   describe "order secrecy (Story 5)" do
     it "shows no order, no submission state, and nothing of the other seats (AC-5.1)" do
       game, = claimed_game
+      bob.update!(name: "Bobby")
+      game.host_seat.claim_by(bob) # England comes before ann's France, so a wrong seat choice shows
       italy, = game.take_seat!("italy")
-      italy.claim_by(bob)
       italy.save_orders!(game.current_phase, { "ven" => json_of(rules_order(:hold, :italy, :ven)) })
       phone = fresh_phone
       phone.get "/"
       expect(hrefs(phone)).to eq([ "/games/#{game.public_id}" ])
 
       text = page(phone).at_css("main").text
+      expect(text).to include("France")
       expect(text).not_to include("bob@example.org")
+      expect(text).not_to include("Bobby")
+      expect(text).not_to include("England")
       expect(text).not_to include("Italy")
       expect(text).not_to match(/\bven\b|Venice|Submitted/i)
     end
