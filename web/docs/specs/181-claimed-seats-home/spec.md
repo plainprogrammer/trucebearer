@@ -1,7 +1,7 @@
 # Feature 181: Claimed seats on the home page
 
-**Status:** Draft
-**Version:** 0.2.1
+**Status:** Approved
+**Version:** 1.0.0
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #181 ("List claimed seats on the home page")
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.0.0 | 2026-12-01 | Approved at Gate A by the coordinator under the maintainer's delegation, after two Fable reviews; no text change besides this row, the status and the version |
 | 0.2.1 | 2026-12-01 | Minor fixes after the second Fable review (verdict: approved with minor fixes, 0 blocking, 6 non-blocking; all taken): the row-wording rules for spec 028 (Amendments), AC-3.7's true wording, D7 skips exactly the claim list, AC-6.1 leaves changelog rows and plans alone, AC-1.2 names the three game cookies, D2 follows the seat shown |
 | 0.2.0 | 2026-12-01 | Changed after the first Fable review (verdict: changes required, 4 blocking, 9 non-blocking; all taken).<br>• **B1:** the amendments are inline wording changes, listed one by one, and AC-6.1 checks them (Amendments).<br>• **B2:** the amendment list now names every spec, spec file, document and comment that says the old thing, and the existing specs that pin it (Amendments, AC-6.1).<br>• **B3:** D2 and AC-2.1 are right for a host account that claimed another power's seat.<br>• **B4:** a game a valid host cookie proves claimable is listed only under "Claim your games", so spec 043 AC-6.6 stays true as written (D7, AC-2.3).<br>• Non-blocking: regression guards marked; ACs added for a game with no phase, a session ended elsewhere, two claimed games and the cap with both sources; AC-4.1, AC-4.3 and AC-5.1 made exact; FR-3 says where the seat comes from; the rows' wording hazard is noted |
 | 0.1.0 | 2026-12-01 | First draft |
