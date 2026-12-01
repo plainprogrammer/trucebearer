@@ -63,7 +63,9 @@ RSpec.describe "The phase on the seat page and the host page", type: :request do
       expect(header.at_css(".power-badge")).to be_nil
       reveal = page.at_css(".host-section a.button[href='/games/#{id}/host/phases/1/reveal']")
       expect(reveal.text).to eq("Reveal orders")
-      expect(page.text).to include("No phase has been revealed yet.")
+      expect(page.text).not_to include("No phase has been revealed yet.") # the history page says it now (spec 050 AC-1.7)
+      created.session.get "/games/#{id}/history"
+      expect(Nokogiri::HTML5(created.session.response.body).text).to include("No phase has been revealed yet.")
     end
 
     it "lists the revealed phases outside the seat list, which keeps its seven rows" do
@@ -76,10 +78,12 @@ RSpec.describe "The phase on the seat page and the host page", type: :request do
 
       page = Nokogiri::HTML5(created.session.response.body)
       expect(page.at_css(".phase-header__title").text).to eq("Fall 1901 · Movement")
-      history = page.at_css("[data-seat-history]")
-      expect(history.text).to include("Spring 1901 · Movement")
+      expect(page.at_css("[data-seat-history]")).to be_nil
       expect(page.css(".host-section ul.list:not([data-step-in-entry]) > li").size).to eq(7)
       expect(page.text).not_to include("No phase has been revealed yet.")
+      created.session.get "/games/#{id}/history"
+      history = Nokogiri::HTML5(created.session.response.body).at_css("[data-timeline]")
+      expect(history.text).to include("Spring 1901 · Movement")
     end
   end
 end
