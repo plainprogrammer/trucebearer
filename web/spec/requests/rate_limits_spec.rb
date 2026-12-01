@@ -39,6 +39,16 @@ RSpec.describe "Rate limits", type: :request do
     expect(limited?).to be(true)
   end
 
+  # Spec 043 AC-1.5: the limit comes before the account check, so it holds signed in or not.
+  it "limits creating a game to 10 in five minutes for a signed-in account too (spec 043 AC-1.5)" do
+    ENV["TRUCEBEARER_PASSPHRASE"] = "open sesame"
+    phone = sign_in_session(make_account).first
+    10.times { phone.post "/games", params: { passphrase: "wrong", power: "england" }, headers: one_address }
+    expect { phone.post "/games", params: { passphrase: "open sesame", power: "england" }, headers: one_address }.not_to change(Game, :count)
+    expect(phone.response.status).to eq(429)
+    expect(phone.response.body).to include("Too many tries. Wait a few minutes and try again.")
+  end
+
   it "limits host links and seat links together to 20 a minute (AC-8.6)" do
     10.times { get "/games/x/host-link", params: { token: "t" }, headers: one_address }
     10.times { get "/games/x/seat-link", params: { token: "t" }, headers: one_address }
