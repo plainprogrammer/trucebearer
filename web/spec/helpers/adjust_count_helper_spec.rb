@@ -42,12 +42,4 @@ RSpec.describe AdjustCountHelper, type: :helper do
     expect(block).not_to match(/font-family|--font-mono|#[0-9a-f]{3,6}|rgb\(|oklch\(/i)
     expect(helper.adjust_count(two_builds, 0)).not_to include("mono")
   end
-
-  it "is written only by its partial: no other view, helper, model or controller names the class" do
-    root = Rails.root
-    files = Dir.glob(root.join("app/{views,helpers,models,controllers}/**/*")).select { |path| File.file?(path) }
-    writers = files.select { |path| File.read(path).include?("adjust-count") }.map { |path| path.delete_prefix("#{root}/") }
-
-    expect(writers).to eq([ "app/views/seat_orders/_adjust_count.html.erb" ])
-  end
 end

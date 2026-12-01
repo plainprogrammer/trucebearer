@@ -137,4 +137,74 @@ RSpec.describe "Real results (spec 029 D4)", type: :request do
       end
     end
   end
+
+  # Spec 046 AC-6.1, AC-6.3, AC-6.4: an adjustment phase played through the seats and the real engine, read on the pages. Russia builds an
+  # army in MOS and a fleet on the south coast of STP; France disbands its army in BUR; England sends nothing and loses a unit to civil disorder.
+  describe "an adjustment phase (spec 046 AC-6.1, AC-6.3, AC-6.4)" do
+    let(:created) { create_game(power: "russia") }
+    let(:game) { created.game }
+    let(:id) { game.public_id }
+    let(:paths) { [ "/games/#{id}/host", "/games/#{id}", "/games/#{id}/phases/1/results", "/games/#{id}/host/phases/1/results" ] }
+
+    before do
+      reveal_position!(game, units: [ %i[france army par], %i[france army bur], %i[england army yor], %i[england army wal] ], phase: "adjustment",
+                             season: "fall", ownership: { mos: :russia, sev: :russia, stp: :russia, war: :russia, par: :france, lon: :england },
+                             orders: [ [ :build, :russia, :mos, { unit_type: "army", coast: nil } ],
+                                       [ :build, :russia, :stp, { unit_type: "fleet", coast: "sc" } ],
+                                       [ :disband, :france, :bur ] ])
+    end
+
+    def row(shown, power, province) = shown.at_css(".result-group[data-power=#{power}] .result-row[data-province=#{province}]")
+
+    def each_page
+      paths.each do |path|
+        created.session.get path
+        expect(created.session.response).to have_http_status(:ok), path
+        yield page(created.session), path
+      end
+    end
+
+    it "draws a build as 'Build in ...' with its order line, the ordered type's icon and its tag, and a disband and an implied disband as units" do
+      each_page do |shown, path|
+        mos = row(shown, "russia", "mos")
+        expect(mos.at_css(".result-row__unit").text.squish).to eq("Build in Moscow (MOS)"), path
+        expect(mos.at_css(".result-row__order").text).to eq("Build an army"), path
+        expect(mos.at_css("svg.unit-icon")["class"]).to include("unit-icon--russia"), path
+        expect(mos.at_css(".result-row__note")).to be_nil, path
+        expect(tags(shown, "russia", "mos")).to eq([ "Succeeded" ]), path
+
+        stp = row(shown, "russia", "stp")
+        expect(stp.at_css(".result-row__unit").text.squish).to eq("Build in St Petersburg (STP)"), path
+        expect(stp.at_css(".result-row__order").text).to eq("Build a fleet, south coast"), path
+        expect(stp.at_css("svg.unit-icon")).to be_present, path
+
+        bur = row(shown, "france", "bur")
+        expect(bur.at_css(".result-row__unit").text.squish).to eq("Army in Burgundy (BUR)"), path
+        expect(bur.at_css(".result-row__order").text).to eq("Disband"), path
+        expect(tags(shown, "france", "bur")).to eq([ "Disbanded" ]), path
+
+        implied = shown.css(".result-group[data-power=england] .result-row")
+        expect(implied.size).to eq(1), path
+        expect(implied.first.at_css(".result-row__unit").text.squish).to match(/\AArmy in .* \(\w{3}\)\z/), path
+        expect(implied.first.at_css(".result-row__order").text).to eq("Disband"), path
+        expect(implied.first.at_css(".result-row__note").text).to eq("Removed (no order given)"), path
+        expect(implied.first.css(".outcome-tag").map(&:text)).to eq([ "Disbanded" ]), path
+      end
+    end
+
+    it "draws a build the engine did not carry out, written straight to the stored result, with its words and the tag 'Not carried out'" do
+      phase = game.history.first
+      hash = phase.adjudication.to_h
+      outcome = hash["outcomes"].find { |entry| entry["order"]["at"] == "mos" }
+      outcome["result"] = "ignored"
+      phase.update_columns(adjudication: RulesEngine.load_adjudication(hash))
+
+      each_page do |shown, path|
+        mos = row(shown, "russia", "mos")
+        expect(mos.at_css(".result-row__unit").text.squish).to eq("Build in Moscow (MOS)"), path
+        expect(mos.at_css(".result-row__order").text).to eq("Build an army"), path
+        expect(tags(shown, "russia", "mos")).to eq([ "Not carried out" ]), path
+      end
+    end
+  end
 end

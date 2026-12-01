@@ -25,6 +25,16 @@ module OutcomeHelper
     end
   end
 
+  # The type of unit a row draws the icon of: the unit that stood there, or for a build the type that was ordered (it has no unit yet).
+  def result_icon_type(row) = row.order["type"] == "build" ? row.order["unit_type"] : row.unit&.type
+
+  # What a row's heading says before the province: "Build in", "Army in", or "Order for" when its unit is not on the board (spec 046 D12).
+  def result_heading(row)
+    return "Build in " if row.order["type"] == "build"
+
+    row.unit ? "#{row.unit.type.to_s.capitalize} in " : "Order for "
+  end
+
   # The tags a row shows, in order: Dislodged first, then its result, except that "Held" beside "Dislodged" reads as a contradiction.
   def outcome_tags(row)
     return [ row.result ] unless row.dislodged
