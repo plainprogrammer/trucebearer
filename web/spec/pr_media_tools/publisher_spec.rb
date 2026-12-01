@@ -138,6 +138,24 @@ RSpec.describe PrMediaTools::Publisher do
     expect(checkout_state).to eq(before)
   end
 
+  it "with --dry-run works before anything is captured, and says so" do
+    publisher.publish(162, dry_run: true)
+
+    expect(out.string).to include("Dry run", "nothing captured yet")
+    expect(out.string).not_to include("Markdown for the pull request description")
+  end
+
+  it "builds on the branch tip it fetched, named by commit, not by FETCH_HEAD" do
+    capture_file("a.png")
+    publisher.publish(1)
+    capture_file("b.png")
+    publisher.publish(2)
+
+    expect(git.commands.flatten).to include("rev-parse")
+    expect(git.commands.select { |c| c.include?("--detach") }.flatten).not_to include("FETCH_HEAD")
+    expect(published).to eq(%w[ 1/a.png 2/a.png 2/b.png ])
+  end
+
   it "says what to do when no media was captured" do
     expect { publisher.publish(162) }.to raise_error(PrMediaTools::Error, %r{No media.*bin/pr-media})
   end

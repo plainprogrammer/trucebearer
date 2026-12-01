@@ -3,6 +3,7 @@
 #
 #   bin/pr-media                     run the media specs with capture on; files land in tmp/pr-media
 #   bin/pr-media N                   the same, then publish them to pr-media/N/ and print the Markdown for the description
+#   bin/pr-media --only FILE N       run only that spec file (repeat --only for more), so the pull request's folder holds just its media
 #   bin/pr-media --no-run N          publish the files already in tmp/pr-media (to publish again)
 #   bin/pr-media --dry-run N         show what would happen; nothing is run, written or pushed
 #
@@ -14,9 +15,11 @@ require_relative "pr_media_tools/command"
 
 dry_run = false
 capture = true
+only = []
 parser = OptionParser.new do |opts|
-  opts.banner = "Usage: bin/pr-media [--dry-run] [--no-run] [pull request number]"
+  opts.banner = "Usage: bin/pr-media [--dry-run] [--no-run] [--only FILE] [pull request number]"
   opts.on("--dry-run", "Print what would happen; run, write and push nothing") { dry_run = true }
+  opts.on("--only FILE", "Run only this media spec file (repeatable) instead of every media spec") { |file| only << file }
   opts.on("--no-run", "Skip the media specs and publish what is already in tmp/pr-media") { capture = false }
 end
 begin
@@ -30,7 +33,7 @@ root = File.expand_path("..", __dir__)
 git = PrMediaTools::Git.new(root)
 publisher = PrMediaTools::Publisher.new(root: root, git: git, out: $stdout)
 begin
-  PrMediaTools::Command.new(root: root, out: $stdout, publisher: publisher).run(number: args.first, dry_run: dry_run, capture: capture)
+  PrMediaTools::Command.new(root: root, out: $stdout, publisher: publisher).run(number: args.first, dry_run: dry_run, capture: capture, only: only)
 rescue PrMediaTools::Error => e
   warn "bin/pr-media: #{e.message}"
   exit 1

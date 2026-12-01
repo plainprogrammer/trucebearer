@@ -38,7 +38,9 @@ module PrMediaTools
     def publish(number, dry_run: false)
       number = check_number(number)
       names = files
-      raise Error, "No media in #{MEDIA}. Run bin/pr-media with no number first: it runs the media specs with capture on." if names.empty?
+      if names.empty? && !dry_run
+        raise Error, "No media in #{MEDIA}. Run bin/pr-media with no number first: it runs the media specs with capture on."
+      end
 
       snippet = Snippet.build(number, names, base_url: @base_url)
       if dry_run
@@ -46,7 +48,7 @@ module PrMediaTools
       else
         push(number, names)
       end
-      @out.puts "\nMarkdown for the pull request description:\n\n#{snippet}"
+      @out.puts "\nMarkdown for the pull request description:\n\n#{snippet}" unless snippet.empty?
     end
 
     private
@@ -63,7 +65,7 @@ module PrMediaTools
 
         Would publish to #{BRANCH}/#{number}/ on #{@remote}, replacing that folder if it exists
         (the #{BRANCH} branch is created, with no history shared with main, if it does not exist yet):
-        #{names.map { |name| "  #{number}/#{name}" }.join("\n")}
+        #{names.empty? ? "  (nothing captured yet: a real run captures first)" : names.map { |name| "  #{number}/#{name}" }.join("\n")}
       PLAN
     end
 
@@ -108,7 +110,8 @@ module PrMediaTools
         @git.add_orphan_worktree(worktree, temp_branch)
       else
         @git.fetch(@remote, BRANCH)
-        @git.add_detached_worktree(worktree, "FETCH_HEAD")
+        # Resolved at once: FETCH_HEAD is shared with any other fetch in this checkout and could move before the worktree is made.
+        @git.add_detached_worktree(worktree, @git.rev_parse("FETCH_HEAD"))
       end
     end
 

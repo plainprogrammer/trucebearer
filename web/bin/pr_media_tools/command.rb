@@ -9,7 +9,7 @@ module PrMediaTools
     FRAMES = ".frames" # where the capture helper (spec/support/media.rb) keeps frames until a clip is built
     SPECS = %w[ bundle exec rspec --tag media ].freeze
 
-    # runner takes the web/ folder and raises PrMediaTools::Error when the specs fail.
+    # runner takes the web/ folder and the spec files to run ([] for all media specs), and raises PrMediaTools::Error when they fail.
     def initialize(root:, out:, publisher:, runner: method(:run_specs))
       @root = root
       @out = out
@@ -17,8 +17,8 @@ module PrMediaTools
       @runner = runner
     end
 
-    def run(number: nil, dry_run: false, capture: true)
-      capture_media(dry_run) if capture
+    def run(number: nil, dry_run: false, capture: true, only: [])
+      capture_media(dry_run, only) if capture
 
       if number
         @publisher.publish(number, dry_run: dry_run)
@@ -29,12 +29,12 @@ module PrMediaTools
 
     private
 
-    def capture_media(dry_run)
+    def capture_media(dry_run, only)
       if dry_run
-        @out.puts "Dry run: would clear #{Publisher::MEDIA}, then run: MEDIA=1 #{SPECS.join(' ')}\n\n"
+        @out.puts "Dry run: would clear #{Publisher::MEDIA}, then run: MEDIA=1 #{[ *SPECS, *only ].join(' ')}\n\n"
       else
         clear
-        @runner.call(@root)
+        @runner.call(@root, only)
       end
     end
 
@@ -59,8 +59,8 @@ module PrMediaTools
       end
     end
 
-    def run_specs(root)
-      raise Error, "The media specs failed." unless system({ "MEDIA" => "1" }, *SPECS, chdir: root)
+    def run_specs(root, only)
+      raise Error, "The media specs failed." unless system({ "MEDIA" => "1" }, *SPECS, *only, chdir: root)
     end
   end
 end

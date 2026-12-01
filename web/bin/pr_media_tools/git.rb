@@ -21,6 +21,8 @@ module PrMediaTools
     # Leaves the branch's tip in FETCH_HEAD and changes no branch, tag or remote-tracking ref.
     def fetch(remote, branch) = run("fetch", "--quiet", remote, "refs/heads/#{branch}")
 
+    def rev_parse(ref) = run("rev-parse", "--verify", "#{ref}^{commit}").strip
+
     def add_orphan_worktree(path, branch) = run("worktree", "add", "--quiet", "--orphan", "-b", branch, path)
 
     def add_detached_worktree(path, ref) = run("worktree", "add", "--quiet", "--detach", path, ref)
