@@ -328,7 +328,7 @@ RSpec.describe "The game history page", type: :request do
       reveal_at(instant + 3.minutes, 1)
 
       seat_doc = history(germany_phone)
-      expect(log_texts(seat_doc)).to eq([ "reopened 12:02 PM UTC it had been revealed at 12:00 PM UTC Fall 1901 · Movement was removed" ])
+      expect(log_texts(seat_doc)).to eq([ "reopened 12:02 PM UTC it had been revealed at 12:00 PM UTC Fall 1901 · Movement was removed Results it replaced" ])
       expect(seat_doc.css("[data-removed]")).to be_empty
       expect(germany_phone.response.body).not_to match(/stepped in|seat reissued|BEL given/)
 

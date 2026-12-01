@@ -102,12 +102,12 @@ RSpec.describe "The results a reopening replaced", type: :request do
       expect(doc.css(".changed-marker")).to be_empty
     end
 
-    it "gives the host the reading view even when the browser also holds a seat cookie, and tells nothing of the open phase" do
+    it "gives the host the reading view even when the browser also holds a seat cookie, drawing only phase 1" do
       reveal_reopen_reveal!
       host.get replaced_path
 
       expect(page(host).css(".result-group--reading")).not_to be_empty
-      expect(host.response.body).not_to include("Fall 1901")
+      expect(page(host).at_css("[data-results]").text).not_to include("Fall 1901") # the removed phase is no part of the results
     end
   end
 

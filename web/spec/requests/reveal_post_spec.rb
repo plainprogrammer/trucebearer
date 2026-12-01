@@ -166,6 +166,8 @@ RSpec.describe "Revealing a phase", type: :request do
         [ "GET", "/games/:public_id/phases/:number/orders/:province" ],
         # Spec 025: the results of a revealed phase, read-only pages for a seat and for the host.
         [ "GET", "/games/:public_id/phases/:number/results" ], [ "GET", "/games/:public_id/host/phases/:number/results" ],
+        # Spec 050 D9: the results a reopening replaced, one more read-only page.
+        [ "GET", "/games/:public_id/phases/:number/replaced/:reopening" ],
         [ "GET", "/games/:public_id/host/phases/:number/reveal" ], [ "POST", "/games/:public_id/host/phases/:number/reveal" ],
         # Spec 047: the host takes back the latest reveal (the confirmation and the reopening).
         [ "GET", "/games/:public_id/host/phases/:number/reopen" ], [ "POST", "/games/:public_id/host/phases/:number/reopen" ],
@@ -183,7 +185,7 @@ RSpec.describe "Revealing a phase", type: :request do
         [ "GET", "/games/:public_id/host/phases/:number/position/date" ], [ "PUT", "/games/:public_id/host/phases/:number/position/date" ]
       ])
       expect(routes.map(&:last).grep(/undo|unreveal/)).to be_empty
-      expect(routes.map(&:last).grep(/reopen/)).to eq([ "/games/:public_id/host/phases/:number/reopen" ] * 2)
+      expect(routes.map(&:last).grep(%r{/reopen\z})).to eq([ "/games/:public_id/host/phases/:number/reopen" ] * 2)
     end
   end
 
