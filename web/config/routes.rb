@@ -46,6 +46,9 @@ Rails.application.routes.draw do
     # Results of a revealed phase (spec 025). An open, later or unknown phase is the stranger response.
     get "phases/:number/results", to: "results#show", as: :game_seat_results, constraints: { number: %r{[^/]+} }
     get "host/phases/:number/results", to: "host_results#show", as: :game_host_results, constraints: { number: %r{[^/]+} }
+    # The results a reopening replaced (spec 050 D9): the last segment is the reopening's number among its phase's, 1 for the first.
+    get "phases/:number/replaced/:reopening", to: "replaced_results#show", as: :game_replaced_results,
+                                              constraints: { number: %r{[^/]+}, reopening: %r{[^/]+} }
     get "host/phases/:number/reveal", to: "reveals#show", as: :game_reveal, constraints: { number: %r{[^/]+} }
     post "host/phases/:number/reveal", to: "reveals#create", as: nil, constraints: { number: %r{[^/]+} }
     # The host takes back the latest reveal (spec 047). The number is the phase to reopen, as a reveal's is.

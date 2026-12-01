@@ -5,7 +5,7 @@
     <% path = host ? game_host_results_path(game.public_id, item.phase.number) : game_seat_results_path(game.public_id, item.phase.number) %>
     <li>
       <%= link_to path, class: "list__row" do %><span class="mono"><%= item.phase.title %></span> <span>revealed</span> <span class="text-muted"><%= table_time(item.phase.revealed_at) %></span><% end %>
-      <%= render "histories/event_log", entries: item.entries, host: host %>
+      <%= render "histories/event_log", entries: item.entries, host: host, game: game %>
     </li>
   <% end %>
 </ol>
