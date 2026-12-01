@@ -32,7 +32,7 @@ You are working on the rules engine. It is a plain Ruby gem. It takes a position
 
 The gem skeleton was written by hand to fit this layout. It holds the gemspec, `Gemfile`, `Gemfile.lock`, `Rakefile`, `.rspec`, `.gitignore`, the entry point `lib/trucebearer/adjudicator.rb` with its `version.rb`, and `spec/spec_helper.rb`. Don't run `bundle gem` over the folder.
 
-Run the specs with `bundle exec rspec`; `bundle exec rake` does the same. Development dependencies are `rspec` and `rake` only, and they go in the `Gemfile`, not the gemspec, so the gem has no runtime dependencies. Commit `Gemfile.lock`. When the version changes, regenerate it with `bundle lock --local` (`bin/release` does this for you; run `bundle install` if a gem is missing locally). The gemspec reads the Ruby version from the root `.ruby-version` and refuses `gem push` to any real host.
+Run the specs with `bundle exec rspec`; `bundle exec rake` does the same. Development dependencies are `rspec` and `rake` only, and they go in the `Gemfile`, not the gemspec, so the gem has no runtime dependencies. Commit `Gemfile.lock`. When the version changes, regenerate it with `bundle lock --local` (`bin/release` does this for you; run `bundle install` if a gem is missing locally). The gemspec reads the Ruby version from the root `.ruby-version`, allows `gem push` to `https://rubygems.org` only, and requires multi-factor sign-in for it. `spec/release_tools/packaging_spec.rb` pins the file list and this metadata.
 
 ## How to work
 
@@ -60,4 +60,4 @@ The app uses tagged releases only, so it sees nothing until a release exists.
 - It refuses to run when the working tree has any uncommitted change anywhere in the repository (a dry run is refused too), when "Unreleased" has no entries, or when the tag already exists. It warns when you are not on `main`.
 - `bin/release --dry-run minor` prints the plan and writes nothing. Run it first.
 - It never pushes. It prints the `git push --atomic` command; you run it after checking the commit.
-- Don't publish to RubyGems. The name stays off public registries until it is final.
+- **Publishing.** The name is final, and every tagged release from 0.3.1 on is published to RubyGems. The maintainer does it, with their own RubyGems account and multi-factor sign-in, after the tag is pushed: check out the tag (a clean checkout, since the gemspec packs whatever sits under `lib/` and `data/`), then `gem build trucebearer-adjudicator.gemspec` and `gem push trucebearer-adjudicator-X.Y.Z.gem` in `adjudicator/`. `bin/release` neither builds nor pushes the gem. Never run `gem push` yourself. A `.gem` you build to inspect it goes outside the repository, and is never committed. The app still pins the gem by git tag, not by RubyGems version.
