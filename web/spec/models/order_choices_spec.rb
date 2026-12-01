@@ -213,4 +213,48 @@ RSpec.describe OrderChoices do
       end
     end
   end
+
+  # Spec 046 AC-3.6: a unit of a power with a disband due has one step, "Disband".
+  describe "a unit in an adjustment phase (spec 046 D10)" do
+    let(:adjustment) do
+      rules_position(units: [ [ :france, :army, :par ], [ :france, :fleet, :bre ] ], ownership: { par: :france }, phase: "adjustment", season: "fall")
+    end
+
+    def disband_choices(province, ordered: false)
+      OrderChoices.new(adjustment, adjustment.units.find { |u| u.location.province.to_s == province }, ordered: ordered)
+    end
+
+    it "offers Disband, saving the unit's disband, and nothing else" do
+      step = disband_choices("par").step({})
+
+      expect(step.choices.map(&:words)).to eq([ "Disband" ])
+      expect(step.choices.map(&:save)).to eq([ json_of(rules_order(:disband, :france, :par)) ])
+      expect(step.choices.map(&:draft)).to all(be_nil)
+      expect(step.back).to be_nil
+    end
+
+    it "offers No disband (keeps it) as well, saving a blank, only when a disband is saved" do
+      step = disband_choices("bre", ordered: true).step({})
+
+      expect(step.choices.map(&:words)).to eq([ "Disband", "No disband (keeps it)" ])
+      expect(step.choices.last.save).to eq("")
+    end
+
+    it "gives nil for any draft, in a unit of either type" do
+      %w[par bre].each do |province|
+        [ { "kind" => "move" }, { "kind" => "retreat" }, { "bad" => "1" } ].each do |draft|
+          expect(disband_choices(province).step(draft)).to be_nil, "#{province} #{draft.inspect}"
+        end
+      end
+    end
+
+    it "reaches exactly the unit's legal orders" do
+      %w[par bre].each do |province|
+        unit = adjustment.units.find { |u| u.location.province.to_s == province }
+        legal = RulesEngine.legal_orders(adjustment, unit).map { |order| JSON.generate(order.to_h) }
+
+        expect(saves_reachable(disband_choices(province, ordered: true)).reject(&:empty?)).to match_array(legal)
+      end
+    end
+  end
 end

@@ -28,6 +28,7 @@ class OrderChoices
   # draft: a Hash of Strings. Returns a Step, or nil.
   def step(draft)
     return action_step if draft.empty?
+    return nil if @position.phase == :adjustment # a disband is one step: any draft names no legal choice
     return nil unless draft.keys.all? { |key| DRAFT_KEYS.include?(key) } && draft.values.all?(String)
     return retreat_step(draft) if @position.phase == :retreat
 
@@ -49,6 +50,7 @@ class OrderChoices
 
   def action_step
     return retreat_action_step if @position.phase == :retreat
+    return disband_step if @position.phase == :adjustment
 
     hold = @orders.find { |_, h| h["type"] == "hold" }.first
     choices = [ Choice.new("Hold", nil, nil, nil, save_of(hold)) ]
@@ -57,6 +59,16 @@ class OrderChoices
     end
     choices << Choice.new("No order (holds)", nil, nil, nil, "") if @ordered
     Step.new("What should it do?", [], choices, nil)
+  end
+
+  # ---- Adjustment: the unit's Disband, and a way to take a saved one back (spec 046 D10). The gem lists that one order and no other.
+  def disband_step
+    disband = @orders.find { |_, h| h["type"] == "disband" }&.first
+    return nil unless disband
+
+    choices = [ Choice.new("Disband", nil, nil, nil, save_of(disband)) ]
+    choices << Choice.new("No disband (keeps it)", nil, nil, nil, "") if @ordered
+    Step.new("Disband this unit?", [], choices, nil)
   end
 
   # ---- Retreat: a dislodged unit's Disband (the gem lists it first), then "Retreat" and its destinations (spec 046 D4, D10)
