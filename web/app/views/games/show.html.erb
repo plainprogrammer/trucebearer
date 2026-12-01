@@ -27,8 +27,9 @@
     <%= render "board_flags/check", position: @phase.position, power: @seat.power, title: @phase.title, dislodged: @duties.dislodged_units, flag: @flag, form_path: game_board_flag_path(@game.public_id, @phase.number) %>
   <% end %>
   <%# Spec 044 D3: after the board check, before the host section; never on a stepped-in page, which this view is not drawn for. %>
-  <%= render "seats/callout", state: callout_state(@seat), claim_path: game_seat_claim_path(@game.public_id), account_path: account_path,
-             email: Current.account&.email, other_power: callout_other_power(@seat) %>
+  <% callout = callout_state(@seat) %>
+  <%= render "seats/callout", state: callout, claim_path: game_seat_claim_path(@game.public_id), account_path: account_path,
+             email: Current.account&.email, other_power: (callout_other_power(@seat) if callout == :holds_other) %>
   <% if @host %>
     <section class="host-section stack" aria-labelledby="host-link-heading">
       <h2 id="host-link-heading">Host</h2>

@@ -82,6 +82,17 @@ RSpec.describe "Claiming a seat" do
       expect(Seat.find(seat.id).account_id).to be_nil
     end
 
+    it "stores neither the new token nor the cleared claim when the reissue's record fails (AC-4.1)" do
+      france.claim_by(ann)
+      digest = france.reload.token_digest
+      allow(Reissue).to receive(:record!).and_raise(ActiveRecord::RecordInvalid)
+
+      expect { game.reissue_seat!(france) }.to raise_error(ActiveRecord::RecordInvalid)
+
+      expect(france.reload.account_id).to eq(ann.id)
+      expect(france.token_digest).to eq(digest)
+    end
+
     it "lets the new holder claim the reissued seat" do
       france.claim_by(ann)
       game.reissue_seat!(france)

@@ -122,6 +122,7 @@ RSpec.describe "The claim callout", type: :request do
       host = created.session
       host.post "/games/#{id}/host/seats/france/phases/1/step-in"
       host.get "/games/#{id}/host/seats/france/phases/1/orders"
+      expect(host.response).to have_http_status(:ok) # the step-in is active, so this is the seat's order screen, not a stranger page
       expect(host.response.body).not_to include('class="callout')
 
       phone = france_phone(ann)
@@ -146,14 +147,13 @@ RSpec.describe "The claim callout", type: :request do
       ann.update!(name: "Annabelle")
       france.claim_by(ann)
       host = created.session
-      host.get "/games/#{id}/host"
-      host.get "/games/#{id}/host/seats/france/reissue"
       outsider = france_phone
-      outsider.get "/games/#{id}"
 
-      [ host, outsider ].each do |phone|
-        expect(phone.response.body).not_to include("ann@example.org")
-        expect(phone.response.body).not_to include("Annabelle")
+      [ [ host, "/games/#{id}/host" ], [ host, "/games/#{id}/host/seats/france/reissue" ], [ outsider, "/games/#{id}" ] ].each do |phone, path|
+        phone.get path
+        expect(phone.response).to have_http_status(:ok), path
+        expect(phone.response.body).not_to include("ann@example.org"), path
+        expect(phone.response.body).not_to include("Annabelle"), path
       end
     end
   end

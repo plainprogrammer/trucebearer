@@ -189,6 +189,7 @@ RSpec.describe "Opening a claimed seat by its account", type: :request do
 
       expect(page(host_only).css(".game-card").size).to eq(1)
       expect(page(host_only).at_css(".game-card").text).to include("Germany")
+      expect(page(host_only).at_css(".game-card")["href"]).to eq("/games/#{id}") # own_seat_target: the seat page, since the account holds the host's own seat
     end
   end
 

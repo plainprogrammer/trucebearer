@@ -41,6 +41,20 @@ RSpec.describe "Claimed seats and secrecy", type: :request do
     end
   end
 
+  it "shows an account-opened seat's results page as the cookie-opened seat's, apart from the callout and the header link (AC-9.5)" do
+    game.open_phase.reveal!
+    by_cookie = open_session
+    by_cookie.get "/games/#{id}/seat-link", params: { token: france_and_token.last }
+    by_account = sign_in_session(ann).first
+
+    [ "/games/#{id}/phases/1/results", "/games/#{id}" ].each do |path|
+      by_cookie.get path
+      by_account.get path
+      expect(by_account.response.status).to eq(by_cookie.response.status), path
+      expect(stripped(by_account)).to eq(stripped(by_cookie)), path
+    end
+  end
+
   it "gives the host no order of a claimed seat before a step-in into it (AC-9.4; the route sweeps of order_secrecy_spec cover every page)" do
     host = created.session
     host.get "/games/#{id}/host/seats/france/phases/1/orders"
