@@ -1,14 +1,12 @@
 @layer reset, base, layout, components, styleguide;
 
 /*
- * Propshaft links every CSS file in this folder (stylesheet_link_tag :app),
- * in file-name order. Each file begins with the layer line above, so the
- * cascade order does not depend on that order.
+ * Propshaft links every CSS file here in file-name order. Each file begins with the
+ * layer line above, so the cascade does not depend on that order.
  *
  *   tokens.css      design tokens only
  *   base.css        reset, plain elements and the one @font-face
- *   layout.css      header, main, action area
- *   components.css  button, list, field, choice, power badge, unit and supply-center icons, .mono,
- *                   join code, QR card, power tiles, host section, phase header, banner, confirmation page
+ *   layout.css      header, main, action area, footer
+ *   components.css  every screen component
  *   styleguide.css  rules for the development-only /styleguide page
  */

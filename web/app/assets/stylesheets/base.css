@@ -1,7 +1,6 @@
 @layer reset, base, layout, components, styleguide;
 
-/* The one web font: IBM Plex Mono Medium, Latin, served by this app. The face is
-   declared for 400 to 700 so the browser never fakes a bold of it. */
+/* The one web font. Declared for 400 to 700 so the browser never fakes a bold of it. */
 @font-face {
   font-family: "Plex Mono";
   font-style: normal;
@@ -92,7 +91,6 @@
   }
 
   small,
-  .text-small,
   code {
     font-size: var(--text-sm);
   }
@@ -101,7 +99,6 @@
     color: var(--color-text-muted);
   }
 
-  /* One vertical rhythm for stacked content */
   .stack > * + * {
     margin-block-start: var(--space-4);
   }
@@ -133,7 +130,7 @@
   }
 }
 
-/* Outside every layer, so it beats a component's display: a hidden element stays hidden (spec 042, the passkey controller). */
+/* Outside every layer, so it beats a component's display (spec 042, the passkey controller). */
 [hidden] {
   display: none;
 }
