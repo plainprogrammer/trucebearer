@@ -1,0 +1,8 @@
+<%# One time the host reopened the phase (spec 047 D12, spec 050 D4). The removed phase is named for everyone and what it held is the host's alone, because it was never
+    revealed; a game that had ended removed no phase. locals: entry (a Reopening), host %>
+<% removed = entry.discarded["phase"] %>
+<span>reopened</span> <span class="text-muted"><%= table_time(entry.created_at) %></span> <span class="text-muted">it had been revealed at <%= table_time(entry.revealed_at) %></span>
+<% if removed %>
+  <span class="mono"><%= removed["title"] %></span> <span>was removed</span>
+  <%= render "histories/removed_lines", discarded: entry.discarded if host %>
+<% end %>

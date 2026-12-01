@@ -1,0 +1,11 @@
+<%# The revealed phases, newest first (spec 050 D2). Each is a link row to its results page, the host's in the host's view and the seat's own in a seat's, with
+    its event log under it. This partial and histories/_event_log are the only writers of the timeline and event-log class names. locals: items (GameHistory::Item), game, host %>
+<ol class="timeline list" data-timeline>
+  <% items.each do |item| %>
+    <% path = host ? game_host_results_path(game.public_id, item.phase.number) : game_seat_results_path(game.public_id, item.phase.number) %>
+    <li>
+      <%= link_to path, class: "list__row" do %><span class="mono"><%= item.phase.title %></span> <span>revealed</span> <span class="text-muted"><%= table_time(item.phase.revealed_at) %></span><% end %>
+      <%= render "histories/event_log", entries: item.entries, host: host %>
+    </li>
+  <% end %>
+</ol>
