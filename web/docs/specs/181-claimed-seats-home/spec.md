@@ -1,7 +1,7 @@
 # Feature 181: Claimed seats on the home page
 
 **Status:** Approved
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #181 ("List claimed seats on the home page")
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.0.1 | 2026-12-01 | Patch at planning (Opus plan review): the Amendments list names one more existing spec that pins the old query count, `spec/requests/over_game_spec.rb`, whose bound of five queries becomes six (D5), and gives the amendment spec's path as `spec/docs/spec_amendments_spec.rb`. No behaviour changes |
 | 1.0.0 | 2026-12-01 | Approved at Gate A by the coordinator under the maintainer's delegation, after two Fable reviews; no text change besides this row, the status and the version |
 | 0.2.1 | 2026-12-01 | Minor fixes after the second Fable review (verdict: approved with minor fixes, 0 blocking, 6 non-blocking; all taken): the row-wording rules for spec 028 (Amendments), AC-3.7's true wording, D7 skips exactly the claim list, AC-6.1 leaves changelog rows and plans alone, AC-1.2 names the three game cookies, D2 follows the seat shown |
 | 0.2.0 | 2026-12-01 | Changed after the first Fable review (verdict: changes required, 4 blocking, 9 non-blocking; all taken).<br>• **B1:** the amendments are inline wording changes, listed one by one, and AC-6.1 checks them (Amendments).<br>• **B2:** the amendment list now names every spec, spec file, document and comment that says the old thing, and the existing specs that pin it (Amendments, AC-6.1).<br>• **B3:** D2 and AC-2.1 are right for a host account that claimed another power's seat.<br>• **B4:** a game a valid host cookie proves claimable is listed only under "Claim your games", so spec 043 AC-6.6 stays true as written (D7, AC-2.3).<br>• Non-blocking: regression guards marked; ACs added for a game with no phase, a session ended elsewhere, two claimed games and the cap with both sources; AC-4.1, AC-4.3 and AC-5.1 made exact; FR-3 says where the seat comes from; the rows' wording hazard is noted |
@@ -55,7 +56,7 @@ A player who claimed a guest seat with an account (spec 044) can reach that seat
 
 **D4. A claimed-seat card links to the seat page.** The card for a game the account only holds a seat in links to the game's own page, `/games/<public id>`, which is the seat page: `seat_of` answers the account's claim when the browser has no valid seat cookie (spec 044 D5), and a browser whose cookie is valid keeps its cookie's seat. No new link, route or word is needed.
 
-**D5. The home page's queries do not grow with the claims.** The claimed-seat source loads the games and their seats in two queries (the account's claimed game ids as a subquery of one games query, then the seats of those games, which `host_seat` and `seat_of` read), however many claims there are. The phases are still loaded once for all sources (spec 046 D11). So a signed-in account with no cookies makes five queries on `games`, `seats` and `phases` when it both hosts games and holds claimed seats (two for the hosted games, two for the claimed ones, one for the phases), a signed-in account with no cookie names no more than that however many claims it holds, and a signed-out browser with no cookies makes none.
+**D5. The home page's queries do not grow with the claims.** The claimed-seat source loads the games and their seats in two queries (the account's claimed game ids as a subquery of one games query, then the seats of those games, which `host_seat` and `seat_of` read), however many claims there are. The phases are still loaded once for all sources (spec 046 D11). So a signed-in account with no cookies makes five queries on `games`, `seats` and `phases` when it both hosts games and holds claimed seats (two for the hosted games, two for the claimed ones, one for the phases), a signed-in account with no cookie names no more than that however many claims it holds, and a signed-out browser with no cookies makes none, and a signed-out browser makes no claimed-seat query at all. Cookies add the cookie source's own two as before: a signed-in browser that holds two seat cookies and hosts a game makes six (the example of `spec/requests/over_game_spec.rb`).
 
 **D6. Order secrecy and who sees what.** The home page shows no order and no submission state, as before. A claimed seat is listed only for the account that holds it: the source filters on the signed-in account (`Current.account`) and reads nothing a request names, so no other account, cookie or request can list another account's claimed games. A signed-out browser, a browser signed in as another account, and an account that released the seat see nothing of the claim. A card shows only the viewer's own power. A game with no phase at all is dropped from the list, as for every source (spec 043 D6, spec 046 D11).
 
@@ -63,14 +64,14 @@ A player who claimed a guest seat with an account (spec 044) can reach that seat
 
 ## Amendments
 
-The new rule is written into the older text, each place with a new version row. The rows name the sections they change and no more. The amendment specs find rows by their text, so the new row of spec 028 names "spec 181 (#181)", D2, AC-3.7 and `seat_of`, and cites no other spec by number (not 043, 044, 046 or 121); the rows of specs 044 and 043 are written the same way, checked against `spec/models/spec_amendments_spec.rb` (the plan reads it).
+The new rule is written into the older text, each place with a new version row. The rows name the sections they change and no more. The amendment specs find rows by their text, so the new row of spec 028 names "spec 181 (#181)", D2, AC-3.7 and `seat_of`, and cites no other spec by number (not 043, 044, 046 or 121); the rows of specs 044 and 043 are written the same way, checked against `spec/docs/spec_amendments_spec.rb` (the plan reads it).
 
 - **Spec 044 to 1.1.0:** the Non-Goal about "a list of every game an account was ever in" (the home page part), D12 (rewritten: the claimed seats are listed without a cookie, by this spec), AC-8.1 (reversed), FR-5, the Known-limits line "The home page lists a claimed seat only for a game a cookie names", and "Out of Scope: Claimed seats on the home page". AC-8.2 stands.
 - **Spec 028 to 1.5.0:** D2 step 2 ("a game with no cookie of the browser is never listed by the account" becomes the claimed source of this spec) and step 4, and AC-3.7 (the three-query bound is for a signed-out browser; a signed-in one adds a fixed number of queries per account source, which this spec's D5 counts). D2 step 4's "at most three queries" says the same.
 - **Spec 043 to 1.1.1:** D6 and D10 (the claimed-seat source is the one this spec builds, #181, not #44).
 - **Spec 042 D14** already says the list "can show a game a cookie names by the account's seat"; it stays true and is not amended.
 - **Not specs:** the comments at the top of `resumable_games.rb` and at its `SOURCES` line, the `why` of `GET /` in `spec/support/secrecy_routes.rb`, `web/README.md` ("Coming back to a game" and the claiming paragraph), and an entry in `CHANGELOG.md` under "Unreleased".
-- **Existing specs that pin the old behaviour:** the "lists no game the browser has no cookie of" example in `spec/requests/claimed_seat_access_spec.rb` is reversed, and the `SOURCES` example in `spec/requests/resumable_games_sources_spec.rb` (the list and its comment) names the new source.
+- **Existing specs that pin the old behaviour:** the "lists no game the browser has no cookie of" example in `spec/requests/claimed_seat_access_spec.rb` is reversed, and the `SOURCES` example in `spec/requests/resumable_games_sources_spec.rb` (the list and its comment) names the new source. The query bound of five in `spec/requests/over_game_spec.rb` (the example that signs in the host's phone with two seat cookies) becomes six, because the claimed source always runs its games query.
 
 ## User Stories
 
