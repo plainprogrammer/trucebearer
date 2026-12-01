@@ -6,6 +6,7 @@ class RevealsController < ApplicationController
 
   def show
     @pending = @phase.pending
+    @nothing_to_order = @phase.seat_statuses.all?(&:idle) # no power is waited for, and the table still sees the results (spec 046 AC-4.6)
   end
 
   def create

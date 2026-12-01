@@ -45,8 +45,13 @@ class Seat < ApplicationRecord
   # When the host entered this seat in the phase, oldest first (spec 026 D6). Times only: no order, no count of orders.
   def step_in_times(phase) = step_ins.where(phase_id: phase.id).order(:id).pluck(:created_at)
 
-  # How many units this seat has an order for, without reading or parsing the orders.
-  def ordered_count(phase) = saved_orders.where(phase_id: phase.id).count
+  # How many units this seat has an order for, without reading or parsing the orders. among: limits it to the orders saved for those
+  # provinces, so an order for a unit the seat could not be asked about (a dislodged unit with only a disband) is not counted.
+  def ordered_count(phase, among: nil)
+    rows = saved_orders.where(phase_id: phase.id)
+    rows = rows.where(province: among) if among
+    rows.count
+  end
 
   # Saves a set of orders and, if asked, marks the seat submitted. entries is { province => the order's JSON text, or a
   # blank to clear that unit's order }; provinces not named keep what they have. All of one call is one transaction,

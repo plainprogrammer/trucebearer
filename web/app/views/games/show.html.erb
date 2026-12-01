@@ -5,11 +5,15 @@
   <%= render "phases/header", phase: @phase, power: @seat.power %>
   <%= render "results/live", game: @game, phase: @phase %>
   <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: @earlier, banners: false, skip: true if @results %>
-  <p><%= @ordered %> of <%= @units %> units ordered.</p>
+  <% unless @duties.idle? %><p><%= @ordered %> of <%= @units %> units ordered.</p><% end %>
   <%= render "step_ins/notices", seat: @seat, phase: @phase %>
   <%= render "positions/notice", game: @game, phase: @phase %>
   <%= render "phases/skipped_note", game: @game %>
-  <%= link_to "Enter orders", game_seat_orders_path(@game.public_id, @phase.number), class: "button", id: "enter-orders" %>
+  <% if @duties.idle? %>
+    <% @duties.reasons.each do |reason| %><p><%= reason %></p><% end %>
+  <% else %>
+    <%= link_to "Enter orders", game_seat_orders_path(@game.public_id, @phase.number), class: "button", id: "enter-orders" %>
+  <% end %>
   <p>Keep this page. The host reveals each phase when the table is ready.</p>
   <%= render "phases/status", game: @game, phase: @phase, level: 2 %>
   <% if @host %>

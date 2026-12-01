@@ -35,4 +35,22 @@ RSpec.describe OrderLabelHelper, type: :helper do
       expect(words(move(:england, :nth, :nwy), "nth")).to eq("Move to Norway (NWY)") # a fleet
     end
   end
+
+  describe "retreats and the words of a phase's kind (spec 046 D10, D12, D15)" do
+    def words(order) = Nokogiri::HTML5.fragment(helper.order_words(order, nil)).text
+
+    it "reads a retreat with a coast in words, and a disband" do
+      expect(words(rules_order(:retreat, :austria, :vie, destination: { "province" => "gal", "coast" => nil }))).to eq("Retreat to Galicia (GAL)")
+      expect(words(rules_order(:retreat, :france, :mao, destination: { "province" => "spa", "coast" => "sc" }))).to eq("Retreat to Spain (SPA), south coast")
+      expect(words(rules_order(:disband, :austria, :vie))).to eq("Disband")
+    end
+
+    it "words the lead, the unordered unit and the reveal's closing line by the kind of phase" do
+      expect(helper.order_lead(:movement)).to eq("Tap a unit to give it an order. A unit with no order holds.")
+      expect(helper.order_lead(:retreat)).to include("A unit with no order is disbanded.")
+      expect([ helper.no_order_words(:movement), helper.no_order_words(:retreat) ]).to eq([ "holds", "disbands" ])
+      expect(helper.unordered_closing(:movement)).to eq("Their unordered units will hold.")
+      expect(helper.unordered_closing(:retreat)).to eq("Their dislodged units will be disbanded.")
+    end
+  end
 end
