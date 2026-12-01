@@ -1,7 +1,7 @@
 # Feature 049: Notice and fix board drift
 
 **Status:** Approved
-**Version:** 0.3.3
+**Version:** 0.4.0
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #49 (decision #35, recorded in `docs/architecture.md`, "Board drift")
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 0.4.0 | 2026-12-01 | Amended by spec 050 (the game history and ending a game, #50). **D11 and AC-6.4:** the reader #49 left for #50 is now a source of the history page: `Game::HISTORY_SOURCES` lists `board_flag_history`, so `host_history` holds one `:board_flag` row for each flag (a power, a time, how it ended, never the note), and a removed phase's flags show in the host-only lines. `seat_history` and the host page's own list are as before (the host page has no History list: it moved to the history page). No other change |
 | 0.3.3 | 2026-12-01 | Patch after the implementation review: the section's counts are of the units on the board, and a dislodged unit is listed apart and not counted (D1); AC-5.3a says an older reopening row is *read* as before (D10 already requires the key of every new row) |
 | 0.3.2 | 2026-12-01 | The host banner's hint reads "Fixing a unit or supply center of {Power} clears this flag." (D4, D14, AC-3.1): the app has no adjective for a power, and "a France unit" reads wrongly. Approved by the coordinator with Gate B |
 | 0.3.1 | 2026-12-01 | D11 takes the entry shape #50 sent: `kind`, `created_at`, `phase`, `id`, `power`, `note` (always nil here), `host_only?` (false); the note stays out of the history reader. No other change |

@@ -1,7 +1,7 @@
 # Feature 022: The phase lifecycle, open until the host reveals
 
 **Status:** Approved
-**Version:** 1.16.0
+**Version:** 1.17.0
 **Created:** 2026-11-26
 **Last Updated:** 2026-12-01
 **Issue:** #22
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.17.0 | 2026-12-01 | Amended by spec 050 (the game history and ending a game, #50).<br>• **D1 and the lifecycle sentences:** an open phase is also removed, with everything in it, when the host declares a draw: its saved orders and submissions go, its step-ins, reissues and board changes are moved into the draw's record, and the game has no open phase, so it is over. A reveal is no longer the only way a phase stops being open.<br>• **AC-4.12:** the route list also gains `GET` and `POST /games/:public_id/host/phases/:number/draw`; the draw removes the open phase, never a revealed one.<br>• **FR-9:** the route table gains the four routes of spec 050: `GET /games/:id/history`, `GET /games/:id/phases/:n/replaced/:reopening`, and `GET` and `POST /games/:id/host/phases/:n/draw`. The history and the replaced results show no order; the draw's confirmation shows one count, to the host. Everything else stands |
 | 1.16.0 | 2026-12-01 | Amended by spec 049 (board drift, #49). **FR-9:** the route table gets rows for `POST /games/:id/phases/:n/board-flag` and `POST /games/:id/host/phases/:n/board-flags/:id/dismiss`, each "No orders", and the rows for the seat page and the host page say they also carry the board check (the power's own units and supply centers, read from the position) and the open flags' banners (a power, a time and a note, never an order) |
 | 1.15.0 | 2026-12-01 | Amended by spec 048 (absent players, #48).<br>• **AC-1.2 and AC-4.13:** the reveal page's row for a power nobody holds, which read "no one has joined", reads "Absent: nobody holds it" (with " (the host stepped in)" when a step-in into it was recorded for the phase), and a held power that has not submitted reads "Not submitted". The page also says in one sentence that a power that sends nothing is in civil disorder and follows the rules' defaults. A reveal while joining is open works as before.<br>• Nothing else about the lifecycle changes: the route table's rows and their secrecy classes are the same, and only the words of the pages that show a power's state are new. |
 | 1.14.0 | 2026-12-01 | Amended by spec 047 (reopening a revealed phase, #47).<br>• **D3 and the lifecycle sentences:** "revealing locks the phase" is read as "until the host reopens it": the host can take back the latest reveal, one phase at a time, behind a confirmation (spec 047 D1, D3).<br>• **AC-4.12 (no undo):** the route list gains `GET` and `POST /games/:public_id/host/phases/:number/reopen`; no other route reopens, undoes or deletes a phase.<br>• **AC-4.3:** the reveal page no longer says "This cannot be undone."; it says "Until the next reveal, you can reopen this phase to correct it."<br>• **AC-2.12 and AC-2.13:** a seat's own `GET` of an order screen or a picker for a number above the game's latest phase is a 303 to its seat page, not the stranger response (a `PUT`, a stepped-in request and a malformed number stay the stranger response).<br>• **FR-9 and AC-7.8:** `Phase` also names the saved orders in two methods, a total for the warning and the removal with a removed phase (the scan counts three code lines).<br>• **AC-6.4 and AC-4.9:** a reveal, a save or a step-in that finds its phase removed ends as for a revealed phase (`Phase::Gone`): the 409 page, a banner or the existing redirect. Everything else stands |
@@ -69,7 +70,7 @@ The table's rhythm is: talk, enter orders, reveal, move pieces. Today the app ha
 
 Gate A asks about D2, D3, D4, D5, D6 and D9.
 
-**D1. A phase is a row of a game, and the app never edits one.** A phase is created with its starting position and is open until it is revealed. The reveal writes the adjudication and a revealed time onto it, in the same step that creates the next phase. A phase never changes after that. The position column holds the gem's hash form through `RulesObjectType.position`, and season, year and phase type are read from it (one source, so they cannot drift).
+**D1. A phase is a row of a game, and the app never edits one.** A phase is created with its starting position and is open until it is revealed. The reveal writes the adjudication and a revealed time onto it, in the same step that creates the next phase. A phase never changes after that. An open phase is also removed, with everything in it, when the host declares a draw (spec 050 D5). The position column holds the gem's hash form through `RulesObjectType.position`, and season, year and phase type are read from it (one source, so they cannot drift).
 
 **D2. Table design: `phases`, `saved_orders`, `submissions`.** Three tables, each keyed so the database itself refuses the states the rules forbid.
 
@@ -355,7 +356,10 @@ A request whose phase number is a revealed phase gets the refusal page described
 | `GET /games/new`, `POST /games` | No. A form, and a redirect to the host page |
 | `GET /join`, `POST /join`, `GET /join/:code`, `POST /join/:code/seat` | No. Codes and open powers only |
 | `GET /games/:id` (seat page) | **Own state and own count only** ("Not submitted", "2 of 3 ordered"); never the content of an order. The board check (spec 049): the power's own units and supply centers from the position, and its own flag's state, never an order |
-| `GET /games/:id/host` | No orders. The game's name or start date, phase header, history, dislodged units of a revealed phase, the Reveal button. One banner for each open flag (spec 049): the power, the time and the player's note |
+| `GET /games/:id/host` | No orders. The game's name or start date, phase header, a link to the game's history (spec 050), dislodged units of a revealed phase, the Reveal button. One banner for each open flag (spec 049): the power, the time and the player's note |
+| `GET /games/:id/history` | No order. The game's history, to the host and every seat: each revealed phase's title, "revealed" and a time, and the events made in a phase once it is revealed (spec 050) |
+| `GET /games/:id/phases/:n/replaced/:reopening` | No order of an open phase. The results a reopening replaced, to the host and every seat, as they were revealed; an open phase is the stranger response (spec 050 D9) |
+| `GET` and `POST /games/:id/host/phases/:n/draw` | No order. The host's confirmation for ending the game by a draw gives one count, the total of saved orders in the open phase, to the host only; the `POST` removes the open phase and shows no count (spec 050 D5) |
 | `POST /games/:id/phases/:n/board-flag`, `POST /games/:id/host/phases/:n/board-flags/:id/dismiss` | No orders. A seat's own flag that the board does not match the table, and the host's dismissal of one by its id (spec 049); both redirect and send nothing over the cable |
 | `GET /games/:id/host-link`, `GET /games/:id/seat-link` | No. They set a cookie and redirect |
 | `GET` and `POST /games/:id/host/close` | No |

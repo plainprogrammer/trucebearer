@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 026 D11 and Story 11: Game#host_history, the host page's one list, and its order.
+# Spec 026 D11 and Story 11: Game#host_history, the one list the history page reads, and its order.
 RSpec.describe Game, "#host_history" do
   include RulesHelpers
   include ActiveSupport::Testing::TimeHelpers

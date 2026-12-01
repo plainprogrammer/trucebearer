@@ -1,0 +1,8 @@
+<%# What a removed phase held that is not secret: a power or a board change or a board flag and a time, never an order or a count (spec 047 D12, spec 050 D4, AC-2.9). The host's alone.
+    One sentence a line, as the event log writes them, with its time at the end. locals: discarded (the record's snapshot) %>
+<ul class="list" data-removed>
+  <% discarded["step_ins"].each do |item| %><li class="list__row"><span aria-hidden="true"><%= power_badge(item["power"]) %></span> <span>The host stepped in for <%= power_name(item["power"]) %> at <%= table_time(Time.iso8601(item["at"])) %>.</span></li><% end %>
+  <% discarded["seat_reissues"].each do |item| %><li class="list__row"><span aria-hidden="true"><%= power_badge(item["power"]) %></span> <span>The host reissued <%= power_name(item["power"]) %>'s seat at <%= table_time(Time.iso8601(item["at"])) %>.</span></li><% end %>
+  <% discarded["board_changes"].each do |item| %><li class="list__row"><span>The host changed the board: <%= position_edit_text(item["detail"]) %> at <%= table_time(Time.iso8601(item["at"])) %>.</span></li><% end %>
+  <% discarded.fetch("drift_flags", []).each do |item| %><li class="list__row"><span aria-hidden="true"><%= power_badge(item["power"]) %></span> <span><%= power_name(item["power"]) %> said the board doesn't match the table at <%= table_time(Time.iso8601(item["at"])) %>.</span></li><% end %>
+</ul>

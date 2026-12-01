@@ -11,21 +11,24 @@ class PhaseResults
 
   attr_reader :phase
 
-  def initialize(phase)
+  # replaced: a reopening's record, to draw the results it replaced and the position they were adjudicated from instead of the phase's own (spec 050 D9).
+  def initialize(phase, replaced: nil)
     raise ArgumentError, "results are only for a revealed phase" if phase.open?
 
     @phase = phase
-    @hash = phase.adjudication.to_h
+    @replaced = replaced
+    @hash = (replaced ? replaced.results : phase.adjudication).to_h
   end
 
   def paradox? = @hash["paradox"] == true
 
   # Spec 047 D11: the host's latest reopening of this phase, or nil. Its replaced results are what the rows are compared with. Nothing here
   # reads anything but the two results' hash forms.
+  # A replaced set carries no changed marker (spec 050 D9): it is nil for it, and a phase's own results keep their memo.
   def reopening
     return @reopening if defined?(@reopening) # a phase that was never reopened is asked once, not for every row
 
-    @reopening = phase.reopenings.last
+    @reopening = @replaced ? nil : phase.reopenings.last
   end
 
   def reopened? = !reopening.nil?
@@ -99,7 +102,7 @@ class PhaseResults
   # in a movement or an adjustment phase it is a unit on the board.
   def starting_units
     @starting_units ||= begin
-      hash = phase.position.to_h
+      hash = (@replaced&.position || phase.position).to_h
       source = hash["phase"] == "retreat" ? hash["dislodged_units"].map { |entry| entry["unit"] } : hash["units"]
       source.to_h { |unit| [ unit.dig("location", "province"), unit ] }
     end

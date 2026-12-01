@@ -41,12 +41,13 @@ RSpec.describe "Order secrecy", type: :request do
       expect(unswept).to be_empty, "give these a sweep path in spec/support/secrecy_routes.rb: #{unswept.join(', ')}"
     end
 
-    it "lets only the reopening's confirmation skip the sweep, and says what it shows: a count, to the host (spec 047 AC-3.9)" do
+    it "lets only the reopening's and the draw's confirmations skip the sweep, and says what they show: a count, to the host (spec 047 AC-3.9, spec 050 AC-7.1)" do
       counted = SecrecyRoutes::APP.select { |_key, entry| entry[:sweep] == :count_page }.keys
 
-      expect(counted).to eq([ "GET /games/:public_id/host/phases/:number/reopen" ])
-      expect(SecrecyRoutes::APP.select { |_key, entry| entry[:shows] == :count }.keys).to eq(counted)
-      expect(SecrecyRoutes::APP[counted.first][:why]).to include("the one sanctioned count")
+      expect(counted).to match_array([ "GET /games/:public_id/host/phases/:number/reopen", "GET /games/:public_id/host/phases/:number/draw" ])
+      expect(SecrecyRoutes::APP.select { |_key, entry| entry[:shows] == :count }.keys).to match_array(counted)
+      expect(SecrecyRoutes::APP["GET /games/:public_id/host/phases/:number/reopen"][:why]).to include("the one sanctioned count")
+      expect(SecrecyRoutes::APP["GET /games/:public_id/host/phases/:number/draw"][:why]).to include("sanctioned count")
     end
 
     it "does not let a framework prefix swallow a game route" do
@@ -60,11 +61,12 @@ RSpec.describe "Order secrecy", type: :request do
       expect(SecrecyRoutes::FRAMEWORK.none? { |pattern, _why| "MOUNT /cable".match?(pattern) }).to be(true)
     end
 
-    it "marks exactly the seat page, the host page and the two results routes as able to show a revealed phase's orders (spec 025 AC-5.1)" do
+    it "marks exactly the seat page, the host page, the history, the two results routes and the replaced results as able to show a revealed phase's orders (spec 025 AC-5.1, spec 050)" do
       all = SecrecyRoutes::APP.select { |_key, entry| entry[:revealed] == :all }.keys
 
-      expect(all).to match_array([ "GET /games/:public_id", "GET /games/:public_id/host",
-                                   "GET /games/:public_id/phases/:number/results", "GET /games/:public_id/host/phases/:number/results" ])
+      expect(all).to match_array([ "GET /games/:public_id", "GET /games/:public_id/host", "GET /games/:public_id/history",
+                                   "GET /games/:public_id/phases/:number/results", "GET /games/:public_id/host/phases/:number/results",
+                                   "GET /games/:public_id/phases/:number/replaced/:reopening" ])
       expect(SecrecyRoutes::APP.reject { |_key, entry| %i[all none].include?(entry[:revealed]) }.keys).to be_empty # every entry says
     end
 
@@ -126,20 +128,20 @@ RSpec.describe "Order secrecy", type: :request do
       open_session.tap { |session| session.get "/games/#{id}/seat-link", params: { token: england_seat_and_token.last } }
     end
 
-    it "has a reissue row and a step-in row in the host page the sweep compares (AC-10.6)" do
+    it "has a reissue row and a step-in row in the history page the sweep compares, in the host's block of the open phase (AC-10.6, spec 050 AC-1.7)" do
       viewers
-      created.session.get "/games/#{id}/host"
-      history = Nokogiri::HTML5(created.session.response.body).at_css("[data-seat-history]")
+      created.session.get "/games/#{id}/history"
+      history = Nokogiri::HTML5(created.session.response.body).at_css("[data-open-block]")
 
-      expect(history.css("li").map { |row| row.text.squish }.join(" ")).to include("seat reissued").and include("stepped in")
+      expect(history.css("[data-event-log] > li").map { |row| reading_text(row) }.join(" ")).to include("reissued").and include("stepped in")
     end
 
-    it "has a position edit in the host page's history the sweep compares (spec 027 AC-7.6)" do
+    it "has a position edit in the history page the sweep compares (spec 027 AC-7.6, spec 050 AC-1.7)" do
       position_edit
-      created.session.get "/games/#{id}/host"
-      history = Nokogiri::HTML5(created.session.response.body).at_css("[data-seat-history]")
+      created.session.get "/games/#{id}/history"
+      history = Nokogiri::HTML5(created.session.response.body).at_css("[data-open-block]")
 
-      expect(history.css("li").map { |row| row.text.squish }.join(" ")).to include("board changed: BEL given to Germany")
+      expect(history.css("[data-event-log] > li").map { |row| reading_text(row) }.join(" ")).to include("The host changed the board: BEL given to Germany")
     end
 
     it "serves the About page identically to all six viewers and to one with no cookie, setting no game cookie (spec 051 AC-9.2)" do
@@ -216,6 +218,19 @@ RSpec.describe "Order secrecy", type: :request do
     # England's orders become exactly these (every other unit's order is cleared). Not submitted unless asked.
     def set_orders(name, submit: false)
       entries = %w[lon edi lvp].to_h { |province| [ province, ENTRIES[name][province] ? json_of(order_for(ENTRIES[name][province])) : "" ] }
+      england_seat.save_orders!(phase, entries)
+      england_seat.save_orders!(phase, {}, submit: true) if submit
+    end
+
+    # England's phase-2 orders: moves only (a hold is a word every implied hold in the results shares), each a legal order whose words
+    # appear in no phase-1 order.
+    ORDERS2 = { none: {}, one: { "lon" => %i[lon nth] },
+                all: { "lon" => %i[lon nth], "edi" => %i[edi nwg], "yor" => %i[yor lvp] },
+                other: { "lon" => %i[lon eng], "edi" => %i[edi nth], "yor" => %i[yor edi] } }.freeze
+    WORDS2 = [ "Move to North Sea (NTH)", "Move to Norwegian Sea (NWG)", "Move to Liverpool (LVP)", "Move to English Channel (ENG)", "Move to Edinburgh (EDI)" ].freeze
+
+    def set_orders2(name, submit: false)
+      entries = %w[lon edi yor].to_h { |province| [ province, ORDERS2[name][province] ? json_of(move(:england, *ORDERS2[name][province])) : "" ] }
       england_seat.save_orders!(phase, entries)
       england_seat.save_orders!(phase, {}, submit: true) if submit
     end
@@ -555,33 +570,44 @@ RSpec.describe "Order secrecy", type: :request do
       end
       let(:hosts) { [ "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ] }
 
-      # England's phase-2 orders: moves only (a hold is a word every implied hold in the results shares), each a legal order whose words
-      # appear in no phase-1 order.
-      ORDERS2 = { none: {}, one: { "lon" => %i[lon nth] },
-                  all: { "lon" => %i[lon nth], "edi" => %i[edi nwg], "yor" => %i[yor lvp] },
-                  other: { "lon" => %i[lon eng], "edi" => %i[edi nth], "yor" => %i[yor edi] } }.freeze
-      WORDS2 = [ "Move to North Sea (NTH)", "Move to Norwegian Sea (NWG)", "Move to Liverpool (LVP)", "Move to English Channel (ENG)", "Move to Edinburgh (EDI)" ].freeze
-
-      def set_orders2(name, submit: false)
-        entries = %w[lon edi yor].to_h { |province| [ province, ORDERS2[name][province] ? json_of(move(:england, *ORDERS2[name][province])) : "" ] }
-        england_seat.save_orders!(phase, entries)
-        england_seat.save_orders!(phase, {}, submit: true) if submit
-      end
-
       def stream_names(body) = Nokogiri::HTML5(body).css("turbo-cable-stream-source").map { |source| Turbo.signed_stream_verifier.verified(source["signed-stream-name"]) }
 
-      it "has a reveal row, with a reissue, a step-in and a position edit row, in the host page's History the sweep compares (spec 026 AC-11.6)" do
+      it "has a reveal row, with a reissue, a step-in and a position edit row, in the history page the sweep compares (spec 026 AC-11.6, spec 050 AC-1.7)" do
         viewers # makes the step-in, as the AC-10.6 example does
-        created.session.get "/games/#{id}/host"
-        history = Nokogiri::HTML5(created.session.response.body).at_css("[data-seat-history]")
+        created.session.get "/games/#{id}/history"
+        history = Nokogiri::HTML5(created.session.response.body).at_css("[data-history]")
         text = history.css("li").map { |row| row.text.squish }.join(" ")
 
-        expect(history.css("li a[href='/games/#{id}/host/phases/1/results']").size).to eq(1)
-        expect(text).to include("revealed").and include("seat reissued").and include("stepped in").and include("board changed: BEL given to Germany")
+        expect(history.css("[data-timeline] > li > a[href='/games/#{id}/host/phases/1/results']").size).to eq(1)
+        expect(text).to include("revealed").and include("reissued").and include("stepped in").and include("The host changed the board: BEL given to Germany")
       end
 
       it "shows the host's reopening confirmation the one count, and every other viewer the stranger page (spec 047 AC-3.9)" do
         path = "/games/#{id}/host/phases/1/reopen"
+        seen = %i[none all].to_h do |name|
+          set_orders2(name)
+          [ name, viewers.to_h do |viewer, session|
+            session.cookies["seat_#{id}"] = @wearing_france_cookie if viewer == "the host, with France's seat cookie"
+            session.get path
+            [ viewer, normalized(session.response) ]
+          end ]
+        end
+        count = ->(page) { page[1].gsub(/It holds [^.]*\.|Nothing has been saved in it, so nothing is lost\./, "COUNT") }
+
+        hosts.each do |viewer|
+          expect(seen[:none][viewer][0]).to eq(200), viewer
+          expect(seen[:none][viewer][1]).to include("It holds 1 step-in."), viewer # the sweep's stepped-in viewer made one in phase 2
+          expect(seen[:all][viewer][1]).to include("It holds 3 saved orders and 1 step-in."), viewer
+          expect(count.call(seen[:all][viewer])).to eq(count.call(seen[:none][viewer])), viewer # the count is the only difference
+        end
+        [ "another seat", "a stranger" ].each do |viewer|
+          expect(seen[:none][viewer][0]).to eq(404), viewer
+          expect(seen[:all][viewer]).to eq(seen[:none][viewer]), viewer # a viewer without the right learns nothing
+        end
+      end
+
+      it "shows the host's draw confirmation the one count, and every other viewer the stranger page (spec 050 AC-7.1, spec 047 AC-3.9)" do
+        path = "/games/#{id}/host/phases/1/draw"
         seen = %i[none all].to_h do |name|
           set_orders2(name)
           [ name, viewers.to_h do |viewer, session|
@@ -711,6 +737,187 @@ RSpec.describe "Order secrecy", type: :request do
         sources = shot.values.flat_map(&:values).flat_map { |_status, body| Nokogiri::HTML5(body).css("turbo-cable-stream-source").to_a }
         expect(sources.map { |source| [ Turbo.signed_stream_verifier.verified(source["signed-stream-name"]).split(":").first, source["channel"] ] }.uniq)
           .to contain_exactly([ "results", "ResultsChannel" ], [ "seat_status", "SeatStatusChannel" ])
+      end
+    end
+
+    # Spec 050 Story 7: the same viewers in a game with events, a reopening that was revealed again (so a replaced-results page exists) and a draw.
+    # Phase 1 has a step-in, a reissue and a board change, both seats submit, the host reveals it, takes the reveal back with a step-in in the removed
+    # phase 2, and reveals it again. Phase 2 is open, as it is in the world of spec 025, and England's orders in it are as secret as ever.
+    shared_context "a game with events and a reopening revealed again" do
+      let(:open_number) { 2 }
+      let!(:events_world) do
+        first = game.current_phase
+        StepIn.record!(phase: first, seat: england_seat) # a step-in into England in phase 1; the sweep's own viewer steps into France in phase 2
+        england_seat.save_orders!(first, { "lvp" => json_of(move(:england, :lvp, :yor)) }, submit: true)
+        france_seat_and_token.first.save_orders!(first, { "mar" => json_of(move(:france, :mar, :pie)) }, submit: true)
+        created.session.post "/games/#{id}/host/phases/1/reveal"
+        StepIn.record!(phase: game.phases.find_by(number: 2), seat: france_seat_and_token.first) # held by the phase the reopening removes
+        created.session.post "/games/#{id}/host/phases/1/reopen"
+        created.session.post "/games/#{id}/host/phases/1/reveal"
+        created.session.get "/games/#{id}/host" # shows and so consumes the flash, which no sweep request would repeat
+        first.reload
+      end
+      let(:context) do
+        SecrecyRoutes::Context.new(id: id, code: game.join_code, host_token: created.host_token, france_token: france_seat_and_token.last, open: 2, revealed: 1)
+      end
+      let(:hosts) { [ "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ] }
+      let(:seats) { [ "another seat", "the host, with a seat of its own" ] }
+    end
+
+    describe "events and replaced results (spec 050 AC-7.1, AC-7.2)" do
+      include_context "a game with events and a reopening revealed again"
+
+      it "answers every viewer but England the same whatever England orders in the open phase, the replaced results included" do
+        expect(phase.number).to eq(2)
+        expect(game.phases.find_by(number: 1).reopenings.count).to eq(1)
+        set_orders2(:none)
+        baseline = snapshot
+        expect(baseline.values.flat_map(&:keys).uniq.size).to eq(SecrecyRoutes.sweeps(context).size)
+        replaced = "GET /games/:public_id/phases/:number/replaced/:reopening (revealed)"
+        history = "GET /games/:public_id/history"
+        # The sweep meets real pages: the replaced results answer a 200 to every seat and to the host's views, and the history to all of them.
+        [ "another seat", *hosts ].each { |viewer| expect(baseline.fetch(viewer).fetch(replaced).first).to eq(200), viewer }
+        expect(baseline.fetch("a stranger").fetch(replaced).first).to eq(404)
+        expect(baseline.fetch("another seat").fetch(history).first).to eq(200)
+        expect(baseline.fetch("a stranger").fetch(history).first).to eq(404)
+
+        %i[one all other none].each do |name|
+          set_orders2(name)
+          changed = differences(baseline, snapshot)
+          expect(changed).to be_empty, "the pages changed when England's phase-2 orders became #{name}: #{changed.join('; ')}"
+        end
+      end
+
+      it "shows no viewer but England an order of the open phase on any page, and reads the replaced results and the removed phase's lines to those entitled" do
+        json = ORDERS2.values_at(:all, :other).flat_map(&:values).map { |at, to| ERB::Util.html_escape(json_of(move(:england, at, to))) }
+        %i[all other].each do |name|
+          set_orders2(name)
+          shot = snapshot
+          replaced = Nokogiri::HTML5(shot.fetch("another seat").fetch("GET /games/:public_id/phases/:number/replaced/:reopening (revealed)")[1])
+          expect(replaced.css(".result-row__order").map { |node| node.text.squish }).to include("Move to Yorkshire (YOR)") # the positive control
+          shot.each do |viewer, routes|
+            routes.each do |label, (_status, body)|
+              next if label == "GET /styleguide"
+
+              text = Nokogiri::HTML5(body).text
+              WORDS2.each { |words| expect(text).not_to include(words), "#{viewer} on #{label}" }
+              json.each { |fragment| expect(body).not_to include(fragment), "#{viewer} on #{label}" }
+            end
+          end
+        end
+      end
+
+      it "gives the host's history the removed phase's lines and a seat's history only the removed phase's title" do
+        set_orders2(:all)
+        shot = snapshot
+        history = "GET /games/:public_id/history"
+        lines = ->(viewer) { Nokogiri::HTML5(shot.fetch(viewer).fetch(history)[1]).css("[data-timeline] [data-event-log] li").map { |row| row.text.squish } }
+
+        expect(lines.call("another seat").join(" ")).to include("was removed").and include("Results it replaced")
+        expect(lines.call("another seat").join(" ").scan("stepped in").size).to eq(1) # phase 1's own step-in, a row of its own
+        expect(lines.call("another seat").join(" ")).not_to include("stepped in for France") # the removed phase's is the host's alone
+        expect(lines.call("the host, with no seat").join(" ")).to include("stepped in for England").and include("stepped in for France")
+      end
+    end
+
+    # A draw stands while it is the newest thing in the game and has no open phase to vary: it is checked in a request example of its own. A draw that
+    # was withdrawn leaves phase 1 open again as a reopened phase, which England's orders can vary, so it joins the sweep.
+    describe "a standing draw (spec 050 AC-7.2, D5)" do
+      include_context "a game with events and a reopening revealed again"
+
+      it "answers every readable page below 500, shows no page England's removed phase-2 orders, and refuses the draw again with the banner and the stranger page" do
+        viewers # the sweep's stepped-in viewer steps into France in phase 2 before it is removed
+        set_orders2(:all, submit: true)
+        created.session.post "/games/#{id}/host/phases/1/draw"
+        expect(created.session.response).to be_redirect
+        expect(game.reload).to be_over
+        expect(game.draw).to be_present
+
+        json = ORDERS2.values_at(:all, :other).flat_map(&:values).map { |at, to| ERB::Util.html_escape(json_of(move(:england, at, to))) }
+        shot = snapshot
+        shot.each do |viewer, routes|
+          routes.each do |label, (status, body)|
+            expect(status).to be < 500, "#{viewer} on #{label}"
+            next if label == "GET /styleguide"
+
+            text = Nokogiri::HTML5(body).text
+            WORDS2.each { |words| expect(text).not_to include(words), "#{viewer} on #{label}" }
+            json.each { |fragment| expect(body).not_to include(fragment), "#{viewer} on #{label}" }
+          end
+        end
+        history = "GET /games/:public_id/history"
+        expect(shot.fetch("another seat").fetch(history)[1]).to include("a draw that the table agreed") # the positive control: the page is a real one
+        expect(shot.fetch("a stranger").fetch(history).first).to eq(404)
+
+        host = created.session
+        host.get "/games/#{id}/host/phases/1/draw"
+        expect(host.response).to have_http_status(:see_other)
+        host.follow_redirect!
+        expect(host.response.body).to include("The game is already over.")
+        host.post "/games/#{id}/host/phases/1/draw"
+        expect(host.response).to have_http_status(:see_other)
+        host.get "/games/#{id}/host/phases/2/draw" # the removed number
+        expect(host.response).to have_http_status(:not_found)
+        host.post "/games/#{id}/host/phases/2/draw"
+        expect(host.response).to have_http_status(:not_found)
+        expect(game.draw_history.count).to eq(1)
+      end
+    end
+
+    describe "a withdrawn draw (spec 050 AC-7.1, D4, D6)" do
+      include_context "a game with events and a reopening revealed again"
+
+      let(:open_number) { 1 } # the reopening that withdraws the draw leaves phase 1 open
+      let(:context) { SecrecyRoutes::Context.new(id: id, code: game.join_code, host_token: created.host_token, france_token: france_seat_and_token.last) }
+      let!(:withdrawn_world) do
+        england_seat.save_orders!(game.phases.find_by(number: 2), { "lon" => json_of(move(:england, :lon, :nth)) }, submit: true) # held by the phase the draw removes
+        created.session.post "/games/#{id}/host/phases/1/draw"
+        created.session.post "/games/#{id}/host/phases/1/reopen"
+        created.session.get "/games/#{id}/host"
+      end
+
+      it "answers every viewer but England the same whatever England orders in the reopened phase 1" do
+        expect(game.reload).not_to be_over
+        expect(game.draw).to be_nil
+        expect(game.draw_history.count).to eq(1)
+        expect(game.open_phase).to be_reopened
+        set_orders(:none)
+        baseline = snapshot
+        expect(baseline.values.flat_map(&:keys).uniq.size).to eq(SecrecyRoutes.sweeps(context).size)
+        expect(baseline.fetch("another seat").fetch("GET /games/:public_id/phases/:number/orders").first).to eq(200) # the sweep meets real pages
+        expect(baseline.fetch("a stranger").fetch("GET /games/:public_id/phases/:number/orders").first).to eq(404)
+        expect(baseline.fetch("another seat").fetch("GET /games/:public_id/history").first).to eq(200)
+
+        %i[one all other none].each do |name|
+          set_orders(name)
+          changed = differences(baseline, snapshot)
+          expect(changed).to be_empty, "the pages changed when England's phase-1 orders became #{name}: #{changed.join('; ')}"
+        end
+      end
+
+      it "lists the withdrawn draw in the host's open-phase block alone, and nowhere on a seat's or a stranger's history" do
+        set_orders(:all)
+        shot = snapshot
+        history = "GET /games/:public_id/history"
+
+        hosts.each do |viewer|
+          page = Nokogiri::HTML5(shot.fetch(viewer).fetch(history)[1])
+          expect(page.css("[data-open-block] [data-event-log] li").map { |row| reading_text(row) }.join(" ")).to include("a draw that the table agreed"), viewer
+          expect(page.css("[data-timeline]").text).not_to include("agreed a draw"), viewer
+          expect(page.css("[data-standing-draw]")).to be_empty, viewer
+        end
+        [ "another seat", "a stranger" ].each do |viewer|
+          expect(shot.fetch(viewer).fetch(history)[1]).not_to include("agreed a draw"), viewer
+          expect(Nokogiri::HTML5(shot.fetch(viewer).fetch(history)[1]).css("[data-open-block]")).to be_empty, viewer
+        end
+        # No viewer but England reads the orders England saved in the removed phase or in the reopened one.
+        shot.each do |viewer, routes|
+          routes.each do |label, (_status, body)|
+            next if label == "GET /styleguide"
+
+            WORDS2.each { |words| expect(Nokogiri::HTML5(body).text).not_to include(words), "#{viewer} on #{label}" }
+          end
+        end
       end
     end
 

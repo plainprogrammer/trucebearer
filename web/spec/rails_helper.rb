@@ -18,6 +18,7 @@ require_relative "support/media"
 
 # Request-spec helpers for cookies and for comparing responses (spec 021).
 require_relative "support/responses"
+require_relative "support/history_text"
 require_relative "support/game_flow"
 require_relative "support/secrecy_routes"
 require_relative "support/sign_in_env"
@@ -83,6 +84,8 @@ RSpec.configure do |config|
   # One process and one address serve the whole suite, so every request and system example starts with empty
   # rate-limit buckets (spec 021 FR-8). Request specs may also travel in time.
   config.include ActiveSupport::Testing::TimeHelpers, type: :request
+  config.include HistoryText, type: :request
+  config.include HistoryText, type: :system
   config.before(:each, type: :request) { Rails.cache.clear }
   config.before(:each, type: :system) { Rails.cache.clear }
 

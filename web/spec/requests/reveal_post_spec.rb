@@ -52,7 +52,9 @@ RSpec.describe "Revealing a phase", type: :request do
       host.follow_redirect!
       expect(page.css(".banner--info").map(&:text)).to eq([ "Spring 1901 · Movement was revealed. It is now Fall 1901 · Movement." ])
       expect(page.at_css(".phase-header__title").text).to eq("Fall 1901 · Movement")
-      expect(page.at_css("[data-seat-history]").text).to include("Spring 1901 · Movement")
+      expect(page.at_css("[data-seat-history]")).to be_nil
+      host.get "/games/#{id}/history"
+      expect(page.at_css("[data-timeline]").text).to include("Spring 1901 · Movement")
     end
 
     it "reveals while joining is still open (AC-4.13)" do
@@ -164,9 +166,13 @@ RSpec.describe "Revealing a phase", type: :request do
         [ "GET", "/games/:public_id/phases/:number/orders/:province" ],
         # Spec 025: the results of a revealed phase, read-only pages for a seat and for the host.
         [ "GET", "/games/:public_id/phases/:number/results" ], [ "GET", "/games/:public_id/host/phases/:number/results" ],
+        # Spec 050 D9: the results a reopening replaced, one more read-only page.
+        [ "GET", "/games/:public_id/phases/:number/replaced/:reopening" ],
         [ "GET", "/games/:public_id/host/phases/:number/reveal" ], [ "POST", "/games/:public_id/host/phases/:number/reveal" ],
         # Spec 047: the host takes back the latest reveal (the confirmation and the reopening).
         [ "GET", "/games/:public_id/host/phases/:number/reopen" ], [ "POST", "/games/:public_id/host/phases/:number/reopen" ],
+        # Spec 050: the host ends the game by a draw (the confirmation and the draw); it removes only the open phase, never a revealed one, and it is the host's only way to do that.
+        [ "GET", "/games/:public_id/host/phases/:number/draw" ], [ "POST", "/games/:public_id/host/phases/:number/draw" ],
         # Spec 049: a seat's board flag, and the host's dismissal of one by its id; neither touches a phase.
         [ "POST", "/games/:public_id/phases/:number/board-flag" ], [ "POST", "/games/:public_id/host/phases/:number/board-flags/:id/dismiss" ],
         # Spec 026: the step-in confirmation and its record carry the phase number, and neither touches a phase.
@@ -181,7 +187,7 @@ RSpec.describe "Revealing a phase", type: :request do
         [ "GET", "/games/:public_id/host/phases/:number/position/date" ], [ "PUT", "/games/:public_id/host/phases/:number/position/date" ]
       ])
       expect(routes.map(&:last).grep(/undo|unreveal/)).to be_empty
-      expect(routes.map(&:last).grep(/reopen/)).to eq([ "/games/:public_id/host/phases/:number/reopen" ] * 2)
+      expect(routes.map(&:last).grep(%r{/reopen\z})).to eq([ "/games/:public_id/host/phases/:number/reopen" ] * 2)
     end
   end
 

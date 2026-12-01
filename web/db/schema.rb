@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_150000) do
   create_table "accounts", force: :cascade do |t|
     t.string "email", null: false
     t.string "name"
@@ -36,6 +36,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_140000) do
     t.check_constraint "(cleared_at IS NULL) = (cleared_by IS NULL)", name: "board_flags_whole_ending"
     t.check_constraint "cleared_by IS NULL OR cleared_by IN ('edit', 'dismissed')", name: "board_flags_known_ending"
     t.check_constraint "note IS NULL OR length(note) <= 140", name: "board_flags_note_is_one_short_line"
+  end
+
+  create_table "draws", force: :cascade do |t|
+    t.integer "phase_id", null: false
+    t.integer "reopenings_before", null: false
+    t.json "discarded", null: false
+    t.text "position", null: false
+    t.datetime "created_at", null: false
+    t.index ["phase_id"], name: "index_draws_on_phase_id"
   end
 
   create_table "games", force: :cascade do |t|
@@ -178,6 +187,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_140000) do
 
   add_foreign_key "board_flags", "phases"
   add_foreign_key "board_flags", "seats"
+  add_foreign_key "draws", "phases"
   add_foreign_key "passkeys", "accounts", on_delete: :cascade
   add_foreign_key "phases", "games"
   add_foreign_key "position_edits", "phases"

@@ -30,6 +30,16 @@ class Game < ApplicationRecord
     end
   end
 
+  # A draw that is refused (spec 050 D5). reason is :over, :chain, :none_revealed or :not_latest.
+  class DrawRefused < StandardError
+    attr_reader :reason
+
+    def initialize(reason)
+      @reason = reason
+      super(reason.to_s)
+    end
+  end
+
   Started = Data.define(:game, :host_token, :seat_token)
 
   CODE_TRIES = 5
@@ -99,6 +109,26 @@ class Game < ApplicationRecord
     Victory.new(power: step.winner.to_s, centers: step.position.ownership.count { |_, owner| owner == step.winner })
   end
 
+  Standing = Data.define(:power, :centers, :units) # one power's row of the final standings (spec 050 D7): its id and what it holds
+
+  # The final standings of a game that has ended, or nil (spec 050 D7): one row for each of the seven powers, most centers first and then in the gem's
+  # order. A draw's are read from the position the removed phase held, which keeps a host's correction of the board; otherwise from the position the gem's
+  # next-phase step gives for the last revealed phase, as `victory` reads it, so a center captured in the last fall is counted. Both are read as hash forms
+  # (spec 050 AC-7.4), whose `units` leave out a retreat position's dislodged units: they are held apart and are not counted.
+  def standings
+    return nil unless over?
+
+    result = phases.last&.adjudication
+    position = draw&.position || (result && RulesEngine.next_phase(result.position).position)
+    return nil unless position
+
+    hash = position.to_h
+    rows = RulesEngine.powers.map { |power| power.id.to_s }.map do |id|
+      Standing.new(power: id, centers: hash["ownership"].count { |_, owner| owner.to_s == id }, units: hash["units"].count { |unit| unit["power"] == id })
+    end
+    rows.each_with_index.sort_by { |row, index| [ -row.centers, index ] }.map(&:first)
+  end
+
   # True on the pages of a spring phase opened after a fall whose adjustment phase the gem skipped (spec 046 D8). It is read from the
   # gem again, from the previous phase's stored result, and not stored; it compares no position, so a host's edit of the open phase
   # does not hide it.
@@ -141,8 +171,8 @@ class Game < ApplicationRecord
 
   # Tells every open seat page, host page, order screen and picker that a phase was revealed or reopened, so each reloads itself through its own
   # authorized request (spec 025 D1, D3). The message is a refresh with no content and no request id: it carries nothing about any order,
-  # and the pages' access checks decide what each phone then sees. Only Phase#reveal! and Game#reopen_latest! call it (spec 047 D6), and
-  # spec/models/status_broadcast_scan_spec.rb enforces that. A failed cable call never fails a reveal or a reopening that has already been stored.
+  # and the pages' access checks decide what each phone then sees. Only Phase#reveal!, Game#reopen_latest! and Game#declare_draw! call it (spec 047 D6, spec 050 D5), and
+  # spec/models/status_broadcast_scan_spec.rb enforces that. A failed cable call never fails a reveal, a reopening or a draw that has already been stored.
   def broadcast_results_refresh
     Turbo::StreamsChannel.broadcast_stream_to(:results, public_id, content: results_refresh_message)
   rescue StandardError => error
@@ -157,7 +187,7 @@ class Game < ApplicationRecord
   # The host's own seat: the lowest id. Game.start! makes it in the game's own transaction and no path deletes a seat (spec 026 D5).
   def host_seat = seats.min_by(&:id)
 
-  # Every step-in of this game, oldest first, for the host page (spec 026 D6). Read through the phases, never through an
+  # Every step-in of this game, oldest first, for the history page (spec 026 D6, spec 050 D4). Read through the phases, never through an
   # association that reaches saved orders.
   def step_in_history = StepIn.joins(:phase).where(phases: { game_id: id }).includes(:phase, :seat).order(:id)
 
@@ -170,6 +200,9 @@ class Game < ApplicationRecord
   # Every reopening of this game, oldest first (spec 047 D12). Read through the phases, as the other histories are.
   def reopening_history = Reopening.joins(:phase).where(phases: { game_id: id }).includes(:phase).order(:id)
 
+  # Every draw of this game, oldest first (spec 050 D6). Read through the phases, as the other histories are.
+  def draw_history = Draw.joins(:phase).where(phases: { game_id: id }).includes(:phase).order(:id)
+
   # One flag as a history entry (spec 049 D11): the shape #50 reads, and no note. The note column is never selected, so no entry can carry it.
   BoardFlagEntry = Data.define(:flag) do
     delegate :id, :phase, :created_at, :cleared_at, :cleared_by, :kind, to: :flag
@@ -180,39 +213,71 @@ class Game < ApplicationRecord
     def left_open? = cleared_at.nil? && !phase.open?
   end
 
-  # Every board flag of this game, oldest first (spec 049 D11). Read through the phases, as the other histories are, and not part of
-  # seat_history or host_history: the History list's rows are #50's.
+  # Every board flag of this game, oldest first (spec 049 D11). Read through the phases, as the other histories are. It is a
+  # source of the history page (HISTORY_SOURCES, spec 050 D4) and so of host_history, and not of seat_history, which is spec 026 and 027's reader.
   def board_flag_history
     BoardFlag.joins(:phase).where(phases: { game_id: id })
              .select("board_flags.id, board_flags.phase_id, board_flags.seat_id, board_flags.created_at, board_flags.cleared_at, board_flags.cleared_by")
              .includes(:phase, :seat).order(:created_at, :id).map { |row| BoardFlagEntry.new(row) }
   end
 
-  # Spec 026 D11: the kind order at one instant. A reveal comes last of the seat events, because it closes the phase they belong to, and a
-  # reopening comes after the reveal it undoes (spec 047 D12).
-  SEAT_HISTORY_ORDER = { reissue: 0, step_in: 1, position_edit: 2, reveal: 3, reopening: 4 }.freeze
+  # The draws, each told how many reopenings its phase has now, from one grouped count (spec 050 D6).
+  def draw_entries
+    counts = Reopening.joins(:phase).where(phases: { game_id: id }).group(:phase_id).count
+    draw_history.to_a.each { |row| row.reopenings_now = counts.fetch(row.phase_id, 0) }
+  end
 
-  # One reveal as a row of the host page's history: it answers what the other rows answer, so the partial names no constant. It holds
+  # The latest draw of this game that stands, or nil (spec 050 D6): a draw is withdrawn by a reopening of its phase, and only the latest can stand.
+  def draw
+    entry = draw_entries.last
+    entry unless entry.nil? || entry.withdrawn?
+  end
+
+  # The readers of the history's events (spec 050 D4, the merge point): each is a method of Game that answers a list of entries. An entry answers
+  # `kind` (a symbol with a place in SEAT_HISTORY_ORDER), `created_at`, `phase`, `id` and `host_only?`. A new kind of event is three additions: a reader here,
+  # a place in the kind order and a template in app/views/histories/entries (board drift, #49, was the first to use it).
+  HISTORY_SOURCES = %i[reissue_history step_in_history board_flag_history position_edit_history reveal_entries reopening_entries draw_entries].freeze
+
+  # Spec 026 D11: the kind order at one instant. A reveal comes last of the seat events, because it closes the phase they belong to, and a
+  # reopening comes after the reveal it undoes (spec 047 D12). A draw shares the reopening's place and is told apart by its rank (spec 050 D4). A board
+  # flag comes before the position edit that ends it (spec 049 D11), so at one instant the flag reads first.
+  SEAT_HISTORY_ORDER = { reissue: 0, step_in: 1, board_flag: 2, position_edit: 3, reveal: 4, reopening: 5, draw: 5 }.freeze
+
+  # One reveal as a row of the history: it answers what the other rows answer, so the partial names no constant. It holds
   # the phase and nothing else, and only a revealed phase is ever wrapped.
   RevealEntry = Data.define(:phase) do
     def kind = :reveal
     def created_at = phase.revealed_at
     def id = phase.id
+    def host_only? = false
   end
 
-  # The reissues, the step-ins and the position edits together, oldest first; at the same instant a reissue comes before a step-in
+  # The reissues, the step-ins and the position edits together, oldest first. No page reads it now (the history page reads history_entries); it stays
+  # as the named reader of specs 026 and 027, which three specs still read. At the same instant a reissue comes before a step-in
   # (spec 026 D10) and a position edit after both (spec 027 D4).
   def seat_history
     (reissue_history.to_a + step_in_history.to_a + position_edit_history.to_a)
       .sort_by { |entry| [ entry.created_at, SEAT_HISTORY_ORDER.fetch(entry.kind), entry.id ] }
   end
 
-  # The host page's one history (spec 026 D11, spec 047 D12): the seat history, the reveals and the reopenings, oldest first. At one instant the rows of an earlier
-  # phase come first, then within a phase a reissue, a step-in, a position edit, the reveal and a reopening, then the id (compared within one kind).
-  def host_history
-    (seat_history + history.map { |revealed| RevealEntry.new(phase: revealed) } + reopening_history.to_a)
-      .sort_by { |entry| [ entry.created_at, entry.phase.number, SEAT_HISTORY_ORDER.fetch(entry.kind), entry.id ] }
+  def reveal_entries = history.map { |revealed| RevealEntry.new(phase: revealed) }
+
+  # The reopenings, each carrying its number among its phase's reopenings (1 for the first): the rank that orders it against a draw (spec 050 D4) and
+  # the number the replaced-results link uses (D9). One query.
+  def reopening_entries
+    rows = reopening_history.to_a
+    rows.group_by(&:phase_id).each_value { |same| same.each_with_index { |row, index| row.ordinal = index + 1 } }
+    rows
   end
+
+  # The game's one history (spec 026 D11, spec 047 D12, spec 050 D4): every source's entries, oldest first. At one instant the rows of an earlier phase
+  # come first, then within a phase a reissue, a step-in, a position edit, the reveal, then a draw or a reopening in the order they happened (rank), then
+  # the id (compared within one kind).
+  def history_entries
+    HISTORY_SOURCES.flat_map { |source| send(source).to_a }
+                   .sort_by { |entry| [ entry.created_at, entry.phase.number, SEAT_HISTORY_ORDER.fetch(entry.kind), entry.try(:rank).to_i, entry.id ] }
+  end
+  alias_method :host_history, :history_entries # spec 026 D11's name, kept; it now also lists the draws
 
   # When the latest edit that moved units was made in this phase, or nil: what a seat's notice says (spec 027 D3).
   def board_cleared_at(phase)
@@ -388,6 +453,45 @@ class Game < ApplicationRecord
     broadcast_seat_status # the reopened phase keeps who had submitted, so the list changes (spec 024 D3)
     broadcast_results_refresh # and every phone reloads (spec 025 D3, spec 047 D6)
     target.reload
+  end
+
+  # The first reason a draw after phase `number` can't be declared now, in spec 050 D5's order, or nil. declare_draw! reads it again under the lock.
+  def draw_refusal(number)
+    open = open_phase
+    return :over unless open
+    return :chain if open.reopened?
+
+    latest = history.last
+    return :none_revealed unless latest
+
+    :not_latest unless latest.number == number
+  end
+
+  # The latest revealed phase when a draw can be declared after it now: not in a game that is over, and not while the open phase is a reopened one.
+  def declarable_phase = (history.last if draw_refusal(history.last&.number.to_i).nil?)
+
+  # The host ends the game by a draw after phase `number`, the latest revealed phase (spec 050 D5, D6). One transaction, under the lock every writer
+  # of a phase takes: the open phase goes with what it holds (its append-only records snapshotted into the draw first, as a reopening's are) and one
+  # draws row names the phase the draw follows. The game then has no open phase, so it is over. The broadcast follows the commit. Returns the Draw.
+  # Raises DrawRefused (:over, :chain, :none_revealed, :not_latest) for a draw that can't be declared now.
+  def declare_draw!(number)
+    row = transaction do
+      phases.lock.find_by(revealed_at: nil) # the lock every writer of a phase takes
+      # Everything below is read uncached: the controller asked the same questions in this request, and the query cache would answer them again from before
+      # the lock, which is the stale read that two taps (or a reveal) could exploit. A locked query skips the cache, a plain one does not.
+      self.class.uncached do
+        reason = draw_refusal(number)
+        raise DrawRefused.new(reason) if reason
+
+        open = open_phase
+        target = history.last
+        position = open.position
+        snapshot = discard_phase!(open)
+        Draw.create!(phase: target, reopenings_before: target.reopenings.count, discarded: snapshot, position: position)
+      end
+    end
+    broadcast_results_refresh # every phone reloads (spec 025 D3); an over game has no status list to update, so no status message
+    row
   end
 
   private

@@ -489,17 +489,20 @@ RSpec.describe "Reopening a revealed phase", type: :request do
     expect(banners(france_phone).grep(/reopened/).size).to eq(1)
   end
 
-  it "shows the History row with the removed phase and what it held, and no order or count (AC-5.3)" do
+  it "shows the history page's row of the reopening with the removed phase and what it held, and no order or count (AC-5.3, spec 050 AC-1.7)" do
     reveal_first!
     fill_second!
     host.post reopen_path
     host.get "/games/#{id}/host"
+    expect(page.at_css("[data-seat-history]")).to be_nil
+    host.get "/games/#{id}/history"
 
-    history = page.at_css("[data-seat-history]")
-    expect(history.text.squish).to include("Spring 1901 · Movement reopened").and include("it had been revealed at")
+    history = page.at_css("[data-open-block]")
+    expect(history.at_css("h2").text).to eq("Spring 1901 · Movement")
+    expect(history.text.squish).to include("The host reopened").and include("(revealed at")
     expect(history.text).to include("Fall 1902 · Movement").and include("removed")
-    expect(history.text).to include("stepped in").and include("board changed")
+    expect(history.text).to include("stepped in").and include("The host changed the board")
     expect(history.text).not_to match(/Hold|\blon\b|saved order/i)
-    expect(history.text).not_to include("No phase has been revealed yet.")
+    expect(page.text).not_to include("No phase has been revealed yet.")
   end
 end

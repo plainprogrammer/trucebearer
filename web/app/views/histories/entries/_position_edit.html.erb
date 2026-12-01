@@ -1,0 +1,2 @@
+<%# One sentence that names who acted, with its time at the end (spec 050 D4, AC-2.9); the words of the change are spec 027's. locals: entry (a board-change record), host %>
+<span>The host changed the board: <%= position_edit_text(entry.detail) %> at <%= table_time(entry.created_at) %>.</span>

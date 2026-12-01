@@ -75,7 +75,7 @@ RSpec.describe "The step-in screens", type: :system do
     end
   end
 
-  it "shows the one History with a step-in, a reissue, board changes and a reveal at 360 pixels (AC-9.1, spec 026 AC-11.8)" do
+  it "shows the history page with a step-in, a reissue, board changes and a reveal at 360 pixels, and no History on the host page (AC-9.1, spec 026 AC-11.8, spec 050 AC-1.7)" do
     started = Game.start!(power: "germany")
     game = started.game
     id = game.public_id
@@ -90,14 +90,17 @@ RSpec.describe "The step-in screens", type: :system do
     with_viewport(360) do
       visit "/games/#{id}/host-link?token=#{started.host_token}"
       visit "/games/#{id}/host"
-      expect(page).to have_css("[data-seat-history] h2", text: "History")
-      expect(page).to have_css("[data-seat-history] li", count: 5)
-      expect(page).to have_css("[data-seat-history]", text: "seat reissued")
-      expect(page).to have_css("[data-seat-history]", text: "stepped in")
-      expect(page).to have_css("[data-seat-history]", text: "board changed: France's fleet moved from SPA (north coast) to SPA (south coast)")
-      expect(page).to have_css("[data-seat-history] a", text: /revealed/)
-      measure("the host page with the History")
-      execute_script("document.querySelector('[data-seat-history]').scrollIntoView({ block: 'center' })")
+      expect(page).to have_css("h1", text: "Your game")
+      expect(page).not_to have_css("[data-seat-history]")
+      click_on "Game history"
+      expect(page).to have_css("[data-history] h1", text: "Game history")
+      expect(page).to have_css("[data-history] li", count: 5)
+      expect(page).to have_css("[data-history]", text: "The host reissued")
+      expect(page).to have_css("[data-history]", text: "The host stepped in for")
+      expect(page).to have_css("[data-history]", text: "The host changed the board: France's fleet moved from SPA (north coast) to SPA (south coast)")
+      expect(page).to have_css("[data-timeline] a", text: /revealed/)
+      measure("the history page")
+      execute_script("document.querySelector('[data-event-log]').scrollIntoView({ block: 'center' })")
       screenshot("06-seat-history")
     end
   end

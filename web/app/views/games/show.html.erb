@@ -6,6 +6,7 @@
   <% if @over %>
     <%# No order, status or live results in an over game: the last results are the page's one thing to read (spec 046 D11, AC-7.5). %>
     <%= render "shared/game_over", game: @game %>
+    <%= render "shared/standings", game: @game %>
     <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: @earlier, banners: false, skip: false, game_over: false if @results %>
   <% else %>
     <%= render "results/live", game: @game, phase: @phase %>
@@ -22,6 +23,7 @@
     <% end %>
     <p>Keep this page. The host reveals each phase when the table is ready.</p>
     <%= render "phases/status", game: @game, phase: @phase, level: 2 %>
+    <%= link_to "Game history", game_history_path(@game.public_id), class: "button button--secondary" if @game.history.exists? %>
     <%= render "board_flags/check", position: @phase.position, power: @seat.power, title: @phase.title, dislodged: @duties.dislodged_units, flag: @flag, form_path: game_board_flag_path(@game.public_id, @phase.number) %>
   <% end %>
   <% if @host %>

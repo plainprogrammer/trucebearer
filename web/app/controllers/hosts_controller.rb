@@ -9,6 +9,7 @@ class HostsController < ApplicationController
     @phase = @game.current_phase
     @flags = @over ? [] : BoardFlag.open_in(@phase) # the open flags, one banner each (spec 049 D4)
     @reopenable = @game.reopenable_phase # the entry to take back the latest reveal, also in a game that is over (spec 047 D3, D9)
+    @declarable = @game.declarable_phase # the entry to end the game by a draw the table agreed: only an open game with a revealed phase (spec 050 D5)
     latest = @game.history.last
     @results = latest && PhaseResults.new(latest)
   end

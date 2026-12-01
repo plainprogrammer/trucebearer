@@ -39,9 +39,12 @@ RSpec.describe "The reopening's screens at 360 pixels", type: :system do
       click_button "Reopen Spring 1901 · Movement"
       expect(page).to have_css(".banner--info", text: "is open again")
       visit "/games/#{id}/host"
-      expect(page).to have_css("[data-seat-history]", text: "reopened")
+      expect(page).not_to have_css("[data-seat-history]")
       expect(page).to have_css(".banner--warning", text: "The host reopened")
       measure("the host page with the reopening")
+      visit "/games/#{id}/history"
+      expect(page).to have_css("[data-open-block]", text: "reopened")
+      measure("the history page with the reopening")
 
       Capybara.using_session(:england) do # a browser that holds the host cookie would be sent to a step-in by another seat's link
         with_viewport(360) do

@@ -22,7 +22,7 @@ module AbsenceHelper
   def groups_with_notes(results, absence, reading:)
     by_power = results.groups.index_by(&:power)
     all = RulesEngine.powers.map { |power| power.id.to_s }.filter_map do |id|
-      by_power[id] || (PhaseResults::Group.new(power: id, rows: []) if absence.note_for(id))
+      by_power[id] || (PhaseResults::Group.new(power: id, rows: []) if absence&.note_for(id))
     end
     reading ? PhaseResults.reading_order(all) : all
   end

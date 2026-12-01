@@ -1,0 +1,24 @@
+<%# The final standings of a game that has ended (spec 050 D7): one row for each of the seven powers, most centers first. The only writer of the class sc-table.
+    A power with no center and no unit reads Out. Drawn from Game#standings, which holds no order. locals: game %>
+<% rows = game.standings %>
+<% if rows %>
+  <table class="sc-table">
+    <caption>Final standings</caption>
+    <thead>
+      <tr><th scope="col">Power</th><th scope="col">Supply centers</th><th scope="col">Units</th></tr>
+    </thead>
+    <tbody>
+      <% rows.each do |row| %>
+        <tr>
+          <th scope="row"><%= power_badge(row.power) %></th>
+          <% if row.centers.zero? && row.units.zero? %>
+            <td colspan="2">Out</td>
+          <% else %>
+            <td><%= row.centers %></td>
+            <td><%= row.units %></td>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>

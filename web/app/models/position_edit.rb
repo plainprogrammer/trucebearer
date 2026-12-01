@@ -15,10 +15,11 @@ class PositionEdit < ApplicationRecord
 
   validate :detail_has_a_known_shape
 
-  # A written row can't be changed or removed: update and destroy raise ActiveRecord::ReadOnlyRecord (a reopening moves the rows of a removed phase into its own record, spec 047 D2).
+  # A written row can't be changed or removed: update and destroy raise ActiveRecord::ReadOnlyRecord (a reopening or a draw moves the rows of a removed phase into its own record, spec 047 D2, spec 050 D5).
   def readonly? = persisted? || super
 
   def kind = :position_edit
+  def host_only? = false
 
   # Whether this edit clears the seats' orders: it moved units (spec 027 D3), or it set an owner in an adjustment phase, where owners
   # decide the builds and disbands due and a saved order could then exceed them (spec 046 D16). It follows from the action and the kind

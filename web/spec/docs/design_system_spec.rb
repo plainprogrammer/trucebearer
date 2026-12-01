@@ -121,6 +121,18 @@ RSpec.describe "The design-system document (AC-9.1, 9.2)" do
     expect(doc.lines.find { |l| l.include?("`.changed-marker`") && l.match?(/\| #47\s*\|\s*$/) }).to be_nil # no longer a row of the 1.0 table
   end
 
+  it "lists the timeline, the event log and the supply-center table of Issue 50 as built, with their partials (spec 050 AC-9.2)" do
+    {
+      "`.timeline`" => "histories/_timeline", "`.event-log`" => "histories/_event_log", "`.sc-table`" => "shared/_standings"
+    }.each do |klass, partial|
+      line = doc.lines.find { |l| l.start_with?("|") && l.include?(klass) && l.include?("#50") && l.match?(/built/i) }
+
+      expect(line).not_to be_nil, "no catalog line names #{klass} with #50 and built"
+      expect(line).to include(partial)
+      expect(doc.lines.find { |l| l.include?(klass) && l.match?(/\| #50\s*\|\s*$/) }).to be_nil # no longer a row of the 1.0 table
+    end
+  end
+
   it "lists the board check and the drift flag of Issue 49 as built, with their partials, and the 1.0 table no longer holds the drift row (spec 049 AC-9.1)" do
     check = doc.lines.find { |l| l.include?("`.board-check`") && l.include?("#49") && l.match?(/built/i) }
     flag = doc.lines.find { |l| l.include?("`.drift-flag`") && l.include?("#49") && l.match?(/built/i) }

@@ -1,0 +1,7 @@
+<%# One time the host reopened the phase (spec 047 D12, spec 050 D4, AC-2.9): one sentence that names who acted, with its times inline. The removed phase is named for everyone and what
+    it held is the host's alone, because it was never revealed; a game that had ended removed no phase. locals: entry (a reopening record), host, game %>
+<% removed = entry.discarded["phase"] %>
+<span>The host reopened <%= entry.phase.title %> at <%= table_time(entry.created_at) %> (revealed at <%= table_time(entry.revealed_at) %>)<% if removed %>; <%= removed["title"] %> was removed<% end %>.</span>
+<%= render "histories/removed_lines", discarded: entry.discarded if host && removed %>
+<%# Several of these links sit on one page; the name says which: it begins with the visible words, as it should. %>
+<%= link_to "Results it replaced", game_replaced_results_path(game.public_id, entry.phase.number, entry.ordinal), aria: { label: "Results it replaced for #{entry.phase.title}, reopening #{entry.ordinal}" } unless entry.phase.open? %>

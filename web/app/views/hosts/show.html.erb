@@ -7,6 +7,7 @@
   <% if @over %>
     <%# No reveal, edit, step-in, reissue, status or live results in an over game (spec 046 D11, AC-7.5). %>
     <%= render "shared/game_over", game: @game %>
+    <%= render "shared/standings", game: @game %>
   <% else %>
     <%= render "phases/skipped_note", game: @game %>
     <%= render "reopenings/notice", phase: @phase, host: true %>
@@ -30,6 +31,8 @@
       <%= link_to "Reveal orders", game_reveal_path(@game.public_id, @phase.number), class: "button" %>
       <%= link_to "Edit the board", game_position_path(@game.public_id, @phase.number), class: "button button--secondary" %>
     <% end %>
+    <%= link_to "Game history", game_history_path(@game.public_id), class: "button button--secondary" %>
+    <%= link_to "Declare a draw after #{@declarable.title}", game_draw_path(@game.public_id, @declarable.number), class: "button button--secondary" if @declarable %>
     <%= link_to "Reopen #{@reopenable.title}", game_reopen_path(@game.public_id, @reopenable.number), class: "button button--secondary" if @reopenable %>
     <% if @game.open? %>
       <% join_link = join_game_url(@game.join_code) %>
@@ -52,8 +55,6 @@
     <% end %>
     <%= render "step_ins/entry", game: @game, seats: @seats, phase: @phase unless @over %>
   </section>
-
-  <%= render "step_ins/history", game: @game %>
 
   <% if own_seat_target(@game) == game_path(@game.public_id) %>
     <%= link_to "Your own seat", game_path(@game.public_id), class: "button button--secondary" %>

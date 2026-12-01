@@ -1,0 +1,25 @@
+<% content_for :title, "Game history" %>
+
+<%# Spec 050 D1: how the game ended, the host's block of the open phase, then the timeline of revealed phases. It names no game and draws no step-in bar. %>
+<div class="stack" data-history>
+  <h1>Game history</h1>
+  <% if @history.standing_draw %>
+    <%# A draw that stands is the newest thing in the game, so its row is first and the "Game over" line is not drawn beside it (D4, D7). %>
+    <section class="stack" data-standing-draw aria-label="How the game ended">
+      <%= render "histories/event_log", entries: [ @history.standing_draw ], host: @history.host?, game: @game %>
+    </section>
+  <% elsif @game.over? %>
+    <%= render "shared/game_over", game: @game, history_link: false %>
+  <% end %>
+  <%= render "shared/standings", game: @game if @game.over? %>
+  <% if @history.open_block.any? %>
+    <section class="stack" data-open-block aria-labelledby="open-block-heading">
+      <h2 id="open-block-heading"><%= @history.open_block.first.phase.title %></h2>
+      <%= render "histories/event_log", entries: @history.open_block, host: true, game: @game %>
+    </section>
+  <% end %>
+  <% if @history.empty? %>
+    <p>No phase has been revealed yet.</p>
+  <% end %>
+  <%= render "histories/timeline", items: @history.timeline, game: @game, host: @history.host? if @history.timeline.any? %>
+</div>

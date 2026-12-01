@@ -3,7 +3,7 @@ require_relative "../support/stylesheets"
 
 RSpec.describe "Style guide", type: :request do
   components = %w[button link list field choice power-badge heading-text unit-icon supply-center-icon mono-text
-                join-code qr-card power-tile host-section phase-header banner confirm adjust-count unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer board-check drift-flag notice-page glyph changed-marker]
+                join-code qr-card power-tile host-section phase-header banner confirm adjust-count unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer board-check drift-flag notice-page glyph changed-marker timeline event-log sc-table]
   # The documented pairs other than the power pairs (spec FR-3).
   non_power_pair_count = Contrast::DOCUMENTED_PAIRS.size
 
@@ -192,6 +192,57 @@ RSpec.describe "Style guide", type: :request do
         "The host reopened this phase at 8:47 PM UTC and revealed it again at 8:52 PM UTC. 2 results changed. 1 order was taken out.", "Changed"
       ])
       expect(section.text).to include("It holds 3 saved orders, 1 step-in and 2 board changes.")
+    end
+
+    it "shows the timeline: newest phase first, each a link row with its own event log under it, through the partials that own them (spec 050 AC-9.1)" do
+      timeline = page.at_css("section[data-component=timeline] ol.timeline")
+
+      expect(timeline.css("> li > a.list__row").map { |link| link.text.squish }).to eq([
+        "Spring 1902 \u00B7 Movement revealed 9:30 PM UTC", "Fall 1901 \u00B7 Retreat revealed 9:10 PM UTC"
+      ])
+      expect(timeline.css("> li > a.list__row").map { |link| link["href"] }).to all(start_with("/games/sample/"))
+      expect(timeline.css("> li > ul.event-log").size).to eq(2)
+      expect(page.css("section[data-component=timeline] ol.timeline.list")).to be_empty # the timeline has its own class, not the list's
+    end
+
+    it "shows the event log with its kinds, a power badge or none, and a nested host-only list that only the host's view draws (spec 050 AC-9.1)" do
+      section = page.at_css("section[data-component=event-log]")
+      logs = section.css("ul.event-log")
+
+      expect(logs.size).to be >= 1
+      rows = logs.flat_map { |log| log.css("> li.event-log__row") }
+      expect(rows.map { |row| reading_text(row) }.join(" ")).to include("The host stepped in for England").and include("The host reissued France's seat")
+        .and include("The host changed the board:").and include("The host reopened").and include("Results it replaced")
+      expect(rows.count { |row| row.at_css(".power-badge") }).to be >= 2
+      expect(rows.count { |row| row.at_css(".power-badge").nil? }).to be >= 1
+      host_only = section.css("ul.event-log li.event-log__row ul[data-removed]")
+      expect(host_only.size).to eq(1)
+      expect(host_only.first.css("> li").map { |line| reading_text(line) }.join(" ")).to include("stepped in").and include("The host changed the board:")
+      expect(section.css("ul.event-log ul.event-log")).to be_empty
+    end
+
+    it "shows the standings table with a caption, three columns and an Out row (spec 050 AC-9.1)" do
+      table = page.at_css("section[data-component=sc-table] table.sc-table")
+
+      expect(table.at_css("caption").text.squish).to eq("Final standings")
+      expect(table.css("thead th").map { |cell| cell.text.squish }).to eq([ "Power", "Supply centers", "Units" ])
+      expect(table.css("tbody tr").size).to eq(7)
+      expect(table.css("tbody tr").first.css("th, td").map { |cell| cell.text.squish }).to eq([ "Germany", "9", "8" ])
+      expect(table.css("tbody tr").last.css("th, td").map { |cell| cell.text.squish }).to eq([ "Turkey", "Out" ])
+    end
+
+    it "draws the timeline, the event log and the standings only through their partials: no other file writes their classes (spec 050 AC-9.1)" do
+      root = Rails.root
+      files = Dir.glob(root.join("app/**/*")).select { |path| File.file?(path) && !path.match?(/\.(png|svg|woff2?|ico|enc)\z/) }
+      writers = lambda do |name|
+        pattern = /class(?:="|:\s*")[^"]*(?<![\w-])#{Regexp.escape(name)}(?![\w-])/
+        files.select { |path| File.binread(path).force_encoding("UTF-8").scrub.match?(pattern) }.map { |path| path.delete_prefix("#{root}/") }
+      end
+
+      expect(writers.call("timeline")).to eq([ "app/views/histories/_timeline.html.erb" ])
+      expect(writers.call("event-log")).to eq([ "app/views/histories/_event_log.html.erb" ])
+      expect(writers.call("sc-table")).to eq([ "app/views/shared/_standings.html.erb" ])
+      expect(writers.call("event-log__row")).to eq([ "app/views/histories/_event_log.html.erb" ]) # the row's li is written by the log alone
     end
 
     it "shows the board check as the form, an open flag, one ended by an edit and one dismissed, through its partials (spec 049 AC-9.1)" do

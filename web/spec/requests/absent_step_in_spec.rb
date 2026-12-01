@@ -190,8 +190,9 @@ RSpec.describe "Stepping into a power nobody holds", type: :request do
 
       row = page.css("#seat-status .seat-status__row").find { |r| r["data-power"] == "turkey" }
       expect(row.at_css(".seat-status__state").text).to eq("Submitted")
-      history = page.at_css("[data-seat-history]").text.squish
-      expect(history).to include("Turkey stepped in")
+      host.get "/games/#{id}/history" # the host page's own History moved to the history page (spec 050 D3)
+      history = page.at_css("[data-open-block]").text.squish
+      expect(history).to include("The host stepped in for Turkey")
     end
   end
 

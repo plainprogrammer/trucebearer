@@ -1,0 +1,10 @@
+<% content_for :title, "Declare a draw" %>
+
+<%# Spec 050 D5: the game ends, every phase's results stay, nothing can be ordered after it, every phone is told, and what the open phase holds is lost. %>
+<%= render layout: "shared/confirm", locals: { title: "Declare a draw", confirm_label: "Declare a draw", danger: true,
+      confirm_path: game_draw_path(@game.public_id, @phase.number), cancel_path: game_host_path(@game.public_id) } do %>
+  <p>Declaring a draw ends the game. The results of every phase stay, and no phase can be ordered after it. Do it only when the table has agreed.</p>
+  <p><%= @preview.title %> will be removed. <%= reopen_count_sentence(@preview) %></p>
+  <p>Every phone is told that the game is over.</p>
+  <p>If the table changes its mind, you can take the draw back later by opening <%= @phase.title %> again from the host page.</p>
+<% end %>
