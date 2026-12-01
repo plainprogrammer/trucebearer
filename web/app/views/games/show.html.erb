@@ -22,7 +22,7 @@
     <% end %>
     <p>Keep this page. The host reveals each phase when the table is ready.</p>
     <%= render "phases/status", game: @game, phase: @phase, level: 2 %>
-    <%= render "board_flags/check", position: @phase.position, power: @seat.power, title: @phase.title, dislodged: @duties.dislodged_units, flag: nil, form_path: nil %>
+    <%= render "board_flags/check", position: @phase.position, power: @seat.power, title: @phase.title, dislodged: @duties.dislodged_units, flag: @flag, form_path: game_board_flag_path(@game.public_id, @phase.number) %>
   <% end %>
   <% if @host %>
     <section class="host-section stack" aria-labelledby="host-link-heading">

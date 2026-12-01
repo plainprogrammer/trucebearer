@@ -54,6 +54,7 @@ module SecrecyRoutes
     "GET /games/:public_id/host/seats/:power/phases/:number/step-in" => { shows: :none, revealed: :none, sweep: ->(c) { "/games/#{c.id}/host/seats/england/phases/#{c.open}/step-in" }, why: "a confirmation page; it shows no order and writes nothing (spec 026)" },
     "POST /games/:public_id/host/seats/:power/phases/:number/step-in" => { shows: :none, revealed: :none, why: "records the step-in, sets a cookie that names the row, redirects" },
     "DELETE /games/:public_id/host/seats/:power/step-in" => { shows: :none, revealed: :none, why: "deletes the cookie and redirects" },
+    "POST /games/:public_id/phases/:number/board-flag" => { shows: :none, revealed: :none, why: "raises the seat's own flag that the board does not match the table, with an optional one-line note; the reply is a redirect to its own page and shows no order (spec 049)" },
     "GET /games/:public_id/phases/:number/orders" => { shows: :own, revealed: :none, numbered: true, sweep: ->(c) { "/games/#{c.id}/phases/#{c.open}/orders" }, why: "the seat's own orders, whether moves, retreats, builds or disbands, and the count of builds or disbands due (a number from the position, not an order); an over game is sent to the results (spec 046); the notice that the host changed the board, a time only (spec 027 D3)" },
     "GET /games/:public_id/phases/:number/orders/:province" => {
       shows: :own, revealed: :none, numbered: true,

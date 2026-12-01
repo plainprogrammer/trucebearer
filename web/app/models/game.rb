@@ -11,6 +11,15 @@ class Game < ApplicationRecord
   class NotOpen < StandardError; end
   class Over < StandardError; end # the game has no open phase (spec 046 D11)
 
+  class AlreadyFlagged < StandardError # the seat has a flag that has not ended (spec 049 D7); `flag` is that flag, or nil if it ended since
+    attr_reader :flag
+
+    def initialize(flag)
+      @flag = flag
+      super("a flag is already open")
+    end
+  end
+
   # A reopening that is refused (spec 047 D3). reason is :not_revealed, :chain or :not_latest.
   class NotReopenable < StandardError
     attr_reader :reason
@@ -258,6 +267,25 @@ class Game < ApplicationRecord
     broadcast_seat_status if withdrew || duties_move
     row
   end
+  # The seat's flag that the board in the app does not match the table (spec 049 D2, D3, D7). Under the phase lock, as a save, a reissue and
+  # a position edit run: the open phase is read there and its number compared with the one the form named, so a stale form can never flag
+  # a later phase. Returns the new row. Raises Phase::Gone (a reopening took the phase back), Phase::Revealed, Over, or AlreadyFlagged.
+  def flag_board!(seat, number, note)
+    phase_id = nil
+    transaction do
+      phase = phases.lock.find_by(revealed_at: nil) || raise(Over)
+      raise(number > phase.number ? Phase::Gone : Phase::Revealed) unless phase.number == number
+
+      phase_id = phase.id
+      open = BoardFlag.where(phase_id: phase.id, seat_id: seat.id, cleared_at: nil).order(:id).last
+      raise AlreadyFlagged.new(open) if open
+
+      BoardFlag.create!(phase: phase, seat: seat, note: note)
+    end
+  rescue ActiveRecord::RecordNotUnique # the index is the backstop for a second writer; the row is looked up in the phase the transaction locked
+    raise AlreadyFlagged.new(BoardFlag.where(phase_id: phase_id, seat_id: seat.id, cleared_at: nil).order(:id).last)
+  end
+
   Preview = Data.define(:orders, :step_ins, :reissued, :board_changes, :title) # the reopening's warning (spec 047 D4); built from the next phase
 
   # The latest revealed phase when it can be reopened now: not while the open phase is itself reopened (spec 047 D3). The host page's entry.

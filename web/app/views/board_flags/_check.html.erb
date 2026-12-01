@@ -25,4 +25,16 @@
   <% else %>
     <ul class="list"><li><div class="list__row"><%= supply_center_icon(power, size: 32, decorative: true) %> <span>Supply centers: <%= board_centers_words(centers) %></span></div></li></ul>
   <% end %>
+  <%# The flag's three states (spec 049 D6). Each banner sits in a bare div: .banner sets its own margin, which would beat the stack's spacing. %>
+  <% if flag && flag.cleared_at.nil? %>
+    <div><%= render "shared/banner", kind: "info", text: safe_join([ "You told the host at ", table_time(flag.created_at), " that this doesn't match the table." ]) %></div>
+    <% if flag.note %><p class="text-muted">Your note: "<%= flag.note %>"</p><% end %>
+  <% else %>
+    <% if flag && flag.cleared_by == "edit" %>
+      <div><%= render "shared/banner", kind: "info", text: safe_join([ "The host changed the board at ", table_time(flag.cleared_at), ", after your flag. Check the list again." ]) %></div>
+    <% elsif flag %>
+      <div><%= render "shared/banner", kind: "info", text: safe_join([ "The host looked at your flag at ", table_time(flag.cleared_at), " and left the board as it is. If it still doesn't match, tell the host." ]) %></div>
+    <% end %>
+    <%= render "board_flags/form", form_path: form_path, id_prefix: ids %>
+  <% end %>
 </section>

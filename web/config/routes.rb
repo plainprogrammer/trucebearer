@@ -37,6 +37,9 @@ Rails.application.routes.draw do
     get "host/seats/:power/phases/:number/orders/:province", to: "order_pickers#show", as: :game_step_in_picker,
                                                              constraints: { number: %r{[^/]+}, province: %r{[^/]+} }
 
+    # A seat's flag that the board does not match the table (spec 049 D2). The number is the phase the form was drawn for.
+    post "phases/:number/board-flag", to: "board_flags#create", as: :game_board_flag, constraints: { number: %r{[^/]+} }
+
     # Phases (spec 022). A phase number is matched strictly in the controller, so a dot in it is a stranger, not a 404 page.
     get "phases/:number/orders", to: "seat_orders#show", as: :game_seat_orders, constraints: { number: %r{[^/]+} }
     put "phases/:number/orders", to: "seat_orders#update", constraints: { number: %r{[^/]+} }
