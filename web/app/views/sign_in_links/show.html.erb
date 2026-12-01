@@ -1,0 +1,11 @@
+<% content_for :title, "Sign in" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<div class="stack">
+  <h1>Sign in</h1>
+  <p>This signs you in as <strong><%= @email %></strong>. If that isn't you, don't tap the button.</p>
+  <%= form_with url: sign_in_link_path, class: "stack" do %>
+    <%= hidden_field_tag :token, @token, id: nil %>
+    <button type="submit" class="button">Sign in as <%= @email %></button>
+  <% end %>
+</div>

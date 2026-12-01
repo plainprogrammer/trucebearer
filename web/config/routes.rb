@@ -71,6 +71,12 @@ Rails.application.routes.draw do
   # Signing in and accounts (spec 042). Passkeys, the link and the code arrive in later phases of the plan; every route here is
   # classified in spec/support/secrecy_routes.rb and none shows an order.
   get "sign-in", to: "sign_ins#show", as: :sign_in, format: false
+  scope "sign-in", format: false do
+    post "email", to: "sign_in_emails#create", as: :sign_in_email
+    get "check", to: "sign_in_checks#show", as: :sign_in_check
+    get "link", to: "sign_in_links#show", as: :sign_in_link
+    post "link", to: "sign_in_links#create"
+  end
   get "account", to: "accounts#show", as: :account, format: false
   get "account/passkeys/new", to: "passkeys#new", as: :new_account_passkey, format: false
   delete "session", to: "sessions#destroy", as: :session, format: false

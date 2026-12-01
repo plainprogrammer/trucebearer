@@ -35,6 +35,31 @@ RSpec.describe "Forgery protection of the sign-in feature", type: :request do
     expect(state).to eq(before)
   end
 
+  describe "asking for and spending a link (spec 042 D2, D5)" do
+    it "refuses POST /sign-in/email without a token, sending and making nothing, and accepts it with one" do
+      browser = open_session
+      before_rows = SignInLink.count
+      refused_without_token(browser, :post, "/sign-in/email", params: { email: "ann@example.org" })
+      expect(SignInLink.count).to eq(before_rows)
+      expect(ActionMailer::Base.deliveries).to be_empty
+
+      browser.post "/sign-in/email", params: { email: "ann@example.org" }, headers: { "X-CSRF-Token" => token_for(browser, "/sign-in") }
+      expect(redirect_path(browser)).to eq("/sign-in/check")
+      expect(SignInLink.count).to eq(before_rows + 1)
+    end
+
+    it "refuses POST /sign-in/link without a token, spending nothing, and accepts it with one" do
+      _row, token, = SignInLink.issue!("ann@example.org")
+      browser = open_session
+      refused_without_token(browser, :post, "/sign-in/link", params: { token: token })
+      expect(SignInLink.last.consumed_at).to be_nil
+
+      browser.post "/sign-in/link", params: { token: token }, headers: { "X-CSRF-Token" => token_for(browser, "/sign-in") }
+      expect(redirect_path(browser)).to eq("/account/passkeys/new")
+      expect(SignInLink.last.consumed_at).to be_present
+    end
+  end
+
   describe "signing out (spec 042 D7)" do
     it "refuses DELETE /session without a token, and accepts it with one" do
       browser, row, = sign_in_session(account)

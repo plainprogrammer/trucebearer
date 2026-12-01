@@ -1,0 +1,8 @@
+<% content_for :title, "Check your email" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<div class="notice-page stack">
+  <h1>Check your email</h1>
+  <p>If <strong><%= @row.email %></strong> can sign in here, a link is on its way. It works once and lasts 15 minutes.</p>
+  <p><%= link_to "Use a different address", sign_in_path %></p>
+</div>

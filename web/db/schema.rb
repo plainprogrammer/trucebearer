@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_120100) do
   create_table "accounts", force: :cascade do |t|
     t.string "email", null: false
     t.string "name"
@@ -94,6 +94,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_sessions_on_account_id"
     t.index ["token_digest"], name: "index_sessions_on_token_digest", unique: true
+  end
+
+  create_table "sign_in_links", force: :cascade do |t|
+    t.string "email", null: false
+    t.string "token_digest"
+    t.string "code_digest"
+    t.datetime "expires_at", null: false
+    t.datetime "consumed_at"
+    t.integer "failed_attempts", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email", "created_at"], name: "index_sign_in_links_on_email_and_created_at"
+    t.index ["token_digest"], name: "index_sign_in_links_on_token_digest", unique: true
   end
 
   create_table "step_ins", force: :cascade do |t|

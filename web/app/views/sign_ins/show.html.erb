@@ -3,5 +3,16 @@
 
 <div class="stack">
   <h1>Sign in</h1>
-  <p>Signing in is not needed to play. It arrives step by step.</p>
+  <p>You don't need to sign in to play. Signing in lets you keep your games across phones. No password: we email you a link.</p>
+  <% if @error %>
+    <p role="alert"><%= @error %></p>
+  <% end %>
+  <%= form_with url: sign_in_email_path, class: "stack" do %>
+    <div class="field">
+      <label class="field__label" for="sign-in-email">Email address</label>
+      <%= email_field_tag :email, @email, id: "sign-in-email", class: "control", autocomplete: "email", autocapitalize: "off", required: true, "aria-describedby": "sign-in-email-hint" %>
+      <span class="field__hint" id="sign-in-email-hint">We send a link that signs you in once. If this is your first time, it also makes your account.</span>
+    </div>
+    <button type="submit" class="button">Email me a link</button>
+  <% end %>
 </div>
