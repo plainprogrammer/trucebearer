@@ -48,7 +48,12 @@ RSpec.describe "The sign-in pages on a phone", type: :system do
         return value;
       })()
     JS
-    execute_script("document.querySelector('main input, main .button').focus()")
+    # Tab to the first control in main, as a keyboard does (script focus does not always match :focus-visible).
+    6.times do
+      break if evaluate_script("!!document.activeElement.closest('main')")
+
+      page.driver.browser.action.send_keys(:tab).perform
+    end
     ring = evaluate_script("getComputedStyle(document.activeElement).outlineColor")
     expect(ring).to eq(token)
   end
