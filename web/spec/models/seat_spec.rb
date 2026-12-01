@@ -22,7 +22,7 @@ RSpec.describe Seat do
     it "gives every sentence a capital, a full stop and no leftover placeholder, whichever noun phrase it is given" do
       Seat::REASONS.each do |reason, text|
         phrases.each do |phrase|
-          sentence = format(text, unit: phrase, Unit: phrase.upcase_first)
+          sentence = format(text, unit: phrase, Unit: phrase.upcase_first, things: "2 builds")
 
           expect(sentence).to match(/\A[A-Z].*\.\z/), "#{reason}: #{sentence}"
           expect(sentence).not_to include("%{"), reason.to_s
