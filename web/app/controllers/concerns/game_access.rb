@@ -24,9 +24,17 @@ module GameAccess
     token.present? && game.host_token?(token)
   end
 
-  def seat_of(game)
+  # The seat this request's cookie names, and nothing else. The cleanup of a cookie that fails verification (stranger!) and the claim
+  # route read it, because neither may be answered by the account (spec 044 D2, D5).
+  def cookie_seat_of(game)
     token = cookies.signed[cookie_name(:seat, game.public_id)]
     token.present? ? game.seat_for(token) : nil
+  end
+
+  # The cookie's seat, else the seat this request's signed-in account holds in the game (spec 044 D5). A valid cookie always wins, so a
+  # browser behaves as before and the account only adds a way in. Nothing is stored or set: the access lasts as long as the session.
+  def seat_of(game)
+    cookie_seat_of(game) || (Current.account && game.seats.to_a.find { |seat| seat.account_id == Current.account.id })
   end
 
   # The one answer for every request that has no right to a page (spec D4, FR-6). A presented cookie is deleted only
@@ -41,7 +49,7 @@ module GameAccess
       name = cookie_name(kind, public_id)
       next if cookies[name].nil?
 
-      valid = game && (kind == :host ? host?(game) : seat_of(game))
+      valid = game && (kind == :host ? host?(game) : cookie_seat_of(game))
       cookies.delete(name) unless valid
     end
     render "strangers/show", status: :not_found
