@@ -31,6 +31,9 @@ class Phase < ApplicationRecord
   # True while the phase is open again after a reopening, and until it is revealed once more (spec 047 D3, D6).
   def reopened? = open? && reopenings.exists?
 
+  # The reopening with this number among the phase's reopenings, 1 for the first, or nil (spec 050 D9). The one way a controller reaches the record.
+  def replaced_by(index) = index.positive? ? reopenings.to_a[index - 1] : nil
+
   # With reveal!, the only places that name the saved-orders model (spec 047 D13): the total for the reopening's warning, and the removal
   # of them with the phase. The names and the comments here avoid the table's name, because the boundary scan counts every match.
   def order_total = SavedOrder.where(phase_id: id).count
