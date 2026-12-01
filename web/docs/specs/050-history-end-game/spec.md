@@ -260,7 +260,6 @@ A game with no draw reads as it did. A migration adds one table and changes no r
 - The draw confirmation's count can be read again and again (spec 047's limit): it is the cost of warning the host.
 - A seat's history has no row for a phase that was removed by a reopening or a draw, only its title under the reopening's or the draw's row; the host also reads what it held.
 - A draw does not record who agreed it. The host says the table did.
-- A stand-alone phone that fell behind a draw is brought up to date by the refresh only while it is on a live page.
 
 ## Open Questions
 
