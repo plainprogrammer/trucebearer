@@ -33,7 +33,7 @@ class GamesController < ApplicationController
     @phase = @game.current_phase
     @duties = Duties.for(@phase.position, @seat.power)
     @units = @duties.total
-    @ordered = @seat.ordered_count(@phase, among: @duties.orderable_units.map { |unit| unit.location.province.to_s })
+    @ordered = @seat.ordered_count(@phase, among: @duties.order_provinces)
     no_store # the page can carry the orders of a revealed phase (spec 025 D9); set after the access checks above
     latest = @game.history.last
     @results = latest && PhaseResults.new(latest)

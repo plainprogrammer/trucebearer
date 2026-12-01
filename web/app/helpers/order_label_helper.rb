@@ -22,6 +22,7 @@ module OrderLabelHelper
     when "convoy" then safe_join([ "Convoy ", province_label(h["from"]), " to ", province_label(h["to"]) ])
     when "retreat" then retreat_words(h)
     when "disband" then "Disband"
+    when "build" then build_words(h)
     end
   end
 
@@ -29,22 +30,38 @@ module OrderLabelHelper
   def order_lead(kind)
     case kind
     when :retreat then "Tap a unit to choose where it retreats, or to disband it. A unit with no order is disbanded."
+    when :build then "Tap a home center to choose a build."
+    when :disband then "Tap a unit to disband it."
     else "Tap a unit to give it an order. A unit with no order holds."
     end
   end
 
-  # What a unit row says for a unit with no saved order.
-  def no_order_words(kind) = kind == :retreat ? "disbands" : "holds"
+  # What a row says for no saved order: a unit holds, a dislodged unit is disbanded, a home center has no build, a unit is kept.
+  def no_order_words(kind) = { retreat: "disbands", build: "no build", disband: "keeps" }.fetch(kind, "holds")
+
+  # What is made of a disband the seat did not choose (spec 046 D10). The rule is cited by number and not quoted.
+  def disband_default_words
+    "Disbands you don't choose are made for you: the unit farthest from your supply centers goes first, then fleets before armies (DATC 6.J)."
+  end
 
   # The last line of the reveal confirmation: what happens to what a power did not order (spec 046 D15).
   def unordered_closing(kind)
     case kind
     when :retreat then "Their dislodged units will be disbanded."
+    when :adjustment then "Builds they haven't ordered are not made, and disbands they haven't ordered are made for them."
     else "Their unordered units will hold."
     end
   end
 
   private
+
+  # "Build an army", "Build a fleet, south coast".
+  def build_words(h)
+    type = h["unit_type"]
+    parts = [ "Build #{type == 'army' ? 'an' : 'a'} #{type}" ]
+    parts << ", #{COASTS.fetch(h['coast'])}" if h["coast"]
+    safe_join(parts)
+  end
 
   def retreat_words(h)
     destination = h["destination"]

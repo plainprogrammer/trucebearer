@@ -125,6 +125,19 @@ RSpec.describe Duties do
       expect(duties).not_to be_idle
     end
 
+    it "counts a saved order for a home center it can build on or a unit it can order, and for nothing else (order_provinces)" do
+      expect(described_class.for(russia_builds, "russia").order_provinces).to match_array(%w[mos sev stp war])
+      expect(described_class.for(france_disbands, "france").order_provinces).to match_array(%w[bur par])
+      expect(described_class.for(france_disbands, "england").order_provinces).to be_empty
+    end
+
+    it "names what its rows are about: builds when builds are due, else disbands (order_kind)" do
+      expect(described_class.for(russia_builds, "russia").order_kind).to eq(:build)
+      expect(described_class.for(france_disbands, "france").order_kind).to eq(:disband)
+      expect(described_class.for(RulesEngine.starting_position, "france").order_kind).to eq(:movement)
+      expect(described_class.for(retreat, "austria").order_kind).to eq(:retreat)
+    end
+
     it "is idle when both counts are zero" do
       duties = described_class.for(france_disbands, "england")
 

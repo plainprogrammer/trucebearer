@@ -1,8 +1,10 @@
-<%# The submit bar in the sticky action area (spec 023 D9). locals: game, phase, submitted, ordered, total, state (for the save status) %>
+<%# The submit bar in the sticky action area (spec 023 D9). locals: game, phase, submitted, ordered, total, state (for the save status), shortfall (the sentence for fewer orders than due, or nil; optional) %>
+<% shortfall = local_assigns[:shortfall] %>
 <div class="submit-bar">
   <%= render "shared/save_status", state: state %>
   <% if submitted %>
     <p class="submit-bar__state">Submitted · <%= ordered %> of <%= total %> ordered</p>
+    <% if shortfall %><p class="submit-bar__state text-muted"><%= shortfall %></p><% end %>
     <% if @stepped_in_page %>
       <%= link_to "Your own seat", own_seat_target(game), class: "button button--secondary" %>
     <% else %>
@@ -10,6 +12,7 @@
     <% end %>
   <% else %>
     <p class="submit-bar__state">Not submitted</p>
+    <% if shortfall %><p class="submit-bar__state text-muted"><%= shortfall %></p><% end %>
     <%= form_with url: orders_path_for(phase.number, game), method: :put do %>
       <%= button_tag type: "submit", name: "submit", value: "1", class: "button submit-bar__button" do %>
         Submit orders <span class="submit-bar__count"><%= ordered %> of <%= total %> ordered</span>

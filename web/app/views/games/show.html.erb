@@ -5,7 +5,7 @@
   <%= render "phases/header", phase: @phase, power: @seat.power %>
   <%= render "results/live", game: @game, phase: @phase %>
   <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: @earlier, banners: false, skip: true if @results %>
-  <% unless @duties.idle? %><p><%= @ordered %> of <%= @units %> units ordered.</p><% end %>
+  <% unless @duties.idle? %><p><%= @ordered %> of <%= @units %> <%= @duties.order_kind == :build || @duties.order_kind == :disband ? "#{@duties.order_kind}s chosen" : "units ordered" %>.</p><% end %>
   <%= render "step_ins/notices", seat: @seat, phase: @phase %>
   <%= render "positions/notice", game: @game, phase: @phase %>
   <%= render "phases/skipped_note", game: @game %>

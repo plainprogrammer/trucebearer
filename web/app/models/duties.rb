@@ -33,6 +33,13 @@ class Duties
   # Dislodged units whose only legal order is the disband.
   def disband_only_units = kind == :retreat ? dislodged - orderable_units : []
 
+  # What the seat's rows are about: :movement, :retreat, or in an adjustment phase :build when builds are due, else :disband.
+  def order_kind
+    return kind unless kind == :adjustment
+
+    builds_due.positive? ? :build : :disband
+  end
+
   def something_to_order? = orderable_units.any? || build_provinces.any?
 
   def idle? = kind != :movement && !something_to_order?
@@ -57,6 +64,10 @@ class Duties
 
     builds_due.positive? ? [ builds_due, build_provinces.size ].min : disbands_due
   end
+
+  # The provinces a saved order is counted for: the home centers it can build on and the units it can order. A saved order for any other
+  # province (a disband sent for a unit that has no picker) is not counted as ordered.
+  def order_provinces = (build_provinces + orderable_units.map { |unit| unit.location.province.to_s }).uniq
 
   # Why the seat has nothing to order, one sentence a line; empty when it has something.
   def reasons

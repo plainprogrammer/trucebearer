@@ -13,11 +13,16 @@
   <% if @duties.idle? %>
     <% @duties.reasons.each do |reason| %><p><%= reason %></p><% end %>
   <% else %>
-    <p><%= order_lead(@duties.kind) %></p>
+    <p><%= order_lead(@duties.order_kind) %></p>
+    <%= adjust_count(@duties, @ordered) %>
+    <% if @duties.order_kind == :disband %><p><%= disband_default_words %></p><% end %>
     <ul class="list">
+      <% @duties.build_provinces.each do |province| %>
+        <%= render "seat_orders/build_row", province: province, order: @stored[province], game: @game, phase: @phase %>
+      <% end %>
       <% @units.each do |unit| %>
         <%= render "seat_orders/unit_row", unit: unit, order: @stored[unit.location.province.to_s], game: @game, phase: @phase,
-                                           none: no_order_words(@duties.kind) %>
+                                           none: no_order_words(@duties.order_kind) %>
       <% end %>
     </ul>
     <% @duties.disband_notes.each do |note| %><p class="text-muted"><%= note %></p><% end %>
@@ -29,7 +34,7 @@
     <%= link_to(@stepped_in_page ? "Your own seat" : "Back to your seat", @stepped_in_page ? own_seat_target(@game) : game_path(@game.public_id),
                 class: "button button--secondary") %>
   <% else %>
-    <%= render "seat_orders/submit_bar", game: @game, phase: @phase, submitted: @submitted, ordered: @ordered, total: @units.size,
-                                         state: @refusal ? :not_saved : :saved %>
+    <%= render "seat_orders/submit_bar", game: @game, phase: @phase, submitted: @submitted, ordered: @ordered, total: @duties.total,
+                                         shortfall: @duties.shortfall(@ordered), state: @refusal ? :not_saved : :saved %>
   <% end %>
 <% end %>

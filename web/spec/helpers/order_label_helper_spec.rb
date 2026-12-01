@@ -53,4 +53,27 @@ RSpec.describe OrderLabelHelper, type: :helper do
       expect(helper.unordered_closing(:retreat)).to eq("Their dislodged units will be disbanded.")
     end
   end
+
+  describe "builds, disbands and the adjustment phase (spec 046 D9, D10, D12, D15)" do
+    def words(order) = Nokogiri::HTML5.fragment(helper.order_words(order, nil)).text
+
+    it "reads a build with the type, and a fleet's coast in words, with the right article" do
+      expect(words(rules_order(:build, :england, :lon, unit_type: "army", coast: nil))).to eq("Build an army")
+      expect(words(rules_order(:build, :england, :lon, unit_type: "fleet", coast: nil))).to eq("Build a fleet")
+      expect(words(rules_order(:build, :russia, :stp, unit_type: "fleet", coast: "sc"))).to eq("Build a fleet, south coast")
+      expect(words(rules_order(:build, :russia, :stp, unit_type: "fleet", coast: "nc"))).to eq("Build a fleet, north coast")
+    end
+
+    it "words the lead, the unordered row and the reveal's closing line for builds and disbands" do
+      expect(helper.order_lead(:build)).to eq("Tap a home center to choose a build.")
+      expect(helper.order_lead(:disband)).to eq("Tap a unit to disband it.")
+      expect([ helper.no_order_words(:build), helper.no_order_words(:disband) ]).to eq([ "no build", "keeps" ])
+      expect(helper.unordered_closing(:adjustment)).to eq("Builds they haven't ordered are not made, and disbands they haven't ordered are made for them.")
+    end
+
+    it "says in the app's own words what is made of a disband not chosen, citing the rule by number" do
+      sentence = "Disbands you don't choose are made for you: the unit farthest from your supply centers goes first, then fleets before armies (DATC 6.J)."
+      expect(helper.disband_default_words).to eq(sentence)
+    end
+  end
 end
