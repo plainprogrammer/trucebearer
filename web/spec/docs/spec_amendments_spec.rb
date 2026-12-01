@@ -316,4 +316,71 @@ RSpec.describe "Spec amendments" do
 
     expect(section).to include("named when it is created").and include("shows when it started")
   end
+
+  # The row that mentions spec 048 (absent players, #48), its version, and the spec's version line, which a later amendment may have moved on.
+  # The rows say "spec 048" and never name an older amendment by number, so the finders above keep finding their own rows.
+  def row_of_048(path)
+    spec = File.read(File.expand_path("../../docs/specs/#{path}/spec.md", __dir__))
+    row = spec.lines.find { |line| line.start_with?("| ") && line.include?("spec 048") }
+    expect(row).not_to be_nil
+    version = row[/\A\| (\d+\.\d+\.\d+) \|/, 1]
+    expect(version).not_to be_nil
+    %w[spec\ 029 spec\ 045 spec\ 046 spec\ 121].each { |older| expect(row).not_to include(older) }
+    expect(row).not_to include("Amended by spec 027")
+    expect(Gem::Version.new(spec[/\*\*Version:\*\* (\d+\.\d+\.\d+)/, 1])).to be >= Gem::Version.new(version)
+    expect(spec[/\*\*Last Updated:\*\* (\S+)/, 1]).to be >= "2026-12-01"
+    [ spec, row, version ]
+  end
+
+  it "records spec 048's nullable token and held_since in spec 021's changelog (spec 048 AC-6.6)" do
+    _, row, version = row_of_048("021-create-game-join-qr")
+    expect(version).to eq("1.7.0")
+    expect(row).to include("D1").and include("FR-2").and include("token").and include("nullable").and include("held_since").and include("unheld seat")
+  end
+
+  it "records spec 048's absent wording and the two invariants in spec 022's changelog (spec 048 AC-6.6)" do
+    _, row, version = row_of_048("022-phase-lifecycle")
+    expect(version).to eq("1.13.0")
+    expect(row).to include("AC-1.2").and include("AC-4.13").and include("no one has joined").and include("Absent: nobody holds it")
+  end
+
+  it "records spec 048's Absent state and the snapshot on a join in spec 024's changelog (spec 048 AC-6.6)" do
+    _, row, version = row_of_048("024-live-status")
+    expect(version).to eq("1.5.0")
+    expect(row).to include("Absent").and include("D3").and include("AC-1.5").and include("snapshot").and include("take_seat!")
+  end
+
+  it "records spec 048's notes in spec 025's changelog (spec 048 AC-6.6)" do
+    _, row, version = row_of_048("025-reveal-results")
+    expect(version).to eq("1.6.0")
+    expect(row).to include("D6").and include("D8").and include("note").and include("Entered by the host").and include("absent")
+  end
+
+  it "records spec 048's step-in into a power nobody holds in spec 026's changelog, with AC-8.6's writers (spec 048 AC-6.6)" do
+    _, row, version = row_of_048("026-step-in")
+    expect(version).to eq("1.4.0")
+    expect(row).to include("D7").and include("AC-1.5").and include("stranger response").and include("reissue").and include("unheld")
+    expect(row).to include("AC-8.6").and include("app/models/step_in.rb").and include("app/models/game.rb").and include("app/controllers/concerns/game_access.rb")
+    expect(row).to include("allowed").and include("not required")
+  end
+
+  it "records spec 048's reading of AC-5.1 and Known limits in spec 046's changelog (spec 048 AC-6.6)" do
+    _, row, version = row_of_048("046-retreats-adjustments")
+    expect(version).to eq("1.1.0")
+    expect(row).to include("AC-5.1").and include("Known limits").and include("Absent").and include("Not submitted")
+  end
+
+  it "records spec 048's drawing of the absent glyph in spec 082's changelog (spec 048 AC-6.6)" do
+    _, row, version = row_of_048("082-ui-glyphs")
+    expect(version).to eq("1.2.0")
+    expect(row).to include("AC-4.3").and include("AC-5.5").and include("absent").and include("shared/_seat_status")
+  end
+
+  it "has an Unreleased entry for absent players (#48) in the CHANGELOG (spec 048 AC-6.8)" do
+    changelog = File.read(File.expand_path("../../CHANGELOG.md", __dir__))
+    unreleased = changelog[/^## Unreleased\n.*?(?=^## )/m].to_s
+
+    expect(unreleased).to include("#48")
+    expect(unreleased.lines.grep(/#48/).size).to be >= 2 # an Added entry and a Changed line, each in its own lines
+  end
 end

@@ -1,9 +1,9 @@
 # Feature 022: The phase lifecycle, open until the host reveals
 
 **Status:** Approved
-**Version:** 1.12.0
+**Version:** 1.13.0
 **Created:** 2026-11-26
-**Last Updated:** 2026-11-30
+**Last Updated:** 2026-12-01
 **Issue:** #22
 **Branch:** `web/22-phase-lifecycle`
 
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.13.0 | 2026-12-01 | Amended by spec 048 (absent players, #48).<br>• **AC-1.2 and AC-4.13:** the reveal page's row for a power nobody holds, which read "no one has joined", reads "Absent: nobody holds it" (with " (the host stepped in)" when a step-in into it was recorded for the phase), and a held power that has not submitted reads "Not submitted". The page also says in one sentence that a power that sends nothing is in civil disorder and follows the rules' defaults. A reveal while joining is open works as before.<br>• Nothing else about the lifecycle changes: the route table's rows and their secrecy classes are the same, and only the words of the pages that show a power's state are new. |
 | 1.12.0 | 2026-11-30 | Amended by spec 046 (retreats and adjustments, #46).<br>• **D3 and FR-8:** the playtest's next-phase rule is replaced by the gem's step. `RulesEngine.next_movement_position` is gone. `Phase#reveal!` passes the adjudication's position to `RulesEngine.next_phase` and opens the phase it names: a retreat phase only when a unit was dislodged, an adjustment phase only when a power has something to do, otherwise the next movement phase. The change of ownership at the end of a fall is the gem's, so FR-8's list (dislodged units dropped, standoffs cleared, ownership unchanged) no longer holds, and no host edit is needed. When the step names a winner no phase is opened and the game is over.<br>• **AC-5.4:** the banner's sentence "Settle it by hand" is retired: a dislodged unit retreats or disbands in the next phase. Everything else stands. |
 | 1.11.0 | 2026-11-30 | Amended by spec 045 (gem 0.3.0, #45).<br>• AC-5.6's "the gem may change this at 0.3.0" and D3's "until 1.0 uses what gem 0.3.0 works out" are settled: gem 0.3.0 is in use, a movement phase still adjudicates to a retreat position, and `RulesEngine.next_movement_position` is unchanged, so the sequence players see does not change.<br>• Moving it onto the gem's next-phase step (`TA.next_phase`, with the ownership change and the adjustment counts) is #46's. |
 | 1.10.0 | 2026-11-29 | Amended by spec 121 (an optional game name, #121). **FR-9:** the route table's row for `GET /games/:id/host` also lists what the page shows of the game itself, its name (or the date it started). The table is about orders and the name is no order; the row is amended so that it stays an accurate list of what the host page shows. |

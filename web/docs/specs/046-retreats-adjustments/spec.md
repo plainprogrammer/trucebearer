@@ -1,9 +1,9 @@
 # Feature 046: Play retreat and adjustment phases
 
 **Status:** Approved
-**Version:** 1.0.3
+**Version:** 1.1.0
 **Created:** 2026-11-30
-**Last Updated:** 2026-11-30
+**Last Updated:** 2026-12-01
 **Issue:** #46 (closes #135 and #144)
 **Branch:** `web/46-retreats-adjustments`
 
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.1.0 | 2026-12-01 | Amended by spec 048 (absent players, #48).<br>• **AC-5.1:** the powers the reveal page names as having something to order and not submitted read "Not submitted" when someone holds them and "Absent: nobody holds it" when nobody does; one sentence about civil disorder is added before the closing line, and the closing line of D15 is unchanged.<br>• **Known limits:** the first limit's movement-phase seat with no unit reads "Not submitted" when someone holds it and "Absent" when nobody does, in the status list as on the reveal page; "Nothing to do" still wins in a retreat or adjustment phase. |
 | 1.0.3 | 2026-11-30 | Patch after the implementation review (no behavior change beyond the fixes it asked for): the Error Scenarios row for an order of another phase type says what the seat's own refusal does first (D13); the Performance line says a page makes a handful of engine calls and a `Seat` save builds its duties once, not that every call is made once; the build shortfall sentence compares with what the power can build (D9) |
 | 1.0.2 | 2026-11-30 | Patch after the build, recording four things the build ruled on, none changing the scope: (1) the two count sentences read "You have only 1 build due." / "You have only 2 disbands due." (the count and its noun together) and not "build(s)" (D13); (2) a stepped-in request in an over game is the 404 stranger page, because a step-in is active only while its phase is open, and a seat's own orders PUT is the 409 page whose link goes to the results (AC-7.5); (3) an over game whose last phase names no winner reads "The game is over." with no power (D11); (4) the map's name for St Petersburg is "St Petersburg", which the build rows and the build picker use (D9). Also: the stylesheet cap of 32 KB is unchanged, and `.adjust-count` is written by its partial only |
 | 1.0.1 | 2026-11-30 | Patch while planning (found by the Opus plan review): D17 names the new files the plan adds (`build_choices.rb`, `adjust_count_helper.rb`, `game_over_helper.rb`, and the partials `seat_orders/_adjust_count`, `seat_orders/_build_row`, `order_pickers/_build_draft`, `shared/_game_over`, `phases/_skipped_note`), the build step lives in `build_choices.rb` and not `order_choices.rb`, and the results channel and the reissue pages are among the callers of the open-phase split. The changelog entry that `web/AGENTS.md` now asks for is in D17. No change of scope or behavior |

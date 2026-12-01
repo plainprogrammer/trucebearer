@@ -11,10 +11,12 @@ Until the first release the list below is everything the app does, written as th
 
 - Retreats, builds and disbands (#46, #135, #144). Players order retreats, builds and disbands on their phones, with the same pickers and unit rows as moves. The phase after each reveal comes from the rules engine: a retreat phase opens only when a unit was dislodged, an adjustment phase only when a power has builds or disbands to make, and supply centers change hands at the end of a fall without a hand edit. A seat with nothing to order is told so and shows "Nothing to do" in the status list, a third state read from the position alone. A solo victory ends the game with a "Game over" page that names the winner; final standings and ending a game are #50. `.adjust-count` shows how many builds or disbands are due and how many are chosen.
 - Pull request media (#162). `bin/pr-media` runs system specs tagged `media: true` with `MEDIA=1` to capture phone-width screenshots and ffmpeg-built GIF/MP4 clips, and publishes them to `pr-media/<number>/` on an orphan branch for the pull request description; normal runs and CI skip it.
+- Absent players (#48). A power nobody holds shows "Absent" in the status list and "Absent: nobody holds it" on the reveal screen, and the host can step into it like any other seat, then hand it to a player later with Reissue. A power that sends nothing is in civil disorder: the rules' defaults apply to it, and the app says so.
 
 ### Changed
 
 - The results and the reveal read by phase type (#46). A dislodged unit is no longer "settled by hand": the host's banner says it retreats or disbands in the next phase, and retreat, build and disband rows have words of their own, with "Removed (no order given)" for a unit the engine disbanded. The reveal's confirmation says what happens to the unordered units of a movement, retreat or adjustment phase.
+- The reveal screen and the results say what civil disorder did (#48). The reveal names each waiting power as "Not submitted" or "Absent: nobody holds it", and the results open a power's group with a short note on what the defaults did to it, or "Entered by the host." when the host ordered a power nobody held.
 
 ### Fixed
 
