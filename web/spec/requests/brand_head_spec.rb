@@ -32,21 +32,11 @@ RSpec.describe "The brand head", type: :request do
   end
 
   it "is on the forms, the About page and the style guide (AC-4.1)" do
+    phone = sign_in_session(make_account).first # the new-game form needs an account (spec 043 D2)
     %w[/ /games/new /join /about /styleguide].each do |path|
-      get path
-      expect_brand_head(response, path)
+      phone.get path
+      expect_brand_head(phone.response, path)
     end
-  end
-
-  it "is on the 403 that POST /games gives when games are turned off (AC-4.2)" do
-    original = ENV["TRUCEBEARER_PASSPHRASE"]
-    ENV["TRUCEBEARER_PASSPHRASE"] = nil
-    post "/games", params: { passphrase: "anything", power: "england" }
-
-    expect(response).to have_http_status(:forbidden)
-    expect_brand_head(response, "the 403")
-  ensure
-    ENV["TRUCEBEARER_PASSPHRASE"] = original
   end
 
   it "is on the stranger 404 page (AC-4.3)" do
@@ -70,7 +60,7 @@ RSpec.describe "The brand head", type: :request do
   it "is on a seat page, the host page and every swept page the layout draws, at least twelve (AC-4.4)" do
     created = create_game
     game = created.game
-    context = SecrecyRoutes::Context.new(id: game.public_id, code: game.join_code, host_token: created.host_token, france_token: "unused")
+    context = SecrecyRoutes::Context.new(id: game.public_id, code: game.join_code, host_account: created.account, france_token: "unused")
     checked = 0
 
     SecrecyRoutes.sweeps(context).each do |label, sweep|

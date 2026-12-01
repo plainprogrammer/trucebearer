@@ -5,48 +5,47 @@ RSpec.describe "The host page and host links", type: :request do
 
   let(:label) { "QR code to join the game" }
 
-  describe "the one-time host link (AC-1.8)" do
-    it "shows the link once, uncached, and never again (the page is no-store always since spec 025 D9)" do
-      post "/games", params: { passphrase: GameFlow::PASSPHRASE, power: "england" }
+  describe "no host link (spec 043 D1, AC-1.1)" do
+    it "shows no host link and sets no host cookie when an account makes a game" do
+      phone = sign_in_session(make_account).first
+      phone.post "/games", params: { passphrase: GameFlow::PASSPHRASE, power: "england" }
       game = Game.last
-      follow_redirect!
+      expect(cookie_lines(phone.response).grep(/\Ahost_/)).to be_empty
+      phone.follow_redirect!
 
-      page = Nokogiri::HTML5(response.body)
-      link = page.at_css("input#host-link")
-      expect(link.has_attribute?("readonly")).to be(true)
-      expect(link["value"]).to match(%r{\Ahttp://www\.example\.com/games/#{game.public_id}/host-link\?token=[A-Za-z0-9_-]{32}\z})
-      expect(response.headers["Cache-Control"]).to include("no-store")
-      expect(page.at_css("meta[name=turbo-cache-control][content=no-cache]")).to be_present
-      expect(page.text).to include("Anyone who has it controls this game")
-      token = link["value"][/token=(.+)\z/, 1]
-
-      get "/games/#{game.public_id}/host"
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).not_to include(token)
-      expect(Nokogiri::HTML5(response.body).at_css("#host-link")).to be_nil
-      expect(response.headers["Cache-Control"]).to include("no-store") # always: it can carry a revealed phase's orders (spec 025 D9)
+      page = Nokogiri::HTML5(phone.response.body)
+      expect(page.at_css("#host-link")).to be_nil
+      expect(page.text).not_to include("Your host link")
+      expect(page.text).not_to include("Anyone who has it controls this game")
+      expect(phone.response.body).not_to include("host-link?token=")
+      expect(page.at_css(".host-section")).to be_present
+      expect(phone.response.headers["Cache-Control"]).to include("no-store") # always: it can carry a revealed phase's orders (spec 025 D9)
+      expect(game.host_token_digest).to be_nil
     end
   end
 
-  describe "opening a host link (AC-2.1)" do
-    it "sets the host cookie and redirects, without the token on the page" do
+  describe "opening the old host link (spec 043 D4 check 1)" do
+    it "sends the game's host account to its host page and sets no host cookie, with any token or none" do
       created = create_game
       id = created.game.public_id
-      phone = open_session
+      phone = created.session
 
-      phone.get "/games/#{id}/host-link", params: { token: created.host_token }
+      [ { token: Token.generate }, {} ].each do |params|
+        phone.get "/games/#{id}/host-link", params: params
 
-      expect(phone.response).to have_http_status(:found)
-      expect(phone.response.location).to eq("http://www.example.com/games/#{id}/host")
-      expect(cookie_line(phone.response, "host_#{id}")).to be_present
-      expect(phone.response.headers["Referrer-Policy"]).to eq("no-referrer")
+        expect(phone.response).to have_http_status(:see_other)
+        expect(redirect_path(phone)).to eq("/games/#{id}")
+        expect(cookie_lines(phone.response).grep(/\Ahost_/)).to be_empty
+        expect(phone.response.headers["Referrer-Policy"]).to eq("no-referrer")
+      end
+    end
 
-      phone.follow_redirect!
+    it "sends a host account that holds no seat of its own to the host page" do
+      created = create_game
+      phone = sign_in_session(created.account).first
+      phone.get "/games/#{created.game.public_id}/host-link"
 
-      expect(phone.response).to have_http_status(:ok)
-      expect(Nokogiri::HTML5(phone.response.body).at_css(".host-section")).to be_present
-      expect(phone.response.body).not_to include(created.host_token)
+      expect(redirect_path(phone)).to eq("/games/#{created.game.public_id}/host")
     end
   end
 
@@ -56,7 +55,7 @@ RSpec.describe "The host page and host links", type: :request do
       id = created.game.public_id
       phone = open_session
       requests = [
-        [ id, { token: Token.generate } ], [ id, { token: "" } ], [ id, {} ], [ GameFlow::MISSING_ID, { token: created.host_token } ]
+        [ id, { token: Token.generate } ], [ id, { token: "" } ], [ id, {} ], [ GameFlow::MISSING_ID, { token: Token.generate } ]
       ]
 
       requests.each do |game_id, params|
@@ -87,12 +86,11 @@ RSpec.describe "The host page and host links", type: :request do
       expect(created.session.response.body.bytesize).to be < 40_000
     end
 
-    it "shows the stranger page without a cookie, with a cookie for another game and with only a seat cookie" do
+    it "shows the stranger page without a cookie, to another account, and with only a seat cookie" do
       created = create_game
       path = "/games/#{created.game.public_id}/host"
       other = create_game.session
-      seat_only = created.session
-      seat_only.cookies.delete("host_#{created.game.public_id}")
+      seat_only = seat_only_session(created)
 
       [ open_session, other, seat_only ].each do |phone|
         phone.get path
@@ -116,13 +114,26 @@ RSpec.describe "The host page and host links", type: :request do
   end
 
   describe "a valid cookie is never stripped by a stranger page or a bad link (AC-2.5)" do
-    it "keeps the host and seat cookies after a bad host link" do
+    it "keeps a valid legacy host cookie (a claim proof, never a right) after a bad host link and a host page request" do
+      legacy = legacy_game
+      id = legacy.game.public_id
+      phone = legacy_cookie_session(legacy)
+
+      phone.get "/games/#{id}/host-link", params: { token: Token.generate }
+      expect(phone.response).to have_http_status(:not_found)
+      expect(cookie_lines(phone.response).grep(/\A(?:host|seat)_/)).to be_empty
+
+      phone.get "/games/#{id}/host"
+      expect(phone.response).to have_http_status(:not_found)
+      expect(cookie_lines(phone.response).grep(/\A(?:host|seat)_/)).to be_empty
+    end
+
+    it "keeps the host account's own page working after a bad host link" do
       created = create_game
       id = created.game.public_id
       phone = created.session
 
       phone.get "/games/#{id}/host-link", params: { token: Token.generate }
-      expect(phone.response).to have_http_status(:not_found)
       expect(cookie_lines(phone.response).grep(/\A(?:host|seat)_/)).to be_empty
 
       phone.get "/games/#{id}/host"

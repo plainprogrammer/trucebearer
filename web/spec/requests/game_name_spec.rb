@@ -2,10 +2,13 @@ require "rails_helper"
 
 # Spec 121: an optional name for a game, from the create form to the host page.
 RSpec.describe "Naming a game", type: :request do
-  # The passphrase variable must be set, or `GamesController` answers 403 (spec 021 AC-1.6).
+  # The passphrase variable is set, so the form has the field and the wrong-passphrase examples apply (spec 043 D2).
   around { |example| with_passphrase { example.run } }
 
-  def post_game(name:, power: "england", passphrase: GameFlow::PASSPHRASE, session: open_session)
+  # Creating a game needs an account (spec 043 D2): a fresh account signed in on a fresh phone.
+  def signed_in_phone = sign_in_session(make_account(email: unique_email)).first
+
+  def post_game(name:, power: "england", passphrase: GameFlow::PASSPHRASE, session: signed_in_phone)
     session.post "/games", params: { passphrase: passphrase, power: power, name: name }
     session
   end
@@ -29,10 +32,12 @@ RSpec.describe "Naming a game", type: :request do
   end
 
   describe "the form (AC-1.2)" do
-    before { get "/games/new" }
+    let(:phone) { signed_in_phone }
+
+    before { phone.get "/games/new" }
 
     it "has one optional name field with its label, limit and hint, between the passphrase and the power tiles" do
-      doc = Nokogiri::HTML5(response.body)
+      doc = Nokogiri::HTML5(phone.response.body)
       input = doc.css("input[name=name]")
 
       expect(input.size).to eq(1)
@@ -90,7 +95,7 @@ RSpec.describe "Naming a game", type: :request do
     end
 
     it "refuses 41 with one message, no game, no cookie, and the first 40 characters back in the field" do
-      session = open_session
+      session = signed_in_phone
       refused(name: "x" * 40 + "y", session: session)
 
       expect(session.response).to have_http_status(:unprocessable_content)
@@ -127,7 +132,7 @@ RSpec.describe "Naming a game", type: :request do
 
   describe "the order of the refusals (AC-1.8)" do
     it "shows the passphrase message and keeps the valid name in the field" do
-      session = open_session
+      session = signed_in_phone
       refused(name: "Friday group", passphrase: "wrong", session: session)
 
       expect(session.response).to have_http_status(:unprocessable_content)
@@ -136,7 +141,7 @@ RSpec.describe "Naming a game", type: :request do
     end
 
     it "shows the passphrase message and no name message for a wrong passphrase and a long name" do
-      session = open_session
+      session = signed_in_phone
       refused(name: "x" * 41, passphrase: "wrong", session: session)
 
       expect(session.response.body).to include("That passphrase isn&#39;t right.")
@@ -144,7 +149,7 @@ RSpec.describe "Naming a game", type: :request do
     end
 
     it "shows the power message and keeps the valid name in the field" do
-      session = open_session
+      session = signed_in_phone
       refused(name: "Friday group", power: "", session: session)
 
       expect(session.response.body).to include("Pick one of the seven powers.")
@@ -152,7 +157,7 @@ RSpec.describe "Naming a game", type: :request do
     end
 
     it "shows the power message, not the name message, for no power and a long name" do
-      session = open_session
+      session = signed_in_phone
       refused(name: "x" * 41, power: "", session: session)
 
       expect(session.response.body).to include("Pick one of the seven powers.")
@@ -161,7 +166,7 @@ RSpec.describe "Naming a game", type: :request do
 
     it "still answers every kind of wrong passphrase alike when the same name is posted each time (spec 021 AC-1.4)" do
       without_token = ->(body) { body.gsub(/(authenticity_token|csrf-token)[^>]*>/, "") }
-      session = open_session
+      session = signed_in_phone
       post_game(name: "Friday group", passphrase: "wrong", session: session)
       reference = without_token.call(session.response.body)
 
@@ -177,7 +182,7 @@ RSpec.describe "Naming a game", type: :request do
 
   describe "a huge name (AC-1.9)" do
     it "is refused without being echoed back" do
-      session = open_session
+      session = signed_in_phone
       refused(name: "x" * 100_000, session: session)
 
       expect(session.response).to have_http_status(:unprocessable_content)
@@ -189,14 +194,14 @@ RSpec.describe "Naming a game", type: :request do
 
   describe "a name that is not text (AC-1.10)" do
     it "is no name when it arrives as an array" do
-      open_session.post "/games", params: { passphrase: GameFlow::PASSPHRASE, power: "england", name: [ "Friday group" ] }
+      signed_in_phone.post "/games", params: { passphrase: GameFlow::PASSPHRASE, power: "england", name: [ "Friday group" ] }
 
       expect(Game.count).to eq(1)
       expect(Game.last.name).to be_nil
     end
 
     it "is no name when it arrives as a hash" do
-      open_session.post "/games", params: { passphrase: GameFlow::PASSPHRASE, power: "england", name: { "a" => "Friday group" } }
+      signed_in_phone.post "/games", params: { passphrase: GameFlow::PASSPHRASE, power: "england", name: { "a" => "Friday group" } }
 
       expect(Game.count).to eq(1)
       expect(Game.last.name).to be_nil
@@ -215,12 +220,16 @@ RSpec.describe "Naming a game", type: :request do
     end
   end
 
-  # A phone that holds the seat (or the host cookie) of a game that Game.start! made, as spec 028's request specs build them.
+  # A phone that holds the seat of a game that Game.start! made (:seat) and is signed in as its host account (:host), as spec 028's
+  # request specs build them.
   def phone_for(started, *kinds)
     open_session.tap do |session|
       kinds.each do |kind|
-        token = kind == :host ? started.host_token : started.seat_token
-        session.get "/games/#{started.game.public_id}/#{kind}-link", params: { token: token }
+        if kind == :host
+          sign_in_session(started.game.host_account, session: session)
+        else
+          session.get "/games/#{started.game.public_id}/seat-link", params: { token: started.seat_token }
+        end
       end
     end
   end
@@ -377,7 +386,7 @@ RSpec.describe "Naming a game", type: :request do
     end
 
     it "puts a hostile name in the refused form's value attribute, escaped, with no second input (AC-3.3)" do
-      session = open_session
+      session = signed_in_phone
       typed = %("><input autofocus onfocus=alert(1)>)
       refused(name: typed, power: "", session: session)
 
