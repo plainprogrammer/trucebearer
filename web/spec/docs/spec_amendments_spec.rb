@@ -438,6 +438,123 @@ RSpec.describe "Spec amendments" do
     end
   end
 
+  # Spec 050 AC-9.3: each older spec this feature changes has a changelog row naming it and the criteria it changed. The row is found by the text "spec 050",
+  # and the spec's version line has reached it. The rows say "spec 050" and never name an older amendment by number, so the finders above keep finding
+  # their own rows (they take the first row that holds their words, and this row is the newest).
+  def row_of_050(path)
+    spec = File.read(File.expand_path("../../docs/specs/#{path}/spec.md", __dir__))
+    row = spec.lines.find { |line| line.start_with?("| ") && line.include?("spec 050") }
+    expect(row).not_to be_nil
+    version = row[/\A\| (\d+\.\d+\.\d+) \|/, 1]
+    expect(version).not_to be_nil
+    [ "spec 028", "spec 029", "spec 042", "spec 045", "spec 046", "spec 047", "spec 048", "spec 121", "Amended by spec 027" ].each { |older| expect(row).not_to include(older) }
+    expect(Gem::Version.new(spec[/\*\*Version:\*\* (\d+\.\d+\.\d+)/, 1])).to be >= Gem::Version.new(version)
+    expect(spec[/\*\*Last Updated:\*\* (\S+)/, 1]).to be >= "2026-12-01"
+    [ spec, row, version ]
+  end
+
+  it "records spec 050's draw and its four routes in spec 022's changelog and route table (spec 050 AC-9.3)" do
+    spec, row, version = row_of_050("022-phase-lifecycle")
+
+    expect(version).to eq("1.16.0")
+    %w[D1 FR-9 AC-4.12].each { |item| expect(row).to include(item) }
+    expect(row).to include("draw").and include("history")
+    expect(spec.lines.find { |line| line.start_with?("| `GET /games/:id/history`") }).to include("No order")
+    expect(spec.lines.find { |line| line.start_with?("| `GET /games/:id/phases/:n/replaced/:reopening`") }).to include("No order")
+    expect(spec.lines.find { |line| line.start_with?("| `GET` and `POST /games/:id/host/phases/:n/draw`") }).to include("count")
+    expect(spec).to include("An open phase is also removed, with everything in it, when the host declares a draw")
+  end
+
+  it "records spec 050's third caller of the results broadcast in spec 024's changelog and AC-2.7 (spec 050 AC-9.3)" do
+    spec, row, version = row_of_050("024-live-status")
+
+    expect(version).to eq("1.7.0")
+    %w[AC-2.7 AC-9.7].each { |item| expect(row).to include(item) }
+    expect(row).to include("broadcast_results_refresh").and include("declare_draw!")
+    expect(spec.lines.find { |line| line.start_with?("- [ ] **AC-2.7**") }).to include("declare_draw!")
+  end
+
+  it "records spec 050's link back to the history and its third caller in spec 025's changelog (spec 050 AC-9.3)" do
+    spec, row, version = row_of_050("025-reveal-results")
+
+    expect(version).to eq("1.8.0")
+    %w[D7 D3 AC-4.6 AC-6.4].each { |item| expect(row).to include(item) }
+    expect(row).to include("history").and include("declare_draw!")
+    expect(spec[/^\*\*D7\..*$/]).to include("link back to the game's history")
+    expect(spec[/^\*\*D3\..*$/]).to include("Game#declare_draw!")
+    expect(spec.lines.find { |line| line.start_with?("- [ ] **AC-4.6**") }).to include("declare_draw!")
+  end
+
+  it "records spec 050's move of the host page's History and the draw's rows in spec 026's changelog (spec 050 AC-9.3)" do
+    spec, row, version = row_of_050("026-step-in")
+
+    expect(version).to eq("1.6.0")
+    %w[D6 D11 AC-11.1].each { |item| expect(row).to include(item) }
+    expect(row).to include("never deleted").and include("draw").and include("history page")
+    expect(spec[/^\*\*D11\..*$/]).to include("moved to the game's history page")
+    expect(spec.lines.find { |line| line.start_with?("| `step_ins`") }).to include("a draw")
+  end
+
+  it "records spec 050's move of the host page's History in spec 027's changelog (spec 050 AC-9.3)" do
+    spec, row, version = row_of_050("027-position-editor")
+
+    expect(version).to eq("1.3.0")
+    expect(row).to include("D4").and include("history page").and include("host-only")
+    expect(spec).to include("Since 1.3.0 the list is on the game's history page")
+  end
+
+  it "records spec 050's standings and draw as built in the game-end spec's changelog (spec 050 AC-9.3)" do
+    spec, row, version = row_of_050("046-retreats-adjustments")
+
+    expect(version).to eq("1.3.0")
+    %w[D11 AC-7.5 Non-Goals].each { |item| expect(row).to include(item) }
+    expect(row).to include("#50").and include("playing on after a win").and include("the table agreed a draw")
+    expect(spec[/^\*\*D11\..*$/]).to include("the host's draw are built")
+    expect(spec.lines.find { |line| line.start_with?("- [ ] **AC-7.5**") }).to include("a game ended by a draw")
+  end
+
+  it "records spec 050's draw, replaced results and history page in the reopening spec's changelog (spec 050 AC-9.3)" do
+    spec, row, version = row_of_050("047-reopen-phase")
+
+    expect(version).to eq("1.1.0")
+    %w[D2 D4 D9 D10 D12 FR-3 AC-3.9 AC-3.10 AC-5.3 AC-6.5 AC-8.1].each { |item| expect(row).to include(item) }
+    expect(row).to include("Known limits").and include("two pages").and include("draw")
+    expect(spec[/^\*\*D2\..*$/]).to include("A draw removes the open phase the same way")
+    expect(spec[/^\*\*D4\..*$/]).to include("two pages")
+    expect(spec[/^\*\*D9\..*$/]).to include("The table agreed a draw after this phase")
+    expect(spec[/^\*\*D12\..*$/]).to include("history page")
+    expect(spec.lines.find { |line| line.start_with?("- [ ] **AC-3.10**") }).to include("the draw")
+    expect(spec.lines.find { |line| line.start_with?("- [ ] **AC-6.5**") }).to include("replaced results page")
+    expect(spec.lines.find { |line| line.start_with?("- [ ] **AC-5.3**") }).to include("history page")
+    expect(spec.lines.find { |line| line.start_with?("- [ ] **AC-8.1**") }).to include("history page")
+  end
+
+  it "says in the code comments that a draw also moves the rows of a removed phase (spec 050 AC-9.3)" do
+    %w[step_in reissue position_edit].each do |name|
+      source = File.read(File.expand_path("../../app/models/#{name}.rb", __dir__))
+      expect(source).to match(/reopening[^\n]*or a draw/i), name
+    end
+  end
+
+  it "records spec 050's own patch after the build in its changelog and text (spec 050 AC-9.3)" do
+    spec = File.read(File.expand_path("../../docs/specs/050-history-end-game/spec.md", __dir__))
+    row = spec.lines.find { |line| line.start_with?("| 1.0.2 |") }
+
+    expect(spec).to include("**Version:** 1.0.2")
+    expect(row).to include("AC-4.2").and include("D5").and include("no change of behavior")
+    expect(spec.lines.find { |line| line.start_with?("- [ ] **AC-4.2**") }).to include("It holds 2 saved orders and 1 step-in.")
+    expect(spec[/^\*\*D5\..*$/]).to include("can be taken back by opening the latest revealed phase again")
+  end
+
+  it "has the game history and ending a game under Unreleased in the CHANGELOG, in its own lines (spec 050 AC-9.4)" do
+    changelog = File.read(File.expand_path("../../CHANGELOG.md", __dir__))
+    unreleased = changelog[/## Unreleased.*?(?=\n## \d)/m].to_s
+
+    expect(unreleased).to include("The game history and ending a game (#50)")
+    expect(unreleased).to include("history page").and include("draw")
+    expect(unreleased[/^### Changed.*?(?=\n### |\z)/m].to_s).to include("History").and include("#50")
+  end
+
   it "records the reopening in the CHANGELOG under Unreleased, in its own lines (spec 047 AC-9.4)" do
     changelog = File.read(File.expand_path("../../CHANGELOG.md", __dir__))
     unreleased = changelog[/## Unreleased.*?(?=\n## \d)/m].to_s
