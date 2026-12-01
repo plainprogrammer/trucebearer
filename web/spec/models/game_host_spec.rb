@@ -45,6 +45,19 @@ RSpec.describe Game, "hosting" do
       expect(game.reload.host_account_id).to eq(ann.id)
     end
 
+    it "lets a stale copy of the game lose to a claim that already won, with the right token (the claim is one atomic write)" do
+      stale = Game.find(started.game.id)
+      fresh = Game.find(started.game.id)
+
+      expect(Game.claim!(fresh, ann, started.host_token)).to be(true)
+      expect(stale).to be_claimable # the stale copy still believes the digest is there
+      expect(Game.claim!(stale, bob, started.host_token)).to be(false)
+
+      game = started.game.reload
+      expect(game.host_account_id).to eq(ann.id)
+      expect(game.host_token_digest).to be_nil
+    end
+
     it "does not claim with a wrong token" do
       expect(Game.claim!(started.game, ann, Token.generate)).to be(false)
       expect(started.game.reload).to be_claimable
