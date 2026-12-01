@@ -12,7 +12,7 @@ module SignInUi
     end
     path = ActionMailer::Base.deliveries.last.text_part.body.to_s[%r{/sign-in/link\?\S+}]
     visit path # the path, not the https://play.example.org URL the mail carries
-    click_button "Sign in as #{address}"
+    click_button "Sign in"
     expect(page).to have_link("Account")
   end
 end

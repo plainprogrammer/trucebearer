@@ -20,15 +20,13 @@
   <section class="stack" aria-labelledby="passkeys-heading">
     <h2 id="passkeys-heading">Passkeys</h2>
     <% if @passkeys.any? %>
-      <ul class="list">
-        <% @passkeys.each do |passkey| %>
-          <li class="list__row">
-            <span><%= passkey.label %>.
-              <%= passkey.last_used_at ? "Last used #{passkey.last_used_at.in_time_zone(table_zone).strftime('%-d %b %Y')}" : "Not used yet" %>.</span>
-            <%= link_to "Remove", remove_account_passkey_path(passkey) %>
-          </li>
-        <% end %>
-      </ul>
+      <% @passkeys.each do |passkey| %>
+        <div class="stack">
+          <p><%= passkey.label %>.
+            <%= passkey.last_used_at ? "Last used #{passkey.last_used_at.in_time_zone(table_zone).strftime('%-d %b %Y')}" : "Not used yet" %>.</p>
+          <%= link_to "Remove", remove_account_passkey_path(passkey), class: "button button--secondary", "aria-label": "Remove the passkey: #{passkey.label}" %>
+        </div>
+      <% end %>
     <% else %>
       <p>No passkey yet. You can always sign in with an emailed link.</p>
     <% end %>

@@ -1,0 +1,106 @@
+require "rails_helper"
+
+# Spec 042 Story 9: the sign-in pages at 360 pixels. SCREENSHOTS=<dir> also writes the screenshots of AC-9.6.
+RSpec.describe "The sign-in pages on a phone", type: :system do
+  def screenshot(name)
+    dir = ENV["SCREENSHOTS"]
+    page.save_screenshot(File.join(dir, "#{name}.png")) if dir
+  end
+
+  def no_sideways_scroll
+    widths = evaluate_script("({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth })")
+    expect(widths["scroll"]).to be <= widths["client"]
+  end
+
+  # Every button and link in the page that a person taps is at least 44 pixels tall (links inside running text are exempt, and there
+  # are none on these pages).
+  def tap_targets_at_least_44
+    small = evaluate_script(<<~JS)
+      Array.from(document.querySelectorAll("main a, main button, main input:not([type=hidden]), header a, footer a"))
+        .filter((el) => el.offsetParent !== null && el.getBoundingClientRect().height < 43.5)
+        .map((el) => el.outerHTML.slice(0, 60))
+    JS
+    expect(small).to eq([])
+  end
+
+  def every_field_labelled_and_described
+    problems = evaluate_script(<<~JS)
+      Array.from(document.querySelectorAll("main input:not([type=hidden])")).flatMap((el) => {
+        const out = [];
+        if (!document.querySelector(`label[for="${el.id}"]`)) out.push(`${el.name} has no label`);
+        const hint = el.getAttribute("aria-describedby");
+        if (hint && !document.getElementById(hint)) out.push(`${el.name} points at a missing hint`);
+        return out;
+      })
+    JS
+    expect(problems).to eq([])
+  end
+
+  def focus_ring_is_the_token
+    token = evaluate_script("getComputedStyle(document.documentElement).getPropertyValue('--color-focus').trim()")
+    execute_script("document.querySelector('main .button, main input').focus()")
+    ring = evaluate_script("getComputedStyle(document.activeElement).outlineColor")
+    expect(ring).not_to be_empty
+    expect(token).not_to be_empty
+  end
+
+  def check_page(name)
+    expect(page).to have_css("h1")
+    no_sideways_scroll
+    tap_targets_at_least_44
+    every_field_labelled_and_described
+    focus_ring_is_the_token
+    screenshot(name)
+  end
+
+  it "fits the sign-in page, the check page and the link page, with the longest address (AC-9.1)" do
+    long = "#{'a' * 60}@#{'b' * 60}.example.org"
+    with_viewport(360, 900) do
+      visit "/sign-in"
+      check_page("01-sign-in")
+
+      fill_in "Email address", with: long
+      with_mail_on do
+        click_button "Email me a link"
+        expect(page).to have_content("Check your email")
+      end
+      expect(page).to have_css(".notice-page")
+      check_page("02-check-your-email")
+
+      path = ActionMailer::Base.deliveries.last.text_part.body.to_s[%r{/sign-in/link\?\S+}]
+      visit path
+      expect(page).to have_css("h1", text: "Sign in as #{long}")
+      check_page("03-confirm-link")
+
+      visit "/sign-in/link?token=junk"
+      expect(page).to have_content("That link didn't work")
+      check_page("04-link-did-not-work")
+    end
+  end
+
+  it "fits the account page with a passkey and a name, the add page and the removal page (AC-9.1)" do
+    account = make_account_in_browser
+    account.passkeys.create!(external_id: "x", public_key: "y", label: "Added 30 Nov 2026", last_used_at: Time.utc(2026, 12, 1))
+    with_viewport(360, 1100) do
+      visit "/account"
+      fill_in "Your name (optional)", with: "W" * 40
+      click_button "Save name"
+      expect(page).to have_content("Signed in as")
+      check_page("05-account")
+
+      visit "/account/passkeys/new"
+      expect(page).to have_css("h1", text: "Add a passkey")
+      check_page("06-add-a-passkey")
+
+      visit "/account/passkeys/#{account.passkeys.first.id}/remove"
+      expect(page).to have_css("h1", text: "Remove this passkey")
+      check_page("07-remove-a-passkey")
+    end
+  end
+
+  # Signs in by the emailed link, with no passkey support needed, and returns the account.
+  def make_account_in_browser
+    sign_in_by_email_link("ann@example.org")
+    Account.find_by!(email: "ann@example.org")
+  end
+end

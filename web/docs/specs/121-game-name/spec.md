@@ -1,7 +1,7 @@
 # Feature 121: An optional name for a game
 
 **Status:** Approved
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Created:** 2026-11-29
 **Last Updated:** 2026-11-29
 **Issue:** #121
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.0.2 | 2026-11-30 | Amended by spec 042 (sign-in, #42). **D2, FR-1:** the cleaning of a name moved, unchanged, from `Game.clean_name` into the shared module `CleanName`, which an account's optional name uses too; `Game.clean_name` now calls `CleanName.call`, and `Game::NAME_LIMIT` is `CleanName::LIMIT`. No behaviour of a game's name changes, and every example of this spec passes as written |
 | 1.0.1 | 2026-11-29 | Patch while planning (Opus plan review): FR-3 has no `game_title` helper; the card partial draws the title branch itself, so the AC-3.6 scan of the helper's file can hold. No other change |
 | 1.0.0 | 2026-11-29 | Approved at Gate A by the coordinator under the maintainer's delegation: D1 to D8 as written (not on the seat page, no edit after creation, host text unfiltered). The spec 022 amendment is numbered 1.10.0, because PR #132 (#51) already adds 1.9.0 and a `GET /about` row to spec 022 |
 | 0.2.1 | 2026-11-29 | Minor fixes from the second Fable review (approved with minor fixes): the amended specs are three in Goals and AC-6.4, the model normalises the attribute (D1, FR-1), the echo is the cleaned name everywhere, AC-3.6 scans whole words, three accepted edge cases of D2 are recorded, and the style guide's intro sentence is listed |
@@ -210,7 +211,7 @@ No route is added.
 
 ### FR-1: The column
 
-A migration adds `games.name` (string, null) and the check constraint of D1. It is reversible. `db/schema.rb` is regenerated. `Game.clean_name(value)` is the one place D2's steps live. `Game` normalises the `name` attribute with it on assignment (`normalizes`), so no caller stores an uncleaned name, `Game.start!` takes `name: nil`, and `Game` validates the length (`NAME_LIMIT` = 40); the controller calls `clean_name` first so that it can refuse a long name with the form before any game is made.
+A migration adds `games.name` (string, null) and the check constraint of D1. It is reversible. `db/schema.rb` is regenerated. `Game.clean_name(value)` is the one place D2's steps live: it calls `CleanName.call`, the shared module that holds them (spec 042). `Game` normalises the `name` attribute with it on assignment (`normalizes`), so no caller stores an uncleaned name, `Game.start!` takes `name: nil`, and `Game` validates the length (`NAME_LIMIT` = 40); the controller calls `clean_name` first so that it can refuse a long name with the form before any game is made.
 
 ### FR-2: The form and the controller
 
