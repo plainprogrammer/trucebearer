@@ -1,7 +1,7 @@
 # Feature 047: Correct a phase after the reveal
 
 **Status:** Approved
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #47 (decision #33; recorded in `docs/architecture.md`, "Reopening a revealed phase")
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.0.1 | 2026-12-01 | Patch at Gate B: AC-8.1's screenshots are published on the `pr-media` branch and not committed (the maintainer's rule). No change of behavior |
 | 1.0.0 | 2026-12-01 | Approved at Gate A by the coordinator under the maintainer's delegation. No change to the text |
 | 0.3.0 | 2026-12-01 | After round 2 of the Fable review (approve with minor fixes, all taken): a retreat given up is a changed row, not a taken-out order (the gem gives it an implied disband); the version header; D3 and D9 agree with the ACs; a step-in is active when made at or after the reopening; the chain refusal is in the error table and traceability |
 | 0.2.0 | 2026-12-01 | After round 1 of the Fable review (7 blocking, 12 non-blocking, all taken): a chain of reopenings is refused while the open phase is itself reopened (D3); a step-in made before a reopening ends with it (D8); the History row lists what was removed (D12); the record keeps no count and keeps the replaced position (D2, D5); the order screen and picker of a removed phase go to the seat page and the channel catches up a phone whose phase is gone (D7); `Phase` owns the count and the removal of a phase's saved orders (D13); the marker also counts orders taken out (D11); and the smaller fixes |
@@ -196,7 +197,7 @@ A row is unchanged when the replaced results hold an equal outcome (the same ord
 
 ### Story 8: The screens at a phone
 
-- [ ] **AC-8.1** *(system spec)* Given a 360-pixel viewport When the host opens the confirmation, the host page with a reopening in its History, a seat page with the notice, and a results page with the section marker and a marked row Then none scrolls sideways, every link and button is at least 44 pixels high, and a long row wraps; the screenshots go in `docs/specs/047-reopen-phase/screens/`.
+- [ ] **AC-8.1** *(system spec)* Given a 360-pixel viewport When the host opens the confirmation, the host page with a reopening in its History, a seat page with the notice, and a results page with the section marker and a marked row Then none scrolls sideways, every link and button is at least 44 pixels high, and a long row wraps; the pull request shows screenshots published on the `pr-media` branch (none are committed).
 - [ ] **AC-8.2** *(system spec)* Given the host reopens and reveals again with a seat watching Then the seat's phone, without a reload, goes from the results to the notice and back to the marked results (the flows the pull request shows).
 
 ### Story 9: The parts, the docs and the older specs
