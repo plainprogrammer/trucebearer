@@ -162,22 +162,28 @@ RSpec.describe "The reissue gap", type: :request do
   end
 
   describe "the host page's way in (AC-1.6)" do
-    it "lists each held seat but the host's own, linking to its confirmation, with no order, count or submitted state" do
+    it "lists each power but the host's own, linking to its confirmation, with no order, count or submitted state" do
       france.save_orders!(game.current_phase, {}, submit: true)
       host.get "/games/#{id}/host"
 
       entry = page.at_css("[data-step-in-entry]")
-      expect(entry.css("li a").map { |a| a["href"] }).to eq([ "/games/#{id}/host/seats/england/phases/1/step-in", confirmation ])
-      expect(entry.css("li").map { |li| li.css("span").map(&:text) }).to eq([ [ "England", "Step in" ], [ "France", "Step in" ] ])
+      others = %w[austria england france italy russia turkey]
+      expect(entry.css("li a").map { |a| a["href"] }).to eq(others.map { |power| "/games/#{id}/host/seats/#{power}/phases/1/step-in" })
+      expect(entry.css("li").map { |li| li.css("span").map(&:text) }).to eq(
+        [ [ "Austria", "Step in", "nobody holds it" ], [ "England", "Step in" ], [ "France", "Step in" ],
+          [ "Italy", "Step in", "nobody holds it" ], [ "Russia", "Step in", "nobody holds it" ], [ "Turkey", "Step in", "nobody holds it" ] ]
+      )
       expect(page.at_css(".host-section").text).to include("Step into a seat")
       expect(entry.text).not_to match(/ordered|Submitted|\d of \d/)
     end
 
-    it "shows no list when nobody but the host holds a seat" do
+    it "lists the six other powers, each nobody holds, when nobody but the host holds a seat (spec 048 D7)" do
       other = create_game(power: "germany")
       other.session.get "/games/#{other.game.public_id}/host"
 
-      expect(Nokogiri::HTML5(other.session.response.body).at_css("[data-step-in-entry]")).to be_nil
+      entry = Nokogiri::HTML5(other.session.response.body).at_css("[data-step-in-entry]")
+      expect(entry.css("li").size).to eq(6)
+      expect(entry.css("li").map { |li| li.css("span").last.text }.uniq).to eq([ "nobody holds it" ])
     end
   end
 end

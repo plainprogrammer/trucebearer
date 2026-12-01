@@ -232,6 +232,28 @@ class Game < ApplicationRecord
     token
   end
 
+  StepInEntry = Data.define(:status, :row) # status :recorded, :taken (a joiner won the seat) or :unheld_form (no marker for a power nobody holds)
+
+  # The host's confirmed step-in (spec 048 D7). The seat is looked up inside the transaction, so a join cannot slip in between. The marker
+  # says the host read the unheld words: a held seat with it is not stepped into, and an unheld seat or no seat without it is not either.
+  # The first step-in into a power with no seat makes the unheld seat, with no token and no held_since, in the same transaction as the record.
+  def step_in!(phase, power, unheld:)
+    tries = 0
+    begin
+      transaction(requires_new: true) do
+        seat = seats.find_by(power: power)
+        next StepInEntry.new(:taken, nil) if seat&.held? && unheld
+        next StepInEntry.new(:unheld_form, nil) if !seat&.held? && !unheld
+
+        seat ||= seats.create!(power: power, token_digest: nil, held_since: nil)
+        StepInEntry.new(:recorded, StepIn.record!(phase: phase, seat: seat))
+      end
+    rescue ActiveRecord::RecordNotUnique
+      retry if (tries += 1) < 2 # another request made the seat between our lookup and our insert: look again
+      raise
+    end
+  end
+
   # One hand edit of the open phase's position by the host (spec 027 D1, D3, D4, D7). It runs under the phase lock, builds the new
   # position through RulesEngine, refuses a change that changes nothing, stores the position, clears every seat's orders when the edit
   # clears them (units moved; in an adjustment phase an owner edit too, spec 046 D16), and writes the record, all in one transaction.

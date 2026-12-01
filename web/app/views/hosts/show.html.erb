@@ -41,17 +41,12 @@
     <ul class="list">
       <% RulesEngine.powers.each do |power| %>
         <% id = power.id.to_s %>
-        <li>
-          <% if @seats[id] && !@over %>
-            <%= link_to safe_join([ power_badge(id), tag.span("Reissue seat") ]), game_reissue_path(@game.public_id, id), class: "list__row" %>
-          <% elsif @seats[id] %>
-            <div class="list__row"><%= power_badge(id) %> <span>Seated</span></div>
-          <% else %>
-            <div class="list__row"><%= power_badge(id) %> <span>Open</span></div>
-          <% end %>
-        </li>
+        <%= render "hosts/seat_row", id: id, seat: @seats[id], game: @game, over: @over %>
       <% end %>
     </ul>
+    <% unless @over %>
+      <p>A player who can't come can be replaced by a stand-in: reissue their seat to the stand-in, and reissue it again to the player when they return. A reissue deletes the seat's saved orders for this phase.</p>
+    <% end %>
     <%= render "step_ins/entry", game: @game, seats: @seats, phase: @phase unless @over %>
   </section>
 

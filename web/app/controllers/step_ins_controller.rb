@@ -1,15 +1,23 @@
 # The host's confirmation page for stepping into a seat, the record, and leaving (spec 026 D9, D2).
 class StepInsController < ApplicationController
   before_action :require_host
-  before_action :find_seat, only: %i[show create]
+  before_action :find_power_and_seat, only: %i[show create]
   before_action :find_phase_or_redirect, only: %i[show create]
 
   def show; end
 
   def create
-    row = StepIn.record!(phase: @phase, seat: @seat) # written before the redirect, so before any page shows an order (AC-2.1)
-    remember_step_in(@game, row)
-    redirect_to game_step_in_orders_path(@game.public_id, @seat.power, @phase.number), status: :see_other
+    entry = @game.step_in!(@phase, @power, unheld: params[:unheld] == "1") # written before the redirect, so before any page shows an order (AC-2.1)
+    case entry.status
+    when :recorded
+      remember_step_in(@game, entry.row)
+      redirect_to game_step_in_orders_path(@game.public_id, @power, @phase.number), status: :see_other
+    when :taken # a joiner took the seat after the host read the unheld words (spec 048 D7)
+      flash[:banner] = { "kind" => "info", "text" => "Someone took that seat. Confirm again." }
+      redirect_to game_step_in_path(@game.public_id, @power, @phase.number), status: :see_other
+    else # :unheld_form: a form without the marker never writes under the wrong words
+      redirect_to game_step_in_path(@game.public_id, @power, @phase.number), status: :see_other
+    end
   end
 
   # Leaving ends this browser's step-in. It always redirects, so a repeat is harmless (AC-3.5).
@@ -20,10 +28,14 @@ class StepInsController < ApplicationController
 
   private
 
-  # A seat the game has that is not the host's own. Anything else is the stranger response (AC-1.5).
-  def find_seat
-    @seat = @game.seats.find_by(power: params[:power])
-    stranger!(@game) unless @seat && @seat != @game.host_seat
+  # A power the game's map has that is not the host's own. Its seat may not exist yet (a power nobody holds, spec 048 D7); anything else
+  # is the stranger response (AC-1.5, spec 048 AC-4.12).
+  def find_power_and_seat
+    @power = params[:power].to_s
+    return stranger!(@game) unless RulesEngine.powers.any? { |power| power.id.to_s == @power }
+
+    @seat = @game.seats.find_by(power: @power)
+    stranger!(@game) if @seat && @seat == @game.host_seat
   end
 
   # A later, unknown or malformed number is a stranger; a revealed one goes to the open phase's confirmation (AC-1.7).
@@ -35,6 +47,6 @@ class StepInsController < ApplicationController
     return if @phase.open?
 
     flash[:banner] = { "kind" => "info", "text" => "That phase was already revealed. Check the new phase and confirm again." }
-    redirect_to game_step_in_path(@game.public_id, @seat.power, current.number), status: :see_other
+    redirect_to game_step_in_path(@game.public_id, @power, current.number), status: :see_other
   end
 end

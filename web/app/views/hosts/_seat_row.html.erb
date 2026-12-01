@@ -1,0 +1,13 @@
+<%# One row of the host page's Seats list (spec 048 D7, D9). A held seat is reissuable; so is an unheld seat. A power with no seat has none
+    to reissue: it is Open while joining is open, else nobody holds it. An over game has no reissue. locals: id, seat, game, over %>
+<li>
+  <% if seat&.held? && !over %>
+    <%= link_to safe_join([ power_badge(id), tag.span("Reissue seat") ]), game_reissue_path(game.public_id, id), class: "list__row" %>
+  <% elsif seat&.held? %>
+    <div class="list__row"><%= power_badge(id) %> <span>Seated</span></div>
+  <% elsif seat && !over %>
+    <%= link_to safe_join([ power_badge(id), tag.span("Nobody holds this seat") ]), game_reissue_path(game.public_id, id), class: "list__row" %>
+  <% else %>
+    <div class="list__row"><%= power_badge(id) %> <span><%= seat.nil? && game.open? ? "Open" : "Nobody holds this seat" %></span></div>
+  <% end %>
+</li>
