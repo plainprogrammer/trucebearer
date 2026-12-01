@@ -19,6 +19,7 @@ require_relative "support/media"
 # Request-spec helpers for cookies and for comparing responses (spec 021).
 require_relative "support/responses"
 require_relative "support/history_text"
+require_relative "support/passphrases"
 require_relative "support/game_flow"
 require_relative "support/secrecy_routes"
 require_relative "support/sign_in_env"
@@ -27,6 +28,7 @@ require_relative "support/accounts"
 require_relative "support/fake_authenticator"
 require_relative "support/sign_in_ui"
 require_relative "support/host_account"
+require_relative "support/sign_in_browser"
 
 # Requires supporting ruby files with custom matchers and macros, etc, in
 # spec/support/ and its subdirectories. Files matching `spec/**/*_spec.rb` are

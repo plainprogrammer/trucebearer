@@ -1,7 +1,7 @@
 # Helpers for request specs that need a game: creating one the way a host does, and comparing stranger responses
 # (spec 021, ACs 1.8, 2.x, 5.x). Each helper works on an explicit integration session, so cookies never leak between phones.
 module GameFlow
-  PASSPHRASE = "open sesame".freeze
+  PASSPHRASE = Passphrases::PASSPHRASE
   MISSING_ID = "zzzzzzzzzzzz".freeze
 
   # The creator's account and its phone: the session holds the account_session cookie and the host's own seat cookie.
@@ -19,14 +19,6 @@ module GameFlow
     session.post "/games", params: { passphrase: PASSPHRASE, power: power, name: name }.compact
     session.follow_redirect!
     Created.new(Game.order(:id).last, account, session)
-  end
-
-  def with_passphrase
-    original = ENV["TRUCEBEARER_PASSPHRASE"]
-    ENV["TRUCEBEARER_PASSPHRASE"] = PASSPHRASE
-    yield
-  ensure
-    ENV["TRUCEBEARER_PASSPHRASE"] = original
   end
 
   # The conditions of AC-5.5, for one path suffix ("" for the player's page, "/host" for the host page). Each maps to the
