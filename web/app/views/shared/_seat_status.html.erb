@@ -1,7 +1,10 @@
 <%# The seven rows of the status list (spec 024 D6). Used inside the live list by seat_status, and alone as the body of a
     stream message, so the page and the message cannot differ. locals: statuses (seven Phase::Status). The glyph (spec 082 D7) is
-    chosen by the submitted flag alone and sits directly before the word inside the state span, with no space. %>
+    chosen by the submitted flag alone and sits directly before the word inside the state span, with no space. "Nothing to do" (the
+    idle flag, spec 046 D7) is the third state: a word with no glyph, because the glyph set is fixed (spec 082). %>
 <% statuses.each do |status| -%>
-  <% word, glyph_name = status.submitted ? [ "Submitted", :submitted ] : [ "Not submitted", :not_submitted ] -%>
-  <li class="seat-status__row" data-power="<%= status.power %>"><%= power_badge(status.power) %> <span class="seat-status__state"><%= glyph(glyph_name) %><%= word %></span></li>
+  <% word, glyph_name = if status.idle then [ "Nothing to do", nil ]
+                        elsif status.submitted then [ "Submitted", :submitted ]
+                        else [ "Not submitted", :not_submitted ] end -%>
+  <li class="seat-status__row" data-power="<%= status.power %>"><%= power_badge(status.power) %> <span class="seat-status__state"><%= glyph(glyph_name) if glyph_name %><%= word %></span></li>
 <% end -%>

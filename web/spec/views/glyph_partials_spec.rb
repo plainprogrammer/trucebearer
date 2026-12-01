@@ -69,6 +69,16 @@ RSpec.describe "Glyphs in the partials", type: :view do
       expect(html.scan(ApplicationController.helpers.glyph(:not_submitted)).size).to eq(5)
     end
 
+    it "draws \"Nothing to do\" as its word alone, with no glyph, whether or not the power submitted (spec 046 D7)" do
+      idle = [ Phase::Status.new(power: "austria", submitted: false, idle: true), Phase::Status.new(power: "england", submitted: true, idle: true) ]
+      html = render(partial: "shared/seat_status", locals: { statuses: idle })
+      states = Nokogiri::HTML5.fragment(html).css(".seat-status__state")
+
+      expect(states.map(&:text)).to eq([ "Nothing to do", "Nothing to do" ])
+      states.each { |state| expect(state.children.map(&:name)).to eq([ "text" ]) }
+      expect(html).not_to include("<svg")
+    end
+
     it "never draws the absent glyph (AC-4.3)" do
       expect(render(partial: "shared/seat_status", locals: { statuses: statuses })).not_to include("glyph--absent")
     end

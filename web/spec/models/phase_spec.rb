@@ -1,6 +1,9 @@
 require "rails_helper"
+require_relative "../support/rules_helpers"
 
 RSpec.describe Phase do
+  include RulesHelpers
+
   let(:started) { Game.start!(power: "england") }
   let(:game) { started.game }
 
@@ -73,6 +76,22 @@ RSpec.describe Phase do
     end
   end
 
+  describe "#pending with a retreat phase (spec 046 D7)" do
+    it "leaves out the powers with nothing to order" do
+      phase = game.current_phase
+      phase.update_columns(position: rules_position(units: [ [ :germany, :army, :par ] ], phase: "retreat", dislodged: [ [ :england, :army, :lon, :nth ] ]))
+
+      expect(phase.reload.pending.map(&:power)).to eq([ "england" ])
+    end
+
+    it "leaves out an idle power that nobody holds, and keeps a vacant power that has something to order" do
+      phase = game.current_phase
+      phase.update_columns(position: rules_position(units: [ [ :germany, :army, :par ] ], phase: "retreat", dislodged: [ [ :france, :army, :lon, :nth ] ]))
+
+      expect(phase.reload.pending).to eq([ Phase::Pending.new(power: "france", seated: false) ])
+    end
+  end
+
   describe "#seat_statuses (spec 024 FR-1)" do
     let(:phase) { game.current_phase }
 
@@ -90,6 +109,38 @@ RSpec.describe Phase do
       by_power = phase.seat_statuses.to_h { |status| [ status.power, status.submitted ] }
       expect(by_power["england"]).to be(true)
       expect(by_power.except("england").values).to all(be(false))
+    end
+
+    # Only England has a dislodged unit, and it has somewhere to go; the other six have nothing to order.
+    def retreat_phase!
+      phase.update_columns(position: rules_position(units: [ [ :germany, :army, :par ] ], phase: "retreat", dislodged: [ [ :england, :army, :lon, :nth ] ]))
+      phase.reload
+    end
+
+    it "does not mark a movement-phase seat idle, whatever it holds" do
+      expect(phase.seat_statuses.map(&:idle)).to all(be(false))
+    end
+
+    it "marks the powers with nothing to order idle in a retreat phase, and England with a retreat not" do
+      retreat_phase!
+
+      by_power = phase.seat_statuses.to_h { |status| [ status.power, status.idle ] }
+      expect(by_power.fetch("england")).to be(false)
+      expect(by_power.except("england").values).to all(be(true))
+    end
+
+    it "reads idle from the position alone, so a submission does not change it" do
+      retreat_phase!
+      Submission.create!(phase: phase, seat: game.seats.find_by(power: "england"))
+
+      statuses = phase.seat_statuses.to_h { |status| [ status.power, status ] }
+      expect(statuses.fetch("england").submitted).to be(true)
+      expect(statuses.fetch("england").idle).to be(false)
+      expect(statuses.except("england").values.map(&:idle)).to all(be(true))
+    end
+
+    it "builds a status without an idle flag as not idle" do
+      expect(Phase::Status.new(power: "england", submitted: true).idle).to be(false)
     end
 
     it "reads seats and submissions only, never an order" do

@@ -29,6 +29,18 @@ RSpec.describe SeatStatusHelper, type: :helper do
     expect(rows.map { |row| row.element_children.size }.uniq).to eq([ 2 ])
   end
 
+  it "reads \"Nothing to do\" for an idle power, in words alone, beside the other two states (spec 046 D7)" do
+    mixed = [ Phase::Status.new(power: "austria", submitted: false, idle: true), Phase::Status.new(power: "england", submitted: true),
+              Phase::Status.new(power: "france", submitted: false), Phase::Status.new(power: "germany", submitted: true, idle: true) ]
+    rows = page(helper.seat_status(mixed)).css("li.seat-status__row")
+    states = rows.to_h { |row| [ row["data-power"], row.at_css(".seat-status__state") ] }
+
+    expect(states.values.map(&:text)).to eq([ "Nothing to do", "Submitted", "Not submitted", "Nothing to do" ])
+    expect(states.fetch("austria").element_children).to be_empty
+    expect(states.fetch("england").element_children.size).to eq(1)
+    expect(rows.map { |row| row.element_children.size }.uniq).to eq([ 2 ])
+  end
+
   it "takes the id from the caller, so a page can show several lists" do
     expect(page(helper.seat_status(statuses, id: "sample-2")).at_css("ul")[:id]).to eq("sample-2")
   end

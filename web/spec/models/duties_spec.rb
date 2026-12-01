@@ -182,6 +182,7 @@ RSpec.describe Duties do
   it "reads a position and a power only: no order, no submission, no record" do
     source = File.read(Rails.root.join("app/models/duties.rb"))
 
-    expect(source).not_to match(/saved_orders?|SavedOrder|orders_for|Submission|submissions|Trucebearer::Adjudicator|\bTA\b/)
+    expect(source).not_to match(/saved_orders?|SavedOrder|orders_for|Submission|submissions/)
+    expect(source.scan(/\b[A-Z]\w*::/)).to be_empty # no scoped constant, so no gem class
   end
 end
