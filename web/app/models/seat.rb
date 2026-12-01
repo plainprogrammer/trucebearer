@@ -3,7 +3,7 @@ class Seat < ApplicationRecord
   belongs_to :game
   has_many :saved_orders, dependent: :destroy
   has_many :submissions, dependent: :destroy
-  has_many :step_ins, dependent: :restrict_with_exception # the host's entries into this seat (spec 026): a record, never deleted; the rows hold no order
+  has_many :step_ins, dependent: :restrict_with_exception # the host's entries into this seat (spec 026): a record, never deleted except with a phase a reopening removes, where the reopening keeps a snapshot (spec 047 D2); the rows hold no order
 
   class Refusal < StandardError; end # the message is the sentence the player sees
   class Stale < StandardError; end # the seat's token digest changed while a save was running (spec 022 D9)
@@ -71,7 +71,11 @@ class Seat < ApplicationRecord
   def save_orders!(phase, entries, submit: false)
     before = nil
     saved = Phase.transaction do
-      phase.lock!
+      begin
+        phase.lock!
+      rescue ActiveRecord::RecordNotFound
+        raise Phase::Gone # a reopening removed the phase under this save (spec 047 D10)
+      end
       raise Phase::Revealed unless phase.open?
       raise Stale unless Seat.exists?(id: id, token_digest: token_digest)
 

@@ -24,7 +24,7 @@ Stay on the newest stable patch release of the current 4.x minor version. When a
 
 | Target | What it covers |
 |---|---|
-| **Playtest** | Movement phases played at a real table and adjudicated by the gem. The host makes retreats and builds by hand in a position editor |
+| **Playtest** | Movement phases played at a real table and adjudicated by the gem. In the playtest the host made retreats and builds by hand in a position editor. Since [#46](https://github.com/plainprogrammer/trucebearer/issues/46) (gem 0.3.0) the app plays them, and the editor is for corrections |
 | **1.0** | Whole games, every phase adjudicated, run privately by a group, with accounts |
 
 Neither target includes the phase clock, the shared display or backups. Also out of scope for now: virtual or mixed-mode play, any rendered map, in-app chat, matchmaking or ratings, tournament tools and computer players.
@@ -39,7 +39,13 @@ Neither target includes the phase clock, the shared display or backups. Also out
   - `TRUCEBEARER_PASSPHRASE`: a secret. Today, when it is unset or blank, creating a game is refused, and joining or playing an existing game still works. From [#43](https://github.com/plainprogrammer/trucebearer/issues/43), when hosts sign in (decided 30 November 2026), the passphrase is optional. When it is set, creating a game still requires it. When it is unset or blank, any signed-in host can create a game. Joining and playing are unaffected.
   - `TRUCEBEARER_CABLE_ORIGINS`: not a secret. When it is unset, Rails allows live-update sockets only from the app's own address.
   - `TRUCEBEARER_TIME_ZONE`: not a secret. When it is unset or unknown, step-in notices use UTC.
-  - `TRUCEBEARER_HOST`: not a secret. Required for a Kamal deploy: Kamal reads it when it renders `web/config/deploy.yml`, and a deploy fails when it is unset or blank. When the app runs without it, Rails allows any host. `web/README.md` has the details.
+  - `TRUCEBEARER_HOST`: not a secret. Required for a Kamal deploy: Kamal reads it when it renders `web/config/deploy.yml`, and a deploy fails when it is unset or blank. When the app runs without it, Rails allows any host. It is also what the emailed sign-in link is built from, never the request. `web/README.md` has the details.
+  - `TRUCEBEARER_SMTP_ADDRESS`: not a secret, optional. The host name of the mail server. Mail is on only when this, `TRUCEBEARER_MAIL_FROM` and `TRUCEBEARER_HOST` are all set and not blank.
+  - `TRUCEBEARER_MAIL_FROM`: not a secret, optional. The From address of the sign-in email.
+  - `TRUCEBEARER_SMTP_PORT`: not a secret, optional. The mail server's port. It is 587 (STARTTLS) when unset, and 465 uses implicit TLS.
+  - `TRUCEBEARER_SMTP_USERNAME`: not a secret, optional. Left out for a server that needs none.
+  - `TRUCEBEARER_SMTP_PASSWORD`: a secret, optional. Left out for a server that needs none.
+  - `TRUCEBEARER_PASSKEY_ORIGIN`: not a secret, optional. The one origin passkeys are made and checked for, such as `https://play.example.org`. A scheme and a host, no path and no trailing slash, or the app stops at start. When it is unset, it is `https://` plus `TRUCEBEARER_HOST`, and with neither set it is the address the page was served from, which leaves the check to the browser alone. Choose it once: changing it makes every existing passkey unusable, but the emailed link still signs people in.
   - `TRUCEBEARER_MODIFICATIONS`: not a secret, optional. One line of plain text saying how this instance differs from the published program. Setting it makes the About page say the instance is modified.
   - `TRUCEBEARER_MODIFIED_ON`: not a secret, optional. The date of the most recent modification, `YYYY-MM-DD`.
   - `TRUCEBEARER_OPERATOR_CONTACT`: not a secret, optional. How to reach the operator, as plain text. The About page shows it whether or not the instance is modified.
@@ -81,6 +87,7 @@ Everything that crosses the boundary is an immutable value object built on Ruby'
 
 Decided 30 November 2026 ([#32](https://github.com/plainprogrammer/trucebearer/issues/32)). Accounts arrive in 1.0. The playtest's host link is retired then.
 
+- **The account.** An account is an email address, an optional display name and its passkeys. One page, `/sign-in`, signs in, and it makes the account at the first emailed link or code. The link opens a confirmation page, and only its button spends the link, because mail scanners open links before the person does. A session lasts 30 days from last use. An account is not yet required. From [#43](https://github.com/plainprogrammer/trucebearer/issues/43), hosting a game needs one; joining and playing never do. Until then the host link and the passphrase work as in the playtest. `web/README.md`, "Signing in", has the details.
 - **Passkeys.** The one new dependency is the `webauthn` gem. Rails has no passkeys of its own yet, and the gem does the security-critical part of the protocol. The app writes the rest: credential storage, the two ceremonies (registering and signing in) and a small Stimulus controller. On the browser side there is no JavaScript library: the browsers' own passkey JSON helpers are loaded through import maps. All passkey code stays in one model and one concern, so a later move to Rails' own passkeys (rails/rails#57100) is a contained change.
 - **Emailed link.** The fallback when a person has no passkey on the device. The link comes from `generates_token_for`, lasts 15 minutes and works once; the app stores a digest of each link it issues. The email also carries a short code that can be typed instead. Requests for a link are rate-limited per IP address and per email address.
 - **No mail server.** A self-hoster can run without email. The app then writes the link and code to its log, and a rake task prints a sign-in link for an address. `web/README.md` documents both. Once someone has a passkey, email is not needed.

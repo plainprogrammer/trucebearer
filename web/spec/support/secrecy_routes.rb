@@ -1,9 +1,11 @@
 # Which routes can show what about orders (spec 022 FR-9). Every route the app answers is classified here; the secrecy spec
 # fails on a route that is not, so a later Issue that adds a page (#25 and its results) must say what
 # the new page can show. `shows: :own` means a seat's own orders to that seat and no one else; `:stepped_in` means one seat's orders to the host, only inside a recorded
-# step-in into that seat (spec 026); `:none` means no order data at all.
+# step-in into that seat (spec 026); `:count` means one number only, the total of the open phase's saved orders, to the host on the reopening's
+# confirmation page and never a word of any order (spec 047 D4); `:none` means no order data at all.
 # `sweep` gives the path the invariance sweep requests for a readable GET; `fresh` means each request is made in a session of its
-# own, because the route sets a cookie.
+# own, because the route sets a cookie. A route with `shows: :count` is not swept for equality (its page differs with the number of orders by design):
+# it carries `sweep: :count_page`, a symbol, and has an example of its own in the secrecy spec.
 module SecrecyRoutes
   # open: the open phase's number; revealed: the revealed phase's, when a sweep also asks for it (spec 025).
   Context = Struct.new(:id, :code, :host_token, :france_token, :open, :revealed, keyword_init: true) do
@@ -87,7 +89,9 @@ module SecrecyRoutes
     "PUT /games/:public_id/host/phases/:number/position/owners" => { shows: :none, revealed: :none, why: "sets a supply center's owner; keeps every saved order in a movement phase and clears every seat's in an adjustment phase, without showing any (spec 027 D3, spec 046 D16)" },
     "GET /games/:public_id/host/phases/:number/position/date" => { shows: :none, revealed: :none, sweep: ->(c) { "/games/#{c.id}/host/phases/#{c.open}/position/date" }, why: "a form (spec 027)" },
     "PUT /games/:public_id/host/phases/:number/position/date" => { shows: :none, revealed: :none, why: "sets the season and year; keeps every saved order (spec 027 D3)" },
-    "MOUNT /cable" => { shows: :none, revealed: :none, why: "two streams, each behind a signed name that only pages behind a seat or the host cookie carry: the seven states, each Submitted, Not submitted, Absent or Nothing to do, read from seats, held_since, submissions and the position and never from an order (spec 024, spec 046, spec 048), also sent once when a join or a reissue gives a power a holder, and a contentless refresh when a phase is revealed (spec 025); an over game sends the first stream nothing and its pages carry neither" }
+    "GET /games/:public_id/host/phases/:number/reopen" => { shows: :count, revealed: :none, sweep: :count_page, why: "the host's confirmation page for taking back the latest reveal: the total number of saved orders in the open phase, and how many step-ins, reissues and board changes it holds, and no order, province, seat or submitted state; the one sanctioned count (spec 047 D4), to the host only, drawn when the page is, stored nowhere; every other viewer gets the stranger response" },
+    "POST /games/:public_id/host/phases/:number/reopen" => { shows: :none, revealed: :none, why: "takes back the latest reveal, removes the next phase with what it holds, writes the reopenings row and redirects to the host page with a banner that names phases and no count (spec 047)" },
+    "MOUNT /cable" => { shows: :none, revealed: :none, why: "two streams, each behind a signed name that only pages behind a seat or the host cookie carry: the seven states, each Submitted, Not submitted, Absent or Nothing to do, read from seats, held_since, submissions and the position and never from an order (spec 024, spec 046, spec 048), also sent once when a join or a reissue gives a power a holder, and a contentless refresh when a phase is revealed or reopened (spec 025, spec 047); an over game sends the first stream nothing and its pages carry neither" }
   }.freeze
 
   # Routes the framework engines add. They hold no game data and no model attaches to a game.
@@ -102,7 +106,7 @@ module SecrecyRoutes
 
   # The GET routes the sweep requests, as { key => entry }. An entry's `sweep` is a path, or a Hash of { label => path } when one
   # route needs several pages swept (the picker's own units, each with a deep draft; spec 023 AC-5.2).
-  def self.readable = APP.select { |_key, entry| entry[:sweep] }
+  def self.readable = APP.select { |_key, entry| entry[:sweep].respond_to?(:call) }
 
   # Every page the sweep requests, as { label => { path:, entry: } }.
   def self.sweeps(context)

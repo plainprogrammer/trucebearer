@@ -286,7 +286,7 @@
     <p>A full page, never a modal: a heading, what will happen in plain words, a confirm button and a way back.</p>
     <%= render layout: "shared/confirm", locals: { title: "Reveal the orders?", heading: "h2", confirm_label: "Reveal orders",
           confirm_path: nil, cancel_path: "#sg-confirm" } do %>
-      <p>Orders are locked and adjudicated. This cannot be undone.</p>
+      <p>Orders are locked and adjudicated. Until the next reveal, you can reopen this phase to correct it.</p>
     <% end %>
     <%= render layout: "shared/confirm", locals: { title: "Close joining", heading: "h2", confirm_label: "Close joining", danger: true,
           confirm_path: nil, cancel_path: "#sg-confirm" } do %>
@@ -391,6 +391,15 @@
     <%= render "results/group", group: reading_group, reading: true %>
     <p>After a retreat or an adjustment phase a row says what the order did: a retreat that bounced was disbanded, a build adds a unit, and a disband nobody ordered is noted.</p>
     <%= render "results/group", group: outcomes_group, reading: false %>
+  </section>
+
+  <section data-component="changed-marker" class="stack" aria-labelledby="sg-changed-marker">
+    <h2 id="sg-changed-marker">Changed marker</h2>
+    <p>After the host reopens a phase and reveals it again, the results say so, and each row whose outcome differs carries the word "Changed". It is words on a quiet ground: no glyph and no colour of its own.</p>
+    <p><%= render "results/changed_marker", text: "The host reopened this phase at 8:47 PM UTC and revealed it again at 8:52 PM UTC. 2 results changed. 1 order was taken out." %></p>
+    <p><%= render "results/changed_marker", text: "Changed" %></p>
+    <p>The host's confirmation says what reopening will discard, as one sentence with a total and never an order:</p>
+    <p><%= reopen_count_sentence(Game::Preview.new(orders: 3, step_ins: 1, reissued: 0, board_changes: 2, title: "Fall 1901 · Movement")) %></p>
   </section>
 
   <section class="stack" aria-labelledby="sg-colors">

@@ -18,7 +18,7 @@ Create:
 
 | File | One responsibility |
 |---|---|
-| `db/migrate/20261201120000_add_held_since_to_seats.rb` | Null token, `held_since`, backfill, check constraint |
+| `db/migrate/20261201130000_add_held_since_to_seats.rb` | Null token, `held_since`, backfill, check constraint |
 | `app/models/absence.rb` | What a revealed phase says about each absent or host-entered power (D1, D2, D6, D8) |
 | `app/helpers/absence_helper.rb` | The notes' words, and the groups with no rows (Words table) |
 | `app/views/results/_absence_note.html.erb` | One note's markup |
@@ -118,7 +118,7 @@ The source scan (AC-4.13) goes in `spec/models/seat_write_scan_spec.rb`: `token_
 **Implementation.**
 
 ```ruby
-# db/migrate/20261201120000_add_held_since_to_seats.rb
+# db/migrate/20261201130000_add_held_since_to_seats.rb
 class AddHeldSinceToSeats < ActiveRecord::Migration[8.1]
   def up
     change_column_null :seats, :token_digest, true

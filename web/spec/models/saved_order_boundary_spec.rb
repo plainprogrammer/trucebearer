@@ -13,7 +13,7 @@ RSpec.describe "The saved-orders boundary" do
   it "is named only by the model, Seat, Phase's reveal, the migration and the schema (AC-7.8)" do
     allowed = %w[app/models/saved_order.rb app/models/seat.rb app/models/phase.rb db/schema.rb]
     # The second migration's rollback deletes an unheld seat's rows by raw SQL, which names the table (spec 048 phase 1).
-    migrations = %r{\Adb/migrate/(?:\d+_create_phases_saved_orders_and_submissions|20261201120000_add_held_since_to_seats)\.rb\z}
+    migrations = %r{\Adb/migrate/(?:\d+_create_phases_saved_orders_and_submissions|20261201130000_add_held_since_to_seats)\.rb\z}
     outside = naming.reject { |path| allowed.include?(path) || path.match?(migrations) }
 
     expect(outside).to be_empty, "names the saved orders outside the boundary: #{outside.join(', ')}"
@@ -36,11 +36,15 @@ RSpec.describe "The saved-orders boundary" do
     expect(outside).to be_empty, "reads orders outside the seat and its own controller: #{outside.map(&:first).join(', ')}"
   end
 
-  it "reads a whole phase's orders in one place, Phase's reveal (AC-7.8)" do
+  it "reads a whole phase's orders in three places, all in Phase: the reveal, the reopening's total and its removal (AC-7.8, spec 047 D13)" do
     phase = File.read(File.join(root, "app/models/phase.rb"))
     reveal = phase[/def reveal!.*?\n  end\n/m]
+    lines = phase.lines.select { |line| line.match?(name) }
 
-    expect(phase.scan(name).size).to eq(1)
+    expect(lines.size).to eq(3) # the pattern matches code lines only: no comment of the file names the model or the table
+    expect(lines.grep(/\A\s*#/)).to be_empty
     expect(reveal).to include("SavedOrder.joins(:seat).where(phase_id: id)")
+    expect(phase).to include("def order_total = SavedOrder.where(phase_id: id).count")
+    expect(phase).to include("def discard_orders! = SavedOrder.where(phase_id: id).destroy_all")
   end
 end

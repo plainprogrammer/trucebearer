@@ -33,16 +33,18 @@ RSpec.describe "Who writes and broadcasts the status" do
     expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def reissue_seat!.*?\n  end\n/m]).to include("broadcast_seat_status")
     expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def edit_position!.*?\n  end\n/m]).to include("broadcast_seat_status") # spec 027 AC-7.9
     expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def take_seat!.*?\n  end\n/m]).to include("broadcast_seat_status") # spec 048 AC-1.5
-    # And nowhere else: one call in Seat, one in Phase, the definition and three calls in Game (a join, the reissue and spec 027's edit).
+    expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def reopen_latest!.*?\n  end\n/m]).to include("broadcast_seat_status") # spec 047 D6
+    # And nowhere else: one call in Seat, one in Phase, and in Game the definition and four calls (a join, the reissue, spec 027's edit and spec 047's reopening).
     calls = %w[app/models/seat.rb app/models/phase.rb app/models/game.rb].to_h { |path| [ path, code.call(Rails.root.join(path).to_s).scan("broadcast_seat_status").size ] }
-    expect(calls).to eq("app/models/seat.rb" => 1, "app/models/phase.rb" => 1, "app/models/game.rb" => 4)
+    expect(calls).to eq("app/models/seat.rb" => 1, "app/models/phase.rb" => 1, "app/models/game.rb" => 5)
   end
 
-  it "calls broadcast_results_refresh only from Phase#reveal!, once (spec 025 AC-4.6)" do
+  it "calls broadcast_results_refresh only from Phase#reveal! and Game#reopen_latest!, once each (spec 025 AC-4.6, spec 047 D6)" do
     expect(named.call(/broadcast_results_refresh/)).to match_array(%w[app/models/game.rb app/models/phase.rb])
     expect(text.call(Rails.root.join("app/models/phase.rb").to_s)[/def reveal!.*?\n  end\n/m]).to include("broadcast_results_refresh")
+    expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def reopen_latest!.*?\n  end\n/m]).to include("broadcast_results_refresh")
     calls = %w[app/models/phase.rb app/models/game.rb].to_h { |path| [ path, code.call(Rails.root.join(path).to_s).scan("broadcast_results_refresh").size ] }
-    expect(calls).to eq("app/models/phase.rb" => 1, "app/models/game.rb" => 1) # the call, and the definition
+    expect(calls).to eq("app/models/phase.rb" => 1, "app/models/game.rb" => 2) # in Game: the definition, and the reopening
   end
 
   it "names the cable only in Game's message and broadcast methods and in the two channels, which send a subscriber the same messages (AC-2.7c, AC-9.7, spec 025 AC-4.6)" do

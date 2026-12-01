@@ -4,6 +4,7 @@
 <section class="results stack" aria-labelledby="results-heading" data-results data-phase="<%= results.phase.number %>">
   <h2 id="results-heading">Results: <%= results.phase.title %></h2>
   <%= link_to "Skip to orders", "#enter-orders", class: "button button--secondary" if skip %>
+  <% if results.reopened? %><p><%= render "results/changed_marker", text: changed_marker_sentence(results) %></p><% end %>
   <%# The game's last phase says who won above its rows (spec 046 D11). %>
   <%= render "shared/game_over", game: game if local_assigns.fetch(:game_over, true) && game.over? && results.phase == game.phases.last %>
   <% if results.paradox? %>

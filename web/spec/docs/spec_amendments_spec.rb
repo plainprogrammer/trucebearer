@@ -340,25 +340,25 @@ RSpec.describe "Spec amendments" do
 
   it "records spec 048's absent wording and the two invariants in spec 022's changelog (spec 048 AC-6.6)" do
     _, row, version = row_of_048("022-phase-lifecycle")
-    expect(version).to eq("1.14.0")
+    expect(version).to eq("1.15.0")
     expect(row).to include("AC-1.2").and include("AC-4.13").and include("no one has joined").and include("Absent: nobody holds it")
   end
 
   it "records spec 048's Absent state and the snapshot on a join in spec 024's changelog (spec 048 AC-6.6)" do
     _, row, version = row_of_048("024-live-status")
-    expect(version).to eq("1.5.0")
+    expect(version).to eq("1.6.0")
     expect(row).to include("Absent").and include("D3").and include("AC-1.5").and include("snapshot").and include("take_seat!")
   end
 
   it "records spec 048's notes in spec 025's changelog (spec 048 AC-6.6)" do
     _, row, version = row_of_048("025-reveal-results")
-    expect(version).to eq("1.6.0")
+    expect(version).to eq("1.7.0")
     expect(row).to include("D6").and include("D8").and include("note").and include("Entered by the host").and include("absent")
   end
 
   it "records spec 048's step-in into a power nobody holds in spec 026's changelog, with AC-8.6's writers (spec 048 AC-6.6)" do
     _, row, version = row_of_048("026-step-in")
-    expect(version).to eq("1.4.0")
+    expect(version).to eq("1.5.0")
     expect(row).to include("D7").and include("AC-1.5").and include("stranger response").and include("reissue").and include("unheld")
     expect(row).to include("AC-8.6").and include("app/models/step_in.rb").and include("app/models/game.rb").and include("app/controllers/concerns/game_access.rb")
     expect(row).to include("allowed").and include("not required")
@@ -366,7 +366,7 @@ RSpec.describe "Spec amendments" do
 
   it "records spec 048's reading of AC-5.1 and Known limits in spec 046's changelog (spec 048 AC-6.6)" do
     _, row, version = row_of_048("046-retreats-adjustments")
-    expect(version).to eq("1.1.0")
+    expect(version).to eq("1.2.0")
     expect(row).to include("AC-5.1").and include("Known limits").and include("Absent").and include("Not submitted")
   end
 
@@ -415,5 +415,34 @@ RSpec.describe "Spec amendments" do
 
     expect(row).to include("CleanName").and include("clean_name")
     expect(spec).to include("CleanName")
+  end
+
+  # Spec 047 AC-9.3: each older spec this feature changes has a changelog row naming it and the criteria it changed. The row is found by
+  # the text "spec 047", and the spec's version line has reached it.
+  {
+    "022-phase-lifecycle" => %w[D3 AC-4.12 AC-4.3 AC-2.12 FR-9 AC-7.8 AC-6.4],
+    "024-live-status" => %w[D3 AC-2.7b D10 FR-7 AC-9.4],
+    "025-reveal-results" => %w[D2 AC-1.8 AC-4.6 D8],
+    "026-step-in" => %w[D1 D2 D10 AC-5.1 D11],
+    "027-position-editor" => %w[D4 D1],
+    "046-retreats-adjustments" => %w[D11 AC-7.5 D3]
+  }.each do |dir, items|
+    it "records spec 047's changes to #{dir} in its changelog (spec 047 AC-9.3)" do
+      spec = File.read(File.expand_path("../../docs/specs/#{dir}/spec.md", __dir__))
+      row = spec.lines.find { |line| line.start_with?("| ") && line.include?("spec 047") }
+
+      expect(row).not_to be_nil
+      items.each { |item| expect(row).to include(item) }
+      version = row[/\A\| (\d+\.\d+\.\d+) \|/, 1]
+      expect(Gem::Version.new(spec[/\*\*Version:\*\* (\d+\.\d+\.\d+)/, 1])).to be >= Gem::Version.new(version)
+    end
+  end
+
+  it "records the reopening in the CHANGELOG under Unreleased, in its own lines (spec 047 AC-9.4)" do
+    changelog = File.read(File.expand_path("../../CHANGELOG.md", __dir__))
+    unreleased = changelog[/## Unreleased.*?(?=\n## \d)/m].to_s
+
+    expect(unreleased).to include("#47")
+    expect(unreleased).to include("reopen")
   end
 end

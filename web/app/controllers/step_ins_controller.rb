@@ -14,6 +14,9 @@ class StepInsController < ApplicationController
       redirect_to game_step_in_orders_path(@game.public_id, @power, @phase.number), status: :see_other
     when :revealed # the phase was revealed between the page's check and the write: nothing was written
       phase_revealed!
+    when :gone # a reopening removed the phase since the confirmation was drawn (spec 047 D10): nothing was written
+      flash[:banner] = { "kind" => "info", "text" => "That phase was taken back." }
+      redirect_to game_step_in_path(@game.public_id, @power, @game.current_phase.number), status: :see_other
     when :taken # a joiner took the seat after the host read the unheld words (spec 048 D7)
       flash[:banner] = { "kind" => "info", "text" => "Someone took that seat. Confirm again." }
       redirect_to game_step_in_path(@game.public_id, @power, @phase.number), status: :see_other

@@ -3,7 +3,7 @@
 <div class="stack">
   <h1><%= @stepped_in_page ? "#{power_name(@seat.power)}'s orders" : "Your orders" %></h1>
   <%= render "phases/header", phase: @phase, power: @seat.power %>
-  <%= render "shared/banner", kind: "danger", text: "The host has already revealed this phase. Your orders were not saved." %>
+  <%= render "shared/banner", kind: "danger", text: @taken_back ? "That phase was taken back. Your orders were not saved." : "The host has already revealed this phase. Your orders were not saved." %>
   <% if @game.over? %>
     <%# An over game has no current phase to go to: the link leads to the last results, never back to this page (spec 046 AC-7.5). %>
     <% last = @game.current_phase.number %>

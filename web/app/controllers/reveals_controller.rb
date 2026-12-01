@@ -12,6 +12,9 @@ class RevealsController < ApplicationController
   def create
     result = begin
       @phase.reveal!
+    rescue Phase::Gone # a reopening took this phase back between the page and the tap (spec 047 D10)
+      flash[:banner] = { "kind" => "info", "text" => "That phase was taken back." }
+      return redirect_to(game_host_path(@game.public_id), status: :see_other)
     rescue RulesEngine::InvalidInput => error
       # The message can hold an order, so it is neither shown nor logged (spec 022 AC-4.10).
       Rails.logger.warn("reveal failed: #{error.class}")

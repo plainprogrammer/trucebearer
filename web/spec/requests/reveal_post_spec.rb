@@ -152,8 +152,10 @@ RSpec.describe "Revealing a phase", type: :request do
     end
   end
 
+  # Spec 047 amends this: the host can take back the latest reveal, one phase at a time, through one confirmation and one POST. Nothing
+  # else reopens, undoes or deletes a phase.
   describe "no undo (AC-4.12)" do
-    it "has no route that reopens, undoes or deletes a phase" do
+    it "has no route that undoes or deletes a phase, and one host-only route that reopens the latest revealed phase" do
       routes = Rails.application.routes.routes.map { |route| [ route.verb, route.path.spec.to_s.sub("(.:format)", "") ] }
       phase_routes = routes.select { |_, path| path.include?("phases") }
 
@@ -163,6 +165,8 @@ RSpec.describe "Revealing a phase", type: :request do
         # Spec 025: the results of a revealed phase, read-only pages for a seat and for the host.
         [ "GET", "/games/:public_id/phases/:number/results" ], [ "GET", "/games/:public_id/host/phases/:number/results" ],
         [ "GET", "/games/:public_id/host/phases/:number/reveal" ], [ "POST", "/games/:public_id/host/phases/:number/reveal" ],
+        # Spec 047: the host takes back the latest reveal (the confirmation and the reopening).
+        [ "GET", "/games/:public_id/host/phases/:number/reopen" ], [ "POST", "/games/:public_id/host/phases/:number/reopen" ],
         # Spec 026: the step-in confirmation and its record carry the phase number, and neither touches a phase.
         [ "GET", "/games/:public_id/host/seats/:power/phases/:number/step-in" ], [ "POST", "/games/:public_id/host/seats/:power/phases/:number/step-in" ],
         [ "GET", "/games/:public_id/host/seats/:power/phases/:number/orders" ], [ "PUT", "/games/:public_id/host/seats/:power/phases/:number/orders" ],
@@ -174,7 +178,8 @@ RSpec.describe "Revealing a phase", type: :request do
         [ "GET", "/games/:public_id/host/phases/:number/position/owners" ], [ "PUT", "/games/:public_id/host/phases/:number/position/owners" ],
         [ "GET", "/games/:public_id/host/phases/:number/position/date" ], [ "PUT", "/games/:public_id/host/phases/:number/position/date" ]
       ])
-      expect(routes.map(&:last).grep(/reopen|undo|unreveal/)).to be_empty
+      expect(routes.map(&:last).grep(/undo|unreveal/)).to be_empty
+      expect(routes.map(&:last).grep(/reopen/)).to eq([ "/games/:public_id/host/phases/:number/reopen" ] * 2)
     end
   end
 

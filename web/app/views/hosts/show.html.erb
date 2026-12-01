@@ -9,6 +9,7 @@
     <%= render "shared/game_over", game: @game %>
   <% else %>
     <%= render "phases/skipped_note", game: @game %>
+    <%= render "reopenings/notice", phase: @phase, host: true %>
     <%= render "results/live", game: @game, phase: @phase %>
   <% end %>
   <%= render "results/section", results: @results, kind: :host, game: @game, earlier: [], banners: !@over, skip: false, game_over: false if @results %>
@@ -28,6 +29,7 @@
       <%= link_to "Reveal orders", game_reveal_path(@game.public_id, @phase.number), class: "button" %>
       <%= link_to "Edit the board", game_position_path(@game.public_id, @phase.number), class: "button button--secondary" %>
     <% end %>
+    <%= link_to "Reopen #{@reopenable.title}", game_reopen_path(@game.public_id, @reopenable.number), class: "button button--secondary" if @reopenable %>
     <% if @game.open? %>
       <% join_link = join_game_url(@game.join_code) %>
       <%= qr_card(join_link, label: "QR code to join the game", caption: join_code_text(@game.join_code)) %>

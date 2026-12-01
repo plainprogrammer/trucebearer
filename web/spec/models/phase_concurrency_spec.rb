@@ -11,7 +11,7 @@ RSpec.describe Phase, "under concurrent requests" do
 
   self.use_transactional_tests = false
 
-  after { [ Submission, SavedOrder, Phase, Seat, Game ].each(&:delete_all) }
+  after { [ Reopening, StepIn, Reissue, PositionEdit, Submission, SavedOrder, Phase, Seat, Game ].each(&:delete_all) }
 
   # Runs the block on its own thread and its own connection. The thread's value is the block's value, or the error it raised.
   def in_thread
@@ -119,6 +119,64 @@ RSpec.describe Phase, "under concurrent requests" do
     ensure
       gate << true
       [ first, second ].compact.each { |thread| thread.join(10) } # nothing may still be writing when the clean-up runs
+    end
+  end
+
+  # Spec 047 D10, AC-1.9: a reopening and a reveal of the phase after it, at the same time, on two real connections.
+  describe "a reopening and a reveal arriving together" do
+    let!(:first_id) { game.current_phase.id }
+
+    before { Phase.find(first_id).reveal! } # phase 2 is open, phase 1 revealed
+
+    it "lets the reveal win and refuses the reopening: phase 1 is no longer the latest revealed phase" do
+      second_id = game.open_phase.id
+      entered = Queue.new
+      gate = Queue.new
+      waited = Queue.new
+      hold_adjudication(entered: entered, gate: gate, calls: [])
+      reveal = reopen = nil
+
+      reveal = in_thread { Phase.find(second_id).reveal! }
+      expect(entered.pop(timeout: 10)).to be(true)
+      reopen = in_waiting_thread(waited) { Game.find(game.id).reopen_latest!(1) }
+      expect(waited.pop(timeout: 10)).to be(true) # the reopening had to wait for the reveal
+      gate << true
+
+      expect(reveal.value).to eq(Phase::Reveal.new(status: :revealed))
+      expect(reopen.value).to be_a(Game::NotReopenable)
+      expect(reopen.value.reason).to eq(:not_latest)
+      expect(Reopening.count).to eq(0)
+      expect(Phase.where(game_id: game.id, revealed_at: nil).count).to eq(1)
+    ensure
+      gate << true
+      [ reveal, reopen ].compact.each { |thread| thread.join(10) }
+    end
+
+    it "lets the reopening win and gives the waiting reveal Phase::Gone, with nothing stored for it" do
+      second = game.open_phase
+      entered = Queue.new
+      gate = Queue.new
+      waited = Queue.new
+      allow_any_instance_of(Phase).to receive(:discard_orders!).and_wrap_original do |original, *args|
+        entered << true
+        gate.pop(timeout: 10)
+        original.call(*args)
+      end
+      reopen = reveal = nil
+
+      reopen = in_thread { Game.find(game.id).reopen_latest!(1) }
+      expect(entered.pop(timeout: 10)).to be(true)
+      reveal = in_waiting_thread(waited) { second.reveal! }
+      expect(waited.pop(timeout: 10)).to be(true)
+      gate << true
+
+      expect(reopen.value).to eq(Phase.find(first_id))
+      expect(reveal.value).to be_a(Phase::Gone)
+      expect(Phase.where(game_id: game.id).pluck(:number)).to eq([ 1 ])
+      expect(Phase.find(first_id)).to be_open
+    ensure
+      gate << true
+      [ reveal, reopen ].compact.each { |thread| thread.join(10) }
     end
   end
 
