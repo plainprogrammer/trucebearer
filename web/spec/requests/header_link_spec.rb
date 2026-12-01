@@ -45,18 +45,19 @@ RSpec.describe "The header link", type: :request do
     def body_without_link(response)
       page = Nokogiri::HTML5(response.body)
       page.css("header a.app-header__link").each(&:remove)
+      page.css("main a.button[href='/games/new'], main a.button[href='/sign-in']").each(&:remove) # the home page's host button (spec 043 D6)
       page.css("section.callout").each(&:remove) # the seat page's offer differs by design: it names the account (spec 044 D3, D16)
       page.to_html.gsub(/\s+/, " ")
     end
 
-    it "get the same game pages, apart from the header link and the claim callout" do
+    it "get the same game pages, apart from the header link, the home page's host button and the claim callout" do
       created = create_game(power: "england")
       id = created.game.public_id
       paths = [ "/", "/games/#{id}", "/games/#{id}/host", "/about", "/join", "/games/#{id}/phases/1/orders" ]
 
-      signed_out = created.session
-      signed_in = open_session
-      %w[host seat].each { |kind| signed_in.cookies["#{kind}_#{id}"] = signed_out.cookies["#{kind}_#{id}"] }
+      seat_cookie = created.session.cookies["seat_#{id}"] # the host's own seat, as a guest holds it; neither browser is the host account
+      signed_out = open_session.tap { |session| session.cookies["seat_#{id}"] = seat_cookie }
+      signed_in = open_session.tap { |session| session.cookies["seat_#{id}"] = seat_cookie }
       signed_in.cookies["account_session"] = sign_in_session(make_account).first.cookies["account_session"]
 
       paths.each do |path|

@@ -29,14 +29,14 @@ RSpec.describe "The position editor screens", type: :system do
   end
 
   it "walks the host through every edit and shows France its notice (AC-9.1 to AC-9.3)" do
-    started = Game.start!(power: "germany")
+    started = Game.start!(host: host_account, power: "germany")
     game = started.game
     id = game.public_id
     france, france_token = game.take_seat!("france")
     france.save_orders!(game.current_phase, { "par" => json_of(rules_order(:hold, :france, :par)) }, submit: true)
 
     with_viewport(360) do
-      visit "/games/#{id}/host-link?token=#{started.host_token}"
+      sign_in_as_host(started)
       visit "/games/#{id}/seat-link?token=#{started.seat_token}"
       visit "/games/#{id}/host"
       expect(page).to have_link("Edit the board")

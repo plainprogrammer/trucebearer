@@ -6,7 +6,7 @@ require_relative "../support/rules_helpers"
 RSpec.describe Game, "#standings after a draw" do
   include RulesHelpers
 
-  let(:game) { Game.start!(power: "germany").game }
+  let(:game) { Game.start!(host: host_account, power: "germany").game }
 
   # Phase 1 is revealed with no orders, so phase 2 is the open phase; its position is replaced by `position` (a host's board edit would do the same) and the
   # host declares a draw after phase 1.

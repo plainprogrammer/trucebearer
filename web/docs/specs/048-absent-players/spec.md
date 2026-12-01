@@ -1,7 +1,7 @@
 # Feature 048: Handle absent players
 
 **Status:** Approved
-**Version:** 0.4.2
+**Version:** 0.4.3
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #48 (decision #34, recorded in `docs/architecture.md`)
@@ -13,7 +13,8 @@
 
 | Version | Date | Change |
 |---------|------|--------|
-| 0.4.2 | 2026-12-01 | Amended by spec 044 (claiming a guest seat, #44). **D7, D9:** a reissue that hands a seat over also ends an account's claim on it (said on the reissue confirmation, not in the host page's note); a claim never moves `held_since`, so it never ends a step-in (AC-4.15). No other change | 
+| 0.4.3 | 2026-12-01 | Amended by spec 044 (claiming a guest seat, #44). **D7, D9:** a reissue that hands a seat over also ends an account's claim on it (said on the reissue confirmation, not in the host page's note); a claim never moves `held_since`, so it never ends a step-in (AC-4.15). No other change | 
+| 0.4.2 | 2026-12-01 | Amended by spec 043 (host accounts, #43). Where this spec says "the host cookie" or "the host link", the host is now the signed-in account that hosts the game (spec 043 D9). No behaviour changes. |
 | 0.4.1 | 2026-12-01 | Patch after the implementation review: a step-in into an unheld seat ends when the seat becomes held, so the host cannot read the orders of a player they handed the seat to (D7, AC-4.15). No other change |
 | 0.4.0 | 2026-12-01 | Approved at Gate A by the coordinator under the maintainer's delegation, with one change, taken: an unheld seat is **reissuable** (it gets a token and a QR like any seat, and becomes held), so a power the host stepped into can be handed to a latecomer or a returning player later; it is the same reissue path decision #34 names for a stand-in (D7, D9). Consequences: a seat carries `held_since`, the time it first had a token, null while unheld, and "held at the reveal" is read from it and not from `created_at` (D1, D2, FR-2); `reissue_seat!` raises nothing for an unheld seat and sends the status snapshot when it makes a seat held (D3, FR-4); the confirmation copy while joining is open says so (Words); AC-4.9 is replaced and AC-4.14, AC-3.11 and AC-5.3 are added. Open questions 1 and 3 are answered: step-in is allowed while joining is open, and the table-wide "Entered by the host." plus the history row is the announcement |
 | 0.3.0 | 2026-12-01 | Changed after the second Fable review (verdict: changes required, 1 blocking, 13 non-blocking, all taken).<br>• **B1:** the unheld confirmation form carries a marker, so a confirmation made under the unheld words cannot become a step-in into a seat a joiner took first (D7, FR-3, AC-4.4, AC-4.5, AC-4.10).<br>• **Non-blocking:** the over-game Seats row, the step-in list's intro and the confirmation's leave sentence are in Words; the invariants of D2 are a source scan (AC-4.13); several unheld seats in one game, the error `reissue_seat!` raises, the part-ordered and rowless host-entered cases, which `{n}` the builds sentence uses, the movement-phase Given of AC-1.5, an enumerated AC-4.11, the board-edit limit and the CHANGELOG entry (AC-6.8) are added |

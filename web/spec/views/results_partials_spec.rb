@@ -5,7 +5,7 @@ require_relative "../support/results_fixtures"
 RSpec.describe "results partials", type: :view do
   include ResultsFixtures
 
-  let(:game) { Game.start!(power: "england").game }
+  let(:game) { Game.start!(host: host_account, power: "england").game }
 
   def order(type, power, at, **rest) = { "format" => 1, "type" => type, "power" => power, "at" => at }.merge(rest.transform_keys(&:to_s))
   def move_to(power, at, to) = order("move", power, at, destination: { "province" => to, "coast" => nil })
@@ -81,7 +81,7 @@ RSpec.describe "results partials", type: :view do
     expect(draw(clean).css("[data-paradox]")).to be_empty
     expect(draw(clean).at_css(".practice-note")).to be_nil
 
-    odd = revealed_phase_with(Game.start!(power: "england").game, outcomes: [], paradox: true)
+    odd = revealed_phase_with(Game.start!(host: host_account, power: "england").game, outcomes: [], paradox: true)
     expect(draw(odd).css("[data-paradox].banner--warning").size).to eq(1)
 
     # Spec 045 D4, AC-3.3: the engine settles a paradox now, so the banner says what it did and no longer calls the outcomes untrustworthy.

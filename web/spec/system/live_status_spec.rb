@@ -32,13 +32,13 @@ RSpec.describe "Live submission status", type: :system do
     end
   end
 
-  let(:started) { Game.start!(power: "germany") }
+  let(:started) { Game.start!(host: host_account, power: "germany") }
   let(:game) { started.game }
   let!(:england) { game.take_seat!("england") }
 
   it "shows the host England's submit and England's change of mind without a reload (AC-6.1)" do
     with_viewport(360) do
-      visit "/games/#{game.public_id}/host-link?token=#{started.host_token}"
+      sign_in_as_host(started)
       expect(page).to have_css("h1", text: "Your game")
       expect(page).to have_css("turbo-cable-stream-source[connected]", count: 2, visible: :all) # subscribed: Turbo sets this once the socket confirms
       expect(state_of("england")).to eq("Not submitted")

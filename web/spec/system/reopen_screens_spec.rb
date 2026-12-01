@@ -16,7 +16,7 @@ RSpec.describe "The reopening's screens at 360 pixels", type: :system do
     expect(small).to be_empty, "#{label}: controls under 44 by 44: #{small.join(', ')}"
   end
 
-  let(:started) { Game.start!(power: "germany") }
+  let(:started) { Game.start!(host: host_account, power: "germany") }
   let(:game) { started.game }
   let(:id) { game.public_id }
   let!(:england) { game.take_seat!("england") }
@@ -31,7 +31,7 @@ RSpec.describe "The reopening's screens at 360 pixels", type: :system do
 
   it "lays out the confirmation, the host page with a reopening, the seat page with the notice and a marked results page without scrolling sideways" do
     with_viewport(360) do
-      visit "/games/#{id}/host-link?token=#{started.host_token}"
+      sign_in_as_host(started)
       visit "/games/#{id}/host/phases/1/reopen"
       expect(page).to have_css(".confirm .button--danger")
       measure("the confirmation")
@@ -46,7 +46,7 @@ RSpec.describe "The reopening's screens at 360 pixels", type: :system do
       expect(page).to have_css("[data-open-block]", text: "reopened")
       measure("the history page with the reopening")
 
-      Capybara.using_session(:england) do # a browser that holds the host cookie would be sent to a step-in by another seat's link
+      Capybara.using_session(:england) do # a browser signed in as the host account would be sent to a step-in by another seat's link
         with_viewport(360) do
           visit "/games/#{id}/seat-link?token=#{england.last}"
           visit "/games/#{id}"

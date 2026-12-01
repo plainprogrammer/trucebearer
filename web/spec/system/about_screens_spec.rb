@@ -62,11 +62,12 @@ RSpec.describe "The About page on a phone", type: :system do
 
   it "keeps the footer link clear of the sticky action area at the end of an order screen (AC-7.3)" do
     settings("TRUCEBEARER_PASSPHRASE" => "open sesame")
+    sign_in_browser(host_account)
     with_viewport(360, 480) do # short, so the order screen overflows and the scroll below moves the page
       visit "/games/new"
       fill_in "Passphrase", with: "open sesame"
       click_button "England"
-      expect(page).to have_css("#host-link") # the game exists once the host page shows its link
+      expect(page).to have_css("h1", text: "Your game") # the game exists once the host page shows
       visit "/games/#{Game.order(:id).last.public_id}/phases/1/orders"
       expect(page).to have_css(".app-actions") # the order screen's sticky bar
       expect(evaluate_script("document.documentElement.scrollHeight > document.documentElement.clientHeight")).to be(true)

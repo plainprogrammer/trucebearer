@@ -1,7 +1,7 @@
 # Feature 042: Sign in with passkeys and an emailed link
 
 **Status:** Approved
-**Version:** 1.1.0
+**Version:** 1.2.0
 **Created:** 2026-11-30
 **Last Updated:** 2026-12-01
 **Issue:** #42 (decision: #32, closing comment of 30 November 2026)
@@ -13,7 +13,8 @@
 
 | Version | Date | Change |
 |---------|------|--------|
-| 1.1.0 | 2026-12-01 | Amended by spec 044 (claiming a guest seat, #44).<br>• **D1:** the account's name is shown nowhere beyond the account page; a claimed seat shows no name, and the claim offer names the viewer's own email (spec 044 D11).<br>• **D7 and D14:** one game access check reads the account session, `seat_of`, as a second way into a seat the account claimed; no stranger response, host check or stream does, and a signed-in and a signed-out browser differ by the header link and the claim callout.<br>• **AC-8.5:** holds for a browser that is not signed in |
+| 1.2.0 | 2026-12-01 | Amended by spec 044 (claiming a guest seat, #44).<br>• **D1:** the account's name is shown nowhere beyond the account page; a claimed seat shows no name, and the claim offer names the viewer's own email (spec 044 D11).<br>• **D7 and D14:** one game access check reads the account session, `seat_of`, as a second way into a seat the account claimed; no stranger response, host check or stream does, and a signed-in and a signed-out browser differ by the header link and the claim callout.<br>• **AC-8.5:** holds for a browser that is not signed in |
+| 1.1.0 | 2026-12-01 | Amended by spec 043 (host accounts, #43).<br>• **D14 and AC-8.5:** "no access check reads the account session" is no longer true: the host check reads it (spec 043 D1), and the passphrase is no longer unchanged: it is optional (spec 043 D2).<br>• **D2, AC-1.2, AC-1.10 and AC-4.8, and the "no return address" line:** they gain the one return path of D12, a claim path or a game's page that a signed-out host was sent from, kept in an encrypted cookie for 30 minutes, and a pending return outranks the passkey prompt.<br>• **Non-Goals:** "requiring a host to sign in" is built. |
 | 1.0.3 | 2026-11-30 | Patch after the implementation review: FR-3 names `OtherSessionsController` for "Sign out of other devices" (`SessionsController` only signs out), and a passkey sign-in's ceremony also clears the pending-link and challenge cookies of a browser that signs in or out. No behaviour of the spec changes |
 | 1.0.2 | 2026-11-30 | Patch while planning (Opus plan review): AC-7.6 is proved by config text and unit specs, because nothing in the suite boots production; AC-7.9's warning is for a mail setting given while mail is off (`TRUCEBEARER_HOST` is set on every deploy, so it alone is no sign); AC-1.7's newline is inside the address (only spaces are trimmed); AC-4.13's "no log line" is one the app writes itself (Rails' own request log lists the posted `name`, as for a game's name, spec 121). No behaviour changes |
 | 1.0.1 | 2026-11-30 | Patch while planning: the plan chose the table for the challenge store (FR-1, FR-2), because the test environment has no Solid Cache database to prove an atomic delete on; and AC-9.5 and Story 11 say the stylesheet limit of spec 020 FR-1 moves from 32 KB to 34 KB (34,816 bytes), as spec 022 raised it before, because 315 bytes are left. No behaviour changes |

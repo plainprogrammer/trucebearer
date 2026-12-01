@@ -1,7 +1,7 @@
 # Feature 046: Play retreat and adjustment phases
 
 **Status:** Approved
-**Version:** 1.3.0
+**Version:** 1.3.1
 **Created:** 2026-11-30
 **Last Updated:** 2026-12-01
 **Issue:** #46 (closes #135 and #144)
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.3.1 | 2026-12-01 | Amended by spec 043 (host accounts, #43). **AC-7.6:** "the host cookie" reads as the signed-in account that hosts the game (spec 043 D9). No behaviour changes. |
 | 1.3.0 | 2026-12-01 | Amended by spec 050 (the game history and ending a game, #50).<br>• **D11 and Non-Goals:** "what is #50's" is built, except playing on after a win: the final standings (`.sc-table`), the timeline and the host's draw exist. A game ended by a draw has no open phase, so it is over with no winner, and the seat page, the host page and the last results page say "Game over: the table agreed a draw." (the one helper that writes the sentence reads the draw).<br>• **AC-7.5:** every route it lists answers as for a game that ended by a win, in a game ended by a draw too; a reissue and a position edit that find no open phase end as the criterion says. The Known limit "no way to be closed by the host" is read as: a game can be ended by a draw, and cannot be played on after a win. Everything else stands |
 | 1.2.0 | 2026-12-01 | Amended by spec 048 (absent players, #48).<br>• **AC-5.1:** the powers the reveal page names as having something to order and not submitted read "Not submitted" when someone holds them and "Absent: nobody holds it" when nobody does; one sentence about civil disorder is added before the closing line, and the closing line of D15 is unchanged.<br>• **Known limits:** the first limit's movement-phase seat with no unit reads "Not submitted" when someone holds it and "Absent" when nobody does, in the status list as on the reveal page; "Nothing to do" still wins in a retreat or adjustment phase. |
 | 1.1.0 | 2026-12-01 | Amended by spec 047 (reopening a revealed phase, #47).<br>• **D11 and AC-7.5:** a phase that ended the game can be reopened; the host page of an over game offers the reopen entry as its only control that writes game state, and the two reopen routes answer in an over game. "Over" is still "no open phase", so a reopened game is no longer over.<br>• **D3 and D8:** the reveal that follows a reopening is the ordinary one. Everything else stands |

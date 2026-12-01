@@ -2,7 +2,7 @@ require "rails_helper"
 
 # Spec 048 D7: the host's confirmed step-in into a power, with the unheld seat made in the same transaction as the record.
 RSpec.describe "Game#step_in!" do
-  let(:game) { Game.start!(power: "england").game }
+  let(:game) { Game.start!(host: host_account, power: "england").game }
   let(:phase) { game.open_phase }
 
   it "makes an unheld seat and a step-in row for a power with no seat, given the marker (AC-4.3)" do

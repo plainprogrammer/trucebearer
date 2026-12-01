@@ -6,7 +6,7 @@ require_relative "../support/results_fixtures"
 RSpec.describe Absence do
   include ResultsFixtures
 
-  let(:game) { Game.start!(power: "england").game }
+  let(:game) { Game.start!(host: host_account, power: "england").game }
   let(:owned) { { kie: :germany, mun: :germany, war: :germany } }
 
   def notes_of(phase) = Absence.new(phase.reload).notes

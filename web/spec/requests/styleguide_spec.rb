@@ -3,7 +3,7 @@ require_relative "../support/stylesheets"
 
 RSpec.describe "Style guide", type: :request do
   components = %w[button link list field choice power-badge heading-text unit-icon supply-center-icon mono-text
-                join-code qr-card power-tile host-section callout phase-header banner confirm adjust-count unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer board-check drift-flag notice-page glyph changed-marker timeline event-log sc-table]
+                join-code qr-card power-tile host-section callout phase-header banner confirm adjust-count unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer board-check drift-flag notice-page glyph changed-marker timeline event-log sc-table empty-state]
   # The documented pairs other than the power pairs (spec FR-3).
   non_power_pair_count = Contrast::DOCUMENTED_PAIRS.size
 
@@ -79,6 +79,14 @@ RSpec.describe "Style guide", type: :request do
       expect(cards.count { |card| card.at_css(".power-badge") }).to eq(3)
       expect(cards.map { |card| card.at_css(".game-card__title").text.squish }).to eq([ "Started 21 Nov 2026" ] * 3 + [ "Friday group" ])
       expect(cards.last.at_css(".game-card__note").text.squish).to eq("Started 21 Nov 2026")
+    end
+
+    it "shows the empty state as one muted sentence in a paragraph, with no link and no glyph (spec 043 AC-9.2)" do
+      sample = page.css("section[data-component=empty-state] p.empty-state")
+
+      expect(sample.size).to eq(1)
+      expect(sample.first.text.squish).to be_present
+      expect(sample.first.css("a, svg, img")).to be_empty
     end
 
     it "shows the prose, key-value and footer samples (spec 051 AC-6.1)" do

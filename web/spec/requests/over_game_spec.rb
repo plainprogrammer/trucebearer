@@ -226,8 +226,7 @@ RSpec.describe "A game that is over", type: :request do
     end
 
     it "sends the host browser that holds a foreign seat cookie to the host page, and deletes that cookie" do
-      phone = open_session
-      phone.get "/games/#{id}/host-link", params: { token: created.host_token }
+      phone = sign_in_session(created.account).first
       phone.cookies["seat_#{id}"] = signed("seat_#{id}", england_and_token.last)
       phone.get "/games/#{id}"
 
@@ -272,27 +271,26 @@ RSpec.describe "A game that is over", type: :request do
       expect(card.at_css(".phase-header__title").text).to eq(game.phases.last.title)
     end
 
-    it "lists the game for a browser that holds only the host cookie, linking to the host page" do
-      phone = open_session
-      phone.get "/games/#{id}/host-link", params: { token: created.host_token }
+    it "lists the over game to a browser signed in as the host that holds no cookie of the game, as a card to the host page (spec 043 D6)" do
+      phone = sign_in_session(created.account).first
       phone.get "/"
 
-      cards = page(phone).css("a.game-card")
-      expect(cards.map { |card| card["href"] }).to eq([ "/games/#{id}/host" ])
-      expect(cards.first.at_css(".phase-header__title").text).to eq(game.phases.last.title)
+      expect(page(phone).css("a.game-card").map { |card| card["href"] }).to eq([ "/games/#{id}/host" ])
     end
 
     it "reads the latest phase of each held game in one query, over-game or not" do
-      other = Game.start!(power: "france")
+      other = Game.start!(host: host_account, power: "france")
       sql = []
       counter = ->(*, payload) { sql << payload[:sql] if payload[:name] != "SCHEMA" && payload[:sql].match?(/FROM "(?:games|seats|phases)"/) }
-      phone = open_session
-      phone.get "/games/#{id}/host-link", params: { token: created.host_token }
+      phone = created.session
       phone.get "/games/#{other.game.public_id}/seat-link", params: { token: other.seat_token }
       ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { phone.get "/" }
 
       expect(page(phone).css("a.game-card").size).to eq(2)
-      expect(sql.size).to be <= 3, sql.join("\n")
+      # Three for the cookies' games, seats and phases, plus two more for a signed-in account's own games and their seats (spec 043 D6);
+      # the phases are still read in one query for every game of both sources.
+      expect(sql.count { |query| query.include?('FROM "phases"') }).to eq(1), sql.join("\n")
+      expect(sql.size).to be <= 5, sql.join("\n")
     end
   end
 

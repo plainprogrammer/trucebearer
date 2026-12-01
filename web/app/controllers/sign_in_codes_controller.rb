@@ -16,7 +16,7 @@ class SignInCodesController < ApplicationController
       account, made = SignInLink.account_for(result.email)
       start_session_for(account)
     end
-    return redirect_to(made ? new_account_passkey_path : root_path, status: :see_other) if result.is_a?(SignInLink)
+    return redirect_to(landing_path(made), status: :see_other) if result.is_a?(SignInLink)
 
     @row = pending_rows.live.last
     @error = "That code didn't work."

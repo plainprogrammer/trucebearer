@@ -96,13 +96,14 @@ RSpec.describe "The player's page and seat links", type: :request do
       end
     end
 
-    it "does not take the host token for a seat token, nor the seat token for a host token" do
+    it "does not take a playtest game's host token for a seat token, nor a seat token for a host token" do
+      legacy = legacy_game
+      legacy_id = legacy.game.public_id
       phone = open_session
-      phone.get "/games/#{id}/seat-link", params: { token: created.host_token }
+      phone.get "/games/#{legacy_id}/seat-link", params: { token: legacy.host_token }
       expect(stranger_page?(phone.response)).to be(true)
 
-      _seat, token = game.take_seat!("france")
-      phone.get "/games/#{id}/host-link", params: { token: token }
+      phone.get "/games/#{legacy_id}/host-link", params: { token: legacy.seat_token }
       expect(stranger_page?(phone.response)).to be(true)
       expect(cookie_lines(phone.response).grep(/\A(?:host|seat)_/)).to be_empty
     end

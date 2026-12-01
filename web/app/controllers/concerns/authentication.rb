@@ -1,6 +1,6 @@
 # The account session of a request: the cookie, the row behind it, and the three things a controller does with it (spec 042 D7).
-# It never touches the guest cookies (host_, seat_, step_in_). One game access check reads it, `seat_of`, as a seat's second way in
-# (spec 044 D5, D14); no stranger response, host check or stream does.
+# It never touches the guest cookies (host_, seat_, step_in_). Two game access checks read it: host? (spec 043 D1) and `seat_of`, a seat's
+# second way in (spec 044 D5, D14); no stranger response or stream does.
 module Authentication
   extend ActiveSupport::Concern
 
@@ -43,6 +43,7 @@ module Authentication
     Current.session&.destroy
     reset_session
     forget_sign_in_state
+    cookies.delete(SignInReturn::RETURN_COOKIE)
     cookies.delete(COOKIE)
     Current.reset
   end
@@ -52,6 +53,9 @@ module Authentication
     cookies.delete(:sign_in_pending)
     cookies.delete(:passkey_nonce)
   end
+
+  # Where a successful sign-in lands: the stored return path once (spec 043 D12), else spec 042's landing.
+  def landing_path(account_made) = take_return || (account_made ? new_account_passkey_path : root_path)
 
   # A page sends a signed-out browser to sign in, with no return address (so no open redirect); a JSON route says so in JSON.
   def require_account

@@ -30,14 +30,14 @@ RSpec.describe "Screens of the phase lifecycle", type: :system do
 
   [ 360, 768 ].each do |width|
     it "has no sideways scroll and no small tap target on any screen at #{width} pixels wide, through a whole round" do
-      started = Game.start!(power: "england")
+      started = Game.start!(host: host_account, power: "england")
       game = started.game
       id = game.public_id
       france, = game.take_seat!("france")
       france.save_orders!(game.current_phase, { "par" => json_of(rules_order(:hold, :france, :par)) })
 
       with_viewport(width) do
-        visit "/games/#{id}/host-link?token=#{started.host_token}"
+        sign_in_as_host(started)
         visit "/games/#{id}/seat-link?token=#{started.seat_token}"
 
         visit "/games/#{id}"
@@ -152,7 +152,7 @@ RSpec.describe "Retreat and adjustment screens at phone width", type: :system do
 
   # A game whose open phase holds the given position, and a seat for the power under test.
   def game_in(power, **position)
-    started = Game.start!(power: "england")
+    started = Game.start!(host: host_account, power: "england")
     started.game.open_phase.update_columns(position: rules_position(**position))
     token = power == "england" ? started.seat_token : started.game.take_seat!(power).last
     visit "/games/#{started.game.public_id}/seat-link?token=#{token}"

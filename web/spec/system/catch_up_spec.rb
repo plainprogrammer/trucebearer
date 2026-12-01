@@ -8,7 +8,7 @@ require_relative "../support/results_fixtures"
 RSpec.describe "Catching up after a disconnect", type: :system do
   include ResultsFixtures
 
-  let(:started) { Game.start!(power: "germany") }
+  let(:started) { Game.start!(host: host_account, power: "germany") }
   let(:game) { started.game }
   let(:id) { game.public_id }
   let!(:england) { game.take_seat!("england") } # [seat, token]
@@ -54,7 +54,7 @@ RSpec.describe "Catching up after a disconnect", type: :system do
   def host_reveals
     Capybara.using_session(:revealer) do
       with_viewport(360) do
-        visit "/games/#{id}/host-link?token=#{started.host_token}"
+        sign_in_as_host(started)
         click_on "Reveal orders"
         click_button "Reveal orders"
         expect(page).to have_css(".banner--info", text: "was revealed")

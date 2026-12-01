@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_170000) do
   create_table "accounts", force: :cascade do |t|
     t.string "email", null: false
     t.string "name"
@@ -49,15 +49,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_160000) do
 
   create_table "games", force: :cascade do |t|
     t.string "public_id", null: false
-    t.string "host_token_digest", null: false
+    t.string "host_token_digest"
     t.string "join_code", limit: 6, null: false
     t.datetime "joining_closed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "name"
+    t.integer "host_account_id"
+    t.index ["host_account_id"], name: "index_games_on_host_account_id"
     t.index ["host_token_digest"], name: "index_games_on_host_token_digest", unique: true
     t.index ["join_code"], name: "index_games_on_join_code_while_open", unique: true, where: "joining_closed_at IS NULL"
     t.index ["public_id"], name: "index_games_on_public_id", unique: true
+    t.check_constraint "(host_account_id IS NULL) != (host_token_digest IS NULL)", name: "games_have_one_host_or_one_link"
     t.check_constraint "name IS NULL OR length(name) BETWEEN 1 AND 40", name: "games_name_is_none_or_1_to_40"
   end
 
@@ -191,6 +194,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_160000) do
   add_foreign_key "board_flags", "phases"
   add_foreign_key "board_flags", "seats"
   add_foreign_key "draws", "phases"
+  add_foreign_key "games", "accounts", column: "host_account_id"
   add_foreign_key "passkeys", "accounts", on_delete: :cascade
   add_foreign_key "phases", "games"
   add_foreign_key "position_edits", "phases"

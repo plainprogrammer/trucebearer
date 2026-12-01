@@ -4,7 +4,7 @@ require_relative "../support/rules_helpers"
 RSpec.describe "Held seats" do
   include RulesHelpers
 
-  let(:game) { Game.start!(power: "england").game }
+  let(:game) { Game.start!(host: host_account, power: "england").game }
 
   it "sets held_since when a seat is made by start! and by take_seat!" do
     expect(game.seats.find_by(power: "england").held_since).to be_within(5.seconds).of(Time.current)

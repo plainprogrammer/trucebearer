@@ -109,7 +109,7 @@ RSpec.describe "Reissuing a seat", type: :request do
   end
 
   describe "the old phone (AC-7.5)" do
-    it "gets the stranger page and loses its cookie, while the host cookie stays valid" do
+    it "gets the stranger page and loses its cookie, while the host account stays host" do
       player, _token = france_joins
       player.get "/games/#{id}"
       expect(player.response).to have_http_status(:ok)
@@ -176,7 +176,7 @@ RSpec.describe "Reissuing a seat", type: :request do
     end
   end
 
-  describe "a phone without the host cookie (AC-7.9)" do
+  describe "a phone not signed in as the host account (AC-7.9)" do
     it "gets the stranger page for both pages and the digest is unchanged" do
       game.take_seat!("france")
       before = digest_of("france")

@@ -131,7 +131,7 @@ RSpec.describe "Raising a board flag", type: :request do
 
   it "is the stranger response for a stranger, a host browser with no seat, and another game's seat, and writes nothing (AC-2.6)" do
     other = create_game(power: "italy")
-    host_only = open_session.tap { |session| session.get "/games/#{id}/host-link", params: { token: created.host_token } }
+    host_only = sign_in_session(created.account).first
     sessions = [ open_session, host_only, other.session ]
 
     sessions.each do |session|
@@ -142,9 +142,9 @@ RSpec.describe "Raising a board flag", type: :request do
   end
 
   it "sends a host browser that holds a foreign seat's cookie to the step-in page and writes nothing (AC-2.6)" do
-    both = open_session # the seat cookie first, then the host cookie: a browser that is the host's and holds France's seat
+    both = open_session # the seat cookie first, then the host account: a browser that is the host's and holds France's seat
     both.get "/games/#{id}/seat-link", params: { token: france_and_token.last }
-    both.get "/games/#{id}/host-link", params: { token: created.host_token }
+    sign_in_session(created.account, session: both)
 
     both.post path, params: { flag: { note: "x" } }
 

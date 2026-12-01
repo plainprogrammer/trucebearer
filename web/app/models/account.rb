@@ -9,6 +9,8 @@ class Account < ApplicationRecord
   has_many :sessions, dependent: :delete_all
   has_many :passkeys, dependent: :delete_all
   has_many :claimed_seats, class_name: "Seat", dependent: :nullify # guest seats this account claimed (spec 044 D1)
+  # No dependent option: an account that hosts a game cannot be deleted (the foreign key refuses it, spec 043 D8).
+  has_many :hosted_games, class_name: "Game", foreign_key: :host_account_id, inverse_of: :host_account
 
   normalizes :name, with: ->(value) { CleanName.call(value) } # spec 121 D2's rules, shared with a game's name
   normalizes :email, with: ->(value) { Account.normalize_email(value).to_s }

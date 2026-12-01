@@ -55,26 +55,26 @@ RSpec.describe "A game's name", type: :model do
     end
 
     it "is cut by no one: the cleaned name is what is stored" do
-      expect(Game.start!(power: "england", name: "  Friday   group ").game.reload.name).to eq("Friday group")
+      expect(Game.start!(host: host_account, power: "england", name: "  Friday   group ").game.reload.name).to eq("Friday group")
     end
   end
 
   describe "Game.start! (D1)" do
     it "makes a game with no name when none is given" do
-      expect(Game.start!(power: "england").game.name).to be_nil
+      expect(Game.start!(host: host_account, power: "england").game.name).to be_nil
     end
 
     it "stores the name it is given" do
-      expect(Game.start!(power: "england", name: "Friday group").game.reload.name).to eq("Friday group")
+      expect(Game.start!(host: host_account, power: "england", name: "Friday group").game.reload.name).to eq("Friday group")
     end
 
     it "stores no name for a name that is blank after cleaning" do
-      expect(Game.start!(power: "england", name: "​ ").game.reload.name).to be_nil
+      expect(Game.start!(host: host_account, power: "england", name: "​ ").game.reload.name).to be_nil
     end
   end
 
   describe "the table's own check (D1)" do
-    let(:game) { Game.start!(power: "england").game }
+    let(:game) { Game.start!(host: host_account, power: "england").game }
 
     it "refuses a name longer than 40 characters, even past the model" do
       expect { game.update_columns(name: "x" * 41) }.to raise_error(ActiveRecord::CheckViolation)

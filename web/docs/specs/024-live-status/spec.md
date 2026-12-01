@@ -1,7 +1,7 @@
 # Feature 024: Show live submission status
 
 **Status:** Approved
-**Version:** 1.7.0
+**Version:** 1.7.1
 **Created:** 2026-11-26
 **Last Updated:** 2026-12-01
 **Issue:** #24, #105
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.7.1 | 2026-12-01 | Amended by spec 043 (host accounts, #43). **The host page's no-cache note:** the host page needs the signed-in host account, not the host cookie, and it is still sent with the same no-cache headers (spec 043 D9). No behaviour changes. |
 | 1.7.0 | 2026-12-01 | Amended by spec 050 (the game history and ending a game, #50).<br>• **AC-2.7 and AC-9.7:** the scans of the status stream and the results broadcast name the draw. `broadcast_results_refresh` has a third caller, `Game#declare_draw!`, once after the commit: `game.rb` names it three times (its definition, the reopening and the draw) and `phase.rb` once (the reveal). `broadcast_seat_status` is not called by the draw, because a game with no open phase has no status list to update. The scan lists the draw's method and counts the calls.<br>• Nothing else in the stream, the channels or the payloads changes: a phone whose results name is for a phase the draw removed is behind, and the channel sends it the one refresh as it does for a reopening. Everything else stands |
 | 1.6.0 | 2026-12-01 | Amended by spec 048 (absent players, #48).<br>• **D3, AC-1.1 and AC-1.2:** the status list has a fourth state word, "Absent", for a waited-for power nobody holds, with the `absent` glyph before the word and `seat-status__absent` on the state. One rule orders a row: "Nothing to do", else "Submitted", else "Absent" when unheld, else "Not submitted". The payload is still read from seats, submissions and the position, never from an order.<br>• **D3 and AC-2.7(b):** a join (`take_seat!`) and a reissue that makes an unheld seat held each send one status snapshot (spec 048 AC-1.5), so "Absent" turns to "Not submitted" on every open page; a failed cable call does not fail the join (D7). The scan's list of the places that name `broadcast_seat_status` gains `take_seat!`.<br>• The Non-Goals line and the Unseated-powers line that wait for #48 are read as settled by this row. |
 | 1.5.0 | 2026-12-01 | Amended by spec 047 (reopening a revealed phase, #47).<br>• **D3 and AC-2.7b:** `broadcast_seat_status` is also called after a reopening (`Game#reopen_latest!`), because the reopened phase keeps who had submitted; the scan counts four calls in `game.rb`.<br>• **D10 and FR-7, AC-9.4:** `ResultsChannel` treats a verified name whose number is above the game's latest phase (a page drawn for a phase a reopening removed) as behind: it streams and sends the one refresh. The two examples that rejected a number that does not exist or is beyond the integer range now stream and refresh; every other rejection stands. Everything else stands |

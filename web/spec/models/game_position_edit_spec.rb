@@ -8,7 +8,7 @@ RSpec.describe Game, "#edit_position!" do
   include ResultsFixtures
   include ActiveSupport::Testing::TimeHelpers
 
-  let(:started) { Game.start!(power: "england") }
+  let(:started) { Game.start!(host: host_account, power: "england") }
   let(:game) { started.game }
   let(:phase) { game.current_phase }
   let!(:england) { game.seats.find_by(power: "england") }

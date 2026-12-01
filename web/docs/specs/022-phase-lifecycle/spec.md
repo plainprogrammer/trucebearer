@@ -1,7 +1,7 @@
 # Feature 022: The phase lifecycle, open until the host reveals
 
 **Status:** Approved
-**Version:** 1.18.0
+**Version:** 1.19.0
 **Created:** 2026-11-26
 **Last Updated:** 2026-12-01
 **Issue:** #22
@@ -13,7 +13,8 @@
 
 | Version | Date | Change |
 |---------|------|--------|
-| 1.18.0 | 2026-12-01 | Amended by spec 044 (claiming a guest seat, #44). **D9:** a reissue clears the seat's claim with its token, in the same transaction, and the reissue confirmation says so when the seat is claimed | 
+| 1.19.0 | 2026-12-01 | Amended by spec 044 (claiming a guest seat, #44). **D9:** a reissue clears the seat's claim with its token, in the same transaction, and the reissue confirmation says so when the seat is claimed | 
+| 1.18.0 | 2026-12-01 | Amended by spec 043 (host accounts, #43).<br>• **FR-9:** the route table's row for the host link ("they set a cookie and redirect") now reads: a signed-in account that hosts the game is redirected to its host page, a signed-in account with the right proof gets the claim page, and everyone else gets the stranger response. It sets no cookie.<br>• **AC-2.12 and AC-4.4:** "the host cookie" and "the host's phone with the host cookie only" read as the signed-in account that hosts the game; the host cookie proves nothing on those routes. No behaviour of theirs changes. |
 | 1.17.0 | 2026-12-01 | Amended by spec 050 (the game history and ending a game, #50).<br>• **D1 and the lifecycle sentences:** an open phase is also removed, with everything in it, when the host declares a draw: its saved orders and submissions go, its step-ins, reissues and board changes are moved into the draw's record, and the game has no open phase, so it is over. A reveal is no longer the only way a phase stops being open.<br>• **AC-4.12:** the route list also gains `GET` and `POST /games/:public_id/host/phases/:number/draw`; the draw removes the open phase, never a revealed one.<br>• **FR-9:** the route table gains the four routes of spec 050: `GET /games/:id/history`, `GET /games/:id/phases/:n/replaced/:reopening`, and `GET` and `POST /games/:id/host/phases/:n/draw`. The history and the replaced results show no order; the draw's confirmation shows one count, to the host. Everything else stands |
 | 1.16.0 | 2026-12-01 | Amended by spec 049 (board drift, #49). **FR-9:** the route table gets rows for `POST /games/:id/phases/:n/board-flag` and `POST /games/:id/host/phases/:n/board-flags/:id/dismiss`, each "No orders", and the rows for the seat page and the host page say they also carry the board check (the power's own units and supply centers, read from the position) and the open flags' banners (a power, a time and a note, never an order) |
 | 1.15.0 | 2026-12-01 | Amended by spec 048 (absent players, #48).<br>• **AC-1.2 and AC-4.13:** the reveal page's row for a power nobody holds, which read "no one has joined", reads "Absent: nobody holds it" (with " (the host stepped in)" when a step-in into it was recorded for the phase), and a held power that has not submitted reads "Not submitted". The page also says in one sentence that a power that sends nothing is in civil disorder and follows the rules' defaults. A reveal while joining is open works as before.<br>• Nothing else about the lifecycle changes: the route table's rows and their secrecy classes are the same, and only the words of the pages that show a power's state are new. |

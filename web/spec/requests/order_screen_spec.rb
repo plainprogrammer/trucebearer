@@ -74,9 +74,9 @@ RSpec.describe "The order screen", type: :request do
     expect(rows).to eq([ "Army in London (LON) Move to Norway (NWY), needs a convoy", "Fleet in North Sea (NTH) Move to Norway (NWY)" ])
   end
 
-  it "answers a stranger, a host cookie only, and another game's seat with the stranger response (AC-1.7)" do
-    host_only = open_session.tap { |session| session.get "/games/#{id}/host-link", params: { token: created.host_token } }
-    sessions = { "no cookie" => open_session, "the host cookie only" => host_only, "another game's seat" => create_game.session }
+  it "answers a stranger, the host account without a seat cookie, and another game's seat with the stranger response (AC-1.7)" do
+    host_only = sign_in_session(created.account).first
+    sessions = { "no cookie" => open_session, "the host account without a seat cookie" => host_only, "another game's seat" => create_game.session }
     sessions.each do |name, session|
       session.get path
       expect(session.response).to have_http_status(:not_found), name

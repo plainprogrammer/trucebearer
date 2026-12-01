@@ -29,7 +29,7 @@ I own: `seat_claims`, `seats.account_id`, `Seat`, `GameAccess#seat_of` (the acco
 ## Phase 1: The claim on the seat (model)
 
 **Implements:** D1, D2 (the conditional write), D7, D8. **Satisfies:** AC-1.5, AC-1.6, AC-4.1, AC-4.4, AC-5.2, AC-5.3.
-**Files:** create `db/migrate/20261201160000_add_account_to_seats.rb`, `spec/models/seat_claim_spec.rb`; change `app/models/seat.rb`, `app/models/account.rb`, `app/models/game.rb` (`reissue_seat!`), `db/schema.rb`.
+**Files:** create `db/migrate/20261201170000_add_account_to_seats.rb`, `spec/models/seat_claim_spec.rb`; change `app/models/seat.rb`, `app/models/account.rb`, `app/models/game.rb` (`reissue_seat!`), `db/schema.rb`.
 **First failing test:** `spec/models/seat_claim_spec.rb` "claims an unclaimed seat for an account": `seat.claim_by(account)` returns `:claimed`, `seat.reload.account_id == account.id` (fails: no column, no method).
 
 Migration:

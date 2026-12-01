@@ -5,7 +5,7 @@ require_relative "../support/rules_helpers"
 RSpec.describe SavedOrder do
   include RulesHelpers
 
-  let(:game) { Game.start!(power: "england").game }
+  let(:game) { Game.start!(host: host_account, power: "england").game }
   let(:seat) { game.seats.first }
   let(:phase) { game.current_phase }
   let(:hold) { rules_order(:hold, :england, :lon) }
