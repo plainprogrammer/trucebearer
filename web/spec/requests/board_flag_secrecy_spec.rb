@@ -41,13 +41,13 @@ RSpec.describe "Board flags and secrecy", type: :request do
     expect(game.results_refresh_message).to eq(refresh)
   end
 
-  it "puts the note only on the host page and the flagging seat's own page (D9)" do
+  it "puts the note only on the host page, the host's reveal screen and the flagging seat's own page (D9, spec 171)" do
     france.post "/games/#{id}/phases/1/board-flag", params: { flag: { note: note } }
     game.phases.find_by(number: 1) # the open phase
 
     { "the host page" => [ host, "/games/#{id}/host", true ], "France's page" => [ france, "/games/#{id}", true ],
       "England's page" => [ england, "/games/#{id}", false ], "England's order screen" => [ england, "/games/#{id}/phases/1/orders", false ],
-      "France's order screen" => [ france, "/games/#{id}/phases/1/orders", false ], "the reveal page" => [ host, "/games/#{id}/host/phases/1/reveal", false ],
+      "France's order screen" => [ france, "/games/#{id}/phases/1/orders", false ], "the reveal page" => [ host, "/games/#{id}/host/phases/1/reveal", true ],
       "the position editor" => [ host, "/games/#{id}/host/phases/1/position", false ] }.each do |label, (session, path, shown)|
       session.get path
       expect(session.response.body.include?(note)).to eq(shown), label

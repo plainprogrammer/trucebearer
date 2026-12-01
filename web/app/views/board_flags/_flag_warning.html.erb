@@ -1,0 +1,9 @@
+<%# The reveal screen's warning that a board flag is open (spec 171 D1). Its only writer. locals: flags (the phase's open flags), game, phase.
+    Draws nothing without a flag. %>
+<% if flags.any? %>
+  <section class="stack" aria-labelledby="flag-warning-heading">
+    <h2 id="flag-warning-heading">The board may not match the table</h2>
+    <p>Board flags are open for <%= phase.title %>. You can still reveal, but the results are worked out from the board as the app holds it, so check it first.</p>
+    <% flags.each do |flag| %><%= render "board_flags/drift_flag", flag: flag, game: game, phase: phase, return_to: :reveal %><% end %>
+  </section>
+<% end %>

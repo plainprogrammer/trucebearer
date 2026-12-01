@@ -65,17 +65,19 @@ RSpec.describe "The host's flag banner", type: :request do
     expect(blocks).to be_empty
   end
 
-  it "shows no other viewer, page or message a trace of the flag or its note (AC-3.4)" do
+  it "shows no other seat's page or message a trace of the flag or its note, and shows the host's own pages and the flagging seat's page (AC-3.4, spec 171)" do
     flag_for(france, "my-secret-note")
 
-    pages = [ [ england, "/games/#{id}" ], [ england, "/games/#{id}/phases/1/orders" ], [ host, "/games/#{id}/host/phases/1/reveal" ] ]
-    pages.each do |session, path|
+    [ [ england, "/games/#{id}" ], [ england, "/games/#{id}/phases/1/orders" ] ].each do |session, path|
       session.get path
       expect(session.response.body).not_to include("my-secret-note"), path
       expect(session.response.body).not_to include("drift-flag"), path
     end
     france.get "/games/#{id}"
     expect(france.response.body).to include("my-secret-note") # its own page shows its own flag
+    host.get "/games/#{id}/host/phases/1/reveal"
+    expect(host.response.body).to include("my-secret-note") # the host's reveal screen warns of the flag (spec 171)
+    expect(host.response.body).to include("drift-flag")
   end
 
   it "ends the flag as dismissed, says so, keeps the board and the orders, and tells the seat (AC-3.5)" do
