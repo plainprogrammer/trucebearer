@@ -97,7 +97,7 @@ RSpec.describe "The reveal confirmation page", type: :request do
   end
 
   describe "who may open it (AC-4.4)" do
-    it "gives the stranger response to a seat without the host cookie, to no cookie, and to another game's host" do
+    it "gives the stranger response to a seat phone that is not signed in as the host, to no cookie, and to another game's host" do
       created = create_game(power: "england")
       id = created.game.public_id
       other = create_game(power: "france")

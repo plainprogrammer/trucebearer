@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 026 Story 7 (D5): a reissued seat link opened on a browser that holds the host cookie is a step-in, never a quiet takeover.
+# Spec 026 Story 7 (D5): a reissued seat link opened on a browser signed in as the host account is a step-in, never a quiet takeover.
 RSpec.describe "The reissue gap", type: :request do
   include RulesHelpers
 
@@ -125,7 +125,7 @@ RSpec.describe "The reissue gap", type: :request do
     end
   end
 
-  it "answers a wrong, old or malformed token the same with and without the host cookie (AC-7.6)" do
+  it "answers a wrong, old or malformed token the same signed in as the host and signed out (AC-7.6)" do
     reissue("france")
     old = france_and_token.last # dead since the reissue
     [ old, Token.generate, "x" ].each do |token|

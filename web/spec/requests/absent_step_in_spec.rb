@@ -299,7 +299,7 @@ RSpec.describe "Stepping into a power nobody holds", type: :request do
       expect(game.seat_for(nil)).to be_nil
     end
 
-    it "does not let a step-in cookie without the host cookie reach the seat" do
+    it "does not let a step-in cookie from a browser not signed in as the host reach the seat" do
       row = StepIn.last
       browser = open_session
       browser.cookies["step_in_#{id}"] = row.id.to_s

@@ -19,7 +19,7 @@ RSpec.describe "Revealing a phase", type: :request do
   def stranger_page?(response) = response.status == 404 && response.body.include?("We can't find that page.")
 
   describe "who may reveal (AC-4.4)" do
-    it "gives the stranger response, and changes nothing, to a seat without the host cookie, to no cookie, and to another game's host" do
+    it "gives the stranger response, and changes nothing, to a seat phone that is not signed in as the host, to no cookie, and to another game's host" do
       other = create_game(power: "france")
 
       [ seat_only_session(created), open_session, other.session ].each do |session|

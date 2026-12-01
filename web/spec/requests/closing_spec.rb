@@ -46,7 +46,7 @@ RSpec.describe "Closing joining", type: :request do
     end
   end
 
-  describe "a phone without the host cookie (AC-6.4)" do
+  describe "a phone not signed in as the host account (AC-6.4)" do
     it "gets the stranger page for the page and the post, and joining stays open" do
       phone = seat_only_session(created)
 

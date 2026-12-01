@@ -296,7 +296,7 @@ RSpec.describe "Stepping into a seat", type: :request do
       end
     end
 
-    it "ignores a cookie that is forged, of another name, of another seat's row, missing its row or without the host cookie (AC-5.3)" do
+    it "ignores a cookie that is forged, of another name, of another seat's row, missing its row or a browser not signed in as the host (AC-5.3)" do
       host.cookies["step_in_#{id}"] = "garbage"
       host.get screen
       expect_stranger(host, "garbage")
@@ -321,7 +321,7 @@ RSpec.describe "Stepping into a seat", type: :request do
       no_host = open_session
       no_host.cookies["step_in_#{id}"] = host.cookies["step_in_#{id}"]
       no_host.get screen
-      expect_stranger(no_host, "no host cookie")
+      expect_stranger(no_host, "not signed in as the host")
     end
 
     it "ignores a correctly signed cookie that names a row of another game (AC-5.3)" do

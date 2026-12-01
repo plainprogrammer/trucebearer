@@ -100,7 +100,7 @@ RSpec.describe "The host page and host links", type: :request do
       end
     end
 
-    it "shows the stranger page and drops a stale host cookie" do
+    it "shows the stranger page to a signed-out phone and drops its stale legacy host_ cookie" do
       created = create_game
       id = created.game.public_id
       phone = open_session

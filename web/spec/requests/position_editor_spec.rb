@@ -402,7 +402,7 @@ RSpec.describe "The position editor", type: :request do
       expect(write_state).to eq(before)
     end
 
-    it "is the stranger response for the host's own seat without the host cookie" do
+    it "is the stranger response for the host's own seat when the phone is not signed in as the host account" do
       seat_only = seat_only_session(created)
 
       routes.each do |verb, path|
