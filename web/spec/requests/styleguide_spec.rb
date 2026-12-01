@@ -3,7 +3,7 @@ require_relative "../support/stylesheets"
 
 RSpec.describe "Style guide", type: :request do
   components = %w[button link list field choice power-badge heading-text unit-icon supply-center-icon mono-text
-                join-code qr-card power-tile host-section phase-header banner confirm unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer glyph]
+                join-code qr-card power-tile host-section phase-header banner confirm adjust-count unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer glyph]
   # The documented pairs other than the power pairs (spec FR-3).
   non_power_pair_count = Contrast::DOCUMENTED_PAIRS.size
 
@@ -38,7 +38,7 @@ RSpec.describe "Style guide", type: :request do
       expect(section.css("ul.seat-status")).to be_empty # the three components are not drawn again here
       expect(page.css("[id]").map { |node| node["id"] }.tally.values.max).to eq(1)
       expect(page.css("section[data-component=banner] .banner svg.glyph").size).to eq(3)
-      expect(page.css("section[data-component=seat-status] .seat-status__state svg.glyph").size).to eq(21)
+      expect(page.css("section[data-component=seat-status] .seat-status__state svg.glyph").size).to eq(26) # three lists of seven, then five of the fourth: "Nothing to do" has none
       expect(page.css("section[data-component=results] .outcome-tag svg.glyph")).not_to be_empty
     end
 
@@ -152,27 +152,76 @@ RSpec.describe "Style guide", type: :request do
       expect(host.first.css(".button, a").size).to be >= 4
     end
 
-    it "shows results: a player group, a reading group with a dislodged row, and every tag, and no practice note (spec 025 AC-8.1, spec 029 AC-3.4)" do
+    it "shows results: a player group, a reading group with a dislodged row, a retreat and adjustment group, and every tag, and no practice note (spec 025 AC-8.1, spec 029 AC-3.4, spec 046 AC-8.1)" do
       section = page.at_css("section[data-component=results]")
 
-      expect(section.css(".result-group").size).to eq(2)
+      expect(section.css(".result-group").size).to eq(3)
       expect(section.css(".result-group--reading").size).to eq(1)
       expect(section.css(".result-group--reading .result-row--dislodged")).not_to be_empty
       shown = section.css(".outcome-tag").map(&:text).uniq
-      expect(shown).to include("Succeeded", "Bounced", "Support cut", "Dislodged", "Not a legal order")
-      expect(OutcomeHelper::OUTCOME_WORDS.values).to include(*shown) # every tag shown is a word of the table; the words of retreat and adjustment results join the sample in #46 (spec 045 D5)
+      expect(shown).to include("Succeeded", "Bounced", "Support cut", "Dislodged", "Not a legal order", "Disbanded")
+      expect(OutcomeHelper::OUTCOME_WORDS.values).to include(*shown) # every tag shown is a word of the table
       expect(section.at_css(".practice-note")).to be_nil
     end
 
-    it "shows the seat status with all submitted, none submitted and a mix, each list with an id of its own (spec 024 AC-8.1)" do
+    it "shows a bounced retreat with its note, a build and an implied disband in the results (spec 046 AC-8.1)" do
+      rows = page.css("section[data-component=results] .result-group[data-power=russia] .result-row")
+      shown = rows.map { |row| [ row.at_css(".result-row__unit").text.squish, row.at_css(".result-row__order").text.squish, row.at_css(".result-row__note")&.text ] }
+
+      expect(shown).to eq([
+        [ "Army in Warsaw (WAR)", "Retreat to Galicia (GAL)", "Bounced, so it was disbanded" ],
+        [ "Build in St Petersburg (STP)", "Build a fleet, south coast", nil ],
+        [ "Fleet in Sevastopol (SEV)", "Disband", "Removed (no order given)" ]
+      ])
+      expect(rows.map { |row| row.css(".outcome-tag").map(&:text) }).to eq([ [ "Bounced" ], [ "Succeeded" ], [ "Disbanded" ] ])
+      expect(rows[1].at_css(".unit-icon")).to be_present # a build has no unit yet, so it draws the type that was ordered
+    end
+
+    it "shows the adjustment count as Build 2 and Disband 1, through its partial (spec 046 AC-8.1)" do
+      counts = page.css("section[data-component=adjust-count] .adjust-count")
+
+      expect(counts.map { |count| count.at_css(".adjust-count__kind").text }).to eq([ "Build 2", "Disband 1" ])
+      expect(counts.map { |count| count.at_css(".adjust-count__chosen").text }).to eq([ "1 chosen", "0 chosen" ])
+    end
+
+    it "shows the unit row for a hold, a retreat that disbands, a build and a disband (spec 046 AC-8.1)" do
+      rows = page.css("section[data-component=unit-row] .unit-row").map do |row|
+        [ row.at_css(".unit-row__unit").text.squish, row.at_css(".unit-row__order").text.squish ]
+      end
+
+      expect(rows).to include(
+        [ "Army in Berlin (BER)", "holds" ],
+        [ "Army in Vienna (VIE)", "disbands" ],
+        [ "Build in St Petersburg (STP)", "Build a fleet, south coast" ],
+        [ "Build in Warsaw (WAR)", "no build" ],
+        [ "Army in Moscow (MOS)", "Disband" ]
+      )
+      expect(page.css("section[data-component=unit-row] .unit-row").size).to eq(6)
+    end
+
+    it "shows the picker for a move step, a retreat step and a build step (spec 046 AC-8.1)" do
+      steps = page.css("section[data-component=picker] .picker__draft")
+      lists = page.css("section[data-component=picker] ul.list")
+
+      # The unit's icon carries its power's initial as text, so the first word is cut off.
+      expect(steps.map { |draft| draft.css("p").map { |p| p.text.squish.sub(/\A[A-Z] (?=\w+ in )/, "") } }).to eq([
+        [ "Fleet in Kiel (KIE)", "Move" ], [ "Army in Vienna (VIE)", "Retreat" ], [ "Build in St Petersburg (STP)" ]
+      ])
+      retreat_words = lists[1].css(".picker__choice").map { |choice| choice.text.squish }
+      expect(retreat_words).to eq([ "Budapest (BUD)", "Galicia (GAL)", "Trieste (TRI)", "Tyrolia (TYR)" ])
+      expect(lists[2].css(".picker__choice").map { |choice| choice.text.squish }).to eq([ "Army", "Fleet, north coast", "Fleet, south coast" ])
+    end
+
+    it "shows the seat status with all submitted, none submitted, a mix and a list with nothing to do, each with an id of its own (spec 024 AC-8.1, spec 046 AC-8.1)" do
       section = page.at_css("section[data-component=seat-status]")
       lists = section.css("ul.seat-status")
       states = lists.map { |list| list.css(".seat-status__state").map(&:text).uniq.sort }
 
-      expect(lists.size).to eq(3)
-      expect(lists.map { |list| list[:id] }.uniq.size).to eq(3)
-      expect(states).to contain_exactly([ "Submitted" ], [ "Not submitted" ], [ "Not submitted", "Submitted" ])
-      expect(lists.map { |list| list.css("li").size }).to eq([ 7, 7, 7 ])
+      expect(lists.size).to eq(4)
+      expect(lists.map { |list| list[:id] }.uniq.size).to eq(4)
+      expect(states).to contain_exactly([ "Submitted" ], [ "Not submitted" ], [ "Not submitted", "Submitted" ], [ "Not submitted", "Nothing to do", "Submitted" ])
+      expect(lists.map { |list| list.css("li").size }).to eq([ 7, 7, 7, 7 ])
+      expect(lists.last.css(".seat-status__state").select { |state| state.text == "Nothing to do" }.map { |state| state.css("svg") }).to all(be_empty)
     end
 
     it "shows open power tiles as buttons and taken ones as plain text, each with a power name (AC-9.3)" do
