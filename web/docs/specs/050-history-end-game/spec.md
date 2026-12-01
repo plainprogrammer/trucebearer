@@ -1,7 +1,7 @@
 # Feature 050: The game history, and ending a game
 
-**Status:** Draft
-**Version:** 0.2.1
+**Status:** Approved
+**Version:** 1.0.0
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #50
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.0.0 | 2026-12-01 | Approved at Gate A by the coordinator under the maintainer's delegation. P5 is decided as recommended (the replaced results are linked from each reopening row), and the removed-phase lines stay host-only. No other change to the text |
 | 0.2.1 | 2026-12-01 | After round 2 of the Fable review (approve with minor fixes, 10 non-blocking, all taken): the locked block applies every refusal again; the scan and amendment lists are completed; a withdrawn draw shows in the host's open-phase block; a tiebreak orders draws and reopenings; the standings do not count dislodged units; the merge point is described as three additions with a test seam |
 | 0.2.0 | 2026-12-01 | After round 1 of the Fable review (4 blocking, 12 non-blocking, all taken): the draw's withdrawn rule is a stored reopening count (D6), the draw routes carry the latest revealed phase's number and a precedence (D5), the host always has the history and sees the open phase's block with its reopening row (D3, D4), the host page offers the draw (D5), the standings of a draw come from the removed phase's stored position (D6, D7), the draw's removed lines are shown (D4), and the list of amended specs is completed (AC-9.3) |
 | 0.1.0 | 2026-12-01 | First draft, for review. The maintainer answered P1 to P4 as recommended (relayed by the coordinator); P5, the replaced results, is written at the recommended answer and is still pending |
@@ -49,13 +50,13 @@ A game at the table runs for dozens of phases, and the app shows only the latest
 
 ## Product questions
 
-P1 to P4 were answered by the maintainer on 1 December 2026, each as recommended, and are decided. P5 is still pending and is written into D9 at the recommended answer; its answer changes only D9, Story 6 and the replaced-results route.
+P1 to P4 were answered by the maintainer on 1 December 2026, each as recommended. P5 was decided by the coordinator under the maintainer's delegation, as recommended.
 
 - **P1. Who sees the history. Decided.** Recommended: every seat and the host see every phase after its reveal. The event rows (step-ins, reissues, board edits, reopenings, the draw) are visible to all, as who, what and when, never an order, and an event appears only once its phase is revealed. Alternatives: only the host sees the event rows; or only the host sees the history. (D1, D4)
 - **P2. How a draw is agreed. Decided.** Recommended: the host declares it on the host page after the table agrees in person. Alternative: every surviving seat confirms on its phone. (D5)
 - **P3. Who ends a game, and whether it is reversible. Decided.** Recommended: only the host ends a game by draw; a solo victory ends it by itself at the reveal. A draw is withdrawn only by reopening the latest revealed phase (spec 047), which also takes a solo victory back. Declaring a draw removes the phase that is open, with its saved orders, after a warning that gives the same count spec 047 D4 gives. Alternative: a draw is final. (D5, D6, D8)
 - **P4. The supply-center table. Decided.** Recommended: `.sc-table` shows the final standings only, on the game-over page of every seat and the host (and on the history page). Alternative: also a count after every year. (D7)
-- **P5. The replaced results. Pending.** Recommended: the history links each reopening to the results it replaced, visible to everyone who can see the history (they were revealed once). Alternative: leave them stored and unseen, as spec 047 does. (D9)
+- **P5. The replaced results. Decided** (by the coordinator under the maintainer's delegation, 1 December 2026, because it follows from P1 and from decision #33). Recommended: the history links each reopening to the results it replaced, visible to everyone who can see the history (they were revealed once). Alternative: leave them stored and unseen, as spec 047 does. (D9)
 
 ## Decisions
 
@@ -94,7 +95,7 @@ The text comes from one helper for every page that shows "Game over" (the seat p
 
 **D8. Reopening and a draw.** Spec 047 lets the host reopen the latest revealed phase of a game that has ended. For a drawn game it does so too: the confirmation says "The table agreed a draw after this phase. Reopening it withdraws the draw: the game goes on from here until a reveal ends it again, or the host declares a draw again." (spec 047 D9's winner sentence stays for a solo victory), and the reopening writes its record as for any phase. The draw is withdrawn by that reopening and by nothing else (D6): its row stays in the history, under its phase, marked "withdrawn when the host reopened <title>". The removed phase does not return: it stays only in the draw's record. A reopened solo victory reads the same way: the reopening row follows the phase's reveal.
 
-**D9. The replaced results (P5, pending).** A reopening's row in the event log has a link "Results it replaced" to `GET /games/:public_id/phases/:number/replaced/:reopening`, where the last segment is the reopening's number among that phase's reopenings, 1 for the first. It shows the results the record kept (spec 047 D5), drawn by the same results section with the position they were adjudicated from, labelled with the time they were revealed and the time they were replaced, and carrying no changed marker. The host cookie gets the host's reading view (spec 025 D8's banners are not drawn), a seat cookie the seat's. A number that is not a plain number, a phase or reopening that does not exist, a phase that is open (so its reopening row is not drawn to a seat, D4) and a request from anyone else are the stranger response. They are results that were public once, and nothing about an open phase is shown.
+**D9. The replaced results (P5).** A reopening's row in the event log has a link "Results it replaced" to `GET /games/:public_id/phases/:number/replaced/:reopening`, where the last segment is the reopening's number among that phase's reopenings, 1 for the first. It shows the results the record kept (spec 047 D5), drawn by the same results section with the position they were adjudicated from, labelled with the time they were revealed and the time they were replaced, and carrying no changed marker. The host cookie gets the host's reading view (spec 025 D8's banners are not drawn), a seat cookie the seat's. A number that is not a plain number, a phase or reopening that does not exist, a phase that is open (so its reopening row is not drawn to a seat, D4) and a request from anyone else are the stranger response. They are results that were public once, and nothing about an open phase is shown.
 
 **D10. Who and when, in every case.** The history, and the replaced results, answer the host and every seat; the draw routes answer the host only. No page, row or link shows an order of a phase that is not revealed. A viewer who loses access (a seat reissued while on the page) gets the stranger response at the next request, as every other page does.
 
@@ -169,7 +170,7 @@ The text comes from one helper for every page that shows "Game over" (the seat p
 - [ ] **AC-5.3** Given a draw withdrawn by a reopening, then the phase revealed again and a second draw declared, all at one frozen instant Then the first draw is withdrawn and the second stands, the history shows both, in the order draw, reopening, draw, and a re-reveal that names a winner reads as a solo victory and not as a draw.
 - [ ] **AC-5.4** Given the `draws` row Then it is append-only: update and destroy raise; a refused, repeated or failed draw writes none.
 
-### Story 6: The results a reopening replaced (P5, pending)
+### Story 6: The results a reopening replaced (P5)
 
 **As a** player **I want** to see the results a correction replaced **So that** I can check what changed.
 
@@ -201,7 +202,7 @@ The text comes from one helper for every page that shows "Game over" (the seat p
 
 - [ ] **AC-9.1** Given `/styleguide` Then it shows `.timeline`, `.event-log` (with a nested host-only list) and `.sc-table`, each drawn only through the partial that owns it.
 - [ ] **AC-9.2** Given `docs/design-system.md` Then its catalog rows for `.timeline`, `.event-log` and `.sc-table` say "built (#50)".
-- [ ] **AC-9.3** Given the specs this feature changes Then each has a changelog row naming spec 050 and the criteria changed, and `spec/docs/spec_amendments_spec.rb` checks them: 022 (an open phase can also be removed by a draw, not only revealed); 024 (the scan of the status stream and the results broadcast); 025 (a results page links back to the history; D3 and AC-4.6, the callers of `broadcast_results_refresh`); 026 D6 and D11 and 027 D4 (the host page's History moved to the history page; the open phase's events stay host-only); 046 D11 and AC-7.5 ("what is #50's": the standings and the draw are built, and playing on after a win is not; the draw's sentence); 047 AC-3.10 and the boundary scans (`spec/models/reopening_boundary_spec.rb` restricts the word `reopenings` as well as the constant, and forbids the constant in any controller, so the replaced route reaches the record through `Phase` or `Game`; the removed `step_ins/_history` leaves its list), AC-6.5 and its Known limit (the replaced results are shown by D9, if P5 is approved), D2 and D10 and the comments in `step_in.rb`, `reissue.rb` and `position_edit.rb` (a draw also moves the rows of a removed phase into a record), D4, FR-3 and Known limits (the count is given on two pages), AC-3.9 and the `:count` comment in `secrecy_routes.rb`, D9 (a drawn game's sentence), D12 and AC-5.3 (the host page's History moved), and AC-8.1 (the host page's History).
+- [ ] **AC-9.3** Given the specs this feature changes Then each has a changelog row naming spec 050 and the criteria changed, and `spec/docs/spec_amendments_spec.rb` checks them: 022 (an open phase can also be removed by a draw, not only revealed); 024 (the scan of the status stream and the results broadcast); 025 (a results page links back to the history; D3 and AC-4.6, the callers of `broadcast_results_refresh`); 026 D6 and D11 and 027 D4 (the host page's History moved to the history page; the open phase's events stay host-only); 046 D11 and AC-7.5 ("what is #50's": the standings and the draw are built, and playing on after a win is not; the draw's sentence); 047 AC-3.10 and the boundary scans (`spec/models/reopening_boundary_spec.rb` restricts the word `reopenings` as well as the constant, and forbids the constant in any controller, so the replaced route reaches the record through `Phase` or `Game`; the removed `step_ins/_history` leaves its list), AC-6.5 and its Known limit (the replaced results are shown by D9), D2 and D10 and the comments in `step_in.rb`, `reissue.rb` and `position_edit.rb` (a draw also moves the rows of a removed phase into a record), D4, FR-3 and Known limits (the count is given on two pages), AC-3.9 and the `:count` comment in `secrecy_routes.rb`, D9 (a drawn game's sentence), D12 and AC-5.3 (the host page's History moved), and AC-8.1 (the host page's History).
 - [ ] **AC-9.4** Given `web/CHANGELOG.md` Then it has the feature's entry under Unreleased, in its own lines.
 - [ ] **AC-9.5** Given the stylesheet Then its total weight is within spec 020's cap as it stands on `main` when this merges, the byte count before and after is in the plan, and the cap is not raised without the maintainer's word.
 
@@ -264,7 +265,7 @@ A game with no draw reads as it did. A migration adds one table and changes no r
 
 ## Open Questions
 
-- P5, the replaced results, with the maintainer (D9, Story 6). P1 to P4 are decided.
+- None. P1 to P5 are decided.
 
 ## Out of Scope (Future Considerations)
 
