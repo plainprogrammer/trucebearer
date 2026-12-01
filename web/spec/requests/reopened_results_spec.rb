@@ -89,7 +89,7 @@ RSpec.describe "Results revealed again", type: :request do
     body = host.response.body
 
     expect(body).not_to include("Move to North Sea (NTH)") # England's replaced order, which no page shows
-    writers = Dir.glob(Rails.root.join("app/**/*")).select { |f| File.file?(f) && File.read(f).include?("changed-marker") }.map { |f| f.delete_prefix("#{Rails.root}/") }
-    expect(writers - [ "app/assets/stylesheets/components.css" ]).to eq([ "app/views/results/_changed_marker.html.erb" ]) # the rule itself is in the stylesheet
+    writers = Dir.glob(Rails.root.join("app/**/*")).select { |f| File.file?(f) && File.read(f).include?('class="changed-marker') }.map { |f| f.delete_prefix("#{Rails.root}/") }
+    expect(writers).to eq([ "app/views/results/_changed_marker.html.erb" ])
   end
 end

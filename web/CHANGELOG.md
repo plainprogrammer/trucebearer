@@ -10,10 +10,12 @@ Until the first release the list below is everything the app does, written as th
 ### Added
 
 - Retreats, builds and disbands (#46, #135, #144). Players order retreats, builds and disbands on their phones, with the same pickers and unit rows as moves. The phase after each reveal comes from the rules engine: a retreat phase opens only when a unit was dislodged, an adjustment phase only when a power has builds or disbands to make, and supply centers change hands at the end of a fall without a hand edit. A seat with nothing to order is told so and shows "Nothing to do" in the status list, a third state read from the position alone. A solo victory ends the game with a "Game over" page that names the winner; final standings and ending a game are #50. `.adjust-count` shows how many builds or disbands are due and how many are chosen.
+- Correcting a phase after the reveal (#47). The host can reopen the most recently revealed phase from the host page, behind a confirmation that says what will be discarded: the next phase is removed with its saved orders, and the reopening is recorded with the results it replaced. Every phone is told, the players and the host (by step-in) correct the orders, and the host reveals again; results revealed again say so and mark each result that changed with `.changed-marker`. It works for movement, retreat and adjustment phases and for the phase that ended the game. Only the latest revealed phase can be reopened, and a seat cannot reopen its own orders. A fix to the board alone stays with "Edit the board".
 
 ### Changed
 
 - The results and the reveal read by phase type (#46). A dislodged unit is no longer "settled by hand": the host's banner says it retreats or disbands in the next phase, and retreat, build and disband rows have words of their own, with "Removed (no order given)" for a unit the engine disbanded. The reveal's confirmation says what happens to the unordered units of a movement, retreat or adjustment phase.
+- The reveal page says "Until the next reveal, you can reopen this phase to correct it." instead of "This cannot be undone." (#47). A phone on the order screen of a phase that a reopening removed is sent to its seat page instead of a "We can't find that page" screen.
 
 ### Fixed
 
