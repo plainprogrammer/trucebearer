@@ -52,10 +52,10 @@ This is how the playtest runs: one VM, deployed with Kamal, behind a Cloudflare 
 
 **What you need**
 
-- A VM that you can reach over SSH, as root unless you add `ssh: user:` to `config/deploy.yml`, with a CPU that matches `builder.arch` there (`amd64`). If Docker is missing, `bin/kamal setup` installs it, which needs root or passwordless sudo, and either `curl` or `wget`.
-- A deploy machine (your own computer) with this repository, its gems (`bundle install`), Docker, and `config/master.key` in place (`.kamal/secrets` reads it from there). Never commit that file.
+- A VM that you can reach over SSH, as root unless you add `ssh: user:` to `config/deploy.yml`, with a CPU that matches `builder.arch` there (`amd64`). If Docker is missing, the first deploy ("First deploy" below) installs it, which needs root or passwordless sudo, and either `curl` or `wget`.
+- A deploy machine (your own computer) with this repository, its gems (`bundle install`), and `config/master.key` in place (`.kamal/secrets` reads it from there). Never commit that file. A normal deploy builds nothing there, so it does not need Docker; building your own image does (see "Building your own image").
 - A Cloudflare account with your domain on it, where you create the tunnel (see "The tunnel" below).
-- No registry account. `config/deploy.yml` uses `localhost:5555`: Kamal runs a small registry container on the deploy machine and forwards its port to the VM over SSH, so the image never leaves your two machines.
+- A GitHub account and a personal access token (classic) with only the `read:packages` scope. The app is deployed from the published image `ghcr.io/plainprogrammer/trucebearer`, and Kamal logs in to the registry on the VM before it pulls, even though the package is public. See "The image" below.
 
 **Variables and secrets**
 
@@ -65,6 +65,8 @@ This is how the playtest runs: one VM, deployed with Kamal, behind a Cloudflare 
 | `TRUCEBEARER_PASSPHRASE` | Deploy machine's shell, required to create games | Yes | The passphrase that lets a host create a game. See "Playtest access". |
 | `RAILS_MASTER_KEY` | Read from `config/master.key` by `.kamal/secrets` | Yes | Decrypts `config/credentials.yml.enc`. |
 | `TUNNEL_TOKEN` | Deploy machine's shell, required | Yes | The token of your Cloudflare tunnel. Only the cloudflared accessory gets it, not the app. |
+| `KAMAL_REGISTRY_USERNAME` | Deploy machine's shell, required | No | Your GitHub user name. Kamal logs in to `ghcr.io` with it on the VM. A plain name, read through `.kamal/secrets` like the secrets. |
+| `KAMAL_REGISTRY_PASSWORD` | Deploy machine's shell, required | Yes | A GitHub personal access token (classic) with only the `read:packages` scope. It is used for the registry login only and never reaches the app. |
 | `TRUCEBEARER_CABLE_ORIGINS` | Deploy machine's shell, optional | No | Extra origins that may open the live-update socket. In `deploy.yml` it defaults to `https://` plus `TRUCEBEARER_HOST`. See "Live updates". |
 | `TRUCEBEARER_TIME_ZONE` | `env.clear` in `config/deploy.yml` | No | The table's time zone, `UTC` unless you change it there. See "Playtest access". |
 | `TRUCEBEARER_MODIFICATIONS` | Deploy machine's shell, optional | No | One line saying how this instance differs from the published program. Setting it makes the About page say the instance is modified. See "About this instance". |
@@ -72,9 +74,11 @@ This is how the playtest runs: one VM, deployed with Kamal, behind a Cloudflare 
 | `TRUCEBEARER_OPERATOR_CONTACT` | Deploy machine's shell, optional | No | How to reach you, as plain text. Shown on the About page whether or not you changed anything. |
 | `TRUCEBEARER_SOURCE_URL` | Deploy machine's shell, optional | No | Where your source is offered, an `http` or `https` address. Required if you modified the program. |
 
-Secrets are listed by name under `env.secret` in `config/deploy.yml` (the tunnel token under `accessories.cloudflared.env.secret`) and their values come from `.kamal/secrets`, which holds no raw values and is safe to commit. Clear settings are in `env.clear`.
+Secrets are listed by name under `env.secret` in `config/deploy.yml` (the tunnel token under `accessories.cloudflared.env.secret`, the registry login under `registry`) and their values come from `.kamal/secrets`, which holds no raw values and is safe to commit. Set all of these on the deploy machine, in the shell that runs `bin/kamal`, the way you set `TRUCEBEARER_HOST`; an unset registry variable is empty, `bin/kamal config` does not notice, and the login then fails on the VM. Clear settings are in `env.clear`.
 
 **Point `deploy.yml` at your VM.** Change the address under `servers.web` (the file ships with the placeholder `192.168.0.1`). Kamal reads the file from your working copy, so this edit can stay uncommitted.
+
+**The image.** `config/deploy.yml` names the image `plainprogrammer/trucebearer` on `ghcr.io`, and you pick the release with `--version`: the tags carry no `v`, so `--version=0.1.0` pulls `ghcr.io/plainprogrammer/trucebearer:0.1.0`. The "Web image" workflow publishes an image for each `web-vX.Y.Z` tag (see "Releasing"). A package on GitHub starts out private, so the maintainer has to make it public once, after the first tag (`docs/repository-layout.md`, "Checking the image job", step 2); until then only a token that can read the package can pull it. The image also carries the label `service="web"`, which Kamal checks on every image it pulls and refuses without.
 
 **The tunnel.** cloudflared runs on the VM as the Kamal accessory `cloudflared`, with the image `cloudflare/cloudflared:2026.11.2`. Kamal starts it on its own Docker network, beside kamal-proxy, so the tunnel reaches the app by container name and the VM needs no port open to the LAN for it.
 
@@ -82,7 +86,7 @@ Secrets are listed by name under `env.secret` in `config/deploy.yml` (the tunnel
 2. Add a public host name to the tunnel equal to `TRUCEBEARER_HOST`, with the service `http://kamal-proxy:80`. Leave the HTTP Host Header override empty: kamal-proxy answers only requests whose `Host` header matches `TRUCEBEARER_HOST`, and cloudflared passes the public name on unchanged.
 3. Turn on Always Use HTTPS for the domain (SSL/TLS, then Edge Certificates). Rails assumes every request came over https, because the tunnel ends TLS, so it cannot see a plain http request to redirect it. Without Cloudflare's redirect, a phone that types `http://` gets the page, and its browser drops the app's `Secure` cookies, so creating or joining a game fails. Check it with `curl -i http://play.example.org/`, which should answer `301` with a `Location` on `https://`.
 
-`bin/kamal setup` boots the accessory with the app. Afterwards, `bin/kamal accessory logs cloudflared` shows whether the tunnel connected, and `bin/kamal accessory reboot cloudflared` restarts it, for example after you change its image tag or token. To use a proxy or tunnel of your own instead, delete the `cloudflared` accessory and `TUNNEL_TOKEN` in `.kamal/secrets`, and point your proxy at `http://<VM address>:80`.
+The first deploy (`bin/kamal setup --skip-push --version=X.Y.Z`) boots the accessory with the app. Afterwards, `bin/kamal accessory logs cloudflared` shows whether the tunnel connected, and `bin/kamal accessory reboot cloudflared` restarts it, for example after you change its image tag or token. To use a proxy or tunnel of your own instead, delete the `cloudflared` accessory and `TUNNEL_TOKEN` in `.kamal/secrets`, and point your proxy at `http://<VM address>:80`.
 
 **The volume.** The databases (the app's own, the cache, the job queue and the live-update queue) are SQLite files in `/rails/storage`, which `deploy.yml` mounts from the Docker volume `web_storage` on the VM. `config/database.yml` points all four there. The volume outlives the container, so deploys and restarts keep your games.
 
@@ -92,11 +96,13 @@ Secrets are listed by name under `env.secret` in `config/deploy.yml` (the tunnel
 export TRUCEBEARER_HOST=play.example.org
 export TRUCEBEARER_PASSPHRASE='choose-a-passphrase'
 export TUNNEL_TOKEN='the token from the Cloudflare dashboard'
+export KAMAL_REGISTRY_USERNAME='your GitHub user name'
+export KAMAL_REGISTRY_PASSWORD='a token with the read:packages scope'
 bin/kamal config   # checks the files render; it contacts nothing and fails if TRUCEBEARER_HOST is unset
-bin/kamal setup    # installs Docker if needed, boots cloudflared, starts kamal-proxy, builds, pushes and boots the app
+bin/kamal setup --skip-push --version=0.1.0    # installs Docker if needed, boots cloudflared, starts kamal-proxy, pulls the image and boots the app
 ```
 
-Later deploys: `bin/kamal deploy`, with the same variables exported. Handy aliases from `deploy.yml`: `bin/kamal logs`, `bin/kamal console`, `bin/kamal shell`.
+Later deploys: `bin/kamal deploy --skip-push --version=0.1.1` (the release you want), with the same variables exported. Always pass both options: `--skip-push` is what stops Kamal building and pushing an image of your working copy, and without `--version` it would look for an image named after the current git commit. `bin/kamal rollback 0.1.0` goes back to a version still on the VM. Handy aliases from `deploy.yml`: `bin/kamal logs`, `bin/kamal console`, `bin/kamal shell`.
 
 **Checking `/up`.** `/up` is Rails' health check and kamal-proxy's too. Rails answers it with 200 over plain http for any `Host` header, without the https redirect, but kamal-proxy on port 80 still passes on only requests whose `Host` matches `TRUCEBEARER_HOST`. Check it in two places, and expect status 200 both times (`HTTP/1.1 200` straight to the VM, and `HTTP/2 200` through the tunnel):
 
@@ -105,4 +111,25 @@ curl -i -H 'Host: play.example.org' http://<VM address>/up   # straight to kamal
 curl -i https://play.example.org/up                          # through the tunnel
 ```
 
+**Building your own image.** To run a modified copy, or a commit that has no release, build it instead of pulling one. In `config/deploy.yml` set `image` back to a name of your own and `registry.server` to a registry you can push to (`localhost:5555` makes Kamal start a throwaway registry on the deploy machine and forward its port to the VM over SSH, needing no account or token, but Docker must run on the deploy machine), then run `bin/kamal deploy` with no `--skip-push`. To have the About page say the build is a release, pass the version and commit under `builder.args`, as the commented example in the file shows. Say what you changed on the About page (`TRUCEBEARER_MODIFICATIONS`, see "About this instance").
+
 **Backups.** There are none in the app. Until after 1.0, backups are the VM host's snapshots, so make sure they include the `web_storage` volume.
+
+## Releasing
+
+A release is a git tag `web-vX.Y.Z` on a commit of `main`. The tag is the version: there is no version file, and nothing in the app reads one. The "Web image" workflow publishes `ghcr.io/plainprogrammer/trucebearer:X.Y.Z` (and `:X.Y` and `:latest`) for the tag, built with `TRUCEBEARER_VERSION` and `TRUCEBEARER_COMMIT` so that the About page can say which release it is. `CHANGELOG.md` records each release, and its newest `## X.Y.Z (date)` heading is the last version released. `docs/repository-layout.md` in the repository root describes the image job.
+
+Entries go under "Unreleased" in `CHANGELOG.md` in the pull request that makes the change. To release, from a **clean checkout of main** (the script refuses any uncommitted change anywhere in the repository, so not from the working copy where your server address is an uncommitted edit of `config/deploy.yml`; a second worktree does well, made with `git fetch origin && git worktree add --detach ../tb-release origin/main`, because git will not check `main` out twice), in this folder:
+
+```sh
+git fetch --tags                 # the script compares the tags here with CHANGELOG.md
+bin/release --dry-run 0.1.0      # prints the plan and writes nothing; the first release takes an explicit version
+bin/release 0.1.0                # moves the Unreleased entries under 0.1.0, commits "Release web-v0.1.0", tags web-v0.1.0
+```
+
+After the first release, give `major`, `minor` or `patch` instead of the number. The script bumps from the newest heading of `CHANGELOG.md`, and stops, saying to run `git fetch --tags`, when that heading's tag is missing here, and stops too when a higher tag exists than the heading (the CHANGELOG is behind the tags). It never pushes, builds an image or deploys; it prints the push command. Prereleases (`web-vX.Y.Z-rc.1`) are not made by the script: the image workflow accepts such a tag, but make it by hand. Then, in order:
+
+1. Push the commit and the tag together, the command the script prints: `git push --atomic origin HEAD:main web-vX.Y.Z` from a detached worktree, or `git push --atomic origin main web-vX.Y.Z` from a checkout of `main`.
+2. Watch the "Web image" run for the tag go green. On the first release, make the package public and check it, as `docs/repository-layout.md` ("Checking the image job") says.
+3. Deploy from your working copy, with the registry variables exported (see "Self-hosting on a home lab"): `bin/kamal deploy --skip-push --version=X.Y.Z`.
+4. Check `/up`, and the About page, which should name the release and its commit.

@@ -1,4 +1,5 @@
 require "rails_helper"
+require_relative "../support/deploy_config"
 
 # Spec 051 D1, AC-2.4, AC-8.6: the image carries the two build arguments in its final stage, and NOTICE and LICENSE ship in it.
 RSpec.describe "The Dockerfile and the image's contents" do
@@ -31,5 +32,14 @@ RSpec.describe "The Dockerfile and the image's contents" do
   it "ships web/NOTICE with the additional term (AC-8.6)" do
     expect(File.read(Rails.root.join("NOTICE"))).to include("Additional term under AGPL section 7(c)")
     expect(Rails.root.join("LICENSE")).to exist
+  end
+
+  # Issue #54: Kamal builds its own image with this label, and checks it on every image it only pulls (kamal 2.12,
+  # "is missing the 'service' label"). The image the Web image job publishes has to carry it too, equal to deploy.yml's service.
+  it "labels the final stage with the service name deploy.yml uses, so Kamal accepts the published image" do
+    service = DeployConfig.load("TRUCEBEARER_HOST" => "play.example.org").fetch("service")
+
+    expect(final).to match(/^LABEL service="#{Regexp.escape(service)}"$/)
+    expect(stages[0...-1].join).not_to match(/^LABEL service=/)
   end
 end

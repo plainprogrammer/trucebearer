@@ -1,8 +1,10 @@
 # Name of your application. Used to uniquely configure containers.
 service: web
 
-# Name of the container image (use your-user/app-name on external registries).
-image: web
+# The published image, without the registry: ghcr.io/plainprogrammer/trucebearer, which the "Web image" workflow pushes for each web-vX.Y.Z tag.
+# Kamal adds the registry server below and the version you pass with --version. To build your own image instead, see "Building
+# your own image" in web/README.md.
+image: plainprogrammer/trucebearer
 
 # This file is read through ERB with the environment of the machine that runs bin/kamal (Kamal does not load a .env file).
 # Export TRUCEBEARER_HOST there before any bin/kamal command. web/README.md, "Self-hosting on a home lab", has the steps.
@@ -34,18 +36,16 @@ proxy:
   healthcheck:
     path: /up
 
-# Where you keep your container images. For a localhost server Kamal runs a registry container on the deploy machine (so Docker
-# must run there) and forwards its port to the VM over SSH, so no outside account or password is needed.
+# Where the image is pulled from. Deploy a release with: bin/kamal deploy --skip-push --version=X.Y.Z (the same for setup).
+# --skip-push means nothing is built or pushed from the deploy machine. Kamal still logs in to this registry on the VM before it
+# pulls, even though the package is public, so it needs a user name and a token; both come from the deploy machine's environment
+# through .kamal/secrets. The token is a GitHub personal access token (classic) with only the read:packages scope.
 registry:
-  # Alternatives: hub.docker.com / registry.digitalocean.com / ghcr.io / ...
-  server: localhost:5555
-
-  # Needed for authenticated registries.
-  # username: your-user
-
-  # Always use an access token rather than real password when possible.
-  # password:
-  #   - KAMAL_REGISTRY_PASSWORD
+  server: ghcr.io
+  username:
+    - KAMAL_REGISTRY_USERNAME
+  password:
+    - KAMAL_REGISTRY_PASSWORD
 
 # Inject ENV variables into containers (secrets come from .kamal/secrets).
 env:
@@ -109,7 +109,7 @@ volumes:
 # version inside the asset_path.
 asset_path: /rails/public/assets
 
-# Configure the image builder.
+# Configure the image builder. A normal deploy (--skip-push) never builds, so this matters only if you build your own image.
 builder:
   arch: amd64
 
