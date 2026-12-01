@@ -6,7 +6,7 @@ RSpec.describe "Game#flag_board!" do
   include ResultsFixtures
 
   let(:game) { Game.start!(power: "france").game }
-  let(:seat) { game.seats.first }
+  let(:seat) { game.seats.find_by(power: "france") }
 
   it "writes one open row for the seat and the open phase (AC-2.1)" do
     flag = game.flag_board!(seat, 1, "My fleet is in Gascony")
@@ -54,7 +54,7 @@ end
 # Spec 049 D5, D9: Game#dismiss_board_flag! ends one flag by its id, under the phase lock.
 RSpec.describe "Game#dismiss_board_flag!" do
   let(:game) { Game.start!(power: "france").game }
-  let(:seat) { game.seats.first }
+  let(:seat) { game.seats.find_by(power: "france") }
   let!(:flag) { game.flag_board!(seat, 1, nil) }
 
   it "ends the flag as dismissed and returns it (AC-3.5)" do

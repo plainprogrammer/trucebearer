@@ -3,7 +3,7 @@ require "rails_helper"
 # Spec 049 D9: a flag row, its one allowed change and its checks.
 RSpec.describe BoardFlag do
   let(:game) { Game.start!(power: "france").game }
-  let(:seat) { game.seats.first }
+  let(:seat) { game.seats.find_by(power: "france") }
   let(:phase) { game.current_phase }
 
   it "writes a row with no ending (AC-6.1)" do
