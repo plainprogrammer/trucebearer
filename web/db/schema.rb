@@ -23,6 +23,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_150000) do
     t.check_constraint "name IS NULL OR length(name) BETWEEN 1 AND 40", name: "accounts_name_is_none_or_1_to_40"
   end
 
+  create_table "board_flags", force: :cascade do |t|
+    t.integer "phase_id", null: false
+    t.integer "seat_id", null: false
+    t.string "note", limit: 140
+    t.datetime "cleared_at"
+    t.string "cleared_by"
+    t.datetime "created_at", null: false
+    t.index ["phase_id"], name: "index_board_flags_on_phase_id"
+    t.index ["seat_id", "phase_id"], name: "index_board_flags_one_open", unique: true, where: "cleared_at IS NULL"
+    t.index ["seat_id"], name: "index_board_flags_on_seat_id"
+    t.check_constraint "(cleared_at IS NULL) = (cleared_by IS NULL)", name: "board_flags_whole_ending"
+    t.check_constraint "cleared_by IS NULL OR cleared_by IN ('edit', 'dismissed')", name: "board_flags_known_ending"
+    t.check_constraint "note IS NULL OR length(note) <= 140", name: "board_flags_note_is_one_short_line"
+  end
+
   create_table "draws", force: :cascade do |t|
     t.integer "phase_id", null: false
     t.integer "reopenings_before", null: false
@@ -170,6 +185,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_150000) do
     t.index ["seat_id"], name: "index_submissions_on_seat_id"
   end
 
+  add_foreign_key "board_flags", "phases"
+  add_foreign_key "board_flags", "seats"
   add_foreign_key "draws", "phases"
   add_foreign_key "passkeys", "accounts", on_delete: :cascade
   add_foreign_key "phases", "games"

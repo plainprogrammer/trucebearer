@@ -3,7 +3,7 @@ require_relative "../support/stylesheets"
 
 RSpec.describe "Style guide", type: :request do
   components = %w[button link list field choice power-badge heading-text unit-icon supply-center-icon mono-text
-                join-code qr-card power-tile host-section phase-header banner confirm adjust-count unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer notice-page glyph changed-marker timeline event-log sc-table]
+                join-code qr-card power-tile host-section phase-header banner confirm adjust-count unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer board-check drift-flag notice-page glyph changed-marker timeline event-log sc-table]
   # The documented pairs other than the power pairs (spec FR-3).
   non_power_pair_count = Contrast::DOCUMENTED_PAIRS.size
 
@@ -243,6 +243,36 @@ RSpec.describe "Style guide", type: :request do
       expect(writers.call("event-log")).to eq([ "app/views/histories/_event_log.html.erb" ])
       expect(writers.call("sc-table")).to eq([ "app/views/shared/_standings.html.erb" ])
       expect(writers.call("event-log__row")).to eq([ "app/views/histories/_event_log.html.erb" ]) # the row's li is written by the log alone
+    end
+
+    it "shows the board check as the form, an open flag, one ended by an edit and one dismissed, through its partials (spec 049 AC-9.1)" do
+      section = page.at_css("section[data-component=board-check]")
+      samples = section.css("section.board-check")
+
+      expect(samples.size).to eq(4)
+      expect(samples.map { |sample| sample.at_css("h2").text }.uniq).to eq([ "Check the board" ])
+      expect(samples[0].at_css("form button").text.squish).to eq("This doesn't match the table")
+      expect(samples[0].css(".unit-row--static").size).to eq(3)
+      expect(samples[1].text.squish).to include("You told the host at 8:42 PM UTC that this doesn't match the table.").and include('Your note: "My fleet is in Gascony"')
+      expect(samples[1].at_css("form")).to be_nil
+      expect(samples[2].text.squish).to include("The host changed the board at 8:50 PM UTC, after your flag. Check the list again.")
+      expect(samples[2].at_css("form")).not_to be_nil
+      expect(samples[3].text.squish).to include("The host looked at your flag at 8:50 PM UTC and left the board as it is. If it still doesn't match, tell the host.")
+      expect(samples[3].at_css("form")).not_to be_nil
+    end
+
+    it "shows the drift flag with a note and without one, through its partial (spec 049 AC-9.1)" do
+      blocks = page.css("section[data-component=drift-flag] .drift-flag")
+
+      expect(blocks.size).to eq(2)
+      expect(blocks[0].at_css(".banner--warning").text.squish).to include("France says the board doesn't match the table (flagged at 8:42 PM UTC).")
+      expect(blocks[0].text).to include('Note: "My fleet is in Gascony"')
+      expect(blocks[1].text).not_to include("Note:")
+      blocks.each do |block|
+        expect(block.text).to include("Fixing a unit or supply center of France clears this flag. Dismiss it if the board is right.")
+        expect(block.at_css("a.button").text).to eq("Edit the board")
+        expect(block.at_css("form button").text.squish).to eq("Dismiss")
+      end
     end
 
     it "shows the adjustment count as Build 2 and Disband 1, through its partial (spec 046 AC-8.1)" do

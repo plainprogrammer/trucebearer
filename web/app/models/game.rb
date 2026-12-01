@@ -11,6 +11,15 @@ class Game < ApplicationRecord
   class NotOpen < StandardError; end
   class Over < StandardError; end # the game has no open phase (spec 046 D11)
 
+  class AlreadyFlagged < StandardError # the seat has a flag that has not ended (spec 049 D7); `flag` is that flag, or nil if it ended since
+    attr_reader :flag
+
+    def initialize(flag)
+      @flag = flag
+      super("a flag is already open")
+    end
+  end
+
   # A reopening that is refused (spec 047 D3). reason is :not_revealed, :chain or :not_latest.
   class NotReopenable < StandardError
     attr_reader :reason
@@ -194,6 +203,24 @@ class Game < ApplicationRecord
   # Every draw of this game, oldest first (spec 050 D6). Read through the phases, as the other histories are.
   def draw_history = Draw.joins(:phase).where(phases: { game_id: id }).includes(:phase).order(:id)
 
+  # One flag as a history entry (spec 049 D11): the shape #50 reads, and no note. The note column is never selected, so no entry can carry it.
+  BoardFlagEntry = Data.define(:flag) do
+    delegate :id, :phase, :created_at, :cleared_at, :cleared_by, :kind, to: :flag
+
+    def power = flag.seat.power
+    def note = nil
+    def host_only? = false
+    def left_open? = cleared_at.nil? && !phase.open?
+  end
+
+  # Every board flag of this game, oldest first (spec 049 D11). Read through the phases, as the other histories are, and not part of
+  # seat_history or host_history: the History list's rows are #50's.
+  def board_flag_history
+    BoardFlag.joins(:phase).where(phases: { game_id: id })
+             .select("board_flags.id, board_flags.phase_id, board_flags.seat_id, board_flags.created_at, board_flags.cleared_at, board_flags.cleared_by")
+             .includes(:phase, :seat).order(:created_at, :id).map { |row| BoardFlagEntry.new(row) }
+  end
+
   # The draws, each told how many reopenings its phase has now, from one grouped count (spec 050 D6).
   def draw_entries
     counts = Reopening.joins(:phase).where(phases: { game_id: id }).group(:phase_id).count
@@ -348,6 +375,7 @@ class Game < ApplicationRecord
       kind = phase.position.phase
       phase.update!(position: result.position)
       entry = PositionEdit.create!(phase: phase, detail: result.detail)
+      BoardFlag.end_open!(phase, powers: entry.powers, by: "edit", at: entry.created_at) # spec 049 D5: the ending stands or falls with the edit
       withdrew = seats.map { |seat| seat.clear_orders!(phase) }.any? if entry.clears_orders?(kind)
       duties_move = kind != :movement
       entry
@@ -355,6 +383,39 @@ class Game < ApplicationRecord
     broadcast_seat_status if withdrew || duties_move
     row
   end
+  # The seat's flag that the board in the app does not match the table (spec 049 D2, D3, D7). Under the phase lock, as a save, a reissue and
+  # a position edit run: the open phase is read there and its number compared with the one the form named, so a stale form can never flag
+  # a later phase. Returns the new row. Raises Phase::Gone (a reopening took the phase back), Phase::Revealed, Over, or AlreadyFlagged.
+  def flag_board!(seat, number, note)
+    phase_id = nil
+    transaction do
+      phase = phases.lock.find_by(revealed_at: nil) || raise(Over)
+      raise(number > phase.number ? Phase::Gone : Phase::Revealed) unless phase.number == number
+
+      phase_id = phase.id
+      open = BoardFlag.where(phase_id: phase.id, seat_id: seat.id, cleared_at: nil).order(:id).last
+      raise AlreadyFlagged.new(open) if open
+
+      BoardFlag.create!(phase: phase, seat: seat, note: note)
+    end
+  rescue ActiveRecord::RecordNotUnique # the index is the backstop for a second writer; the row is looked up in the phase the transaction locked
+    raise AlreadyFlagged.new(BoardFlag.where(phase_id: phase_id, seat_id: seat.id, cleared_at: nil).order(:id).last)
+  end
+
+  # The host dismisses an open flag (spec 049 D5, D9). Under the phase lock, with the number compared as flag_board! does. It ends the flag
+  # only if that row, by id, belongs to the locked open phase and has not ended; otherwise it writes nothing and returns nil. Returns the
+  # ended flag.
+  def dismiss_board_flag!(number, id)
+    transaction do
+      phase = phases.lock.find_by(revealed_at: nil) || raise(Over)
+      raise(number > phase.number ? Phase::Gone : Phase::Revealed) unless phase.number == number
+
+      flag = BoardFlag.where(phase_id: phase.id, cleared_at: nil).find_by(id: id)
+      flag&.end!("dismissed", Time.current)
+      flag
+    end
+  end
+
   Preview = Data.define(:orders, :step_ins, :reissued, :board_changes, :title) # the reopening's warning (spec 047 D4); built from the next phase
 
   # The latest revealed phase when it can be reopened now: not while the open phase is itself reopened (spec 047 D3). The host page's entry.
@@ -381,7 +442,7 @@ class Game < ApplicationRecord
       raise NotReopenable.new(:chain) if open&.reopened?
       raise NotReopenable.new(:not_latest) unless target.id == history.last.id
 
-      snapshot = open ? discard_phase!(open) : { "phase" => nil, "step_ins" => [], "seat_reissues" => [], "board_changes" => [] }
+      snapshot = open ? discard_phase!(open) : { "phase" => nil, "step_ins" => [], "seat_reissues" => [], "board_changes" => [], "drift_flags" => [] }
       target.reopenings.create!(results: target.adjudication, position: target.position, revealed_at: target.revealed_at, discarded: snapshot)
       # Both columns in one statement (the all-or-nothing check), after the removed phase is gone (the one-open-phase index).
       Phase.where(id: target.id).update_all(adjudication: nil, revealed_at: nil, updated_at: Time.current)
@@ -442,10 +503,12 @@ class Game < ApplicationRecord
       "phase" => { "number" => open.number, "title" => open.title },
       "step_ins" => rows.(StepIn).includes(:seat).map { |row| { "power" => row.seat.power, "at" => stamp.(row) } },
       "seat_reissues" => rows.(Reissue).includes(:seat).map { |row| { "power" => row.seat.power, "at" => stamp.(row) } },
-      "board_changes" => rows.(PositionEdit).map { |row| { "detail" => row.detail, "at" => stamp.(row) } }
+      "board_changes" => rows.(PositionEdit).map { |row| { "detail" => row.detail, "at" => stamp.(row) } },
+      # Spec 049 D10: the power, when it was raised, and how and when it ended; never the player's note
+      "drift_flags" => rows.(BoardFlag).includes(:seat).map { |row| { "power" => row.seat.power, "at" => stamp.(row), "ended_at" => row.cleared_at&.utc&.iso8601(6), "ended_by" => row.cleared_by } }
     }
     open.discard_orders! # the phase's own `dependent: :destroy` removes who had submitted, while it is still open
-    [ StepIn, Reissue, PositionEdit ].each { |model| model.where(phase_id: open.id).delete_all }
+    [ StepIn, Reissue, PositionEdit, BoardFlag ].each { |model| model.where(phase_id: open.id).delete_all }
     open.destroy!
     snapshot
   end

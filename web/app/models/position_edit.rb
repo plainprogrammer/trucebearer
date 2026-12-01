@@ -30,6 +30,17 @@ class PositionEdit < ApplicationRecord
     CLEARING.include?(detail["action"]) || (detail["action"] == "owner_set" && phase_kind == :adjustment)
   end
 
+  # The powers this edit touches (spec 049 D5): the unit's power, or both owners of a supply center; none for the season and year.
+  def powers
+    return [] unless detail.is_a?(Hash)
+
+    case detail["action"]
+    when "unit_added", "unit_moved", "unit_removed" then [ detail["power"] ]
+    when "owner_set" then [ detail["from"], detail["to"] ].compact
+    else []
+    end
+  end
+
   # The new position and the record's detail for one intent (a string-keyed hash: "action" and the host's choices). It asks
   # RulesEngine for the position and refuses what the engine refuses. Called by Game#edit_position! under the phase lock.
   def self.apply(position, intent)

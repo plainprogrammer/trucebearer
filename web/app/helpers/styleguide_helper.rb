@@ -81,6 +81,12 @@ module StyleguideHelper
   # Stand-ins for the game and phase the order screen's partials build their links from (spec 023).
   SAMPLE_GAME = Struct.new(:public_id).new("sample").freeze
   SAMPLE_PHASE = Struct.new(:number).new(1).freeze
+  # The board check and the drift flag (spec 049), with no database: a flag is the few fields the two partials read.
+  SAMPLE_FLAG = Struct.new(:created_at, :cleared_at, :cleared_by, :note, :power, :id)
+  SAMPLE_OPEN_FLAG = SAMPLE_FLAG.new(Time.utc(2026, 12, 1, 20, 42), nil, nil, "My fleet is in Gascony", "france", 1).freeze
+  SAMPLE_BARE_FLAG = SAMPLE_FLAG.new(Time.utc(2026, 12, 1, 20, 42), nil, nil, nil, "france", 2).freeze
+  SAMPLE_EDITED_FLAG = SAMPLE_FLAG.new(Time.utc(2026, 12, 1, 20, 42), Time.utc(2026, 12, 1, 20, 50), "edit", nil, "france", 3).freeze
+  SAMPLE_DISMISSED_FLAG = SAMPLE_FLAG.new(Time.utc(2026, 12, 1, 20, 42), Time.utc(2026, 12, 1, 20, 50), "dismissed", nil, "france", 4).freeze
   # The game card's forms (spec 028 D3, spec 121), with no database: a game that knows when it started and, for the last one, its name.
   SAMPLE_CARD_GAME = Struct.new(:created_at, :name).new(Time.utc(2026, 11, 21, 12), nil).freeze
   SAMPLE_NAMED_CARD_GAME = Struct.new(:created_at, :name).new(Time.utc(2026, 11, 21, 12), "Friday group").freeze

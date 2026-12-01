@@ -687,6 +687,11 @@
     transform: rotate(45deg);
   }
 
+  /* ---- Board check (#49): a unit row that is not a link draws no chevron ---- */
+  .unit-row--static::after {
+    content: none;
+  }
+
   /* ---- Adjust count (#46): body text ---- */
   .adjust-count {
     display: flex;
