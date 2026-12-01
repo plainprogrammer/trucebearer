@@ -1,6 +1,7 @@
 # One power held by one phone. The token is never kept, only its digest (spec D2).
 class Seat < ApplicationRecord
   belongs_to :game
+  belongs_to :account, optional: true # the account that claimed this guest seat as a second way in (spec 044 D1); the token and cookie are untouched
   has_many :saved_orders, dependent: :destroy
   has_many :submissions, dependent: :destroy
   has_many :step_ins, dependent: :restrict_with_exception # the host's entries into this seat (spec 026): a record, never deleted except with a phase a reopening removes, where the reopening keeps a snapshot (spec 047 D2); the rows hold no order
@@ -37,6 +38,24 @@ class Seat < ApplicationRecord
   NOTHING_TO_ORDER = "You have nothing to order in this phase.".freeze # a Submit from a seat that has nothing to order (spec 046 D7)
 
   Saved = Data.define(:changed, :submitted)
+
+  def claimed? = account_id.present?
+
+  # One conditional write: the seat must still carry the token it was read with and have no account, so a seat reissued while the
+  # request ran is not claimed (spec 044 D2, AC-1.6). Returns :claimed; :already when this account holds it (a double tap); :taken when
+  # another account holds it or the token changed; :holds_other when the account holds another seat of this game (the unique index).
+  def claim_by(account)
+    rows = Seat.where(id: id, token_digest: token_digest, account_id: nil).update_all(account_id: account.id, updated_at: Time.current)
+    return :claimed if rows == 1
+
+    current = Seat.find_by(id: id)
+    current && current.account_id == account.id && current.token_digest == token_digest ? :already : :taken
+  rescue ActiveRecord::RecordNotUnique
+    :holds_other
+  end
+
+  # The seat of this game the account holds other than this one, or nil (spec 044 D3's fifth state, which names its power).
+  def other_seat_of(account) = game.seats.to_a.find { |other| other.account_id == account.id && other.id != id }
 
   # An unheld seat has no token and no held_since (spec 048 D1, D7); the table's check constraint keeps the two together.
   def held? = held_since.present?

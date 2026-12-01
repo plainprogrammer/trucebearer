@@ -8,6 +8,7 @@ class Account < ApplicationRecord
 
   has_many :sessions, dependent: :delete_all
   has_many :passkeys, dependent: :delete_all
+  has_many :claimed_seats, class_name: "Seat", dependent: :nullify # guest seats this account claimed (spec 044 D1)
 
   normalizes :name, with: ->(value) { CleanName.call(value) } # spec 121 D2's rules, shared with a game's name
   normalizes :email, with: ->(value) { Account.normalize_email(value).to_s }
