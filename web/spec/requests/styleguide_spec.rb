@@ -3,7 +3,7 @@ require_relative "../support/stylesheets"
 
 RSpec.describe "Style guide", type: :request do
   components = %w[button link list field choice power-badge heading-text unit-icon supply-center-icon mono-text
-                join-code qr-card power-tile host-section phase-header banner confirm adjust-count unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer board-check drift-flag notice-page glyph changed-marker timeline event-log sc-table]
+                join-code qr-card power-tile host-section callout phase-header banner confirm adjust-count unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer board-check drift-flag notice-page glyph changed-marker timeline event-log sc-table]
   # The documented pairs other than the power pairs (spec FR-3).
   non_power_pair_count = Contrast::DOCUMENTED_PAIRS.size
 
@@ -48,6 +48,16 @@ RSpec.describe "Style guide", type: :request do
       expect(page.css("section[data-component=banner] .banner svg.glyph").size).to eq(3)
       expect(page.css("section[data-component=seat-status] .seat-status__state svg.glyph").size).to eq(33) # three lists of seven, five of the fourth ("Nothing to do" has none), then seven of the fifth (spec 048)
       expect(page.css("section[data-component=results] .outcome-tag svg.glyph")).not_to be_empty
+    end
+
+    it "shows the callout in each of its five states, with unique ids, one writer and at most one control (spec 044 AC-10.1)" do
+      boxes = page.css("section[data-component=callout] section.callout")
+
+      expect(boxes.map { |box| box.at_css("h2").text }).to eq([ "Keep this seat", "Keep this seat", "Your account holds this seat", "An account holds this seat", "Keep this seat" ])
+      expect(boxes.map { |box| box.css("button, a").size }).to eq([ 1, 1, 0, 0, 1 ])
+      expect(boxes.first.text).to include("ann@example.org")
+      expect(boxes.map(&:text).join).to include("Your account already holds Italy in this game")
+      expect(page.css("[id]").map { |node| node["id"] }.tally.values.max).to eq(1)
     end
 
     it "shows the segmented toggle: a legend and exactly one checked radio in each sample (spec 027 AC-9.4)" do

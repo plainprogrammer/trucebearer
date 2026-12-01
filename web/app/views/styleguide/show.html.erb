@@ -208,6 +208,16 @@
     </div>
   </section>
 
+  <section data-component="callout" class="stack" aria-labelledby="sg-callout">
+    <h2 id="sg-callout">Callout</h2>
+    <p>The offer to claim a guest seat with an account, on a pale ground, with at most one control. Five states: the offer for a signed-in and a signed-out guest, a seat held by this account, a seat an account holds (no name), and an account that already holds another seat in the game.</p>
+    <%= render "seats/callout", state: :offer_signed_in, claim_path: "#sg-callout", account_path: "#sg-callout", email: "ann@example.org", heading_id: "sg-callout-1" %>
+    <%= render "seats/callout", state: :offer_signed_out, claim_path: "#sg-callout", account_path: "#sg-callout", email: nil, heading_id: "sg-callout-2" %>
+    <%= render "seats/callout", state: :held_by_you, claim_path: "#sg-callout", account_path: "#sg-callout", email: nil, heading_id: "sg-callout-3" %>
+    <%= render "seats/callout", state: :held_by_other, claim_path: "#sg-callout", account_path: "#sg-callout", email: nil, heading_id: "sg-callout-4" %>
+    <%= render "seats/callout", state: :holds_other, claim_path: "#sg-callout", account_path: "#sg-callout", email: nil, other_power: "Italy", heading_id: "sg-callout-5" %>
+  </section>
+
   <section data-component="phase-header" class="stack" aria-labelledby="sg-phase-header">
     <h2 id="sg-phase-header">Phase header</h2>
     <p>Season, year and phase type in mono capitals. A player's page shows their power's badge at the end.</p>

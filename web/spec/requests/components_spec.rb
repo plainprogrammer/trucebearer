@@ -24,6 +24,12 @@ RSpec.describe "The phase components", type: :request do
     expect(offenders).to be_empty, "banner written outside the partial: #{offenders.join(', ')}"
   end
 
+  it "has one writer of the claim callout: no other view writes a .callout element (spec 044 D14)" do
+    views = Dir.glob(Rails.root.join("app/{views,helpers,controllers}/**/*.{erb,rb}")).reject { |path| path.end_with?("seats/_callout.html.erb") }
+    offenders = views.select { |path| File.read(path).match?(/class(?:=|:\s*)["'\[][^"'\]]*\bcallout\b/) }
+    expect(offenders).to be_empty, "callout written outside the partial: #{offenders.join(', ')}"
+  end
+
   describe "the banner in the layout" do
     it "shows what a redirect put in the flash, through the partial" do
       created = create_game(power: "england")

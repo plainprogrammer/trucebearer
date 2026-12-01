@@ -168,7 +168,9 @@ Class names follow the pattern of the base stylesheet: block, `__element`, `--va
 |---|---|---|
 | "Check your email" page | `.notice-page` (forms use `.field` and `.button`) | #42 (built) |
 | Empty state | `.empty-state` | #43 |
-| Callout | `.callout` (claim your seat) | #44 |
+| Callout | `.callout` (partial `seats/_callout`, its only writer; chosen by `callout_state`) | #44 (built) |
+
+**Callout (#44).** A block on the `ice-pale` ground with the page's spacing, a heading, one or two sentences and at most one control, in `.stack`. It is the claim offer on a seat page, in five states: the offer for a signed-in guest (it names the account's own email; the button "Claim this seat") and for a signed-out one (a secondary button, "Sign in to claim this seat"), the seat held by this account, the seat an account holds (never a name), and an account that already holds another seat in the game (a link to the account page). It sits after the board check and before the host section, never in `.app-actions`. Text on `ice-pale` is a documented pair. It writes no banner. Shown on `/styleguide` in all five states.
 
 ### Glyphs (#82)
 
