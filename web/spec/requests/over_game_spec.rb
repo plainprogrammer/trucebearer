@@ -25,6 +25,15 @@ RSpec.describe "A game that is over", type: :request do
 
   def banners(session = host) = page(session).css(".banner").map { |banner| banner.text.squish }
 
+  # The host page, after a redirect to an over game, says the game is over once: its own Game over line, and no second banner for the
+  # same news (a winner's line carries the sentence; the flash would repeat it).
+  def expect_said_once(session = host)
+    text = page(session).text.squish
+    expect(text.scan(sentence).size).to eq(1)
+    expect(text).not_to include("The game is over.")
+    expect(page(session).css("[data-game-over]").size).to eq(1)
+  end
+
   # Follows redirects for at most three hops and returns the paths visited, so a loop fails the example instead of hanging it.
   def follow(session)
     paths = [ URI(session.request.url).path ]
@@ -103,6 +112,18 @@ RSpec.describe "A game that is over", type: :request do
     end
   end
 
+  describe "a redirect to a game with no winner" do
+    it "reads the game-over sentence once on the host page" do
+      win!
+      game.phases.last.update_columns(adjudication: RulesEngine.adjudicate(rules_position(units: [], season: "fall", phase: "movement"), []))
+      host.get "/games/#{id}/host/phases/1/reveal"
+      follow(host)
+
+      expect(page.text.squish.scan("The game is over.").size).to eq(1)
+      expect(page.css("[data-game-over]").size).to eq(1)
+    end
+  end
+
   describe "the winner's count" do
     it "counts a center captured that fall (the count is the step's, not the stored result's)" do
       owned = centers.first(17)
@@ -141,17 +162,17 @@ RSpec.describe "A game that is over", type: :request do
       host.get "/games/#{id}/host/phases/1/reveal"
       expect(host.response).to have_http_status(:see_other)
       expect(follow(host)).to eq([ "/games/#{id}/host/phases/1/reveal", "/games/#{id}/host" ])
-      expect(banners).to include("The game is over.")
+      expect_said_once
 
       expect { host.post "/games/#{id}/host/phases/1/reveal" }.not_to change { [ Phase.count, game.phases.last.reload.revealed_at ] }
       expect(follow(host)).to eq([ "/games/#{id}/host/phases/1/reveal", "/games/#{id}/host" ])
-      expect(banners).to include("The game is over.")
+      expect_said_once
     end
 
     it "sends the step-in confirmation and its POST to the host page, and records no step-in" do
       host.get "/games/#{id}/host/seats/england/phases/1/step-in"
       expect(follow(host)).to eq([ "/games/#{id}/host/seats/england/phases/1/step-in", "/games/#{id}/host" ])
-      expect(banners).to include("The game is over.")
+      expect_said_once
 
       expect { host.post "/games/#{id}/host/seats/england/phases/1/step-in" }.not_to change(StepIn, :count)
       expect(follow(host)).to eq([ "/games/#{id}/host/seats/england/phases/1/step-in", "/games/#{id}/host" ])
@@ -169,7 +190,7 @@ RSpec.describe "A game that is over", type: :request do
       digest = england.reload.token_digest
       host.get "/games/#{id}/host/seats/england/reissue"
       expect(follow(host)).to eq([ "/games/#{id}/host/seats/england/reissue", "/games/#{id}/host" ])
-      expect(banners).to include("The game is over.")
+      expect_said_once
 
       expect { host.post "/games/#{id}/host/seats/england/reissue" }.not_to change { [ Reissue.count, england.reload.token_digest ] }
       expect(england.token_digest).to eq(digest)
@@ -185,7 +206,7 @@ RSpec.describe "A game that is over", type: :request do
       before = [ game.phases.last.reload.position, PositionEdit.count ]
       host.get "/games/#{id}/host/phases/1/position"
       expect(follow(host)).to eq([ "/games/#{id}/host/phases/1/position", "/games/#{id}/host" ])
-      expect(banners).to include("The game is over.")
+      expect_said_once
 
       %w[owners date units/new].each do |tail|
         host.get "/games/#{id}/host/phases/1/position/#{tail}"
@@ -223,7 +244,7 @@ RSpec.describe "A game that is over", type: :request do
       expect(host.response).to have_http_status(:found).or have_http_status(:see_other)
       expect(follow(host)).to eq([ "/games/#{id}/seat-link", "/games/#{id}/host" ])
       expect(host.cookies["seat_#{id}"]).to eq(before)
-      expect(banners).to include("The game is over.")
+      expect_said_once
     end
 
     it "still lets a seat's own phone open its seat link, and shows it the sentence" do

@@ -176,6 +176,26 @@ RSpec.describe Duties do
       expect(two_disbands.shortfall(1)).to eq("You will disband 1 of 2. The rest are made for you.")
       expect(disbands.shortfall(1)).to be_nil
     end
+
+    context "when fewer home centers are free than builds are due" do
+      let(:one_free) do
+        rules_position(units: [ [ :england, :army, :lon ], [ :england, :army, :edi ], [ :england, :fleet, :nth ] ],
+                       ownership: { lon: :england, edi: :england, lvp: :england, nwy: :england, swe: :england }, phase: "adjustment", season: "fall")
+      end
+      let(:builds) { described_class.for(one_free, "england") }
+
+      it "orders at most the free home centers" do
+        expect([ builds.builds_due, builds.total ]).to eq([ 2, 1 ])
+      end
+
+      it "says nothing once every build that can be ordered is chosen" do
+        expect(builds.shortfall(1)).to be_nil
+      end
+
+      it "compares with what can be built, not with what is due, when fewer are chosen" do
+        expect(builds.shortfall(0)).to eq("You will build 0 of 1. A build you don't order is not made.")
+      end
+    end
   end
 
   describe ".for_all" do

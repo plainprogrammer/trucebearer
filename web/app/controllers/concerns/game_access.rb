@@ -73,9 +73,9 @@ module GameAccess
   end
 
   # The one answer to a request for something an over game no longer has (an order, a reveal, a step-in, an edit, a reissue): the host
-  # page with a banner, which is never a page that redirects back (spec 046 D11, AC-7.5).
+  # page, which is never a page that redirects back (spec 046 D11, AC-7.5). The page draws the game-over line itself, with the winner or
+  # without one, so no flash is added: the table would read the same news twice.
   def game_over!(game = @game)
-    flash[:banner] = { "kind" => "info", "text" => "The game is over." }
     redirect_to game_host_path(game.public_id), status: :see_other
   end
 

@@ -117,6 +117,22 @@ RSpec.describe "The pages of a retreat phase", type: :request do
     end
   end
 
+  describe "the status list (AC-4.4)" do
+    def states
+      page.css("#seat-status .seat-status__row").to_h { |row| [ row["data-power"], row.at_css(".seat-status__state").text.squish ] }
+    end
+
+    [ "/games/%<id>s", "/games/%<id>s/host" ].each do |template|
+      it "reads Nothing to do for a seat with nothing to order and Not submitted for the seat with something, on #{template.sub('%<id>s', ':id')}" do
+        phone.get format(template, id: id)
+
+        expect(phone.response).to have_http_status(:ok)
+        expect(states.fetch("england")).to eq("Not submitted")
+        expect(states.except("england").values.uniq).to eq([ "Nothing to do" ])
+      end
+    end
+  end
+
   describe "the host's reveal page (AC-5.1, AC-4.6)" do
     def reveal_page
       phone.get "/games/#{id}/host/phases/1/reveal"

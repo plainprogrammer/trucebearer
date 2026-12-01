@@ -81,6 +81,26 @@ RSpec.describe "The pages of an adjustment phase", type: :request do
       expect(england.submitted?(phase.reload)).to be(true)
     end
 
+    context "when fewer home centers are free than builds are due" do
+      let(:owned) { { lon: :england, edi: :england, lvp: :england, nwy: :england, swe: :england } }
+      let(:units) { [ [ :england, :army, :lon ], [ :england, :army, :edi ], [ :england, :fleet, :nth ] ] }
+
+      it "says nothing of a shortfall once the one free home center is chosen" do
+        england.save_orders!(phase, { "lvp" => json_of(rules_order(:build, :england, :lvp, unit_type: "army", coast: nil)) })
+        phone.get path
+
+        expect(count_line).to eq("Build 2 1 chosen")
+        expect(page.at_css(".app-actions .submit-bar").text).not_to include("You will build")
+        expect(page.text).not_to include("A build you don't order is not made.")
+      end
+
+      it "compares with the one build that can be made when it is not chosen" do
+        phone.get path
+
+        expect(page.at_css(".app-actions .submit-bar").text.squish).to include("You will build 0 of 1. A build you don't order is not made.")
+      end
+    end
+
     it "does not warn when every build is chosen" do
       england.save_orders!(phase, { "lon" => json_of(army_in_lon),
                                     "edi" => json_of(rules_order(:build, :england, :edi, unit_type: "army", coast: nil)) })
@@ -195,6 +215,22 @@ RSpec.describe "The pages of an adjustment phase", type: :request do
         phone.get "/games/#{id}"
 
         expect(page.text).to include("1 of 1 disbands chosen.")
+      end
+    end
+  end
+
+  describe "the status list (AC-4.4)" do
+    def states
+      page.css("#seat-status .seat-status__row").to_h { |row| [ row["data-power"], row.at_css(".seat-status__state").text.squish ] }
+    end
+
+    [ "/games/%<id>s", "/games/%<id>s/host" ].each do |template|
+      it "reads Nothing to do for a seat with nothing to order and Not submitted for the seat with something, on #{template.sub('%<id>s', ':id')}" do
+        phone.get format(template, id: id)
+
+        expect(phone.response).to have_http_status(:ok)
+        expect(states.fetch("england")).to eq("Not submitted")
+        expect(states.except("england").values.uniq).to eq([ "Nothing to do" ])
       end
     end
   end

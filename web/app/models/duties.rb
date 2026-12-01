@@ -83,12 +83,14 @@ class Duties
   # One line for each dislodged unit that has nowhere to retreat.
   def disband_notes = disband_only_units.map { |unit| "Your #{unit.type} in #{unit.location.province.to_s.upcase} has nowhere to retreat, so it will be disbanded." }
 
-  # What to say when fewer orders than due are chosen in an adjustment phase (spec 046 D9, D10), or nil.
+  # What to say when fewer orders than can be given are chosen in an adjustment phase (spec 046 D9, D10), or nil. For builds the
+  # comparison is with what can be built (total, capped by the free home centers), so a seat that has chosen every build it can is told
+  # nothing about one it cannot make; for disbands it is with what is due.
   def shortfall(chosen)
     return nil unless kind == :adjustment
 
-    if builds_due.positive? && chosen < builds_due
-      "You will build #{chosen} of #{builds_due}. A build you don't order is not made."
+    if builds_due.positive? && chosen < total
+      "You will build #{chosen} of #{total}. A build you don't order is not made."
     elsif disbands_due.positive? && chosen < disbands_due
       "You will disband #{chosen} of #{disbands_due}. The rest are made for you."
     end
