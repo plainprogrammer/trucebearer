@@ -271,12 +271,11 @@ RSpec.describe "A game that is over", type: :request do
       expect(card.at_css(".phase-header__title").text).to eq(game.phases.last.title)
     end
 
-    # The host account's own games join the home list in phase 5 of spec 043 (D6); a host cookie lists nothing now (it is a claim at most).
-    it "lists nothing for a browser signed in as the host that holds no cookie of the game, until the account's games are listed" do
+    it "lists the over game to a browser signed in as the host that holds no cookie of the game, as a card to the host page (spec 043 D6)" do
       phone = sign_in_session(created.account).first
       phone.get "/"
 
-      expect(page(phone).css("a.game-card")).to be_empty
+      expect(page(phone).css("a.game-card").map { |card| card["href"] }).to eq([ "/games/#{id}/host" ])
     end
 
     it "reads the latest phase of each held game in one query, over-game or not" do
@@ -288,7 +287,10 @@ RSpec.describe "A game that is over", type: :request do
       ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { phone.get "/" }
 
       expect(page(phone).css("a.game-card").size).to eq(2)
-      expect(sql.size).to be <= 3, sql.join("\n")
+      # Three for the cookies' games, seats and phases, plus two more for a signed-in account's own games and their seats (spec 043 D6);
+      # the phases are still read in one query for every game of both sources.
+      expect(sql.count { |query| query.include?('FROM "phases"') }).to eq(1), sql.join("\n")
+      expect(sql.size).to be <= 5, sql.join("\n")
     end
   end
 

@@ -88,7 +88,9 @@ RSpec.describe "Resuming a game", type: :system do
         sign_in_browser(host_account)
         visit "/games/#{id}/host"
         expect(page).to have_link("Reveal orders")
-        # The account's own games join the home list in a later phase of spec 043 (D6), so no card is expected here yet.
+        visit "/"
+        expect(page).to have_css("a.game-card[href='/games/#{id}/host']", text: "You host this game")
+        visit "/games/#{id}/host"
 
         find("a[href$='/host/seats/england/reissue']").click
         click_button "Reissue seat"
@@ -137,8 +139,7 @@ RSpec.describe "Resuming a game", type: :system do
     seat_game = Game.start!(host: make_account(email: unique_email), power: "england") # another host's game
     _france, france_token = seat_game.game.take_seat!("france")
     host_with_seat = Game.start!(host: host_account, power: "germany")
-    # The host account's own games join the home list in a later phase of spec 043 (D6), so a game it hosts without holding a seat
-    # cookie is not listed yet. The third card is a seat of one more game, another host's.
+    # The third card is a seat of one more game, another host's.
     seat_only = Game.start!(host: make_account(email: unique_email), power: "russia")
 
     with_viewport(360) do

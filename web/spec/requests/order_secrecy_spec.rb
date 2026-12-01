@@ -207,12 +207,13 @@ RSpec.describe "Order secrecy", type: :request do
       expect(listed["another seat"].first.last).to include("France").and not_include("You host this game")
       expect(listed["the host, with a seat of its own"].map(&:first)).to eq([ "/games/#{id}" ])
       expect(listed["the host, with a seat of its own"].first.last).to include("Germany").and include("You host this game")
-      expect(listed["the host, with no seat"]).to be_empty # the account's own games join the list in phase 5 of spec 043 (D6)
+      expect(listed["the host, with no seat"].map(&:first)).to eq([ "/games/#{id}/host" ]) # the account's own game (spec 043 D6)
+      expect(listed["the host, with no seat"].first.last).to include("You host this game")
       expect(listed["a stranger"]).to be_empty
       expect(listed["the host, with France's seat cookie"].map(&:first)).to eq([ "/games/#{id}/host" ])
       expect(listed["the host, with France's seat cookie"].first.last).not_to include("France") # a foreign seat is no seat of this browser's
       expect(viewers["the host, with France's seat cookie"].cookies["seat_#{id}"]).to be_present # and the home page deleted nothing
-      expect(listed["the host, stepped into France"]).to be_empty # as the host with no seat: no cookie of the game, see above
+      expect(listed["the host, stepped into France"].map(&:first)).to eq([ "/games/#{id}/host" ]) # as the host with no seat: no cookie of the game
       expect(listed["a non-host account"].map(&:first)).not_to include("/games/#{id}", "/games/#{id}/host")
       expect(listed["a valid legacy host cookie"].map(&:first)).not_to include("/games/#{id}", "/games/#{id}/host")
     end
@@ -277,8 +278,8 @@ RSpec.describe "Order secrecy", type: :request do
 
     # Spec 121 AC-4.3: the game's name is in a response if and only if it is the home page for a viewer whose cookies verify, or the host
     # page for a viewer who is the host account. An exact set: no other pair may hold it and every allowed pair must. (The home page lists
-    # the account's own games from phase 5 of spec 043, so until then the two hosts without a seat cookie are not on the home list.)
-    def name_home_viewers = [ "another seat", "the host, with a seat of its own", "the host, with France's seat cookie" ]
+    # the account's own games, spec 043 D6, so the two hosts without a seat cookie are on the home list too.)
+    def name_home_viewers = [ "another seat", "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ]
 
     def name_host_viewers = [ "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ]
 

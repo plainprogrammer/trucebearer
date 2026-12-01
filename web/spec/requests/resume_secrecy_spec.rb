@@ -55,8 +55,7 @@ RSpec.describe "What the home page shows each browser", type: :request do
 
   it "lists exactly a browser's own games and nothing of the others (AC-3.1, AC-3.2)" do
     only_a = phone([ a.game, "seat", a.seat_token ])
-    # B's seat and C's seat, signed in as C's host: C is the host's card, B's is not (the account's own games join the list in phase 5
-    # of spec 043, so the host-only card to the host page comes back there).
+    # B's seat and C's seat, signed in as C's host: C is the host's card, B's is not.
     b_and_c = phone([ b.game, "seat", b.seat_token ], [ c.game, "seat", c.seat_token ], [ c.game, "host" ])
     nobody = open_session
     junk = open_session.tap { |s| games.each_value { |g| %w[host seat].each { |kind| s.cookies["#{kind}_#{g.public_id}"] = "junk" } } }

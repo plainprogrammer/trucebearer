@@ -53,7 +53,7 @@ RSpec.describe "Resuming a game", type: :request do
     expect(main.at_css("p").text).to eq("Enter secret orders on your phone and have each turn adjudicated.")
     order = main.css("h2, a.game-card, a.button").map { |node| node.name == "h2" ? "h2" : node["class"].split.first }
     expect(order).to eq(%w[h2 game-card button button])
-    expect(main.css("a.button").map(&:text)).to eq([ "Create a game", "Join a game" ])
+    expect(main.css("a.button").map(&:text)).to eq([ "Sign in to host a game", "Join a game" ]) # england_phone is signed out (spec 043 D6)
     expect(main.at_css("h2").text).to eq("Your games")
   end
 
@@ -105,13 +105,13 @@ RSpec.describe "Resuming a game", type: :request do
       expect(card_text(phone)).to include("England").and include("You host this game")
     end
 
-    # The host account's own games join the home list in phase 5 of spec 043 (D6), where the card to the host page, with the words and no
-    # badge, comes back. Until then the account alone lists nothing.
-    it "lists nothing for a signed-in host that holds no seat cookie of the game (AC-2.2)" do
+    it "links a signed-in host that holds no seat cookie of the game to the host page, with the words and no badge (AC-2.2)" do
       phone = holder([ "host" ])
       phone.get "/"
 
-      expect(cards(phone)).to be_empty
+      expect(cards(phone).first["href"]).to eq("/games/#{id}/host")
+      expect(cards(phone).first.at_css(".power-badge")).to be_nil
+      expect(card_text(phone)).to include("You host this game")
     end
 
     it "treats a foreign seat cookie as no seat and deletes nothing (AC-2.3)" do
