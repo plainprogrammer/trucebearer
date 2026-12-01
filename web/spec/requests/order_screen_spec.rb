@@ -75,7 +75,7 @@ RSpec.describe "The order screen", type: :request do
   end
 
   it "answers a stranger, a host cookie only, and another game's seat with the stranger response (AC-1.7)" do
-    host_only = open_session.tap { |session| session.get "/games/#{id}/host-link", params: { token: created.host_token } }
+    host_only = sign_in_session(created.account).first
     sessions = { "no cookie" => open_session, "the host cookie only" => host_only, "another game's seat" => create_game.session }
     sessions.each do |name, session|
       session.get path

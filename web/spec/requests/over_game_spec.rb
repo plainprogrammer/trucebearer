@@ -226,8 +226,7 @@ RSpec.describe "A game that is over", type: :request do
     end
 
     it "sends the host browser that holds a foreign seat cookie to the host page, and deletes that cookie" do
-      phone = open_session
-      phone.get "/games/#{id}/host-link", params: { token: created.host_token }
+      phone = sign_in_session(created.account).first
       phone.cookies["seat_#{id}"] = signed("seat_#{id}", england_and_token.last)
       phone.get "/games/#{id}"
 
@@ -272,22 +271,19 @@ RSpec.describe "A game that is over", type: :request do
       expect(card.at_css(".phase-header__title").text).to eq(game.phases.last.title)
     end
 
-    it "lists the game for a browser that holds only the host cookie, linking to the host page" do
-      phone = open_session
-      phone.get "/games/#{id}/host-link", params: { token: created.host_token }
+    # The host account's own games join the home list in phase 5 of spec 043 (D6); a host cookie lists nothing now (it is a claim at most).
+    it "lists nothing for a browser signed in as the host that holds no cookie of the game, until the account's games are listed" do
+      phone = sign_in_session(created.account).first
       phone.get "/"
 
-      cards = page(phone).css("a.game-card")
-      expect(cards.map { |card| card["href"] }).to eq([ "/games/#{id}/host" ])
-      expect(cards.first.at_css(".phase-header__title").text).to eq(game.phases.last.title)
+      expect(page(phone).css("a.game-card")).to be_empty
     end
 
     it "reads the latest phase of each held game in one query, over-game or not" do
       other = Game.start!(host: host_account, power: "france")
       sql = []
       counter = ->(*, payload) { sql << payload[:sql] if payload[:name] != "SCHEMA" && payload[:sql].match?(/FROM "(?:games|seats|phases)"/) }
-      phone = open_session
-      phone.get "/games/#{id}/host-link", params: { token: created.host_token }
+      phone = created.session
       phone.get "/games/#{other.game.public_id}/seat-link", params: { token: other.seat_token }
       ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { phone.get "/" }
 

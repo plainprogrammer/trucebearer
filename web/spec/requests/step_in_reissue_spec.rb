@@ -75,7 +75,7 @@ RSpec.describe "The reissue gap", type: :request do
     expect(StepIn.count).to eq(0)
   end
 
-  it "makes a phone with no host cookie the seat's new holder, as before (AC-7.4)" do
+  it "makes a phone that is not signed in as the host the seat's new holder, as before (AC-7.4)" do
     link = reissue("france")
     phone = open_session
 
@@ -86,11 +86,11 @@ RSpec.describe "The reissue gap", type: :request do
     expect(StepIn.count).to eq(0)
   end
 
-  describe "a browser that holds the host cookie and another seat's cookie (AC-7.5)" do
+  describe "a browser signed in as the host that holds another seat's cookie (AC-7.5)" do
     let(:browser) do
       open_session.tap do |session|
         session.get "/games/#{id}/seat-link", params: { token: france_and_token.last }
-        session.get "/games/#{id}/host-link", params: { token: created.host_token }
+        sign_in_session(created.account, session: session)
       end
     end
     let!(:saved) { browser.cookies["seat_#{id}"] }
@@ -150,7 +150,7 @@ RSpec.describe "The reissue gap", type: :request do
 
   describe "a host browser with no seat of its own (AC-3.9)" do
     it "lands on the host page after Leave and from the submit bar's own-seat link" do
-      second_phone = open_session.tap { |session| session.get "/games/#{id}/host-link", params: { token: created.host_token } }
+      second_phone = sign_in_session(created.account).first
       second_phone.post confirmation
       second_phone.put "/games/#{id}/host/seats/france/phases/1/orders", params: { submit: "1" }
       second_phone.get "/games/#{id}/host/seats/france/phases/1/orders"

@@ -62,7 +62,7 @@ RSpec.describe "The results stream on pages", type: :request do
   end
 
   it "gives no stream to a stepped-in screen, a confirmation page or a results page (D2)" do
-    stepped = open_session.tap { |session| session.get "/games/#{id}/host-link", params: { token: created.host_token } }
+    stepped = sign_in_session(created.account).first
     stepped.post "/games/#{id}/host/seats/france/phases/1/step-in"
     stepped.get "/games/#{id}/host/seats/france/phases/1/orders"
     expect(stepped.response).to have_http_status(:ok)

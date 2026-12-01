@@ -195,8 +195,7 @@ RSpec.describe "Revealing a phase", type: :request do
     it "is refused with 409 and the sentence, and nothing lands in the next phase" do
       england_phone = created.session
       england_phone.get "/games/#{id}/phases/1/orders" # the page is open on the phone
-      other_host = open_session
-      other_host.get "/games/#{id}/host-link", params: { token: created.host_token }
+      other_host = sign_in_session(created.account).first
       other_host.post reveal_path
 
       england_phone.put "/games/#{id}/phases/1/orders", params: { orders: { "lon" => json_of(rules_order(:hold, :england, :lon)) }, submit: "1" }

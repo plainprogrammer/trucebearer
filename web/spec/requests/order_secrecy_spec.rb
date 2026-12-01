@@ -251,7 +251,6 @@ RSpec.describe "Order secrecy", type: :request do
       status, body, headers, cookies = comparable(response, id)
       body = body.gsub(/(name="csrf-token" content=")[^"]*/, '\1TOKEN').gsub(/(name="authenticity_token" value=")[^"]*/, '\1TOKEN')
       cookies = cookies.map { |line| line.sub(/expires=[^;]*/, "expires=TIME") } # a permanent cookie's expiry moves with the clock
-      body = body.sub(%r{<a class="app-header__link" href="/(?:account|sign-in)">(?:Account|Sign in)</a>}, "ACCOUNT LINK") # signed in or out says nothing of a game
       [ status, body, headers, cookies ]
     end
 

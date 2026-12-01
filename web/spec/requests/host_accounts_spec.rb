@@ -32,12 +32,10 @@ RSpec.describe "Hosting is the account", type: :request do
     ActionController::Base.allow_forgery_protection = original_forgery
   end
 
-  # The answer for a game that does not exist, to the same browser: what every stranger must get (spec 021 AC-5.5). It is the
-  # same browser, not a cookie-less one, because a signed-in page draws "Account" where a signed-out page draws "Sign in", which says
-  # nothing of the game. A cookie-less browser (no argument) is the baseline of the signed-out kinds.
-  def unknown_answers(browser = nil)
+  # The answer for a game that does not exist, from a browser with no cookie: what every stranger must get (spec 021 AC-5.5).
+  def unknown_answers
     HOST_ONLY.to_h do |verb, template|
-      session = browser || open_session
+      session = open_session
       session.public_send(verb, format(template, id: GameFlow::MISSING_ID))
       [ [ verb, template ], comparable(session.response, GameFlow::MISSING_ID) ]
     end
@@ -46,7 +44,7 @@ RSpec.describe "Hosting is the account", type: :request do
   def state(game) = [ Game.count, Seat.count, SavedOrder.count, Submission.count, StepIn.count, Reissue.count, game.reload.current_phase.revealed_at, game.host_account_id, game.host_token_digest ]
 
   def expect_all_stranger(session, id, label)
-    baseline = unknown_answers(session)
+    baseline = unknown_answers
     game = Game.find_by!(public_id: id)
     before = state(game)
     HOST_ONLY.each do |verb, template|
@@ -67,11 +65,7 @@ RSpec.describe "Hosting is the account", type: :request do
       [ "a valid legacy host cookie only", legacy.game.public_id ] => legacy_cookie_session(legacy),
       [ "a step-in cookie only", id ] => step_in_cookie_only_session(created)
     }
-    cookie_less = unknown_answers
-    strangers.each do |(label, game_id), session|
-      expect_all_stranger(session, game_id, label)
-      expect(unknown_answers(session)).to eq(cookie_less) unless label == "another account"
-    end
+    strangers.each { |(label, game_id), session| expect_all_stranger(session, game_id, label) }
   end
 
   it "also gives a signed-in legacy host cookie holder the stranger 404 on every host-only route (AC-5.4)" do
