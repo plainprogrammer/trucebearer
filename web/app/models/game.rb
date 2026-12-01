@@ -2,6 +2,10 @@ class Game < ApplicationRecord
   # The shape of a public id, as Game.start! generates it with SecureRandom.alphanumeric(12). The channels parse stream names with it (spec 024 D10).
   PUBLIC_ID_PATTERN = /[A-Za-z0-9]{12}/
 
+  # The account that hosts the game (spec 043 D1). A playtest game has none until it is claimed, and keeps its host token digest
+  # until then; the games_have_one_host_or_one_link check says a game has exactly one of the two.
+  belongs_to :host_account, class_name: "Account", optional: true, inverse_of: :hosted_games
+
   has_many :seats, dependent: :destroy
   # Declared after seats. No destroy path for a game exists today, and a game with a revealed phase could not be
   # destroyed anyway: a saved order of a revealed phase refuses to be destroyed (spec 022 AC-6.5).
@@ -53,6 +57,20 @@ class Game < ApplicationRecord
   # parameter first (spec 121 FR-1).
   normalizes :name, with: ->(value) { clean_name(value) }
   validates :name, length: { maximum: NAME_LIMIT }
+
+  def claimable? = host_account_id.nil? && host_token_digest.present?
+
+  # The one atomic write of spec 043 D3: only if no account has claimed the game and the digest is still the one the token matched.
+  # True when this call attached the game, false when the token is wrong or another claim won.
+  def self.claim!(game, account, token)
+    return false unless game.claimable? && game.host_token?(token)
+
+    where(id: game.id, host_account_id: nil, host_token_digest: game.host_token_digest)
+      .update_all(host_account_id: account.id, host_token_digest: nil) == 1
+  end
+
+  # The maintainer's write (spec 043 D8): attaches or reassigns a game, whether it has a host account or not.
+  def self.assign_host!(game, account) = game.update_columns(host_account_id: account.id, host_token_digest: nil)
 
   # Makes a game and the host's seat in one step. A clash on the join code (or the public id) is retried (spec FR-3).
   def self.start!(power:, name: nil)

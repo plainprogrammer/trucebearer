@@ -25,6 +25,7 @@ require_relative "support/sign_in_env"
 require_relative "support/accounts"
 require_relative "support/fake_authenticator"
 require_relative "support/sign_in_ui"
+require_relative "support/host_account"
 
 # Requires supporting ruby files with custom matchers and macros, etc, in
 # spec/support/ and its subdirectories. Files matching `spec/**/*_spec.rb` are
@@ -86,6 +87,7 @@ RSpec.configure do |config|
   config.include ActiveSupport::Testing::TimeHelpers, type: :request
   config.include HistoryText, type: :request
   config.include HistoryText, type: :system
+  config.include HostAccount
   config.before(:each, type: :request) { Rails.cache.clear }
   config.before(:each, type: :system) { Rails.cache.clear }
 
