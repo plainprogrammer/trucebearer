@@ -30,6 +30,19 @@ module GameAccess
     token if token.present? && game.claimable? && game.host_token?(token)
   end
 
+  # The one proof of a claim (spec 043 D4 check 2), as the token it proves, or nil. A present token parameter is the only proof
+  # considered, so a blank, array or hash token is a wrong one even beside a valid cookie; with none, a valid host_ cookie is the proof.
+  def claim_proof(game)
+    return nil unless game&.claimable?
+
+    if params.key?(:token)
+      token = params[:token]
+      return token.is_a?(String) && game.host_token?(token) ? token : nil
+    end
+
+    cookie_proof(game)
+  end
+
   def forget_host_cookie(game) = cookies.delete(cookie_name(:host, game.public_id))
 
   def seat_of(game)

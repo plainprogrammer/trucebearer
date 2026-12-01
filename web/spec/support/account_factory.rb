@@ -19,6 +19,15 @@ module AccountFactory
     request.cookie_jar.encrypted[name] = value
     request.cookie_jar[name]
   end
+
+  # What an encrypted cookie of an integration session holds, read the way the app reads it (nil when it is absent or unreadable).
+  def decrypted_cookie_value(session, name)
+    raw = session.cookies[name]
+    return nil unless raw
+
+    request = ActionDispatch::Request.new(Rails.application.env_config.merge("HTTP_COOKIE" => "#{name}=#{Rack::Utils.escape(raw)}"))
+    request.cookie_jar.encrypted[name]
+  end
 end
 
 RSpec.configure { |config| config.include AccountFactory }
