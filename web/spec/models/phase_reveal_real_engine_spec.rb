@@ -42,8 +42,8 @@ RSpec.describe Phase, "#reveal! with the real engine" do
   end
 
 
-  # Spec 046: the phase that follows a reveal is the gem's next-phase step. Only reveals with no saved order are made here: a seat
-  # cannot save a retreat or a build until the screens of the later phases exist (their cases are in the specs of those stories).
+  # Spec 046: the phase that follows a reveal is the gem's next-phase step. A retreat is saved through the seat (AC-1.2); the cases with a
+  # saved build are with the adjustment stories.
   describe "the sequence (spec 046 Story 1)" do
     let(:farm) { RulesEngine.supply_centers.first(RulesEngine.victory_centers).to_h { |center| [ center.to_sym, :germany ] } }
 
@@ -63,6 +63,37 @@ RSpec.describe Phase, "#reveal! with the real engine" do
       expect(upcoming.position.to_h["units"].map { |u| u["power"] }).to eq([ "germany" ])
       outcome = game.phases.first.adjudication.to_h["outcomes"].first
       expect([ outcome["order"]["type"], outcome["order"]["power"], outcome["submitted"] ]).to eq([ "disband", "austria", false ])
+    end
+
+    def units_of(phase) = phase.position.units.map { |u| [ u.power.to_s, u.location.province.to_s ] }
+
+    it "puts a unit that retreated at its destination and opens the fall movement phase after a spring retreat (AC-1.2, saved retreat)" do
+      retreat = [ :retreat, :austria, :vie, { destination: { "province" => "bud", "coast" => nil } } ]
+      revealed = reveal_position!(game, units: [ %i[germany army vie] ], orders: [ retreat ], phase: "retreat", dislodged: [ %i[austria army vie boh] ])
+      upcoming = game.open_phase
+      outcome = revealed.adjudication.to_h["outcomes"].first
+
+      expect([ outcome["order"]["type"], outcome["result"], outcome["submitted"] ]).to eq([ "retreat", "succeeded", true ])
+      expect(upcoming.title).to eq("Fall 1901 · Movement")
+      expect(units_of(upcoming)).to match_array([ %w[germany vie], %w[austria bud] ])
+      expect(upcoming.position.dislodged_units).to be_empty
+    end
+
+    it "puts a unit that retreated at its destination after a fall retreat, and opens the phase the gem names, with the center owned (AC-1.2, AC-1.3)" do
+      retreat = [ :retreat, :austria, :vie, { destination: { "province" => "bud", "coast" => nil } } ]
+      reveal_position!(game, units: [ %i[germany army vie] ], orders: [ retreat ], season: "fall", phase: "retreat",
+                             dislodged: [ %i[austria army vie boh] ], ownership: { vie: :austria, tri: :austria })
+      upcoming = game.open_phase
+
+      expect(upcoming.title).to eq("Fall 1901 · Adjustment")
+      expect(units_of(upcoming)).to match_array([ %w[germany vie], %w[austria bud] ])
+      expect(upcoming.position.ownership).to include(bud: :austria, vie: :germany)
+    end
+
+    it "disbands a retreating unit that was ordered to disband (AC-1.2)" do
+      reveal_position!(game, units: [ %i[germany army vie] ], orders: [ [ :disband, :austria, :vie ] ], phase: "retreat", dislodged: [ %i[austria army vie boh] ])
+
+      expect(units_of(game.open_phase)).to eq([ %w[germany vie] ])
     end
 
     it "opens the adjustment phase after a fall retreat phase when a power has a build and a free home center (AC-1.2)" do

@@ -8,12 +8,14 @@ class Seat < ApplicationRecord
   class Refusal < StandardError; end # the message is the sentence the player sees
   class Stale < StandardError; end # the seat's token digest changed while a save was running (spec 022 D9)
 
-  # %{unit} is "the army in LON" and %{Unit} is "The army in LON": the unit's type and province (spec 022 FR-5).
+  # %{unit} is a noun phrase for the unit the order is about, and %{Unit} the same with a capital: "the army in LON" for a move, "the
+  # dislodged army in VIE" for a retreat and "a fleet in STP" for a build (spec 022 FR-5, spec 046 D13). A sentence that must be true
+  # for all three says nothing of moving.
   REASONS = {
-    wrong_phase: "That kind of order can't be given in this phase.", no_such_unit: "%{Unit} isn't on the board.",
+    wrong_phase: "That kind of order can't be given in this phase.", no_such_unit: "There is no such unit to order.",
     foreign_unit: "%{Unit} isn't yours.", own_province: "%{Unit} can't be ordered to its own province.",
     not_reachable: "%{Unit} can't reach there.", coast_not_allowed: "%{Unit} can't name a coast.",
-    coast_required: "%{Unit} must name a coast to move there.", coast_unreachable: "%{Unit} can't reach that coast.",
+    coast_required: "%{Unit} must name a coast.", coast_unreachable: "%{Unit} can't reach that coast.",
     not_army: "%{Unit} can't move by convoy; only an army can.", not_adjacent: "%{Unit} can't reach there by land.",
     no_convoy_route: "There is no convoy route for %{unit}.", same_province: "A support by %{unit} can't start and end in the same province.",
     no_unit: "There is no suitable unit for %{unit} to support or convoy.", move_impossible: "%{Unit} can't support that move: the unit there couldn't make it.",
@@ -30,6 +32,7 @@ class Seat < ApplicationRecord
   }.freeze
   GENERIC = "That order isn't legal.".freeze
   UNREADABLE = "That order couldn't be read.".freeze
+  NOTHING_TO_ORDER = "You have nothing to order in this phase.".freeze # a Submit from a seat that has nothing to order (spec 046 D7)
 
   Saved = Data.define(:changed, :submitted)
 
@@ -56,8 +59,11 @@ class Seat < ApplicationRecord
       raise Stale unless Seat.exists?(id: id, token_digest: token_digest)
 
       before = submitted?(phase) # inside the lock, before any change (spec 024 D3)
+      # A seat with nothing to order is not waited for and never counts as submitted; its duties come from the position alone (spec 046 D7).
+      raise Refusal, NOTHING_TO_ORDER if submit && Duties.for(phase.position, power).idle?
+
       parsed = entries.to_h do |province, text|
-        unit = own_unit_at(phase, province.to_s) # every key is checked, a blank value included
+        unit = subject_at(phase, province.to_s) # every key is checked, a blank value included
         [ province.to_s, clearing?(text) ? nil : read_order(phase, province.to_s, text.to_s, unit) ]
       end
       stored = orders_for(phase)
@@ -97,19 +103,22 @@ class Seat < ApplicationRecord
 
   def clearing?(text) = text.to_s.strip.empty?
 
-  # The seat's own unit in a province, or a refusal: a key that is not a province is unreadable, and a province where the
-  # seat has no unit gets the same sentence whether it is empty or held by another power. The message echoes only a key
-  # already known to be a province.
-  def own_unit_at(phase, province)
+  # The unit an order for this key is about, or a refusal: a key that is not a province is unreadable. In a retreat phase the key is the
+  # province of one of the seat's dislodged units; otherwise it is the province of one of the seat's units. A province where the seat has
+  # none gets the same sentence whether it is empty or held by another power. The message echoes only a key already known to be a
+  # province (spec 022 FR-2, spec 046 D5, D13).
+  def subject_at(phase, province)
     raise Refusal, UNREADABLE unless province.match?(/\A[a-z]{3}\z/) && RulesEngine.province?(province)
 
-    unit = phase.position.units.find { |candidate| candidate.location.province.to_s == province && candidate.power.to_s == power }
-    raise Refusal, "You have no unit in #{province.upcase}." unless unit
+    position = phase.position
+    candidates = position.phase == :retreat ? position.dislodged_units.map(&:unit) : position.units
+    unit = candidates.find { |candidate| candidate.location.province.to_s == province && candidate.power.to_s == power }
+    return unit if unit
 
-    unit
+    raise Refusal, position.phase == :retreat ? "No unit of yours is waiting to retreat from #{province.upcase}." : "You have no unit in #{province.upcase}."
   end
 
-  # The refusals in the order of FR-2: the key and unit (own_unit_at), then readable, then `at`, then power, then the check. A message never
+  # The refusals in the order of FR-2: the key and unit (subject_at), then readable, then `at`, then power, then the check. A message never
   # carries what was sent, only the province key once it has been checked to be a province.
   def read_order(phase, province, text, unit)
     order = begin
@@ -119,11 +128,27 @@ class Seat < ApplicationRecord
     end
     raise Refusal, UNREADABLE unless order && order.at.to_s == province
     raise Refusal, "That order isn't for your power." unless order.power.to_s == power
+    # Only a build has no unit to name; every other order is about a unit, so one that has none is refused here, never dereferenced.
+    raise Refusal, "You have no unit in #{province.upcase}." if unit.nil? && order.to_h["type"] != "build"
 
     check = RulesEngine.check(phase.position, order)
     return order if check.legal
 
-    named = { unit: "the #{unit.type} in #{province.upcase}", Unit: "The #{unit.type} in #{province.upcase}" }
-    raise Refusal, format(REASONS.fetch(check.reasons.first, GENERIC), **named)
+    phrase = noun_phrase(phase, order, unit, province)
+    raise Refusal, format(REASONS.fetch(check.reasons.first, GENERIC), unit: phrase, Unit: phrase.upcase_first)
+  end
+
+  # The unit an order is about, in words: "the army in LON" for a move, "the dislodged army in VIE" for a retreat and "a fleet in STP" for
+  # a build (spec 046 D13).
+  def noun_phrase(phase, order, unit, province)
+    place = "in #{province.upcase}"
+    if order.to_h["type"] == "build"
+      type = order.to_h["unit_type"].to_s
+      "#{type == 'army' ? 'an' : 'a'} #{type} #{place}"
+    elsif phase.position.phase == :retreat
+      "the dislodged #{unit.type} #{place}"
+    else
+      "the #{unit.type} #{place}"
+    end
   end
 end

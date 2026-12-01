@@ -155,6 +155,59 @@ RSpec.describe "Saving orders", type: :request do
     end
   end
 
+  # Spec 046: the endpoint carries a retreat. England's army in LON was dislodged by an attack from YOR; WAL is its one way out.
+  describe "in a retreat phase (spec 046 AC-2.4 to AC-2.6, AC-4.7)" do
+    let(:dislodged) { [ [ :england, :army, :lon, :yor ], [ :austria, :army, :vie, :boh ] ] }
+    let(:retreat_to_wal) { rules_order(:retreat, :england, :lon, destination: { "province" => "wal", "coast" => nil }) }
+
+    before do
+      phase.update_columns(position: rules_position(units: [ [ :germany, :army, :lon ], [ :germany, :army, :bud ] ], phase: "retreat", dislodged: dislodged))
+    end
+
+    it "saves a retreat under the dislodged unit's province and goes back to the order screen" do
+      phone.put path, params: { orders: { "lon" => json_of(retreat_to_wal) } }
+
+      expect(phone.response.location).to eq("http://www.example.com#{path}")
+      expect(england.orders_for(phase.reload)).to eq({ "lon" => retreat_to_wal })
+    end
+
+    it "gives 422 and the sentence for a retreat to the attacker's province, storing nothing" do
+      order = rules_order(:retreat, :england, :lon, destination: { "province" => "yor", "coast" => nil })
+      phone.put path, params: { orders: { "lon" => json_of(order) } }
+
+      expect(phone.response).to have_http_status(:unprocessable_content)
+      expect(page.css(".banner--danger").map(&:text)).to eq([ "Error: The dislodged army in LON can't retreat to the province its attacker came from." ])
+      expect(SavedOrder.count).to eq(0)
+    end
+
+    it "gives 422 for another power's dislodged unit and for a province nothing was dislodged from" do
+      phone.put path, params: { orders: { "vie" => json_of(rules_order(:disband, :england, :vie)) } }
+      expect(page.css(".banner--danger").map(&:text)).to eq([ "Error: No unit of yours is waiting to retreat from VIE." ])
+
+      phone.put path, params: { orders: { "bud" => json_of(rules_order(:hold, :england, :bud)) } }
+      expect(phone.response).to have_http_status(:unprocessable_content)
+      expect(page.css(".banner--danger").map(&:text)).to eq([ "Error: No unit of yours is waiting to retreat from BUD." ])
+      expect(SavedOrder.count).to eq(0)
+    end
+
+    it "gives 422 for a Submit from a seat with nothing to order, and records no submission" do
+      phase.update_columns(position: rules_position(units: [ [ :germany, :army, :bud ] ], phase: "retreat", dislodged: [ [ :austria, :army, :vie, :boh ] ]))
+      phone.put path, params: { submit: "1" }
+
+      expect(phone.response).to have_http_status(:unprocessable_content)
+      expect(page.css(".banner--danger").map(&:text)).to eq([ "Error: You have nothing to order in this phase." ])
+      expect(Submission.count).to eq(0)
+      expect(phase.reload.seat_statuses.find { |status| status.power == "england" }).to have_attributes(idle: true, submitted: false)
+    end
+
+    it "submits a seat that has a retreat to give" do
+      phone.put path, params: { orders: { "lon" => json_of(retreat_to_wal) }, submit: "1" }
+
+      expect(phone.response.location).to eq("http://www.example.com#{path}")
+      expect(england.submitted?(phase)).to be(true)
+    end
+  end
+
   describe "who may use it (AC-2.12)" do
     let(:order) { json_of(rules_order(:hold, :england, :lon)) }
 

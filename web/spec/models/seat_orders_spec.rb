@@ -76,10 +76,10 @@ RSpec.describe Seat, "saving orders" do
 
   describe "the sentences (FR-5)" do
     it "has one for every reason the gem reports, each reading as a sentence, and each about the unit unless it names none (spec 045 AC-4.3)" do
-      with_unit = %i[no_such_unit foreign_unit own_province not_reachable coast_not_allowed coast_required coast_unreachable not_army
+      with_unit = %i[foreign_unit own_province not_reachable coast_not_allowed coast_required coast_unreachable not_army
                      not_adjacent no_convoy_route same_province no_unit move_impossible not_fleet_at_sea bad_endpoints not_on_chain
                      attacker_province standoff]
-      without_unit = %i[wrong_phase occupied no_builds_due not_home_center center_not_owned fleet_not_allowed no_disbands_due]
+      without_unit = %i[no_such_unit wrong_phase occupied no_builds_due not_home_center center_not_owned fleet_not_allowed no_disbands_due]
       expect(Seat::REASONS.keys).to match_array(with_unit + without_unit)
       expect(Seat::REASONS.size).to eq(25)
 
@@ -105,6 +105,27 @@ RSpec.describe Seat, "saving orders" do
       allow(RulesEngine).to receive(:check).and_return(Struct.new(:legal, :reasons).new(false, [ :something_new ]))
 
       expect(refusal_of({ "lon" => json_of(hold_lon) })).to eq("That order isn't legal.")
+    end
+  end
+
+  describe "the sentences that name a unit read right for a move, a retreat and a build (spec 046 D13, AC-2.7)" do
+    phrases = { move: "the fleet in STP", retreat: "the dislodged fleet in STP", build: "a fleet in STP" }
+
+    def words(reason, phrase) = format(Seat::REASONS.fetch(reason), unit: phrase, Unit: phrase.upcase_first)
+
+    it "names the unit in each of the three phrases and says nothing about moving" do
+      expect(phrases.transform_values { |phrase| words(:coast_required, phrase) }).to eq(
+        move: "The fleet in STP must name a coast.", retreat: "The dislodged fleet in STP must name a coast.", build: "A fleet in STP must name a coast."
+      )
+      expect(phrases.transform_values { |phrase| words(:coast_not_allowed, phrase) }).to eq(
+        move: "The fleet in STP can't name a coast.", retreat: "The dislodged fleet in STP can't name a coast.", build: "A fleet in STP can't name a coast."
+      )
+    end
+
+    it "says there is no such unit without naming one, so it is true in every phase" do
+      sentences = phrases.values.map { |phrase| words(:no_such_unit, phrase) }
+
+      expect(sentences.uniq).to eq([ "There is no such unit to order." ])
     end
   end
 
@@ -250,6 +271,154 @@ RSpec.describe Seat, "saving orders" do
       expect(seat.submitted?(phase)).to be(false)
       expect(other.orders_for(phase).keys).to eq([ "par" ])
       expect(other.submitted?(phase)).to be(true)
+    end
+  end
+
+  # Spec 046 Story 2, Story 4. England has a dislodged army in LON, whose attacker came from YOR, so WAL is its one way out. A French
+  # army stands in BRE, and a dislodged Austrian army in VIE is not England's to order.
+  describe "in a retreat phase (spec 046 D5, D7, D13)" do
+    let(:units) { [ [ :germany, :army, :lon ], [ :france, :army, :bre ], [ :germany, :army, :bud ] ] }
+    let(:dislodged) { [ [ :england, :army, :lon, :yor ], [ :austria, :army, :vie, :boh ] ] }
+    let(:standoffs) { [] }
+
+    before do
+      phase.update_columns(position: rules_position(units: units, phase: "retreat", dislodged: dislodged, standoffs: standoffs))
+      phase.reload
+    end
+
+    let(:retreat_to_wal) { rules_order(:retreat, :england, :lon, destination: { "province" => "wal", "coast" => nil }) }
+    let(:disband_lon) { rules_order(:disband, :england, :lon) }
+
+    it "saves a retreat under the dislodged unit's province and says it changed" do
+      result = save({ "lon" => json_of(retreat_to_wal) })
+
+      expect(result).to eq(Seat::Saved.new(changed: true, submitted: false))
+      expect(seat.orders_for(phase)).to eq({ "lon" => retreat_to_wal })
+    end
+
+    it "saves a disband the same way, and a blank clears it" do
+      save({ "lon" => json_of(disband_lon) })
+      expect(seat.orders_for(phase)).to eq({ "lon" => disband_lon })
+
+      expect(save({ "lon" => "" }).changed).to be(true)
+      expect(seat.orders_for(phase)).to be_empty
+    end
+
+    it "refuses a retreat to the province the attacker came from, naming the dislodged unit, and saves nothing" do
+      order = rules_order(:retreat, :england, :lon, destination: { "province" => "yor", "coast" => nil })
+
+      expect(refusal_of({ "lon" => json_of(order) })).to eq("The dislodged army in LON can't retreat to the province its attacker came from.")
+      expect(SavedOrder.count).to eq(0)
+    end
+
+    it "refuses a retreat to an occupied province with its sentence" do
+      occupied = rules_position(units: units + [ [ :france, :army, :wal ] ], phase: "retreat", dislodged: dislodged)
+      phase.update_columns(position: occupied)
+
+      expect(refusal_of({ "lon" => json_of(retreat_to_wal) })).to eq("A unit already stands there.")
+      expect(SavedOrder.count).to eq(0)
+    end
+
+    context "with a standoff in WAL" do
+      let(:standoffs) { [ :wal ] }
+
+      it "refuses a retreat to the province a standoff left empty" do
+        expect(refusal_of({ "lon" => json_of(retreat_to_wal) })).to eq("The dislodged army in LON can't retreat to a province left empty by a standoff.")
+        expect(SavedOrder.count).to eq(0)
+      end
+    end
+
+    it "refuses an order for another power's dislodged unit, and for a unit that was not dislodged, in words about retreating" do
+      expect(refusal_of({ "vie" => json_of(rules_order(:disband, :england, :vie)) })).to eq("No unit of yours is waiting to retreat from VIE.")
+      expect(refusal_of({ "bre" => json_of(rules_order(:hold, :england, :bre)) })).to eq("No unit of yours is waiting to retreat from BRE.")
+      expect(refusal_of({ "xyz" => json_of(disband_lon) })).to eq("That order couldn't be read.")
+      expect(SavedOrder.count).to eq(0)
+    end
+
+    it "refuses a movement order for the dislodged unit with the phase sentence" do
+      expect(refusal_of({ "lon" => json_of(move(:england, :lon, :wal)) })).to eq(Seat::REASONS.fetch(:wrong_phase))
+      expect(refusal_of({ "lon" => json_of(rules_order(:hold, :england, :lon)) })).to eq(Seat::REASONS.fetch(:wrong_phase))
+    end
+
+    it "words a coast refusal about the dislodged unit" do
+      fleet = rules_position(units: [ [ :france, :army, :bre ] ], phase: "retreat", dislodged: [ [ :england, :fleet, :mao, :iri ] ])
+      phase.update_columns(position: fleet)
+      order = rules_order(:retreat, :england, :mao, destination: { "province" => "spa", "coast" => nil })
+      army = rules_position(units: [ [ :france, :army, :bre ] ], phase: "retreat", dislodged: [ [ :england, :army, :gas, :mar ] ])
+
+      expect(refusal_of({ "mao" => json_of(order) })).to eq("The dislodged fleet in MAO must name a coast.")
+      phase.update_columns(position: army)
+      with_coast = rules_order(:retreat, :england, :gas, destination: { "province" => "spa", "coast" => "nc" })
+      expect(refusal_of({ "gas" => json_of(with_coast) })).to eq("The dislodged army in GAS can't name a coast.")
+    end
+
+    it "withdraws the submission when a saved retreat is edited (AC-2.8)" do
+      save({ "lon" => json_of(retreat_to_wal) }, submit: true)
+      expect(seat.submitted?(phase)).to be(true)
+
+      expect(save({ "lon" => json_of(disband_lon) }).submitted).to be(false)
+      expect(seat.submitted?(phase)).to be(false)
+    end
+
+    it "lets a seat with a retreat to give submit, with or without an order" do
+      expect(save({}, submit: true).submitted).to be(true)
+    end
+  end
+
+  describe "a seat with nothing to order (spec 046 D7, AC-4.7)" do
+    let(:quiet) { rules_position(units: [ [ :germany, :army, :lon ] ], phase: "retreat", dislodged: [ [ :france, :army, :par, :bur ] ]) }
+
+    before do
+      phase.update_columns(position: quiet)
+      phase.reload
+    end
+
+    it "refuses a Submit with the sentence, creates no submission, and its status stays Nothing to do" do
+      expect { save({}, submit: true) }.to raise_error(Seat::Refusal, "You have nothing to order in this phase.")
+
+      expect(seat.submitted?(phase)).to be(false)
+      expect(Submission.count).to eq(0)
+      expect(phase.seat_statuses.find { |status| status.power == "england" }).to have_attributes(idle: true, submitted: false)
+    end
+
+    it "makes the refusal inside the lock, before anything is written" do
+      expect { save({ "lon" => json_of(rules_order(:disband, :england, :lon)) }, submit: true) }
+        .to raise_error(Seat::Refusal, "You have nothing to order in this phase.")
+
+      expect(SavedOrder.count).to eq(0)
+      expect(Submission.count).to eq(0)
+    end
+
+    it "does not tell the status stream anything when it refuses" do
+      expect(game).not_to receive(:broadcast_seat_status)
+
+      expect { save({}, submit: true) }.to raise_error(Seat::Refusal)
+    end
+
+    it "does not refuse a Submit in a movement phase, even for a seat with no unit" do
+      phase.update_columns(position: rules_position(units: [ [ :france, :army, :par ] ]))
+
+      expect(save({}, submit: true).submitted).to be(true)
+    end
+
+    it "does not refuse a save without a Submit for the reason, only for the key" do
+      expect(refusal_of({ "par" => json_of(rules_order(:disband, :england, :par)) })).to eq("No unit of yours is waiting to retreat from PAR.")
+    end
+  end
+
+  describe "an order whose unit is missing (spec 046 D13)" do
+    it "refuses a hold, a move or a retreat with the no-unit sentence and never raises NoMethodError" do
+      %i[hold move retreat disband].each do |type|
+        order = type == :hold || type == :disband ? rules_order(type, :england, :lon) : move(:england, :lon, :nth)
+        expect { seat.send(:read_order, phase, "lon", json_of(order), nil) }.to raise_error(Seat::Refusal, "You have no unit in LON."), type.to_s
+      end
+    end
+
+    it "lets a build through without a unit, naming the unit to be built" do
+      build = rules_order(:build, :england, :lon, unit_type: "fleet", coast: nil)
+      phase.update_columns(position: rules_position(units: [], ownership: { lon: :england }, phase: "adjustment", season: "fall"))
+
+      expect(seat.send(:read_order, phase.reload, "lon", json_of(build), nil)).to eq(build)
     end
   end
 end
