@@ -72,11 +72,30 @@ RSpec.describe "A board edit and the open flags", type: :model do
   end
 
   it "does not change what the edit does to saved orders or the status stream (AC-4.6)" do
-    game.flag_board!(france, 1, nil)
-    expect(game).to receive(:broadcast_seat_status).never
-    game.edit_position!(1, add) # no seat had submitted, so nothing was withdrawn and nothing is sent, as without a flag
+    phase = game.current_phase
+    france.save_orders!(phase, { "par" => JSON.generate("format" => 1, "type" => "hold", "power" => "france", "at" => "par") }, submit: true)
+    flag = game.flag_board!(france, 1, nil)
+    expect(france.submitted?(phase)).to be(true)
+    expect(game).to receive(:broadcast_seat_status).once
 
+    game.edit_position!(1, add) # a unit moved: every seat's orders and submission go, as without a flag
+
+    expect(france.orders_for(phase)).to be_empty
+    expect(france.submitted?(phase)).to be(false)
+    expect(flag.reload.cleared_by).to eq("edit")
     expect(PositionEdit.sole.clears_orders?).to be(true)
+  end
+
+  it "keeps the saved orders for an owner edit in a movement phase, with a flag ended (AC-4.6)" do
+    phase = game.current_phase
+    france.save_orders!(phase, { "par" => JSON.generate("format" => 1, "type" => "hold", "power" => "france", "at" => "par") }, submit: true)
+    flag = game.flag_board!(france, 1, nil)
+
+    game.edit_position!(1, { "action" => "owner_set", "center" => "bel", "to" => "france" })
+
+    expect(flag.reload.cleared_by).to eq("edit")
+    expect(france.orders_for(phase)).not_to be_empty
+    expect(france.submitted?(phase)).to be(true)
   end
 
   it "takes a new flag after an ending and leaves the old row unchanged (AC-4.7)" do

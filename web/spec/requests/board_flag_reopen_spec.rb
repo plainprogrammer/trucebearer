@@ -54,7 +54,7 @@ RSpec.describe "Board flags and the reveal and the reopening", type: :request do
     host.get "/games/#{id}/host/phases/1/reopen"
 
     text = page(host).text.squish
-    expect(text).to include("Nothing has been saved in it, so nothing is lost.").or include("It holds")
+    expect(text).to include("Nothing has been saved in it, so nothing is lost.")
     expect(text.downcase).not_to include("flag")
   end
 
@@ -66,6 +66,18 @@ RSpec.describe "Board flags and the reveal and the reopening", type: :request do
 
     expect(france.response).to have_http_status(:not_found)
     expect(BoardFlag.count).to eq(0)
+  end
+
+  it "draws the History row of a reopening written before this feature, with no drift_flags key (AC-5.3a)" do
+    reveal!
+    first = game.phases.find_by(number: 1)
+    Reopening.new(phase: first, results: first.adjudication, position: first.position, revealed_at: first.revealed_at,
+                  discarded: { "phase" => nil, "step_ins" => [], "seat_reissues" => [], "board_changes" => [] }).save!(validate: false)
+
+    host.get "/games/#{id}/host"
+
+    expect(host.response).to have_http_status(:ok)
+    expect(page(host).css("[data-seat-history] li").map { |row| row.text.squish }.join(" ")).to include("reopened")
   end
 
   it "leaves the host page's History row for a reopening as it was (AC-5.6)" do

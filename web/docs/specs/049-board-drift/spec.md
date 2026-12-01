@@ -1,7 +1,7 @@
 # Feature 049: Notice and fix board drift
 
 **Status:** Approved
-**Version:** 0.3.2
+**Version:** 0.3.3
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #49 (decision #35, recorded in `docs/architecture.md`, "Board drift")
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 0.3.3 | 2026-12-01 | Patch after the implementation review: the section's counts are of the units on the board, and a dislodged unit is listed apart and not counted (D1); AC-5.3a says an older reopening row is *read* as before (D10 already requires the key of every new row) |
 | 0.3.2 | 2026-12-01 | The host banner's hint reads "Fixing a unit or supply center of {Power} clears this flag." (D4, D14, AC-3.1): the app has no adjective for a power, and "a France unit" reads wrongly. Approved by the coordinator with Gate B |
 | 0.3.1 | 2026-12-01 | D11 takes the entry shape #50 sent: `kind`, `created_at`, `phase`, `id`, `power`, `note` (always nil here), `host_only?` (false); the note stays out of the history reader. No other change |
 | 0.3.0 | 2026-12-01 | Approved at Gate A by the coordinator under the maintainer's delegation, with two adjustments, taken.<br>• **Live push:** no host-only stream exists (both cable streams are game-wide and their signed names are drawn on every seat page), so the push is deferred and named in Known limits (D15).<br>• **D11:** `Game#board_flag_history` stays, but its entry shape is #50's: the reader is matched to the shape the coordinator passes, and nothing is added to the History list. The reveal-screen warning is a follow-up Issue named in the pull request |
@@ -63,7 +64,7 @@ Gate A asks about D5, D6, D7, D8, D10 and D11, each with a recommendation. D11 a
 **D1. What the seat page lists.** A section headed "Check the board" on the seat page of an open phase (not in an over game, not on a stepped-in page, which is the host's view of another seat).
 
 - It is read from the open phase's `position` and nothing else, when the page is drawn, so it is always the board as the app holds it now. It reads no saved order, no submission and no flag, and the page's secrecy is unchanged: the board is public (decision #35).
-- **What it holds, for the seat's power only:** a sentence with the counts ("5 units and 4 supply centers."); the power's units, each a `.unit-row` with `unit_icon` showing the type, the province's full name with its abbreviation and the coast when the unit is on one ("Fleet in Spain (SPA), south coast"); and its supply centers (`supply_center_icon`, then the centers by full name with the abbreviation, "Brest (BRE), Marseilles (MAR), Paris (PAR)", because players read this list). The rows are not links: nothing opens from them.
+- **What it holds, for the seat's power only:** a sentence with the counts ("5 units and 4 supply centers."), of the units on the board: a dislodged unit is listed apart and not counted; the power's units, each a `.unit-row` with `unit_icon` showing the type, the province's full name with its abbreviation and the coast when the unit is on one ("Fleet in Spain (SPA), south coast"); and its supply centers (`supply_center_icon`, then the centers by full name with the abbreviation, "Brest (BRE), Marseilles (MAR), Paris (PAR)", because players read this list). The rows are not links: nothing opens from them.
 - **By phase type.** A movement phase lists units and centers. A retreat phase also lists the power's dislodged units, each marked "dislodged", because the table's board has those pieces too; they are read from the position's dislodged units, through the reader `Duties` already has (its `dislodged` list, made public; the plan says so). An adjustment phase lists units and centers (the counts sentence is the useful line there). A power with nothing says so: "You have no units." and "You own no supply centers."
 - **Placement.** Below the status list and above the host section, so the flag form is the last thing a player reads.
 - **Reuse.** `.unit-row` (its body, icon and unit line), `.list`, `unit_icon`, `supply_center_icon` and the existing helpers `units_of` and `centers_of` (spec 027), which read the position's units and owners only. The plan says in its component table whether `.unit-row` needs a modifier for a row that is not a link; the budget in D13 binds.
@@ -262,7 +263,7 @@ No page is new. The section is on the seat page, the banners on the host page, a
 - [ ] **AC-5.1** Given France's open flag When the host reveals the phase Then no `board_flags` row is written, the next phase's seat pages show no flag state and its host page no banner, and `board_flag_history` reports the row as left open.
 - [ ] **AC-5.2** Given a phase revealed with France's flag open When the host reopens it Then the flag is open again: the host page shows its banner and France's page shows the open state; and given a flag that had ended, it stays ended.
 - [ ] **AC-5.3** Given a reopening that removes a next phase holding two flags, one ended by a dismissal and one open When it runs Then both rows are removed and the reopening's `discarded` holds `drift_flags` with, for each, the power, its raised time, its ending and time (or null), and no note, and nothing else about the game changes.
-- [ ] **AC-5.3a** Given a reopening row written before this feature (no `drift_flags` key) and a reopening of a game that is over (no removed phase) When each is read or written Then both are valid, and the History row of either draws as before.
+- [ ] **AC-5.3a** Given a reopening row written before this feature (no `drift_flags` key) and a reopening of a game that is over (no removed phase) When each is read or written Then the old row is read and its History row draws as before, a new row without the key is refused, and the over game's row carries an empty `drift_flags`.
 - [ ] **AC-5.4** Given that reopening When its confirmation page is drawn Then its sentence of what will be discarded is exactly spec 047's, with no mention of flags.
 - [ ] **AC-5.5** Given a phone on the seat page of the removed phase When it posts the flag Then the stranger response answers and nothing is written.
 - [ ] **AC-5.6** Given the reopening's History row When the host page is drawn Then it is unchanged by this spec (D10).

@@ -156,6 +156,8 @@ RSpec.describe "The host's flag banner", type: :request do
     host.post dismiss_path(flag, 2)
     expect(host.response).to have_http_status(:see_other)
     expect(URI(host.response.location).path).to eq("/games/#{id}/host")
+    host.follow_redirect!
+    expect(banner_texts.join).not_to match(/flag|phase was/i)
     expect(flag.reload.cleared_at).to be_nil
   end
 

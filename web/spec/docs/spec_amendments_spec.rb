@@ -399,7 +399,7 @@ RSpec.describe "Spec amendments" do
   it "adds spec 049's two routes to spec 022's route table (spec 049 AC-9.3)" do
     spec = File.read(File.expand_path("../../docs/specs/022-phase-lifecycle/spec.md", __dir__))
 
-    expect(spec).to match(%r{`POST /games/:id/phases/:n/board-flag`, `POST /games/:id/host/phases/:n/board-flags/:flag/dismiss` \| No orders})
+    expect(spec).to match(%r{`POST /games/:id/phases/:n/board-flag`, `POST /games/:id/host/phases/:n/board-flags/:id/dismiss` \| No orders})
   end
 
   it "records the board check in the CHANGELOG under Unreleased, in its own lines (spec 049 AC-9.4)" do

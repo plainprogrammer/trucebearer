@@ -63,6 +63,7 @@ RSpec.describe "Check the board", type: :request do
       france.get "/games/#{id}"
 
       expect(units).to eq([ "Army in Paris (PAR)", "Army in Marseilles (MAR), dislodged" ])
+      expect(section.text.squish).to include("1 unit and 1 supply center.") # the counts are of units on the board: a dislodged unit is listed apart
       expect(section.text).not_to include("London")
       expect(section.text).not_to include("Burgundy")
     end

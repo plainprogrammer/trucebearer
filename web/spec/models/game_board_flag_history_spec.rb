@@ -47,9 +47,14 @@ RSpec.describe "Game#board_flag_history" do
 
   it "reads no saved order and no submitted state (AC-6.5)" do
     game.flag_board!(france, 1, nil)
+    queries = []
+    callback = ->(*, payload) { queries << payload[:sql] }
 
-    expect(game.seats.first).not_to receive(:orders_for)
-    expect(Submission).not_to receive(:where)
-    game.board_flag_history.each(&:power)
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+      game.board_flag_history.each { |entry| [ entry.power, entry.left_open?, entry.note ] }
+    end
+
+    expect(queries).not_to be_empty
+    expect(queries.grep(/saved_orders|submissions/)).to be_empty
   end
 end
