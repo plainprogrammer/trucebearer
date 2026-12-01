@@ -22,7 +22,7 @@ RSpec.describe "Spec amendments" do
     spec = File.read(File.expand_path("../../docs/specs/023-order-pickers/spec.md", __dir__))
     row = spec.lines.find { |line| line.start_with?("| 1.1.0 |") }
 
-    expect(spec).to match(/\*\*Version:\*\* 1\.(?:[1-9]|\d{2,})\.0/) # 1.1.0, or later when a later spec amended it
+    expect(spec).to match(/\*\*Version:\*\* 1\.(?:[1-9]|\d{2,})\.\d+/) # 1.1.0, or later when a later spec amended it (a patch too: spec 043 moved this one to 1.x.1)
     expect(row).not_to be_nil
     expect(row).to include("AC-2.13").and include("spec 025")
   end
@@ -47,7 +47,7 @@ RSpec.describe "Spec amendments" do
     spec = File.read(File.expand_path("../../docs/specs/024-live-status/spec.md", __dir__))
     row = spec.lines.find { |line| line.start_with?("| 1.1.0 |") }
 
-    expect(spec).to match(/\*\*Version:\*\* 1\.(?:[1-9]|\d{2,})\.0/) # 1.1.0, or later when a later spec amended it
+    expect(spec).to match(/\*\*Version:\*\* 1\.(?:[1-9]|\d{2,})\.\d+/) # 1.1.0, or later when a later spec amended it (a patch too: spec 043 moved this one to 1.x.1)
     expect(row).not_to be_nil
     expect(row).to include("AC-2.7").and include("AC-4.1").and include("AC-4.5").and include("half stale").and include("spec 025")
   end
@@ -646,5 +646,51 @@ RSpec.describe "Spec amendments" do
     expect(spec).to include("**AC-3.6**")
     expect(spec).not_to include("shows the centers as that phase's position holds them")
     expect(spec[/## Known limits.*/m]).to include("retreat that was never played")
+  end
+
+  # Spec 043 AC-11.1: the host is an account now, and fourteen older specs say "the host cookie" or "the host link". Each has one changelog row, found by the
+  # text "spec 043", at the next free version for it, and the spec's version line has reached it. The rows name the sections they change and no older
+  # amendment by number, so the finders above keep finding their own rows.
+  {
+    "021-create-game-join-qr" => { items: %w[AC-1.7 FR-8 D1], minor: true },
+    "022-phase-lifecycle" => { items: %w[FR-9 AC-2.12 AC-4.4], minor: true },
+    "023-order-pickers" => { items: %w[AC-1.7] },
+    "024-live-status" => { items: %w[no-cache] },
+    "026-step-in" => { items: %w[host] },
+    "027-position-editor" => { items: %w[host] },
+    "028-resume-game" => { items: %w[D5 D6 D10], minor: true },
+    "042-sign-in" => { items: %w[D14 AC-8.5 D2 AC-1.2 AC-1.10 AC-4.8 D12], minor: true },
+    "046-retreats-adjustments" => { items: %w[AC-7.6] },
+    "047-reopen-phase" => { items: %w[host] },
+    "048-absent-players" => { items: %w[host] },
+    "049-board-drift" => { items: %w[host] },
+    "050-history-end-game" => { items: %w[host] },
+    "121-game-name" => { items: %w[AC-2.3 AC-4.1 AC-4.2] }
+  }.each do |dir, details|
+    it "records spec 043's host accounts in #{dir}'s changelog (spec 043 AC-11.1)" do
+      spec = File.read(File.expand_path("../../docs/specs/#{dir}/spec.md", __dir__))
+      row = spec.lines.find { |line| line.start_with?("| ") && line.include?("spec 043") }
+
+      expect(row).not_to be_nil
+      expect(row).to include("Amended by spec 043 (host accounts, #43)")
+      details[:items].each { |item| expect(row).to include(item) }
+      expect(spec.lines.count { |line| line.start_with?("| ") && line.include?("spec 043") }).to eq(1)
+
+      version = row[/\A\| (\d+\.\d+\.\d+) \|/, 1]
+      expect(version).not_to be_nil
+      expect(version.end_with?(".0")).to eq(details[:minor] ? true : false) # a minor for the specs whose text changes, a patch for the others
+      expect(spec.lines.count { |line| line.start_with?("| #{version} |") }).to eq(1)
+      expect(Gem::Version.new(spec[/\*\*Version:\*\* (\d+\.\d+\.\d+)/, 1])).to be >= Gem::Version.new(version)
+      expect(spec[/\*\*Last Updated:\*\* (\S+)/, 1]).to be >= row[/\A\| \S+ \| (\S+) \|/, 1] # ISO dates, so strings compare in order
+    end
+  end
+
+  it "has an Unreleased entry for host accounts (#43) in the CHANGELOG, in its own lines (spec 043 AC-11.1)" do
+    changelog = File.read(File.expand_path("../../CHANGELOG.md", __dir__))
+    unreleased = changelog[/## Unreleased.*?(?=\n## \d)/m].to_s
+
+    expect(unreleased.lines.grep(/#43/).size).to be >= 2 # an Added entry and a Changed line
+    expect(unreleased).to include("games:assign").and include(".empty-state")
+    expect(unreleased).to include("TRUCEBEARER_PASSPHRASE").and include("optional")
   end
 end

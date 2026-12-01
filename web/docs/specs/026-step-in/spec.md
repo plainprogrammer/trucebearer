@@ -1,7 +1,7 @@
 # Feature 026: The host steps into another seat
 
 **Status:** Approved
-**Version:** 1.6.0
+**Version:** 1.6.1
 **Created:** 2026-11-26
 **Last Updated:** 2026-12-01
 **Issue:** #26 (amended by #104, #112)
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.6.1 | 2026-12-01 | Amended by spec 043 (host accounts, #43). Where this spec says "the host cookie" or "the host link", the host is now the signed-in account that hosts the game (spec 043 D9); the step-in cookie still names a recorded row and still needs the host. No behaviour changes. |
 | 1.6.0 | 2026-12-01 | Amended by spec 050 (the game history and ending a game, #50).<br>• **D6 and D11 (the History):** the host page's "History" section is removed and its rows (the reveals, the step-ins, the reissues, the board changes and the reopenings, each with its time) move to the game's history page, which the host reaches from a "Game history" link on the host page. A seat reads the same rows once their phase is revealed; the open phase's events stay the host's alone. D11's kind order is the order of the history page, with the draw's row beside the reopening's. AC-11.1 to AC-11.8 are read on that page.<br>• **The "never deleted" sentences (D2 and the table of `step_ins`, and D10's `reissues`):** a draw also moves the step-ins, reissues and board changes of the open phase it removes into its own record before removing the rows; nothing is lost, and the record is itself append-only. Everything else stands |
 | 1.5.0 | 2026-12-01 | Amended by spec 048 (absent players, #48).<br>• **D7 and AC-1.5:** the host's step-in list also lists powers nobody holds (no seat, or an unheld seat), except the host's own, and the confirmation for one says nobody holds it and carries a hidden `unheld` marker. A power nobody holds is no longer the stranger response; only the host's own power and a name that is not a power are. The first confirmed step-in into a power with no seat makes the unheld seat in the same transaction as the record (`Game#step_in!`), and a join that took the seat first makes the confirmation refused, not a step-in.<br>• **D10:** a reissue of an unheld seat is allowed. It gives the seat a token and `held_since`, writes the reissue row as usual, and the confirmation page says nobody holds the seat.<br>• **AC-8.6:** the required writers of the `StepIn` row are `app/models/step_in.rb`, `app/models/game.rb` and `app/controllers/concerns/game_access.rb`; `app/controllers/step_ins_controller.rb` is allowed but not required, because `Game#step_in!` writes the row now. The guard in `spec/models/step_in_boundary_spec.rb` says the same. |
 | 1.4.0 | 2026-12-01 | Amended by spec 047 (reopening a revealed phase, #47).<br>• **D1, D2 and D10, and the "never deleted" sentences:** a reopening moves the step-ins, reissues and board changes of the phase it removes into its own record and removes the rows; nothing is lost, and the record is itself append-only.<br>• **D2, AC-5.1 and AC-5.3:** a step-in is active only if it was made at or after the phase's latest reopening, so a step-in made before the reveal does not come back with the reopening.<br>• **D11 (the History):** gains a reopening row, with the removed phase and what it held that is not secret, sorted after the reveal row of its phase. Everything else stands |
