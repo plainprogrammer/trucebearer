@@ -1,6 +1,6 @@
 @layer reset, base, layout, components, styleguide;
 
-/* The one web font. Declared for 400 to 700 so the browser never fakes a bold of it. */
+/* The one web font, served by this app. Declared for 400 to 700 so the browser never fakes a bold of it. */
 @font-face {
   font-family: "Plex Mono";
   font-style: normal;

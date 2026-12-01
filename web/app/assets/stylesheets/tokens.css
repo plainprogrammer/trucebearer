@@ -2,8 +2,9 @@
 
 /*
  * Design tokens: the only place a color, font stack, size or step is defined. The contrast
- * spec computes every documented pair from this file. The power colors are fixed values the
- * maintainer chose (decisions 41 and 42): do not adjust one by eye. See docs/design-system.md.
+ * spec (spec/styles/contrast_spec.rb) computes every documented pair from this file. The power
+ * colors are fixed values the maintainer chose (decisions 41 and 42) and the spec holds them
+ * exactly: do not adjust one by eye. See web/docs/design-system.md.
  */
 :root {
   /* Ground: pale blue paper, white surfaces, the Ice tints and the decorative Steel */
