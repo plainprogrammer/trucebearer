@@ -2,13 +2,15 @@
 
 All notable changes to `trucebearer-adjudicator` are recorded here. Versions follow semantic versioning. Before 1.0, a minor version may change the public interface; a patch version never does.
 
-Releases are git tags named `adjudicator-vX.Y.Z`.
+Releases are git tags named `adjudicator-vX.Y.Z`. From 0.3.1 on, each release is also published on RubyGems.
 
 ## Unreleased
 
 ### Added
 
 ### Changed
+
+- The gem can be published to RubyGems: the gemspec now allows pushing to `https://rubygems.org` (it blocked every push before), requires multi-factor sign-in, and gains `bug_tracker_uri` and `documentation_uri`; the README has an install section with links that work off GitHub. Packaging only, no interface change. The packaged file list is unchanged (`lib/`, `data/`, `LICENSE`, `README.md`, `CHANGELOG.md`) and a spec now pins it. (#151)
 
 ### Fixed
 
