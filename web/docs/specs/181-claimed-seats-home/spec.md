@@ -1,7 +1,7 @@
 # Feature 181: Claimed seats on the home page
 
 **Status:** Draft
-**Version:** 0.2.0
+**Version:** 0.2.1
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #181 ("List claimed seats on the home page")
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 0.2.1 | 2026-12-01 | Minor fixes after the second Fable review (verdict: approved with minor fixes, 0 blocking, 6 non-blocking; all taken): the row-wording rules for spec 028 (Amendments), AC-3.7's true wording, D7 skips exactly the claim list, AC-6.1 leaves changelog rows and plans alone, AC-1.2 names the three game cookies, D2 follows the seat shown |
 | 0.2.0 | 2026-12-01 | Changed after the first Fable review (verdict: changes required, 4 blocking, 9 non-blocking; all taken).<br>• **B1:** the amendments are inline wording changes, listed one by one, and AC-6.1 checks them (Amendments).<br>• **B2:** the amendment list now names every spec, spec file, document and comment that says the old thing, and the existing specs that pin it (Amendments, AC-6.1).<br>• **B3:** D2 and AC-2.1 are right for a host account that claimed another power's seat.<br>• **B4:** a game a valid host cookie proves claimable is listed only under "Claim your games", so spec 043 AC-6.6 stays true as written (D7, AC-2.3).<br>• Non-blocking: regression guards marked; ACs added for a game with no phase, a session ended elsewhere, two claimed games and the cap with both sources; AC-4.1, AC-4.3 and AC-5.1 made exact; FR-3 says where the seat comes from; the rows' wording hazard is noted |
 | 0.1.0 | 2026-12-01 | First draft |
 
@@ -47,7 +48,7 @@ A player who claimed a guest seat with an account (spec 044) can reach that seat
 
 **D1. A claimed seat is one more source of "Your games".** For a signed-in browser, "Your games" lists each game in which the account holds a claimed seat (a seat whose account is this account), whether or not the browser holds any cookie of that game. The list is built by `ResumableGames` from its list of sources (spec 043 D6 reserved the place), so the claimed seats are one more source of rows `[game, host, seat]`, named last in the list, and a game that more than one source names is one card (spec 043 D6). The source examines at most `LIMIT` (40) games, newest game first, as the account's hosted games do (spec 043 D6) and as the cookie source examines at most 40 ids (spec 028 D2). Each source is capped on its own, so the whole list can hold more than 40 cards, as it already can. A signed-out browser has no such source.
 
-**D2. One card per game.** A game that is a claimed seat and also hosted by the account, or named by a verified cookie of the browser, is one card, as spec 043 D6 says for a game that is both hosted and held. The card says "You host this game" when the account hosts the game. When a verified cookie and the account both name a seat in the game, the cookie's seat is the one shown (the cookie source comes first in the list of sources, and the merge keeps the first seat). The card's power and link follow the existing rule (spec 028 D3, D5; spec 043 D6): for a hosted game, when the browser or the account holds the host's own seat the card shows that power and links to the game's page (the host's own seat page); when it holds another power, or none, the card shows no power and links to the host page; for a game the account only holds a seat in, the card shows that power and links to the game's page (D4).
+**D2. One card per game.** A game that is a claimed seat and also hosted by the account, or named by a verified cookie of the browser, is one card, as spec 043 D6 says for a game that is both hosted and held. The card says "You host this game" when the account hosts the game. When a verified cookie and the account both name a seat in the game, the cookie's seat is the one shown (the cookie source comes first in the list of sources, and the merge keeps the first seat). The card's power and link follow the existing rule (spec 028 D3, D5; spec 043 D6): for a hosted game, when the seat shown (the cookie's first, else the account's) is the host's own seat the card shows that power and links to the game's page (the host's own seat page); when it is another power, or there is none, the card shows no power and links to the host page; for a game the account only holds a seat in, the card shows that power and links to the game's page (D4).
 
 **D3. A released or reissued seat is gone from the list.** The source reads the claim as it is when the page is drawn. A release (spec 044 D9) and a reissue (spec 044 D7) clear the seat's account, so the game is not listed because of that seat from the next request on. A game that a cookie or a hosting account still names stays listed for that reason. Nothing is cached. An account whose session has ended is signed out (spec 042) and lists nothing by this source.
 
@@ -57,14 +58,14 @@ A player who claimed a guest seat with an account (spec 044) can reach that seat
 
 **D6. Order secrecy and who sees what.** The home page shows no order and no submission state, as before. A claimed seat is listed only for the account that holds it: the source filters on the signed-in account (`Current.account`) and reads nothing a request names, so no other account, cookie or request can list another account's claimed games. A signed-out browser, a browser signed in as another account, and an account that released the seat see nothing of the claim. A card shows only the viewer's own power. A game with no phase at all is dropped from the list, as for every source (spec 043 D6, spec 046 D11).
 
-**D7. A playtest game a valid host cookie proves claimable is listed only under "Claim your games".** Spec 043 AC-6.6 says such a game is not under "Your games", and holds whatever seat cookie the browser also has. The claimed source follows the same rule: it skips a game whose host cookie is still a valid claim proof (spec 043 D5, read from the cookies already loaded, so no query). The game stays reachable by the claim card, and by the seat page, and from any device that does not hold the host cookie it is listed as a claimed seat. After the host claims it, the cookie no longer proves anything and the game is listed as hosted.
+**D7. A playtest game a valid host cookie proves claimable is listed only under "Claim your games".** Spec 043 AC-6.6 says such a game is not under "Your games", and holds whatever seat cookie the browser also has. The claimed source follows the same rule: it skips exactly the games the claim list holds, that is the games among `cookie_loaded` whose host cookie is still a valid claim proof (spec 043 D5), so a game is on one list or the other and never on neither (the cookie source examines at most 40 ids, and a game beyond them is on neither claim list nor skipped); nothing is queried for it. The game stays reachable by the claim card, and by the seat page, and from any device that does not hold the host cookie it is listed as a claimed seat. After the host claims it, the cookie no longer proves anything and the game is listed as hosted.
 
 ## Amendments
 
-The new rule is written into the older text, each place with a new version row. The rows name the sections they change and no more (the amendment specs find them by their text, and the first row of a spec that holds "spec 044" or "spec 043" must still hold what those specs require).
+The new rule is written into the older text, each place with a new version row. The rows name the sections they change and no more. The amendment specs find rows by their text, so the new row of spec 028 names "spec 181 (#181)", D2, AC-3.7 and `seat_of`, and cites no other spec by number (not 043, 044, 046 or 121); the rows of specs 044 and 043 are written the same way, checked against `spec/models/spec_amendments_spec.rb` (the plan reads it).
 
 - **Spec 044 to 1.1.0:** the Non-Goal about "a list of every game an account was ever in" (the home page part), D12 (rewritten: the claimed seats are listed without a cookie, by this spec), AC-8.1 (reversed), FR-5, the Known-limits line "The home page lists a claimed seat only for a game a cookie names", and "Out of Scope: Claimed seats on the home page". AC-8.2 stands.
-- **Spec 028 to 1.5.0:** D2 step 2 ("a game with no cookie of the browser is never listed by the account" becomes the claimed source of this spec) and step 4, and AC-3.7 (the three-query bound is for a browser with no signed-in claims).
+- **Spec 028 to 1.5.0:** D2 step 2 ("a game with no cookie of the browser is never listed by the account" becomes the claimed source of this spec) and step 4, and AC-3.7 (the three-query bound is for a signed-out browser; a signed-in one adds a fixed number of queries per account source, which this spec's D5 counts). D2 step 4's "at most three queries" says the same.
 - **Spec 043 to 1.1.1:** D6 and D10 (the claimed-seat source is the one this spec builds, #181, not #44).
 - **Spec 042 D14** already says the list "can show a game a cookie names by the account's seat"; it stays true and is not amended.
 - **Not specs:** the comments at the top of `resumable_games.rb` and at its `SOURCES` line, the `why` of `GET /` in `spec/support/secrecy_routes.rb`, `web/README.md` ("Coming back to a game" and the claiming paragraph), and an entry in `CHANGELOG.md` under "Unreleased".
@@ -75,7 +76,7 @@ The new rule is written into the older text, each place with a new version row. 
 ### Story 1: A new device finds the claimed game
 
 - [ ] **AC-1.1** Given an account that claimed a seat in a game, signed in on a browser with no cookie of that game When the home page is drawn Then "Your games" has a card for that game, showing the game's title, the power's name and badge, and the phase header, and it does not say "You host this game"
-- [ ] **AC-1.2** Given AC-1.1 When the card is followed Then it opens the game's page as the account's seat (the seat page), and the home page set and deleted no cookie
+- [ ] **AC-1.2** Given AC-1.1 When the card is followed Then it opens the game's page as the account's seat (the seat page), and the home page set and deleted no `host_`, `seat_` or `step_in_` cookie
 - [ ] **AC-1.3** Given a signed-out browser, a browser signed in as another account, and an account whose session was ended by "Sign out of other devices", each with no cookie of that game When the home page is drawn Then the game is not listed
 - [ ] **AC-1.4** Given a game over (spec 046 D11) in which the account holds a claimed seat When the home page is drawn Then it is listed with its last phase's header, as for every source
 - [ ] **AC-1.5** Given two claimed games and no cookies When the home page is drawn Then both are listed, newest game first, each linking to its own game page
@@ -107,7 +108,7 @@ The new rule is written into the older text, each place with a new version row. 
 
 ### Story 6: The specs, the documents and the media
 
-- [ ] **AC-6.1** Given the Amendments list When this Issue is built Then each named spec carries its new version row and its inline change, the named documents, comments and existing specs say the new thing, and no spec or document still says that a claimed seat is not listed on the home page without a cookie
+- [ ] **AC-6.1** Given the Amendments list When this Issue is built Then each named spec carries its new version row and its inline change, the named documents, comments and existing specs say the new thing, and no spec or document outside changelog rows and plan files still says that a claimed seat is not listed on the home page without a cookie
 - [ ] **AC-6.2** Given the pull request When it is opened Then its body shows the home page with a claimed-seat card at phone width, and a short clip of signing in on a browser with no cookie, finding the card and opening the seat (the standing pull request media rule)
 
 ## Functional Requirements
