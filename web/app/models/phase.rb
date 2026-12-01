@@ -25,27 +25,28 @@ class Phase < ApplicationRecord
   Reveal = Data.define(:status) # :revealed, or :already when an earlier request did it
 
   # The reveal (spec 022 FR-7, D8). The transaction's first statement is the lock; whoever gets it second finds the phase
-  # revealed and changes nothing. In one step: adjudicate the stored orders of every seat through RulesEngine, store the
-  # outcomes with the revealed time, and open the next phase. Any error rolls all of it back. Callers rescue
-  # RulesEngine::InvalidInput.
+  # revealed and changes nothing. In one step, for a phase of any type: adjudicate the stored orders of every seat through
+  # RulesEngine, ask the gem's next-phase step what follows, store the outcomes with the revealed time, and open the phase the
+  # step names, unless it names a winner, in which case no phase is opened and the game is over (spec 046 D3, D11). Any error
+  # rolls all of it back. Callers rescue RulesEngine::InvalidInput.
   def reveal!
     status = transaction do
       lock!
       next :already unless open?
 
       orders = SavedOrder.joins(:seat).where(phase_id: id).order("seats.power", :province).map(&:content)
-      result = RulesEngine.adjudicate(position, orders)
-      upcoming = RulesEngine.next_movement_position(result.position)
+      result = RulesEngine.adjudicate(position, orders) # an adjustment phase nobody entered still runs: that applies civil disorder
+      step = RulesEngine.next_phase(result.position) # the winner is read before the phase of the position (spec 046 D3)
       # A backstop: with the lock held this changes exactly one row. If it ever does not, the lock failed, so it is loud.
       changed = Phase.where(id: id, revealed_at: nil).update_all(adjudication: result, revealed_at: Time.current, updated_at: Time.current)
       raise Conflict unless changed == 1
 
-      game.phases.create!(number: number + 1, position: upcoming)
+      game.phases.create!(number: number + 1, position: step.position) unless step.winner
       :revealed
     end
     reload
     if status == :revealed
-      game.broadcast_seat_status # the new phase has no submissions (spec 024 D3)
+      game.broadcast_seat_status # the new phase has no submissions (spec 024 D3); an over game has no new phase and sends nothing
       game.broadcast_results_refresh # and every phone reloads (spec 025 D3)
     end
     Reveal.new(status: status)

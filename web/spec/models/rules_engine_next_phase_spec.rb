@@ -53,4 +53,8 @@ RSpec.describe RulesEngine, ".next_phase" do
     expect { RulesEngine.next_phase(RulesEngine.starting_position) }.to raise_error(RulesEngine::InvalidInput)
     expect { RulesEngine.next_phase(nil) }.to raise_error(RulesEngine::InvalidInput)
   end
+
+  it "no longer has the playtest's own rule (AC-8.4)" do
+    expect(RulesEngine).not_to respond_to(:next_movement_position)
+  end
 end

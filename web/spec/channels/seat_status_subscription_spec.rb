@@ -1,8 +1,11 @@
 require "rails_helper"
+require_relative "../support/results_fixtures"
 
 # Spec 024 D4, D10: the signed name is the capability. SeatStatusChannel verifies it (through Turbo's own parent), accepts only the
 # game's status stream, and sends the current snapshot as the subscriber arrives (AC-4.3, AC-9.1, AC-9.2).
 RSpec.describe SeatStatusChannel, type: :channel do
+  include ResultsFixtures
+
   let(:game) { Game.start!(power: "england").game }
   let(:other) { Game.start!(power: "france").game }
 
@@ -29,6 +32,15 @@ RSpec.describe SeatStatusChannel, type: :channel do
 
     expect(transmissions.size).to eq(2)
     expect(rows(transmissions.last).values.uniq).to eq([ "Not submitted" ])
+  end
+
+  it "confirms a subscription to a game that is over and transmits nothing, since no phase is open (spec 046 D11)" do
+    owned = RulesEngine.supply_centers.first(RulesEngine.victory_centers).to_h { |center| [ center.to_sym, :germany ] }
+    reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: owned)
+    subscribe(signed_stream_name: signed(:seat_status, game.public_id))
+
+    expect(subscription).to be_confirmed
+    expect(transmissions).to be_empty
   end
 
   it "confirms a subscription with the game's signed status name and streams from the status stream (AC-4.3)" do

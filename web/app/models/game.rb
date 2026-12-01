@@ -112,6 +112,8 @@ class Game < ApplicationRecord
   # template raises everywhere; the cable call is inside it so a stored save is never answered with an error (D7).
   def broadcast_seat_status
     message = seat_status_message
+    return unless message # an over game has no open phase and no list to update (spec 046 D11)
+
     begin
       Turbo::StreamsChannel.broadcast_stream_to(:seat_status, public_id, content: message)
     rescue StandardError => error
@@ -119,9 +121,12 @@ class Game < ApplicationRecord
     end
   end
 
-  # The one status message: a single morph of the seven rows into the page's live list (spec 024 D2, D10).
+  # The one status message: a single morph of the seven rows into the page's live list (spec 024 D2, D10), or nil when the game is over.
   def seat_status_message
-    html = ApplicationController.render(partial: "shared/seat_status", locals: { statuses: current_phase.seat_statuses })
+    open = open_phase
+    return nil unless open # an over game has no list of who has submitted (spec 046 D11)
+
+    html = ApplicationController.render(partial: "shared/seat_status", locals: { statuses: open.seat_statuses })
     Turbo::StreamsChannel.turbo_stream_action_tag(:update, target: "seat-status", template: html, method: :morph)
   end
 

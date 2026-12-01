@@ -108,8 +108,8 @@ RSpec.describe "Revealing a phase", type: :request do
       Rails.logger.stop_broadcasting_to(captured)
     end
 
-    it "answers 422 the same way when the next position cannot be built (AC-5.6)" do
-      allow(RulesEngine).to receive(:next_movement_position).and_raise(RulesEngine::InvalidInput, "secret position text")
+    it "answers 422 the same way when the next phase cannot be worked out (AC-5.6, spec 046 AC-1.7)" do
+      allow(RulesEngine).to receive(:next_phase).and_raise(RulesEngine::InvalidInput, "secret position text")
 
       host.post reveal_path
 
@@ -207,7 +207,7 @@ RSpec.describe "Revealing a phase", type: :request do
                                            "ruh" => json_of(rules_order(:support_move, :germany, :ruh, from: "mun", to: "bur")) }, submit: true)
     end
 
-    it "names each on the host page in a warning banner, and keeps them off the board of the next phase" do
+    it "names each on the host page in a warning banner, and opens a retreat phase that holds them (spec 046 AC-1.1)" do
       save_dislodging_orders
 
       host.post reveal_path
@@ -215,7 +215,8 @@ RSpec.describe "Revealing a phase", type: :request do
 
       expect(page.css(".banner--warning").map(&:text)).to eq([ "Warning: France's army in BUR was dislodged. Settle it by hand." ])
       expect(page.css("[data-dislodged]").size).to eq(page.css(".outcome-tag--dislodged").size) # one banner for each Dislodged tag (spec 025 AC-2.2)
-      expect(game.current_phase.position.dislodged_units).to be_empty
+      upcoming = game.current_phase
+      expect([ upcoming.title, upcoming.position.dislodged_units.size ]).to eq([ "Spring 1901 · Retreat", 1 ])
       expect(game.history.first.adjudication.position.dislodged_units.size).to eq(1)
     end
 
