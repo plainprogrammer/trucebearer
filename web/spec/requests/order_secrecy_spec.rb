@@ -60,10 +60,10 @@ RSpec.describe "Order secrecy", type: :request do
       expect(SecrecyRoutes::FRAMEWORK.none? { |pattern, _why| "MOUNT /cable".match?(pattern) }).to be(true)
     end
 
-    it "marks exactly the seat page, the host page and the two results routes as able to show a revealed phase's orders (spec 025 AC-5.1)" do
+    it "marks exactly the seat page, the host page, the history and the two results routes as able to show a revealed phase's orders (spec 025 AC-5.1, spec 050)" do
       all = SecrecyRoutes::APP.select { |_key, entry| entry[:revealed] == :all }.keys
 
-      expect(all).to match_array([ "GET /games/:public_id", "GET /games/:public_id/host",
+      expect(all).to match_array([ "GET /games/:public_id", "GET /games/:public_id/host", "GET /games/:public_id/history",
                                    "GET /games/:public_id/phases/:number/results", "GET /games/:public_id/host/phases/:number/results" ])
       expect(SecrecyRoutes::APP.reject { |_key, entry| %i[all none].include?(entry[:revealed]) }.keys).to be_empty # every entry says
     end

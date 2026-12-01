@@ -1,5 +1,5 @@
 <%# One time the host declared a draw (spec 050 D4, D6). The removed phase is named for everyone and what it held is the host's alone. A withdrawn draw says which
-    reopening took it back. locals: entry (a Draw), host %>
+    reopening took it back. locals: entry (a draw record), host %>
 <span>The table agreed a draw</span> <span class="text-muted"><%= table_time(entry.created_at) %></span>
 <span class="mono"><%= entry.discarded["phase"]["title"] %></span> <span>was removed</span>
 <% if entry.withdrawn? %><span class="text-muted">withdrawn when the host reopened <%= entry.phase.title %></span><% end %>
