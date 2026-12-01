@@ -107,11 +107,13 @@ RSpec.describe "The position editor screens", type: :system do
       screenshot("06-date")
 
       visit "/games/#{id}/host"
-      history = find("[data-seat-history]")
+      expect(page).not_to have_css("[data-seat-history]")
+      visit "/games/#{id}/history"
+      history = find("[data-open-block]")
       expect(history).to have_text("board changed: France's army added in BUR")
       expect(history).to have_text("board changed: BEL given to Germany")
-      measure("the host page with the History")
-      execute_script("document.querySelector('[data-seat-history]').scrollIntoView({ block: 'center' })")
+      measure("the history page with the board changes")
+      execute_script("document.querySelector('[data-open-block]').scrollIntoView({ block: 'center' })")
       screenshot("07-host-history")
     end
 
