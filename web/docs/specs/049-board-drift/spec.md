@@ -1,6 +1,6 @@
 # Feature 049: Notice and fix board drift
 
-**Status:** Draft
+**Status:** Approved
 **Version:** 0.3.0
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
