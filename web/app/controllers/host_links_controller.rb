@@ -1,3 +1,5 @@
+# Temporary body (spec 043 phase 3): the host link no longer grants a right. The account that hosts the game is sent to its page and
+# everyone else gets the stranger response. A later phase makes this the claim page (spec 043 D4).
 class HostLinksController < ApplicationController
   # Declared before the rate limit, so a 429 carries it too, and every outcome looks alike (spec D4).
   before_action { response.set_header("Referrer-Policy", "no-referrer") }
@@ -5,9 +7,8 @@ class HostLinksController < ApplicationController
 
   def show
     game = find_game
-    return stranger!(game) unless game&.host_token?(params[:token])
+    return redirect_to(own_seat_target(game), status: :see_other) if game && host?(game)
 
-    remember(:host, game, params[:token])
-    redirect_to own_seat_target(game) # the seat page when this browser holds the host's own seat, else the host page (spec 028 D5)
+    stranger!(game)
   end
 end

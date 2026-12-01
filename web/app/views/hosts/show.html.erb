@@ -16,14 +16,6 @@
   <% end %>
   <%= render "results/section", results: @results, kind: :host, game: @game, earlier: [], banners: !@over, skip: false, game_over: false if @results %>
 
-  <% if @host_token %>
-    <div class="field">
-      <label class="field__label" for="host-link">Your host link</label>
-      <input class="control" id="host-link" type="text" readonly aria-describedby="host-link-hint" value="<%= game_host_link_url(@game.public_id, token: @host_token) %>">
-      <span class="field__hint" id="host-link-hint">Keep it private. Anyone who has it controls this game.</span>
-    </div>
-  <% end %>
-
   <section class="host-section stack" aria-labelledby="host-heading">
     <h2 id="host-heading">Host</h2>
     <% unless @over %>

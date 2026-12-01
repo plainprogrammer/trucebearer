@@ -19,10 +19,18 @@ module GameAccess
 
   def find_game = Game.find_by(public_id: params[:public_id])
 
-  def host?(game)
+  # The one access check of a host (spec 043 D1): the signed-in account is the game's host account. A host link or a host cookie never
+  # grants this; it only proves a claim (cookie_proof).
+  def host?(game) = Current.account.present? && game.host_account_id == Current.account.id
+
+  # The token a valid host_<id> cookie holds, or nil (spec 043 D5): the cookie is still a claim proof only while the game is claimable
+  # and the token matches. This is the one reader of that cookie besides the home list.
+  def cookie_proof(game)
     token = cookies.signed[cookie_name(:host, game.public_id)]
-    token.present? && game.host_token?(token)
+    token if token.present? && game.claimable? && game.host_token?(token)
   end
+
+  def forget_host_cookie(game) = cookies.delete(cookie_name(:host, game.public_id))
 
   def seat_of(game)
     token = cookies.signed[cookie_name(:seat, game.public_id)]
@@ -30,7 +38,8 @@ module GameAccess
   end
 
   # The one answer for every request that has no right to a page (spec D4, FR-6). A presented cookie is deleted only
-  # when it fails verification for that id; an unknown game counts as a failure. A cookie that verifies is kept.
+  # when it fails verification for that id; an unknown game counts as a failure. A cookie that verifies is kept. A host_ cookie
+  # verifies only while it is still a claim proof (spec 043 D5).
   def stranger!(game = nil)
     @step_in = @stepped_in_page = nil # a stranger page is one answer for everyone: no bar (spec 026 D7)
     public_id = params[:public_id].to_s
@@ -41,7 +50,7 @@ module GameAccess
       name = cookie_name(kind, public_id)
       next if cookies[name].nil?
 
-      valid = game && (kind == :host ? host?(game) : seat_of(game))
+      valid = game && (kind == :host ? cookie_proof(game) : seat_of(game))
       cookies.delete(name) unless valid
     end
     render "strangers/show", status: :not_found
