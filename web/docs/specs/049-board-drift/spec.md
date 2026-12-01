@@ -44,7 +44,7 @@ The decision leaves four things to this spec: when a flag ends, whether the play
 - Absent players (#48). An unheld seat has no phone and so no flag; nothing here changes how absence is shown.
 - Changing the position editor's forms or its clearing of saved orders (spec 027). Only what an edit does to open flags is added (D5).
 - A live push of a new flag to the host's phone (D15).
-- Telling the host a flag is open on the reveal screen (Open Question 2).
+- Telling the host a flag is open on the reveal screen (Open Question 1).
 - Accounts, any change to `adjudicator/`, `.github/` or the root files.
 
 ## Users and Context
@@ -106,7 +106,7 @@ The row is the only thing written. A phone whose seat was reissued between the c
 - **Ended by an edit:** "The host changed the board at 8:50 PM UTC, after your flag. Check the list again." The form is shown again, so a flag that is still true is one tap away.
 - **Ended by a dismissal:** "The host looked at your flag at 8:50 PM UTC and left the board as it is. If it still doesn't match, tell the host." The form is shown again.
 
-The app does **not** record or show that the host has merely looked at the page. Recording a look would be a write on a GET, which prefetching and caching can fire without the host, and "seen" without an action tells the player nothing they can use. The seat learns something when the host does something. The state is read when the page is drawn, like the rest of the seat page. A phone on the page sees an ending at its next load; there is no live push (Open Question 1).
+The app does **not** record or show that the host has merely looked at the page. Recording a look would be a write on a GET, which prefetching and caching can fire without the host, and "seen" without an action tells the player nothing they can use. The seat learns something when the host does something. The state is read when the page is drawn, like the rest of the seat page. A phone on the page sees an ending at its next load; there is no live push (D15).
 
 **D7. Rate limit: one open flag for a seat, structurally. (Gate A)** A seat has at most one open flag for a phase. The table enforces it, with a partial unique index on the seat and the phase where the flag has no ending, and `flag_board!` checks it first, in the same transaction as its insert and after the phase lock (so on SQLite the writes are already one at a time, and the index is the backstop); `ActiveRecord::RecordNotUnique` is answered as the refusal below and never as a 500. There is no timer and no counter. A second flag while one is open is refused with "You already told the host at 8:42 PM UTC." (303 to the seat page; nothing written), which is also the answer to a double tap, a retried request and a forged repeat. The form is not drawn while a flag is open, so a person never meets this sentence by tapping.
 
@@ -139,7 +139,7 @@ The app does **not** record or show that the host has merely looked at the page.
 **D11. The record is for #50; this spec draws no history row, and until #50 the host sees none. (Gate A)**
 
 - `Game#board_flag_history` reads every flag of the game, oldest first, through the phases and with no `through:` association, as the other histories do, and reads every column but the note. **The entry's shape is #50's to define** (`kind`, `created_at`, `phase`, and no order data): this reader is matched to the shape the coordinator passes from #50 and invents none. Until it is passed, the entry answers what the row holds: `phase`, the seat's `power`, `created_at` and `id`, `cleared_at` and `cleared_by`, and whether the flag was "left open" (no ending and a revealed phase).
-- **It is not merged into `seat_history` or `host_history` here.** Those lists are drawn by `step_ins/_history`, which #50 is rebuilding. A new `kind` in the merge without a branch in that partial would draw the wrong row, so this spec adds the reader and leaves the History list unchanged. Open Question 3 asks whether the maintainer wants it otherwise.
+- **It is not merged into `seat_history` or `host_history` here.** Those lists are drawn by `step_ins/_history`, which #50 is rebuilding. A new `kind` in the merge without a branch in that partial would draw the wrong row, so this spec adds the reader and leaves the History list unchanged. Open Question 2 records that it is left to #50.
 - **Why a reader at all.** Nothing in this feature needs it; it keeps the table usable by #50 without #50 touching this feature's model. The coordinator kept it at Gate A.
 - **The raising and the ending are two facts** (a flag raised at one time, ended at another by an edit or a dismissal, or never ended and so not open once its phase is revealed), so #50 can list both from the one row.
 
@@ -186,7 +186,7 @@ The app does **not** record or show that the host has merely looked at the page.
 | Dismissing a flag already ended | `That flag was already cleared.` |
 | Dismissing in a revealed or removed phase | `That phase was already revealed.` / `That phase was taken back.` |
 
-**D15. No live push of a flag, and why. (Gate A)** A flag shows on the host page at its next load. The app has exactly two cable streams, `seat_status:<id>` and `results:<id>`. Each stream's name is game-wide and its signed name is drawn on every seat's page (`phases/_status`, `results/_live`), and each channel accepts any holder of the name (`SeatStatusChannel`, `ResultsChannel`), so a seat can subscribe to either. There is no host-only stream. A flag message on either would reach every phone, and the note (or even the fact that France flagged) would leave the host's page. Adding a host-only stream is a new channel, a new capability and a new secrecy rule (spec 024 D4); it is not part of this feature. Revisit if the playtest shows the banner is missed. The reveal-screen warning (Open Question 2) is a follow-up Issue.
+**D15. No live push of a flag, and why. (Gate A)** A flag shows on the host page at its next load. The app has exactly two cable streams, `seat_status:<id>` and `results:<id>`. Each stream's name is game-wide and its signed name is drawn on every seat's page (`phases/_status`, `results/_live`), and each channel accepts any holder of the name (`SeatStatusChannel`, `ResultsChannel`), so a seat can subscribe to either. There is no host-only stream. A flag message on either would reach every phone, and the note (or even the fact that France flagged) would leave the host's page. Adding a host-only stream is a new channel, a new capability and a new secrecy rule (spec 024 D4); it is not part of this feature. Revisit if the playtest shows the banner is missed. The reveal-screen warning (Open Question 1) is a follow-up Issue.
 
 ## URLs
 
