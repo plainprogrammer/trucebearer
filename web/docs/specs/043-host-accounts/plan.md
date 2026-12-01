@@ -1,6 +1,6 @@
 # Plan 043: Hosts sign in, and the host link is retired
 
-**Spec:** `spec.md` 1.0.0 (approved at Gate A). **Branch:** `web/43-host-accounts`. **Status:** 0.2, after the first Opus plan review (changes required: 8 blocking, 11 non-blocking; all taken), for the second review and Gate B.
+**Spec:** `spec.md` 1.0.0 (approved at Gate A). **Branch:** `web/43-host-accounts`. **Status:** 0.3, after both Opus plan reviews (round 1: 8 blocking, 11 non-blocking; round 2: 2 small blocking, 8 non-blocking; all taken, the last two blocking fixes not re-reviewed), for Gate B.
 
 ## Goal
 
@@ -209,10 +209,10 @@ This is the one phase that cannot keep every old spec green between its commits.
 
 **Spec support (first commit of the phase).** Four modules, all required in `rails_helper.rb` (the glob there is commented out, so each new file gets its `require_relative`), and each included for every example type unless noted:
 
-- `spec/support/account_factory.rb`: `AccountFactory` with `make_account(email: nil, **attributes)` (a unique address when none is given), `signed_cookie_value` and `encrypted_cookie_value`, moved from `Accounts` (which stays for request specs: `sign_in_session`, `redirect_path`). Included for every type, so model, system and request specs share them.
-- `spec/support/host_account.rb`: `HostAccount` with `host_account` (one account per example, `host@example.org`) and `legacy_game(power: "england")`, which makes a game the way the playtest did: `started = Game.start!(host: make_account, power: power)`, `token = Token.generate`, `started.game.update_columns(host_account_id: nil, host_token_digest: Token.digest(token))`, and it returns `Legacy.new(game, host_token, seat_token)` (a `Struct`, so `.game`, `.host_token` and `.seat_token` read as `Game.start!`'s result did). Phase 1 shipped it as plain `Game.start!`; this phase replaces its body.
+- `spec/support/account_factory.rb`: `AccountFactory` with `make_account(email: "ann@example.org", **attributes)` (the default stays, because existing specs read it back), `unique_email` (`"host-#{SecureRandom.hex(4)}@example.org"`), `signed_cookie_value` and `encrypted_cookie_value`, moved from `Accounts` (which stays for request specs: `sign_in_session`, `redirect_path`). Included for every type, so model, system and request specs share them.
+- `spec/support/host_account.rb`: `HostAccount` with `host_account` (one account per example, `host@example.org`) and `legacy_game(power: "england")`, which makes a game the way the playtest did: `started = Game.start!(host: make_account(email: unique_email), power: power)`, `token = Token.generate`, `started.game.update_columns(host_account_id: nil, host_token_digest: Token.digest(token))`, and it returns `Legacy.new(game, host_token, seat_token)` (a `Struct`, so `.game`, `.host_token` and `.seat_token` read as `Game.start!`'s result did). Phase 1 shipped it as plain `Game.start!`; this phase replaces its body.
 - `spec/support/sign_in_browser.rb` (system specs): `sign_in_browser(account)` and `sign_in_as_host(started)`, which signs the browser in as `started.game.host_account` and then visits `/games/<id>/host-link`, so the page the old host-link visit ended on (the host page, or the seat page when the browser holds the host's own seat) is still where each spec lands. This replaces `visit ".../host-link?token=#{started.host_token}"` one for one.
-- `GameFlow` (request specs): `create_game` makes a fresh account per call (a unique address), calls `host!`/`https!` on the new session before `sign_in_session`, so the `account_session` cookie is set for that host, posts `/games` and returns `Created.new(game, account, session)` with no token. `seat_only_session` now deletes the `account_session` cookie (the creator's session is signed in, so the seat cookie alone must be what is left). `legacy_cookie_session(legacy)` signs a `host_<id>` cookie of a `legacy_game`. `step_in_cookie_only_session(created)` keeps only the step-in cookie.
+- `GameFlow` (request specs): `create_game` makes a fresh account per call (`make_account(email: unique_email)`), calls `host!`/`https!` on the new session before `sign_in_session`, so the `account_session` cookie is set for that host, posts `/games` and returns `Created.new(game, account, session)` with no token. `seat_only_session` now deletes the `account_session` cookie (the creator's session is signed in, so the seat cookie alone must be what is left). `legacy_cookie_session(legacy)` is `open_session.tap { |phone| phone.cookies["host_#{legacy.game.public_id}"] = signed_cookie_value("host_#{legacy.game.public_id}", legacy.host_token) }`. `step_in_cookie_only_session(created)` records a step-in through the host's session, then copies only the raw `step_in_<id>` cookie into a fresh `open_session`.
 
 **The temporary `HostLinksController`** (replaced in Phase 4) already has D4 check 1, so every converted spec keeps its landing:
 
@@ -231,8 +231,8 @@ The sweep entry of `GET /games/:public_id/host-link` in `secrecy_routes.rb` chan
 
 1. `Game.start!(` becomes `Game.start!(host: host_account, ` across `spec/**` (126 sites, `rubocop -a` for spacing). A spec that tells hosts apart (it needs two games with different hosts) gets a second account by hand: `resume_secrecy_spec.rb:49` (`b_and_c`), `reveal_results_spec.rb:146` (`other`), and the stranger cases of `game_name_spec.rb`.
 2. System specs that used the host link: each `visit "/games/#{id}/host-link?token=#{started.host_token}"` becomes `sign_in_as_host(started)`, in `board_flag_media`, `absent_players`, `catch_up`, `board_flag_screens`, `history_media`, `history_screens` (`host_signs_in`), `phase_screens`, `reopen_media`, `history_live`, `reopen_live`, `resume_game`, `screens_layout`, `reveal_results`, `live_status`, `step_in_screens`, `position_editor_screens` and `reopen_screens`.
-3. System specs that create a game through the form and read `#host-link` or the turned-off page: `about_screens_spec.rb:64-69`, `screens_layout_spec.rb:54-58` (the turned-off example is deleted; AC-2.3 replaces it) and `:94-103`, `create_and_join_spec.rb:22-28,79`, `game_name_spec.rb:40,81,122`, `pr_media_example_spec.rb:19-27`. Each signs in first with `sign_in_browser(host_account)`, creates through the form, and drops the host-link steps.
-4. Request, config and model specs: `footer_spec.rb:45,59-67` and `brand_head_spec.rb:41-47,73` (the turned-off 403 examples go; their `Context.new(host_token:)` becomes `host_account:`), `glyph_pages_spec.rb:16` (`Context`), `history_spec.rb:83` (it expects a `host_` cookie: it expects none), `game_name_spec.rb:222`, `host_spec.rb` (the host-link display and host-cookie examples go; the rest sign in through `create_game`), `host_own_seat_spec`, `order_secrecy_spec`, `resume_game_spec`, `resume_secrecy_spec`, `over_game_spec`, `rate_limits_spec`, `step_in_spec`, `step_in_reissue_spec`, `player_spec`, `board_flag_spec`, `reveal_spec`, `reopening_spec`, `position_editor_spec` (every use of `created.host_token`, a `host_` cookie or `seat_only_session`; a second phone becomes `sign_in_session(created.account, session: phone)`), `spec/models/game_spec.rb:17-18,170-172` (the `host_token` examples move to Phase 1's `game_host_spec`), and `spec/config/production_config_spec.rb:51-62` (it posts `/games` signed out and expected a 302 with at least 3 cookies: it signs in first, through `sign_in_session`, and keeps the cookie-attribute checks on the `seat_` cookie and the account cookie).
+3. System specs that create a game through the form and read `#host-link` or the turned-off page: `resume_game_spec.rb:39-42` (and its lines 157-160, where the two games then need two hosts, so one gets a second account), `about_screens_spec.rb:64-69`, `screens_layout_spec.rb:54-58` (the turned-off example is deleted; AC-2.3 replaces it) and `:94-103`, `create_and_join_spec.rb:22-28,79`, `game_name_spec.rb:40,81,122`, `pr_media_example_spec.rb:19-27`. Each signs in first with `sign_in_browser(host_account)`, creates through the form, and drops the host-link steps.
+4. Request, config and model specs: `footer_spec.rb:45,59-67` and `brand_head_spec.rb:41-47,73` (the turned-off 403 examples go; their `Context.new(host_token:)` becomes `host_account:`), `glyph_pages_spec.rb:16` (`Context`), `history_spec.rb:83` (it expects a `host_` cookie: it expects none), `game_name_spec.rb:222`, `host_spec.rb` (the host-link display and host-cookie examples go; the rest sign in through `create_game`), `host_own_seat_spec`, `order_secrecy_spec`, `resume_game_spec`, `resume_secrecy_spec`, `over_game_spec`, `rate_limits_spec`, `step_in_spec`, `step_in_reissue_spec`, `player_spec`, `board_flag_spec`, `reveal_spec`, `reopening_spec`, `position_editor_spec` (every use of `created.host_token`, a `host_` cookie or `seat_only_session`; a second phone becomes `sign_in_session(created.account, session: phone)`), `spec/models/game_spec.rb:17-18,170-172` (the `host_token` examples move to Phase 1's `game_host_spec`), and `spec/config/production_config_spec.rb:51-62`. That spec drives `Rack::MockRequest`, where `sign_in_session` does not exist, and it counted the cookies of a signed-out post, one of them the Rails session cookie that only `flash[:host_token]` used to write. It builds the header by hand, `"HTTP_COOKIE" => "account_session=#{Rack::Utils.escape(signed_cookie_value('account_session', Session.start(account).last))}"`, asserts that the `seat_` cookie is `Secure`, and moves the "session cookie is `Secure`" check to a response that writes the session (the reissue's QR flash, `POST host/seats/england/reissue`). The four request specs `reveal_post_spec.rb:199`, `results_stream_spec.rb:65`, `order_screen_spec.rb:78` and `orders_spec.rb:268` read `created.host_token` and are converted like the others.
 
 **First failing specs:** `spec/requests/host_accounts_spec.rb` (the host-route table is data, and the baseline for "an unknown game" is a cookie-less session asking for `GameFlow::MISSING_ID`), `spec/requests/games_spec.rb` (rewritten for AC-1.x and 2.x) and `spec/models/host_access_scan_spec.rb` (AC-3.8).
 
@@ -274,7 +274,7 @@ RSpec.describe "Hosting is the account", type: :request do
     legacy = legacy_game(power: "england")
     strangers = {
       [ "signed out", id ] => open_session,
-      [ "another account", id ] => sign_in_session(make_account).first,
+      [ "another account", id ] => sign_in_session(make_account(email: "bob@example.org")).first,
       [ "the host's own seat cookie only", id ] => seat_only_session(created),
       [ "a valid legacy host cookie only", legacy.game.public_id ] => legacy_cookie_session(legacy),
       [ "a step-in cookie only", id ] => step_in_cookie_only_session(created)
@@ -310,15 +310,15 @@ end
 ```ruby
 # spec/models/host_access_scan_spec.rb (AC-3.8). A "read" is a mention of the identifier in app/ outside the allowed files.
 RSpec.describe "Who reads the host columns and cookie" do
-  def mentions(pattern) = Dir["app/**/*.{rb,erb}"].select { |path| File.read(path).match?(pattern) }.sort
+  def mentions(pattern) = Rails.root.glob("app/**/*.{rb,erb}").select { |path| path.read.match?(pattern) }.map { |path| path.relative_path_from(Rails.root).to_s }.sort
 
   it("reads host_account_id for access in game_access.rb only (and the model files)") { expect(mentions(/host_account_id/)).to eq(%w[app/controllers/concerns/game_access.rb app/models/account.rb app/models/game.rb]) }
   it("reads host_token_digest in game.rb only") { expect(mentions(/host_token_digest/)).to eq(%w[app/models/game.rb]) }
-  it("reads the host_ cookie in game_access.rb and resumable_games.rb only") { expect(mentions(/cookie_name\(:host|HOST_NAME|"host_|:host\b.*cookie/)).to eq(%w[app/controllers/concerns/game_access.rb app/controllers/concerns/resumable_games.rb]) }
+  it("reads the host_ cookie in game_access.rb only") { expect(mentions(/cookie_name\(:host/)).to eq(%w[app/controllers/concerns/game_access.rb]) }
 end
 ```
 
-(`host_links_controller.rb` reaches the cookie only through `cookie_proof` and `cookie_name(:host, ...)` for its delete, which Phase 4 moves into `GameAccess#forget_host_cookie`, so the scan's list is exact. The rake task is outside `app/`; its mention of the digest goes through `Game.assign_host!`.)
+(`resumable_games.rb` reads cookie *names* to find ids, through its `NAME` pattern, and never a host cookie's value: the value is read only by `cookie_proof`. `host_links_controller.rb` reaches the cookie only through `cookie_proof` and `cookie_name(:host, ...)` for its delete, which Phase 4 moves into `GameAccess#forget_host_cookie`, so the scan's list is exact. The rake task is outside `app/`; its mention of the digest goes through `Game.assign_host!`.)
 
 The code of this phase (`game_access.rb`, `games_controller.rb`, `Game.start!`, `new.html.erb`, `hosts/show.html.erb`) is as in the earlier draft of this plan:
 
@@ -468,14 +468,14 @@ def claim_proof(game)
 end
 ```
 
-The claim page (`host_links/show`) is a `.notice-page stack` like the sign-in confirmation: an `h1` "Claim this game", a sentence naming the signed-in email and the game (name or start date), and a form to `game_host_link_path` with the hidden `token` field only on the link path. It carries the Turbo no-cache meta through `content_for :head`, as `sign_in_links/show` does. `host_links/sign_in` says to sign in first and links to `sign_in_path`. Routes: `post "host-link", to: "host_links#create"` next to the existing `get`. `SecrecyRoutes`: the `GET host-link` entry's `why` is rewritten (a page for a claimable game with the right proof, never a cookie, never an order), `fresh` removed (no cookie is set by a signed-in GET), and `POST /games/:public_id/host-link` is added with `shows: :none`.
+The claim page (`host_links/show`) is a `.notice-page stack` like the sign-in confirmation: an `h1` "Claim this game", a sentence naming the signed-in email and the game (name or start date), and a form to `game_host_link_path` with the hidden `token` field only on the link path. It carries the Turbo no-cache meta through `content_for :head`, as `sign_in_links/show` does. `host_links/sign_in` says to sign in first and links to `sign_in_path`. Routes: `post "host-link", to: "host_links#create"` next to the existing `get`. `SecrecyRoutes`: the `GET host-link` entry's `why` is rewritten (a page for a claimable game with the right proof, never a cookie, never an order), (Phase 3 already dropped `fresh`) only its `why` text is rewritten, and `POST /games/:public_id/host-link` is added with `shows: :none`.
 
 **Verify:** `bundle exec rspec spec/requests/host_claim_spec.rb spec/requests/host_claim_return_spec.rb spec/requests/order_secrecy_spec.rb spec/requests/resume_secrecy_spec.rb spec/requests/board_flag_secrecy_spec.rb spec/requests/footer_spec.rb spec/requests/brand_head_spec.rb spec/requests/glyph_pages_spec.rb spec/requests/about_spec.rb spec/requests/forgery_spec.rb spec/requests/rate_limits_spec.rb spec/models/host_access_scan_spec.rb` (the `SecrecyRoutes` consumers). `forgery_spec` gains the signed-out `POST host-link` and the claim (the state it compares includes `host_account_id` and the digest). `host_claim_return_spec.rb` holds: the stored claim path after a signed-out `GET` and `POST`, the three landings and their return (the passkey as JSON), a new account returning to the claim page (AC-4.10), the cookie's attributes and its tampered, expired and used forms (AC-4.11), no cookie set on a failure or when signed in, and sign-out deleting it (AC-4.12), and a cookie-path claim end to end (AC-5.2).
 
 ## Phase 5: Your games, Claim your games, and the empty state
 
 **Implements:** D6, D10, FR-3 (home), FR-4 (home views). **Satisfies:** AC-6.1 to 6.9, 8.3.
-**Files:** `app/controllers/concerns/resumable_games.rb`, `app/controllers/home_controller.rb`, `app/views/home/index.html.erb`, `app/views/home/_game_card.html.erb`, `app/helpers/styleguide_helper.rb` (read, not edited: its four `SAMPLE_ENTRIES` stay valid because `Entry`'s new field has a default), `spec/requests/home_games_spec.rb` (new), `spec/models/resumable_games_spec.rb` (new), `spec/requests/guest_play_unchanged_spec.rb` (new), `spec/requests/root_spec.rb:17`, `spec/requests/resume_game_spec.rb:56` and `spec/system/screens_layout_spec.rb:53` (signed-out visitors now see "Sign in to host a game" where they saw "Create a game"; a signed-in visitor still sees it), `spec/requests/resume_game_spec.rb` and `resume_secrecy_spec.rb` (extended).
+**Files:** `app/controllers/concerns/resumable_games.rb`, `app/controllers/home_controller.rb`, `app/views/home/index.html.erb`, `app/views/home/_game_card.html.erb`, `app/helpers/styleguide_helper.rb` (read, not edited: its four `SAMPLE_ENTRIES` stay valid because `Entry`'s new field has a default), `spec/requests/home_games_spec.rb` (new), `spec/requests/resumable_games_sources_spec.rb` (new), `spec/requests/guest_play_unchanged_spec.rb` (new), `spec/requests/root_spec.rb:17`, `spec/requests/resume_game_spec.rb:56` and `spec/system/screens_layout_spec.rb:53` (signed-out visitors now see "Sign in to host a game" where they saw "Create a game"; a signed-in visitor still sees it), `spec/requests/resume_game_spec.rb` and `resume_secrecy_spec.rb` (extended).
 
 **First failing spec:** `spec/requests/home_games_spec.rb`.
 
@@ -505,7 +505,7 @@ RSpec.describe "Your games", type: :request do
 end
 ```
 
-`spec/models/resumable_games_spec.rb` (AC-6.8) includes the concern in a small probe class, `Probe`, that includes `GameAccess` and `ResumableGames` and supplies `request` and `cookies` from `ActionDispatch::Request`, and finds a second source registered with `stub_const("ResumableGames::SOURCES", ResumableGames::SOURCES + [ :extra_games ])` merged in (newest first, one card per game, the account source reading only `Current.account`). `spec/requests/guest_play_unchanged_spec.rb` (AC-8.3) compares the join page, a seat link, the order screen, the status and results streams' subscription pages and the stranger page for a signed-in and a signed-out browser with the same guest cookies, and finds no mention of accounts.
+The file for AC-6.8 is `spec/requests/resumable_games_sources_spec.rb` (a request spec, because the concern needs a controller): it prepends a module that defines a private `extra_games` source onto `HomeController`, registers it with `stub_const("ResumableGames::SOURCES", ResumableGames::SOURCES + [ :extra_games ])`, and finds its entries merged on `/` (newest first, one card per game), the account source reading only `Current.account`. `spec/requests/guest_play_unchanged_spec.rb` (AC-8.3) compares the join page, a seat link, the order screen, the status and results streams' subscription pages and the stranger page for a signed-in and a signed-out browser with the same guest cookies, and finds no mention of accounts.
 
 ```ruby
 # resumable_games.rb
@@ -590,7 +590,7 @@ end
 
 `own_seat_target` is unchanged (a hosted game opens the host page unless the browser holds the host's own seat).
 
-**Verify:** `bundle exec rspec spec/requests/home_games_spec.rb spec/models/resumable_games_spec.rb spec/requests/guest_play_unchanged_spec.rb spec/requests/resume_game_spec.rb spec/requests/resume_secrecy_spec.rb spec/requests/root_spec.rb spec/requests/styleguide_spec.rb`.
+**Verify:** `bundle exec rspec spec/requests/home_games_spec.rb spec/requests/resumable_games_sources_spec.rb spec/requests/guest_play_unchanged_spec.rb spec/requests/resume_game_spec.rb spec/requests/resume_secrecy_spec.rb spec/requests/root_spec.rb spec/requests/styleguide_spec.rb`.
 
 ## Phase 6: The maintainer's task, the README and the amendments
 
@@ -605,10 +605,13 @@ RSpec.describe "games:assign" do
   let(:started) { Game.start!(host: make_account(email: "old@example.org"), power: "england") }
 
   def run(game:, email:)
-    with_env("GAME" => game, "EMAIL" => email) do # the same helper sign_in_rake_spec uses
-      Rake::Task["games:assign"].reenable
-      Rake::Task["games:assign"].invoke
-    end
+    originals = %w[GAME EMAIL].index_with { |name| ENV[name] } # with_env restores only the sign-in variables, so these are put back here
+    ENV["GAME"] = game
+    ENV["EMAIL"] = email
+    Rake::Task["games:assign"].reenable
+    Rake::Task["games:assign"].invoke
+  ensure
+    originals.each { |name, value| value.nil? ? ENV.delete(name) : ENV[name] = value }
   end
 
   it "assigns to the account with that address, whatever its case, and prints one line" do
@@ -683,17 +686,18 @@ RSpec.describe "Host accounts at phone width", type: :system do
 end
 ```
 
-The same spec measures the rest of AC-9.1: `/games/new` with `TRUCEBEARER_PASSPHRASE` set and unset (the example wraps `with_passphrase` and `without_passphrase`), the claim page signed out, and the home page with a claimable game (a `host_` cookie added to the browser by `legacy_cookie` and a seat cookie). AC-9.4's create-a-game flow is a second, plain example in the same file (media specs run only with `MEDIA=1`, so the flow is also proved on every run). `measure_screen` is the shared helper pattern already copied in the existing screen specs (a small module in `spec/support/screens.rb` is extracted only if three specs would otherwise copy it; this spec copies it, as the existing ones do). The styleguide gets a section `data-component="empty-state"` with the sample `<p class="empty-state">…</p>`; `styleguide_spec` checks the section exists. The media spec follows `spec/system/pr_media_example_spec.rb`: a signed-in account with no games creates one and lands on the host page (the GIF), with phone-width screenshots of the empty home, the claim page and the home with a game.
+The same spec measures the rest of AC-9.1: `/games/new` with `TRUCEBEARER_PASSPHRASE` set and unset (the example wraps `with_passphrase` and `without_passphrase`, which move out of `GameFlow` into a `Passphrases` module in `spec/support/host_account.rb`, included for every type, with `without_passphrase` added), the claim page signed out, and the home page with a claimable game (a `host_` cookie added to the browser by `legacy_cookie(legacy)`, a `SignInBrowser` helper that visits `/` and calls `add_cookie` with `signed_cookie_value`, and a seat cookie). AC-9.4's create-a-game flow is a second, plain example in the same file (media specs run only with `MEDIA=1`, so the flow is also proved on every run). `measure_screen` is the shared helper pattern already copied in the existing screen specs (a small module in `spec/support/screens.rb` is extracted only if three specs would otherwise copy it; this spec copies it, as the existing ones do). The styleguide gets a section `data-component="empty-state"` with the sample `<p class="empty-state">…</p>`; `styleguide_spec` checks the section exists. The media spec follows `spec/system/pr_media_example_spec.rb`: a signed-in account with no games creates one and lands on the host page (the GIF), with phone-width screenshots of the empty home, the claim page and the home with a game.
 
-**Phase 7b, after the coordinator says #174 has merged** (merge `origin/main` first, re-measure the free bytes): the box of `.game-card` is shared rather than copied, which is what D7 asks for ("the same box as `.game-card`") and is the cheapest in bytes. In `components.css` the selector `a.game-card {` becomes `a.game-card,\n  .empty-state {` and one small rule follows that block:
+**Phase 7b, after the coordinator says #174 has merged** (merge `origin/main` first, re-measure the free bytes): the box of `.game-card` is shared rather than copied, which is what D7 asks for ("the same box as `.game-card`") and is the cheapest in bytes. In `components.css` the selector `a.game-card {` becomes `a.game-card,\n  .empty-state {` and one small rule follows that block, under its own comment:
 
 ```css
+  /* ---- Empty state (#43): the game card's box, muted text ---- */
   .empty-state {
     color: var(--color-text-muted);
   }
 ```
 
-The shared block gives the paragraph the card's flex column, padding, surface, border, radius and 44-pixel minimum height, and the rule after it (same layer, same specificity as the list's `.empty-state`, later) makes the text muted. The total cost is the 14 bytes of the selector plus the rule, about 70 bytes, under the spec's 150-byte bound for the rule. The markup is `<p class="empty-state">`, with no `text-muted` helper, because the rule above sets the colour. The check is `stylesheet_rules_spec` plus a new example that reads the added bytes (the selector's extra bytes and the rule) and holds them under 150. Until 7b the paragraph is plain text without a box, which the system spec tolerates because it asserts the element, not its border. `docs/design-system.md` describes it as "a muted sentence in the game card's box, no glyph".
+The shared block gives the paragraph the card's flex column, padding, surface, border, radius and 44-pixel minimum height, and the rule after it (same layer, same specificity as the list's `.empty-state`, later) makes the text muted. The total cost is the 14 bytes of the selector plus the rule, about 70 bytes, under the bound that spec 1.0.1 sets (the game card's selector plus one rule, at most 150 added bytes). The markup is `<p class="empty-state">`, with no `text-muted` helper, because the rule above sets the colour. The check is `stylesheet_rules_spec` plus a new example that reads the added bytes (the selector's extra bytes and the rule) and holds them under 150. Until 7b the paragraph is plain text without a box, which the system spec tolerates because it asserts the element, not its border. `docs/design-system.md` describes it as "a muted sentence in the game card's box, no glyph".
 
 **Verify:** `bundle exec rspec spec/system/host_accounts_screens_spec.rb spec/requests/styleguide_spec.rb spec/styles`, then the media with `MEDIA=1 bundle exec rspec spec/system/host_accounts_media_spec.rb`.
 
@@ -713,7 +717,7 @@ Commands, run one at a time and never two test runs at once: `bundle exec rspec`
 | 4.9 to 4.12, 5.2 | `spec/requests/host_claim_return_spec.rb`, `sign_in_return_spec.rb` |
 | 4.13 | `spec/lib/sign_in_return_spec.rb` |
 | 6.1 to 6.7, 6.9 | `spec/requests/home_games_spec.rb` |
-| 6.8 | `spec/models/resumable_games_spec.rb` |
+| 6.8 | `spec/requests/resumable_games_sources_spec.rb` |
 | 7.1 to 7.3 | `spec/lib/games_assign_spec.rb` (7.3's "stranger afterwards" through a request spec) |
 | 8.1 | the whole suite |
 | 8.2 | the secrecy sweeps (`order_secrecy_spec.rb` and the `SecrecyRoutes` consumers) with two more viewers, "a non-host account" and "a valid legacy host cookie", added to its viewer list in Phase 4 |

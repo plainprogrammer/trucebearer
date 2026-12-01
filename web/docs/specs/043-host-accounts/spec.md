@@ -1,7 +1,7 @@
 # Feature 043: Hosts sign in, and the host link is retired
 
 **Status:** Approved
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #43 (decisions: #32 closing comment and the passphrase comment of 30 November 2026)
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.0.1 | 2026-12-01 | Patch while planning (Opus plan review): D7 and AC-9.3 let `.empty-state` share the game card's selector, with one rule of its own, at most 150 added bytes in all, because a copy of the card's box costs about 230 bytes. No behaviour changes |
 | 1.0.0 | 2026-12-01 | Approved at Gate A by the coordinator under the maintainer's delegation. The maintainer approved D5 (a valid host cookie also proves a claim), the shape of the return piece (D12, confirmed to #44) and the same-account redirect (D4 check 1). No text change besides this row, the status and the marks on D5 |
 | 0.2.2 | 2026-12-01 | D12 registers a second target, a game's own page (`/games/<12 characters>`), for #44's return after claiming a seat (spec 044 D4), and names the cookie `sign_in_return`; AC-4.13 follows |
 | 0.2.1 | 2026-12-01 | Patch after the second Fable review (approve with minor fixes, no blocking left): AC-3.1, AC-3.2, AC-3.3 and AC-3.7 are scoped to the host-only routes and say what the "host or seat" routes do; AC-1.3, AC-4.15 and AC-5.3 name the host account's redirect; D12 takes the path after a successful sign-in; the digest's readers agree in FR-2 and AC-3.8; and small wording fixes |
@@ -72,7 +73,7 @@ On the link path the token is a hidden field of the claim page. On the cookie pa
 
 **D6. "Your games" is the home page's list; an empty one says so (decided by the maintainer, 1 December 2026, Q3).** The existing "Your games" section stays on the home page. For a signed-in browser it holds the games the account hosts plus the guest games the browser's cookies prove, one card per game, newest first, with "You host this game" on the hosted ones. A game that is both hosted and held through a seat cookie is one card, to the host's own seat page when the browser holds that seat and to the host page otherwise (spec 028 D5). The list is built from one or more sources, each a method that returns entries for the browser (the account's source returns at most its 40 newest games, as the cookie source examines at most 40 ids, spec 028 D2); a later source is added by naming it in one list, and #44 adds its claimed seats that way (D10). Below it, "Claim your games" lists each claimable game of D5, as a `.game-card` linking to its claim page, with the line "Claim it to keep hosting it." The signed-out home page lists guest seats only (and "Claim your games" when it holds a valid host cookie), with "Sign in to host a game" in place of "Create a game". When a signed-in browser has no card of any kind, the home page draws `.empty-state` in place of the list, which says the browser has no games yet; the two buttons stay under it. No page lists games by account to anyone but the signed-in account.
 
-**D7. The shape of `.empty-state`.** One block of body text on the page, with the muted text colour and the same box as `.game-card`, no glyph and no colour of its own: it is a sentence and nothing to tap. Its rule is as small as the tokens allow (at most 150 bytes of CSS, no new token), and it is added to the stylesheet only after #174 has made room: the stylesheet has 21 bytes of its limit left. `/styleguide` shows it, and the design-system catalog marks it built.
+**D7. The shape of `.empty-state`.** One block of body text on the page, with the muted text colour and the same box as `.game-card`, no glyph and no colour of its own: it is a sentence and nothing to tap. It shares the game card's box (its selector joins the game card's rule) and adds one rule for the muted text colour, at most 150 added bytes of CSS in all and no new token, and it is added to the stylesheet only after #174 has made room: the stylesheet has 21 bytes of its limit left. `/styleguide` shows it, and the design-system catalog marks it built.
 
 **D8. No hand-over, no co-host in 1.0; the maintainer can reassign (decided by the maintainer, 1 December 2026, Q4).** A game has one host account for its life. The rake task `games:assign GAME=<public id> EMAIL=<address>` sets a game's host account to the existing account with that address and erases its token digest, for a game that is claimable or one that already has a host. It refuses an unknown game or an address with no account (nothing changes, a message, a non-zero exit), creates no account and sends no mail. It is the way to attach a game whose host lost both the link and the cookie, and the way out for a lost account. A reassigned host's open pages keep the signed stream names they were drawn with (the status and results streams carry no order, spec 024), which the maintainer accepts. On a Kamal deploy it runs as `bin/kamal app exec 'bin/rails games:assign GAME=… EMAIL=…'`; `web/README.md` says so.
 
@@ -195,7 +196,7 @@ Host or seat (the host's part changes, a seat's does not): `GET /games/:public_i
 
 - [ ] **AC-9.1** *(system spec)* Given a browser at 360 pixels Then `/`, as a signed-in account with games, with none, with a claimable game, and signed out; `/games/new`, with and without the passphrase; and the claim page, signed in and signed out, have no sideways scroll and every button and link at least 44 pixels tall
 - [ ] **AC-9.2** Given `/styleguide` Then it shows `.empty-state`, the design-system catalog marks it built (#43), and `design_system_spec.rb` checks these words
-- [ ] **AC-9.3** Given the stylesheets Then `.empty-state` is one rule of at most 150 bytes, uses existing tokens and sits under its own comment, and the total stays within the limit `stylesheet_rules_spec` checks (this lands only once #174 has made room; see Open Questions)
+- [ ] **AC-9.3** Given the stylesheets Then `.empty-state` shares the game card's selector, adds one rule of its own under its own comment, uses existing tokens, and the two add at most 150 bytes, and the total stays within the limit `stylesheet_rules_spec` checks (this lands only once #174 has made room; see Open Questions)
 - [ ] **AC-9.4** *(system spec)* Given a signed-in account with no games When it taps "Create a game" and makes one Then it lands on the host page and finds the game on `/`
 
 ### Story 10: The commands
