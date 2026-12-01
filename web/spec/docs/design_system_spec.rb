@@ -174,4 +174,17 @@ RSpec.describe "The design-system document (AC-9.1, 9.2)" do
     expect(line).not_to be_nil, "no catalog line names .absence-note with #48 and built"
     expect(line).to include("results/_absence_note").and include("Markup only").and include("text-muted")
   end
+
+  it "lists the empty state of #43 as built, and describes it as a muted sentence in the game card's box with no glyph (spec 043 AC-11.1, D7)" do
+    row = doc.lines.find { |l| l.start_with?("| Empty state |") }
+    expect(row).to include("`.empty-state`").and include("#43 (built)")
+    expect(row).not_to match(/\| #43 \|/)
+
+    paragraph = doc.lines.find { |l| l.start_with?("**Empty state (#43):**") }
+    expect(paragraph).not_to be_nil, "no paragraph describes .empty-state"
+    expect(paragraph).to include("`.empty-state`").and include("muted sentence").and include("game card's box")
+    expect(paragraph).to include("no glyph").and include("home page")
+    expect(doc.index("**Account link (#42):**")).to be < doc.index("**Empty state (#43):**")
+    expect(doc.index("**Empty state (#43):**")).to be < doc.index("### Playtest screens")
+  end
 end
