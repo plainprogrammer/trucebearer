@@ -1,7 +1,7 @@
 # Feature 048: Handle absent players
 
 **Status:** Draft
-**Version:** 0.2.0
+**Version:** 0.3.0
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #48 (decision #34, recorded in `docs/architecture.md`)
@@ -13,7 +13,8 @@
 
 | Version | Date | Change |
 |---------|------|--------|
-| 0.2.0 | 2026-12-01 | Changed after the first Fable review (verdict: changes required, 4 blocking, 9 non-blocking, all taken).<br>• **B1:** "sent nothing" now also needs no `submissions` row, so a player who pressed Submit with no orders is never called absent (D1, D2, AC-3.6, AC-3.9).<br>• **B2:** the status list and the reveal screen use one rule, and a power with no units is "Absent" there when unheld; only the results note needs a unit (D1, D3, AC-1.3).<br>• **B3:** "Entered by the host" has its own decision, D8, with wording, place, derivation, and the part-ordered and nothing-entered cases.<br>• **B4:** the two invariants the derivation rests on are stated (D2) and the reissue refusal is in the model as well as the controller (D7, AC-4.8).<br>• **Non-blocking:** joining need not be closed to step into a power nobody holds (D7; the unique index already makes a later join of it "taken"), a copy table gives every sentence exactly (Words), the amended specs are listed in full (AC-6.6), the results reader is its own object beside `PhaseResults` (D6), the race and #47 ACs are restated as testable, and the missing ACs are added |
+| 0.3.0 | 2026-12-01 | Changed after the second Fable review (verdict: changes required, 1 blocking, 13 non-blocking, all taken).<br>• **B1:** the unheld confirmation form carries a marker, so a confirmation made under the unheld words cannot become a step-in into a seat a joiner took first (D7, FR-3, AC-4.4, AC-4.5, AC-4.10).<br>• **Non-blocking:** the over-game Seats row, the step-in list's intro and the confirmation's leave sentence are in Words; the invariants of D2 are a source scan (AC-4.13); several unheld seats in one game, the error `reissue_seat!` raises, the part-ordered and rowless host-entered cases, which `{n}` the builds sentence uses, the movement-phase Given of AC-1.5, an enumerated AC-4.11, the board-edit limit and the CHANGELOG entry (AC-6.8) are added |
+| 0.2.0 | 2026-12-01 | Changed after the first Fable review (verdict: changes required, 4 blocking, 9 non-blocking, all taken).<br>• **B1:** "sent nothing" now also needs no `submissions` row, so a player who pressed Submit with no orders is never called absent (D1, D2, AC-3.6, AC-3.7).<br>• **B2:** the status list and the reveal screen use one rule, and a power with no units is "Absent" there when unheld; only the results note needs a unit (D1, D3, AC-1.3).<br>• **B3:** "Entered by the host" has its own decision, D8, with wording, place, derivation, and the part-ordered and nothing-entered cases.<br>• **B4:** the two invariants the derivation rests on are stated (D2) and the reissue refusal is in the model as well as the controller (D7, AC-4.9).<br>• **Non-blocking:** joining need not be closed to step into a power nobody holds (D7; the unique index already makes a later join of it "taken"), a copy table gives every sentence exactly (Words), the amended specs are listed in full (AC-6.6), the results reader is its own object beside `PhaseResults` (D6), the race and #47 ACs are restated as testable, and the missing ACs are added |
 | 0.1.0 | 2026-12-01 | First draft, for review and Gate A |
 
 ## Problem Statement
@@ -54,7 +55,7 @@ The maintainer decided on 30 November 2026 (#34): civil disorder by the rules' d
 - A power was **absent in the result** when it was expected, had no `submissions` row for the phase, and its stored result has no outcome whose `submitted` flag is true. Two kinds: **nobody held it** (unheld at the reveal) and **sent nothing** (held at the reveal).
 - A player who pressed Submit with no orders (a deliberate all-hold, an accepted disband, a waived build) has a submission, so is not absent. A held seat that saved some orders and did not press Submit has submitted outcomes, because the reveal carries out every seat's saved orders (spec 022 FR-7), so it is not absent either.
 
-**D2. How the app tells the two kinds apart, and what it reads.** The kind is read when a page is drawn, from stored facts: no seat, an unheld seat, or a seat created after the phase's `revealed_at` means *nobody held it* (a player who joined later did not hold it at the reveal); a seat with a token created before it means *sent nothing*. The submission is read from the `submissions` table, which survives a reveal, and the outcomes from the stored result. Nothing new is stored about absence. Two invariants make this true and are tested: joining never reopens (`Game#close_joining!` is the only change to it), and no code path gives an unheld seat a token (D7).
+**D2. How the app tells the two kinds apart, and what it reads.** The kind is read when a page is drawn, from stored facts: no seat, an unheld seat, or a seat created after the phase's `revealed_at` means *nobody held it* (a player who joined later did not hold it at the reveal); a seat with a token created before it means *sent nothing*. The submission is read from the `submissions` table, which survives a reveal, and the outcomes from the stored result. Nothing new is stored about absence. Three invariants make this true and are tested (AC-4.9, AC-4.13): no seat is ever deleted, a seat's token is never set to null once it has one, and an unheld seat never gets a token (D7). Only `Game.start!`, `Game#take_seat!` and `Game#reissue_seat!` write a token, and the unheld seat is made with none.
 
 **D3. The status list** (spec 024). One rule orders a row's state: "Nothing to do" when the power is idle (spec 046 D7); else "Submitted" when it has a submission; else **"Absent"** when it is unheld; else "Not submitted". "Absent" has the `absent` glyph directly before the word and the class `.seat-status__absent` on the state. So a power nobody holds is "Absent" in every phase it is waited for, including a movement power with no units (it is waited for today). A held seat that has not submitted stays "Not submitted" until the reveal: the app does not call a person absent while they can still send. A join, which makes an unheld power held, is one more reason to send the status snapshot (spec 024 D3).
 
@@ -64,15 +65,21 @@ The maintainer decided on 30 November 2026 (#34): civil disorder by the rules' d
 
 **D6. The results**, in every place a phase's results are drawn (seat results, host results, the seat page's and host page's latest results). A new reader beside `PhaseResults` (which stays hash-only, spec 025 FR-1 and spec 046 D12) reads `Duties` over the stored starting position, the seats and the submissions, and tells the results partials, for each power, its note. For each power **absent in the result** the group opens with one plain note in muted text: who (*Nobody held {Power}.* or *{Power} sent no orders.*), then what the defaults did in that phase type (see Words). A power with no rows (an absent power owed builds has none) still gets its group, so the note is not lost. Rows keep the spec 025 and 046 notes. The counts are read from the stored starting position, not from any current state.
 
-**D7. Step-in for a power nobody holds** (spec 026). The host's list of seats to step into also lists powers nobody holds, whether joining is open or closed, except the host's own. The route, the confirmation page, the 30-minute record, the cookie and the leave button are those of spec 026. The first confirmed step-in into an unheld power makes the **unheld seat** (below) in the same transaction as the step-in record; nothing writes at the confirmation page (a GET). Because the unique index on a game's seats makes a power with a seat "taken", a power the host has stepped into can no longer be joined; the confirmation page says so while joining is open. A seat that a joiner takes first is held: a confirmation that finds a held seat records nothing and sends the host back to that seat's confirmation page with "Someone took that seat. Confirm again." An unheld seat is never reissued: `Game#reissue_seat!` raises, and the Reissue page, its confirmation and the QR page answer the stranger response.
+**D7. Step-in for a power nobody holds** (spec 026). The host's list of seats to step into also lists powers nobody holds, whether joining is open or closed, except the host's own. The route, the confirmation page, the 30-minute record, the cookie and the leave button are those of spec 026. The confirmation page for an unheld power carries a hidden field, `unheld=1`, that says which words the host read. The first confirmed step-in into an unheld power makes the **unheld seat** (below) in the same transaction as the step-in record; nothing writes at the confirmation page (a GET). Because the unique index on a game's seats makes a power with a seat "taken", a power the host has stepped into can no longer be joined; the confirmation page says so when it will be the first step-in and joining is open. At confirmation the seat is looked up inside the transaction, and then:
+- a held seat with the marker (a joiner took it first) writes nothing and redirects to that seat's confirmation page with the banner "Someone took that seat. Confirm again.";
+- an unheld seat or no seat, with the marker, steps in (a second step-in finds the same seat);
+- a request without the marker for an unheld seat or no seat writes nothing and redirects to the unheld confirmation page (a stale or forged form never writes under the wrong words);
+- a held seat without the marker is spec 026 exactly.
 
-**D8. "Entered by the host" after the reveal.** A power that was *unheld at the reveal* and has a `submissions` row or an outcome with `submitted` true was ordered by the host, because nobody else could. Its group in the results opens with **"Entered by the host."**, and carries no absent note (it is not absent by D1). A power the host stepped into and entered nothing for, and did not submit, is absent: *Nobody held {Power}.* A power that is held shows neither note for a step-in; spec 026's owner notice is unchanged.
+An unheld seat is never reissued: `Game#reissue_seat!` raises `Game::SeatUnheld` inside its transaction before it writes anything, and the Reissue page, its confirmation and the QR page answer the stranger response.
+
+**D8. "Entered by the host" after the reveal.** A power that was *unheld at the reveal* and has a `submissions` row or an outcome with `submitted` true was ordered by the host, because nobody else could. Its group in the results opens with **"Entered by the host."** and carries no absent note (it is not absent by D1). That holds whether the power was ordered in part (orders saved and not submitted, whose outcomes are submitted) or in full, and when the host submitted with no orders at all, in which case the group may have no rows (a power owed builds that the host chose not to make) and is still drawn. A group with no rows sorts where the power's order in `reading_groups` puts it: after the groups that hold a dislodged unit, in the gem's order. A power the host stepped into and entered nothing for, and did not submit, is absent: *Nobody held {Power}.* A power that is held shows neither note for a step-in; spec 026's owner notice is unchanged.
 
 **D9. Stand-in player: no new code.** The host reissues the seat to the stand-in; when the player returns, the host reissues it back (spec 022 D9, spec 026 D10). The host page, under the list of seats, has a short note that says so and says what a reissue does (it deletes the seat's saved orders for the open phase).
 
 **D10. The component.** `.seat-status__absent` is added to the catalog in `docs/design-system.md`, built in `components.css` with the fewest bytes the cap allows (it may be markup only, if no rule is needed), and shown in `/styleguide`'s status list sample. The `absent` glyph is drawn by `shared/_seat_status` and by `/styleguide` and by no other file; spec 082 AC-4.3 and AC-5.5 are amended. The reveal screen and the results use words alone.
 
-**D11. The rules.** Civil disorder is the gem's: the app asks `RulesEngine` to adjudicate every phase from the stored orders, including an adjustment phase nobody ordered in, and reads counts through `RulesEngine.adjustment_counts` (and what `Duties` already reads). No gem change is needed: the gem does every default listed in #34. There is no setting for it, no route and no form field.
+**D11. The rules.** Civil disorder is the gem's: the app asks `RulesEngine` to adjudicate every phase from the stored orders, including an adjustment phase nobody ordered in, and reads counts through `RulesEngine.adjustment_counts` (and what `Duties` already reads). No gem change is needed: the gem does every default listed in #34. There is no setting for it, and no route or form field that turns civil disorder off or changes it.
 
 **D12. Secrecy.** No new route and no new order data. The status list, the reveal screen and the results show only whether a power is held, waited for, submitted, and what the stored result says; the specs 022 and 024 secrecy sweeps stay green with the new words.
 
@@ -93,12 +100,14 @@ Exact text of every new sentence, so a spec can assert it. `{Power}` is the powe
 | Results, who | `Nobody held {Power}.` / `{Power} sent no orders.` / `Entered by the host.` |
 | Results, movement | `Civil disorder: its units held.` |
 | Results, retreat | `Civil disorder: its dislodged units were disbanded.` |
-| Results, builds due | `Civil disorder: it was owed {n} builds, and none were made.` (`1 build`) |
+| Results, builds due | `Civil disorder: it was owed {n} builds, and none were made.` (`1 build`); `{n}` is `Duties#builds_due`, what the power is entitled to, not the count capped by free home centers |
 | Results, disbands due | `Civil disorder: it owed {n} disbands, and the engine chose which units to remove.` (`1 disband`) |
 | Host page, Seats list | `Open` for a power with no seat while joining is open; `Nobody holds this seat` for any other unheld power (no seat with joining closed, or an unheld seat) |
 | Host page, stand-in note | `A player who can't come can be replaced by a stand-in: reissue their seat to the stand-in, and reissue it again to the player when they return. A reissue deletes the seat's saved orders for this phase.` |
 | Step-in list row | `Step in` with the muted text `nobody holds it` |
-| Step-in confirmation, unheld | `Nobody holds {Power}. You will be able to see and change its orders for {phase}. This is recorded in the game, and the table is told after the reveal that you entered them.` plus, while joining is open, `Nobody will be able to take this seat once you step in.` |
+| Step-in list intro, when it has an unheld row | `Enter orders for a player who can't, or for a power nobody holds. It is recorded. A player is told; the table is told after the reveal when nobody holds the power.` |
+| Step-in confirmation, unheld | `Nobody holds {Power}. You will be able to see and change its orders for {phase}. This is recorded in the game, and the table is told after the reveal that you entered them.` plus the leave sentence of spec 026 unchanged (`It ends when you tap Leave, when you reveal the phase, or after 30 minutes.`) and, only when no seat exists yet and joining is open, `Nobody will be able to take this seat once you step in.` |
+| Banner after a lost race (a flash) | `Someone took that seat. Confirm again.` |
 | Step-in bar, unheld | `Acting as {Power}, which nobody holds. What you save here is entered by the host.` |
 
 ## User Stories
@@ -111,7 +120,7 @@ As a player or the host, I want a power nobody holds to read "Absent", so I stop
 - [ ] **AC-1.2** Given an unheld power in a retreat or adjustment phase that has nothing to order When the status list is drawn Then its row says "Nothing to do" with no glyph, not "Absent"
 - [ ] **AC-1.3** Given an unheld power in a movement phase that has no units When the status list is drawn Then its row says "Absent", as every waited-for unheld power does (D3)
 - [ ] **AC-1.4** Given an unheld seat whose orders the host entered and submitted (D7) When the status list is drawn Then its row says "Submitted"
-- [ ] **AC-1.5** Given a subscribed page When a player takes an unheld power's seat Then one status snapshot is sent and the row now says "Not submitted"; and Given the cable call fails Then the join still succeeds (spec 024 D7)
+- [ ] **AC-1.5** Given a subscribed page in a movement phase When a player takes an unheld power's seat Then one status snapshot is sent and the row now says "Not submitted"; and Given the cable call fails Then the join still succeeds (spec 024 D7)
 - [ ] **AC-1.6** Given the status stream's payload and the catch-up When their rows are decoded Then every state is one of "Absent", "Submitted", "Not submitted" and "Nothing to do", the state span has at most a glyph child and the glyph is `absent` only on an "Absent" row, and no order, count or digit is in any row
 
 ### Story 2: The reveal screen says what the defaults will do (every phase type)
@@ -140,21 +149,22 @@ As a player or the host, I want a power nobody holds to read "Absent", so I stop
 
 - [ ] **AC-4.1** Given France is unheld, joining open or closed When the host opens the host page Then the step-in list has France with `nobody holds it`, and the host's own seat is not in it
 - [ ] **AC-4.2** Given France is unheld When the host opens France's confirmation page Then it writes nothing, shows the unheld text, shows the joining sentence only while joining is open, and has the same Confirm and Cancel as a held seat's
-- [ ] **AC-4.3** Given the host confirms When the request completes Then one seat with no token and one step-in row exist for France, the host is on France's orders page, and the bar reads `Acting as France, which nobody holds. What you save here is entered by the host.`
-- [ ] **AC-4.4** Given a second confirmation for the same power in the same phase When it is made Then the existing seat is used and there is one seat and two step-in rows; and Given the seat insert raises a uniqueness error because another request made it first Then the existing seat is found and used
-- [ ] **AC-4.5** Given a joiner took France's seat after the host's confirmation page was drawn When the host confirms Then no step-in row is written and the host is redirected to France's step-in confirmation page with `Someone took that seat. Confirm again.`
+- [ ] **AC-4.3** Given the host confirms with the marker When the request completes Then one seat with no token and one step-in row exist for France, a second power of the same game can also have an unheld seat (the unique index allows several nulls), the host is on France's orders page, and the bar reads `Acting as France, which nobody holds. What you save here is entered by the host.`
+- [ ] **AC-4.4** Given a second confirmation with the marker for the same power in the same phase When it is made Then the existing unheld seat is used and there is one seat and two step-in rows; and Given the insert of the seat raises a uniqueness error because another request made it first Then the existing seat is found and the rule of D7 applies to it
+- [ ] **AC-4.5** Given a joiner took France's seat after the host's confirmation page was drawn When the host confirms with the marker Then no step-in row is written and the host is redirected to France's step-in confirmation page with `Someone took that seat. Confirm again.`; and Given a confirmation without the marker for a power with no seat or an unheld seat Then nothing is written and the host is redirected to the unheld confirmation page
 - [ ] **AC-4.6** Given France has an unheld seat and joining is open When the join page and a join request for France are made Then France is not offered, and the request is the "taken" refusal
 - [ ] **AC-4.7** Given the host saves and submits orders inside the step-in When they leave Then France's status is "Submitted" and the host page's history has a "stepped in" row for France; and Given the host submits with no orders Then France's results later say `Entered by the host.`
-- [ ] **AC-4.8** Given the phase is revealed When results are drawn Then France's group opens with `Entered by the host.` and has no absent note (D8); and Given the host stepped in, saved nothing and did not submit Then it opens with `Nobody held France.`
-- [ ] **AC-4.9** Given an unheld seat When a Reissue page, a reissue, or the QR page is requested for it, or `Game#reissue_seat!` is called with it Then the requests are the stranger response and the call raises, and nothing changes
+- [ ] **AC-4.8** Given France has an unheld seat and the host stepped in, saved a legal order, and did not submit, and the phase is revealed When results are drawn Then France's group opens with `Entered by the host.` and has no absent note (D8); and Given the host saved nothing and did not submit Then it opens with `Nobody held France.`; and Given France was owed builds and the host submitted with none Then France's group is drawn with no rows, with `Entered by the host.`
+- [ ] **AC-4.9** Given an unheld seat When a Reissue page, a reissue, or the QR page is requested for it Then each is the stranger response, and When `Game#reissue_seat!` is called with it Then it raises `Game::SeatUnheld` before any write, and nothing changes
 - [ ] **AC-4.10** Given a held seat When the host steps in Then everything is as in spec 026, including the owner's notice and the confirmation page's words
-- [ ] **AC-4.11** Given an unheld seat and every token, cookie and link a test can build When each is presented Then none makes the seat the visitor's own
+- [ ] **AC-4.11** Given an unheld seat When the seat link is requested with a blank token and with no token, a seat cookie is forged, another seat's token is presented, and a step-in cookie is sent without the host cookie Then none makes the seat the visitor's own
 - [ ] **AC-4.12** Given the host's own power, a power that does not exist, a revealed phase or an over game When a step-in is requested Then the answer is as spec 026 and 046 give it today (the stranger response, the "already revealed" redirect, the game-over answer), and nothing is written
+- [ ] **AC-4.13** Given the app's sources When they are scanned (in the style of `seat_write_scan_spec.rb`) Then `token_digest` is written only by `Game.start!`, `Game#take_seat!` and `Game#reissue_seat!`, and no code deletes a seat
 
 ### Story 5: The stand-in note, and no switch
 
 - [ ] **AC-5.1** Given the host page in an open phase When it is drawn Then, under the Seats list, the stand-in note's exact text is shown; it is not drawn in an over game
-- [ ] **AC-5.2** Given an unheld power When the Seats list is drawn Then the row says `Open` (no seat, joining open) or `Nobody holds this seat` (any other unheld power), with no Reissue link
+- [ ] **AC-5.2** Given an unheld power When the Seats list is drawn Then the row says `Open` (no seat, joining open) or `Nobody holds this seat` (any other unheld power), with no Reissue link, in an open phase and in an over game (where a held seat says "Seated" as before)
 
 ### Story 6: The component, the boundary and the documents
 
@@ -166,6 +176,8 @@ As a player or the host, I want a power nobody holds to read "Absent", so I stop
 - [ ] **AC-6.6** Given the specs this Issue amends When they are read Then each has a changelog row naming this Issue and what it changed, and `spec_amendments_spec.rb` checks them: 021 (the seat's token is nullable), 022 (the "no one has joined" wording, AC-1.2 and AC-4.13), 024 (the status list's states), 025 (the results' notes), 026 (a step-in into a power nobody holds; AC-1.5), 046 (AC-5.1, Known limits) and 082 (AC-4.3 and AC-5.5: `absent` is now drawn)
 - [ ] **AC-6.7** Given a 360-pixel viewport in a real browser When the status list with an "Absent" row, the reveal screen with both kinds, the results with notes and a host-entered group, and the host page's step-in list and note are drawn Then none scrolls sideways and each tap target is at least 44 pixels
 
+- [ ] **AC-6.8** Given `web/CHANGELOG.md` When it is read Then its "Unreleased" section has this Issue's entry, in its own lines
+
 ## Functional Requirements
 
 ### FR-1: Reading absence
@@ -175,7 +187,7 @@ As a player or the host, I want a power nobody holds to read "Absent", so I stop
 A migration lets `seats.token_digest` be null. Places that must treat a null-token seat as not held: `Phase#seat_statuses` and `#pending` (the `seated` test), the host page's Seats list and step-in list, the reissue controller and `Game#reissue_seat!`, `Game#seat_for`, the resume list, and the join page's "taken" list (which still lists it as taken, D7). Places that are unchanged and tested: `Seat#save_orders!`'s Stale check, `Phase#reveal!`'s order join, `Game#host_seat`, `Game#edit_position!`.
 
 ### FR-3: Step-in
-The step-in controller finds a seat or, for an unheld power, makes it at confirmation (D7). The bar, the confirmation text, the list row and the owner's notice (none for an unheld seat) are written for both cases (Words).
+The step-in controller finds a seat or, for an unheld power, makes it at confirmation (D7). The bar, the confirmation text and its marker, the list row and intro, and the owner's notice (none for an unheld seat) are written for both cases (Words).
 
 ### FR-4: The broadcast
 `Game#take_seat!` sends the status snapshot after its transaction (D3), rescuing as the other broadcasts do. `status_broadcast_scan_spec.rb` is updated for the new call site.
@@ -216,6 +228,7 @@ Every sentence is in the app's own words with no rulebook text; rule numbers are
 - A held seat that sent nothing is "Absent" in the results only. The status list never calls a person absent while they can still send (D3).
 - Before the reveal nobody is told that the host is ordering a power nobody holds; the table sees its row turn "Submitted" and is told at the reveal (D8).
 - A step-in into an unheld seat while joining is open makes the power permanently unjoinable (D7); the confirmation says so.
+- A board edit that moves units clears every seat's orders and submissions (spec 027 D3), so a player who had submitted all holds reads as "sent no orders" if they do not submit again before the reveal. The position notice (spec 027) tells them the edit happened.
 
 ## Open Questions
 
