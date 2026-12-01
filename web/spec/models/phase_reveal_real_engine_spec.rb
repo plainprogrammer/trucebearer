@@ -119,6 +119,26 @@ RSpec.describe Phase, "#reveal! with the real engine" do
       expect([ upcoming.title, upcoming.position.units.size ]).to eq([ "Spring 1902 · Movement", 1 ])
     end
 
+    it "puts a saved build on the board and opens the spring of the next year with the built unit (AC-3.9, AC-1.4 with a saved build)" do
+      build = [ :build, :germany, :kie, { unit_type: "fleet", coast: nil } ]
+      reveal_position!(game, units: [ %i[germany army pru] ], orders: [ build ], season: "fall", phase: "adjustment",
+                             ownership: { kie: :germany, mun: :germany, war: :germany })
+      upcoming = game.open_phase
+
+      expect([ upcoming.title, game.over? ]).to eq([ "Spring 1902 · Movement", false ])
+      expect(units_of(upcoming)).to match_array([ %w[germany pru], %w[germany kie] ])
+      expect(upcoming.position.units.find { |unit| unit.location.province == :kie }.type).to eq(:fleet)
+    end
+
+    it "builds a fleet on a split coast with the coast it was ordered on (AC-3.9)" do
+      build = [ :build, :russia, :stp, { unit_type: "fleet", coast: "sc" } ]
+      reveal_position!(game, units: [ %i[russia army pru] ], orders: [ build ], season: "fall", phase: "adjustment",
+                             ownership: { stp: :russia, mos: :russia })
+      built = game.open_phase.position.units.find { |unit| unit.location.province == :stp }
+
+      expect([ built.type, built.location.coast ]).to eq([ :fleet, :sc ])
+    end
+
     it "adjudicates an adjustment phase nobody entered, and civil disorder removes the surplus unit (AC-1.5)" do
       revealed = reveal_position!(game, units: [ %i[france army par], %i[france army mar] ], orders: [], season: "fall", phase: "adjustment",
                                         ownership: { par: :france })

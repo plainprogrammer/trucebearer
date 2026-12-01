@@ -208,6 +208,56 @@ RSpec.describe "Saving orders", type: :request do
     end
   end
 
+  # Spec 046: builds and disbands. England owns LON, EDI, LVP and NWY and has three units away from home, so it is owed one build and may
+  # build in any of its three home centers.
+  describe "in an adjustment phase (spec 046 AC-3.5, AC-3.7, AC-3.8)" do
+    let(:away) { [ [ :england, :army, :yor ], [ :england, :army, :wal ], [ :england, :fleet, :nth ] ] }
+    let(:owned) { { lon: :england, edi: :england, lvp: :england, nwy: :england } }
+    let(:build_lon) { rules_order(:build, :england, :lon, unit_type: "army", coast: nil) }
+
+    before { phase.update_columns(position: rules_position(units: away, ownership: owned, phase: "adjustment", season: "fall")) }
+
+    it "saves a build under its home center, which needs no unit, and goes back to the order screen" do
+      phone.put path, params: { orders: { "lon" => json_of(build_lon) } }
+
+      expect(phone.response.location).to eq("http://www.example.com#{path}")
+      expect(england.orders_for(phase.reload)).to eq({ "lon" => build_lon })
+    end
+
+    it "gives 422 and the too-many sentence for a second build, and the request stores nothing (AC-3.5)" do
+      phone.put path, params: { orders: { "lon" => json_of(build_lon), "edi" => json_of(rules_order(:build, :england, :edi, unit_type: "army", coast: nil)) } }
+
+      expect(phone.response).to have_http_status(:unprocessable_content)
+      expect(page.css(".banner--danger").map(&:text)).to eq([ "Error: You have only 1 build due." ])
+      expect(SavedOrder.count).to eq(0)
+    end
+
+    it "gives 422 and the gem's sentence for a build that is not on a home center" do
+      phone.put path, params: { orders: { "nwy" => json_of(rules_order(:build, :england, :nwy, unit_type: "army", coast: nil)) } }
+
+      expect(page.css(".banner--danger").map(&:text)).to eq([ "Error: A build must be in one of the power's own home centers." ])
+    end
+
+    it "gives 422 and the too-many sentence for a third disband when two are due (AC-3.7)" do
+      phase.update_columns(position: rules_position(units: away, ownership: { lon: :england }, phase: "adjustment", season: "fall"))
+      disbands = %w[yor wal nth].to_h { |province| [ province, json_of(rules_order(:disband, :england, province)) ] }
+      phone.put path, params: { orders: disbands }
+
+      expect(phone.response).to have_http_status(:unprocessable_content)
+      expect(page.css(".banner--danger").map(&:text)).to eq([ "Error: You have only 2 disbands due." ])
+      expect(SavedOrder.count).to eq(0)
+    end
+
+    it "saves a disband for a unit of the seat's, and a blank clears it" do
+      phase.update_columns(position: rules_position(units: away, ownership: { lon: :england }, phase: "adjustment", season: "fall"))
+      phone.put path, params: { orders: { "yor" => json_of(rules_order(:disband, :england, :yor)) } }
+      expect(england.orders_for(phase.reload).keys).to eq([ "yor" ])
+
+      phone.put path, params: { orders: { "yor" => "" } }
+      expect(england.orders_for(phase.reload)).to be_empty
+    end
+  end
+
   describe "who may use it (AC-2.12)" do
     let(:order) { json_of(rules_order(:hold, :england, :lon)) }
 

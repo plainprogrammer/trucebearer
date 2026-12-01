@@ -8,7 +8,7 @@ class Seat < ApplicationRecord
   class Refusal < StandardError; end # the message is the sentence the player sees
   class Stale < StandardError; end # the seat's token digest changed while a save was running (spec 022 D9)
 
-  # %{unit} is a noun phrase for the unit the order is about, and %{Unit} the same with a capital: "the army in LON" for a move, "the
+  # %{things} is a count with its noun: "1 build", "2 disbands" (spec 046 D6). %{unit} is a noun phrase for the unit the order is about, and %{Unit} the same with a capital: "the army in LON" for a move, "the
   # dislodged army in VIE" for a retreat and "a fleet in STP" for a build (spec 022 FR-5, spec 046 D13). A sentence that must be true
   # for all three says nothing of moving.
   REASONS = {
@@ -28,7 +28,9 @@ class Seat < ApplicationRecord
     not_home_center: "A build must be in one of the power's own home centers.",
     center_not_owned: "That power doesn't own that supply center now.",
     fleet_not_allowed: "A fleet can't be built there.",
-    no_disbands_due: "That power has no disbands due."
+    no_disbands_due: "That power has no disbands due.",
+    too_many_builds: "You have only %{things} due.",
+    too_many_disbands: "You have only %{things} due."
   }.freeze
   GENERIC = "That order isn't legal.".freeze
   UNREADABLE = "That order couldn't be read.".freeze
@@ -72,6 +74,7 @@ class Seat < ApplicationRecord
         [ province.to_s, clearing?(text) ? nil : read_order(phase, province.to_s, text.to_s, unit) ]
       end
       stored = orders_for(phase)
+      enforce_caps!(phase, stored, parsed)
       changed = false
       parsed.each do |province, order|
         if order.nil?
@@ -110,18 +113,35 @@ class Seat < ApplicationRecord
 
   # The unit an order for this key is about, or a refusal: a key that is not a province is unreadable. In a retreat phase the key is the
   # province of one of the seat's dislodged units; otherwise it is the province of one of the seat's units. A province where the seat has
-  # none gets the same sentence whether it is empty or held by another power. The message echoes only a key already known to be a
-  # province (spec 022 FR-2, spec 046 D5, D13).
+  # none gets the same sentence whether it is empty or held by another power. In an adjustment phase the key is a province too, but a
+  # build province has no unit of the seat's, so there is none to find and the answer is nil: read_order refuses every order but a build
+  # that has no unit, and a blank only clears (spec 046 D5, D13). The message echoes only a key already known to be a province (spec 022
+  # FR-2).
   def subject_at(phase, province)
     raise Refusal, UNREADABLE unless province.match?(/\A[a-z]{3}\z/) && RulesEngine.province?(province)
 
     position = phase.position
     candidates = position.phase == :retreat ? position.dislodged_units.map(&:unit) : position.units
     unit = candidates.find { |candidate| candidate.location.province.to_s == province && candidate.power.to_s == power }
-    return unit if unit
+    return unit if unit || position.phase == :adjustment
 
     raise Refusal, position.phase == :retreat ? "No unit of yours is waiting to retreat from #{province.upcase}." : "You have no unit in #{province.upcase}."
   end
+
+  # A seat never stores more builds than it has builds due, or more disbands than disbands due: the gem would not carry out the extra
+  # order, and which one is arbitrary (spec 046 D6). What counts is what would be saved when the call is done: what is stored, with
+  # this call's orders put over it and its blanks taken out. The call is one transaction, so a refusal leaves nothing of it saved.
+  def enforce_caps!(phase, stored, parsed)
+    return unless phase.position.phase == :adjustment
+
+    projected = stored.merge(parsed.compact).except(*parsed.select { |_, order| order.nil? }.keys)
+    duties = Duties.for(phase.position, power)
+    types = projected.values.map { |order| order.to_h["type"] }
+    raise Refusal, format(REASONS[:too_many_builds], things: counted(duties.builds_due, "build")) if types.count("build") > duties.builds_due
+    raise Refusal, format(REASONS[:too_many_disbands], things: counted(duties.disbands_due, "disband")) if types.count("disband") > duties.disbands_due
+  end
+
+  def counted(count, word) = count == 1 ? "1 #{word}" : "#{count} #{word}s"
 
   # The refusals in the order of FR-2: the key and unit (subject_at), then readable, then `at`, then power, then the check. A message never
   # carries what was sent, only the province key once it has been checked to be a province.
