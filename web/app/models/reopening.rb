@@ -11,12 +11,16 @@ class Reopening < ApplicationRecord
   attribute :results, RulesObjectType.adjudication
   attribute :position, RulesObjectType.position
 
+  attr_accessor :ordinal # its number among its phase's reopenings, 1 for the first; set by Game#reopening_entries
+
   validate :discarded_has_its_shape
 
   # A written row can't be changed or removed: update and destroy raise ActiveRecord::ReadOnlyRecord.
   def readonly? = persisted? || super
 
   def kind = :reopening
+  def host_only? = false
+  def rank = 2 * ordinal.to_i # at one instant a reopening sorts after the draw declared before it (spec 050 D4)
 
   private
 

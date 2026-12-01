@@ -19,6 +19,7 @@ class PositionEdit < ApplicationRecord
   def readonly? = persisted? || super
 
   def kind = :position_edit
+  def host_only? = false
 
   # Whether this edit clears the seats' orders: it moved units (spec 027 D3), or it set an owner in an adjustment phase, where owners
   # decide the builds and disbands due and a saved order could then exceed them (spec 046 D16). It follows from the action and the kind

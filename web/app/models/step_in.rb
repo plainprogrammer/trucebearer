@@ -21,6 +21,7 @@ class StepIn < ApplicationRecord
   end
 
   def kind = :step_in
+  def host_only? = false
 
   # Active while the phase is still open (read from the database, so a reveal ends it at once) and for LIFETIME after entering (D2). A
   # step-in made before the phase's latest reopening is over with it: the host confirms again (spec 047 D8, which amends spec 026 D2).

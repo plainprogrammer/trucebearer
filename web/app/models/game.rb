@@ -186,16 +186,22 @@ class Game < ApplicationRecord
     entry unless entry.nil? || entry.withdrawn?
   end
 
-  # Spec 026 D11: the kind order at one instant. A reveal comes last of the seat events, because it closes the phase they belong to, and a
-  # reopening comes after the reveal it undoes (spec 047 D12).
-  SEAT_HISTORY_ORDER = { reissue: 0, step_in: 1, position_edit: 2, reveal: 3, reopening: 4 }.freeze
+  # The readers of the history's events (spec 050 D4, the merge point): each is a method of Game that answers a list of entries. An entry answers
+  # `kind` (a symbol with a place in SEAT_HISTORY_ORDER), `created_at`, `phase`, `id` and `host_only?`. A new kind of event is three additions: a reader here,
+  # a place in the kind order and a template in app/views/histories/entries (board drift, #49).
+  HISTORY_SOURCES = %i[reissue_history step_in_history position_edit_history reveal_entries reopening_entries draw_entries].freeze
 
-  # One reveal as a row of the host page's history: it answers what the other rows answer, so the partial names no constant. It holds
+  # Spec 026 D11: the kind order at one instant. A reveal comes last of the seat events, because it closes the phase they belong to, and a
+  # reopening comes after the reveal it undoes (spec 047 D12). A draw shares the reopening's place and is told apart by its rank (spec 050 D4).
+  SEAT_HISTORY_ORDER = { reissue: 0, step_in: 1, position_edit: 2, reveal: 3, reopening: 4, draw: 4 }.freeze
+
+  # One reveal as a row of the history: it answers what the other rows answer, so the partial names no constant. It holds
   # the phase and nothing else, and only a revealed phase is ever wrapped.
   RevealEntry = Data.define(:phase) do
     def kind = :reveal
     def created_at = phase.revealed_at
     def id = phase.id
+    def host_only? = false
   end
 
   # The reissues, the step-ins and the position edits together, oldest first; at the same instant a reissue comes before a step-in
@@ -205,12 +211,24 @@ class Game < ApplicationRecord
       .sort_by { |entry| [ entry.created_at, SEAT_HISTORY_ORDER.fetch(entry.kind), entry.id ] }
   end
 
-  # The host page's one history (spec 026 D11, spec 047 D12): the seat history, the reveals and the reopenings, oldest first. At one instant the rows of an earlier
-  # phase come first, then within a phase a reissue, a step-in, a position edit, the reveal and a reopening, then the id (compared within one kind).
-  def host_history
-    (seat_history + history.map { |revealed| RevealEntry.new(phase: revealed) } + reopening_history.to_a)
-      .sort_by { |entry| [ entry.created_at, entry.phase.number, SEAT_HISTORY_ORDER.fetch(entry.kind), entry.id ] }
+  def reveal_entries = history.map { |revealed| RevealEntry.new(phase: revealed) }
+
+  # The reopenings, each carrying its number among its phase's reopenings (1 for the first): the rank that orders it against a draw (spec 050 D4) and
+  # the number the replaced-results link uses (D9). One query.
+  def reopening_entries
+    rows = reopening_history.to_a
+    rows.group_by(&:phase_id).each_value { |same| same.each_with_index { |row, index| row.ordinal = index + 1 } }
+    rows
   end
+
+  # The game's one history (spec 026 D11, spec 047 D12, spec 050 D4): every source's entries, oldest first. At one instant the rows of an earlier phase
+  # come first, then within a phase a reissue, a step-in, a position edit, the reveal, then a draw or a reopening in the order they happened (rank), then
+  # the id (compared within one kind).
+  def history_entries
+    HISTORY_SOURCES.flat_map { |source| send(source).to_a }
+                   .sort_by { |entry| [ entry.created_at, entry.phase.number, SEAT_HISTORY_ORDER.fetch(entry.kind), entry.try(:rank).to_i, entry.id ] }
+  end
+  alias_method :host_history, :history_entries # spec 026 D11's name, kept; it now also lists the draws
 
   # When the latest edit that moved units was made in this phase, or nil: what a seat's notice says (spec 027 D3).
   def board_cleared_at(phase)

@@ -12,4 +12,5 @@ class Reissue < ApplicationRecord
   def self.record!(phase:, seat:) = create!(phase: phase, seat: seat)
 
   def kind = :reissue
+  def host_only? = false
 end
