@@ -132,8 +132,13 @@ RSpec.describe "Order secrecy", type: :request do
         sign_in_session(created.account, session: session)
         session.post "/games/#{id}/host/seats/france/phases/#{open_number}/step-in"
       end
+      # Two viewers with a claim proof at most, never a right (spec 043 AC-8.2): an account that does not host the game, and a browser
+      # holding a valid host_ cookie of a playtest game (another game: no game that has a host account can have a valid one).
+      non_host = sign_in_session(make_account(email: unique_email)).first
+      legacy_cookie = legacy_cookie_session(legacy_game)
       { "another seat" => france, "the host, with a seat of its own" => created.session, "the host, with no seat" => host_without_seat,
-        "a stranger" => open_session, "the host, with France's seat cookie" => wearing_france, "the host, stepped into France" => stepped_in }
+        "a stranger" => open_session, "the host, with France's seat cookie" => wearing_france, "the host, stepped into France" => stepped_in,
+        "a non-host account" => non_host, "a valid legacy host cookie" => legacy_cookie }
     end
     let(:england_phone) do
       open_session.tap { |session| session.get "/games/#{id}/seat-link", params: { token: england_seat_and_token.last } }
@@ -155,7 +160,7 @@ RSpec.describe "Order secrecy", type: :request do
       expect(history.css("[data-event-log] > li").map { |row| reading_text(row) }.join(" ")).to include("The host changed the board: BEL given to Germany")
     end
 
-    it "serves the About page identically to all six viewers and to one with no cookie, setting no game cookie (spec 051 AC-9.2)" do
+    it "serves the About page identically to all eight viewers and to one with no cookie, setting no game cookie (spec 051 AC-9.2)" do
       pages = viewers.to_h do |name, session|
         session.get "/about"
         [ name, normalized(session.response) ]
@@ -169,7 +174,7 @@ RSpec.describe "Order secrecy", type: :request do
       expect(pages.values.first[3]).to be_empty # no host_, seat_ or step_in_ cookie line (comparable reads only those)
     end
 
-    it "draws the footer link once, after main, on every layout page each of the six viewers is sent (spec 051 AC-5.1)" do
+    it "draws the footer link once, after main, on every layout page each of the eight viewers is sent (spec 051 AC-5.1)" do
       checked = 0
       viewers.each do |name, session|
         SecrecyRoutes.sweeps(context).each do |label, item|
@@ -187,7 +192,7 @@ RSpec.describe "Order secrecy", type: :request do
         end
       end
 
-      expect(checked).to be >= 6 * 12
+      expect(checked).to be >= 8 * 12
     end
 
     it "lists on the home page exactly what each viewer's cookies verify for (spec 028 AC-3.9)" do
@@ -208,6 +213,8 @@ RSpec.describe "Order secrecy", type: :request do
       expect(listed["the host, with France's seat cookie"].first.last).not_to include("France") # a foreign seat is no seat of this browser's
       expect(viewers["the host, with France's seat cookie"].cookies["seat_#{id}"]).to be_present # and the home page deleted nothing
       expect(listed["the host, stepped into France"]).to be_empty # as the host with no seat: no cookie of the game, see above
+      expect(listed["a non-host account"].map(&:first)).not_to include("/games/#{id}", "/games/#{id}/host")
+      expect(listed["a valid legacy host cookie"].map(&:first)).not_to include("/games/#{id}", "/games/#{id}/host")
     end
 
     it "shows the game's name only to a browser that belongs to the game (spec 121 AC-4.3)" do
@@ -325,6 +332,11 @@ RSpec.describe "Order secrecy", type: :request do
       expect(status.call("another seat", "GET /games/:public_id")).to eq(200)
       expect(status.call("the host, with a seat of its own", "GET /games/:public_id")).to eq(200)
       expect(status.call("a stranger", orders)).to eq(404)
+      # An account that is not the host, and a legacy host cookie, are strangers on every page of the game (spec 043 AC-8.2, AC-5.4).
+      [ "a non-host account", "a valid legacy host cookie" ].each do |viewer|
+        [ orders, "GET /games/:public_id", "GET /games/:public_id/host", "GET /games/:public_id/host/phases/:number/reveal",
+          "GET /games/:public_id/host/phases/:number/position" ].each { |key| expect(status.call(viewer, key)).to eq(404), "#{viewer} on #{key}" }
+      end
       [ "the host, with a seat of its own", "the host, with no seat" ].each do |host|
         expect(status.call(host, "GET /games/:public_id/host")).to eq(200)
         expect(status.call(host, "GET /games/:public_id/host/phases/:number/reveal")).to eq(200)
