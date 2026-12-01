@@ -23,6 +23,7 @@ Until the first release the list below is everything the app does, written as th
 - The reveal page says "Until the next reveal, you can reopen this phase to correct it." instead of "This cannot be undone." (#47). A phone on the order screen of a phase that a reopening removed is sent to its seat page instead of a "We can't find that page" screen.
 - The reveal screen and the results say what civil disorder did (#48). The reveal names each waiting power as "Not submitted" or "Absent: nobody holds it", and the results open a power's group with a short note on what the defaults did to it, or "Entered by the host." when the host ordered a power nobody held.
 - The host page's History moved to the game history page (#50). The host page has a "Game history" link in its place, and the reveals, step-ins, reissues, board changes and reopenings it listed are rows of that page, for the host and, once their phase is revealed, for every seat.
+- The stylesheets are 2,799 bytes lighter, 31,996 in all (#174), so the next screens have room under the unchanged 34 KB limit. Comments that repeated the design-system page are shorter, shared rules are merged, and declarations that repeated the reset or another rule are gone. Nothing looks different: the computed style of every element on `/styleguide` and two game pages is the same, apart from one `gap` on a block that drew nothing.
 
 ### Fixed
 
