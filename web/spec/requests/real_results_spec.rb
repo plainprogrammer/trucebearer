@@ -28,7 +28,7 @@ RSpec.describe "Real results (spec 029 D4)", type: :request do
       created.session.get "/games/#{id}/host"
       host = page(created.session)
 
-      expect(host.css("[data-dislodged]").map(&:text)).to eq([ "Warning: Austria's army in TRI was dislodged. Settle it by hand." ])
+      expect(host.css("[data-dislodged]").map(&:text)).to eq([ "Warning: Austria's army in TRI was dislodged. It retreats or disbands in the next phase." ])
       expect(host.css("[data-dislodged]").size).to eq(host.css(".outcome-tag--dislodged").size)
       expect(host.css("[data-dislodged]").size).to eq(game.history.first.adjudication.position.dislodged_units.size)
       expect(tags(host, "austria", "tri")).to eq([ "Dislodged" ])
@@ -76,7 +76,7 @@ RSpec.describe "Real results (spec 029 D4)", type: :request do
 
       created.session.get "/games/#{id}/host"
       host = page(created.session)
-      expect(host.css("[data-dislodged]").map(&:text)).to eq([ "Warning: France's fleet in ENG was dislodged. Settle it by hand." ])
+      expect(host.css("[data-dislodged]").map(&:text)).to eq([ "Warning: France's fleet in ENG was dislodged. It retreats or disbands in the next phase." ])
       expect(tags(host, "france", "eng")).to eq([ "Dislodged", "Convoy disrupted" ])
     end
   end
@@ -109,6 +109,31 @@ RSpec.describe "Real results (spec 029 D4)", type: :request do
         expect(tags(shown, "france", "eng")).to eq([ "Convoy disrupted" ]), path
         expect(shown.css("[data-dislodged]")).to be_empty, path
         expect(shown.css("section[data-results] [data-paradox]").size).to eq(1), path
+      end
+    end
+  end
+
+  # Spec 046 AC-6.1, AC-6.2, AC-6.7: a retreat phase played through the seats and the real engine, read on the pages.
+  describe "a retreat phase (spec 046 AC-6.1, AC-6.2, AC-6.7)" do
+    let(:created) { create_game(power: "austria") }
+    let(:game) { created.game }
+    let(:id) { game.public_id }
+    before do
+      to = ->(province) { { "province" => province, "coast" => nil } }
+      reveal_position!(game, units: [ %i[germany army vie], %i[germany army war] ], phase: "retreat",
+                             dislodged: [ %i[austria army vie boh], %i[russia army war pru] ],
+                             orders: [ [ :retreat, :austria, :vie, { destination: to.("gal") } ], [ :retreat, :russia, :war, { destination: to.("gal") } ] ])
+    end
+
+    it "shows the dislodged units, the order lines and the tags on the host page, the seat page and the phase's results page" do
+      [ "/games/#{id}/host", "/games/#{id}", "/games/#{id}/phases/1/results", "/games/#{id}/host/phases/1/results" ].each do |path|
+        created.session.get path
+        expect(created.session.response).to have_http_status(:ok), path
+        shown = page(created.session)
+        expect(tags(shown, "austria", "vie")).to eq([ "Bounced" ]), path
+        expect(shown.css(".result-group[data-power=austria] .result-row__unit").map { |e| e.text.squish }).to eq([ "Army in Vienna (VIE)" ]), path
+        expect(shown.css(".result-group[data-power=austria] .result-row__order").map(&:text)).to eq([ "Retreat to Galicia (GAL)" ]), path
+        expect(shown.css(".result-row__note").map(&:text)).to eq([ "Bounced, so it was disbanded" ] * 2), path
       end
     end
   end

@@ -15,6 +15,16 @@ module OutcomeHelper
   # The glyph that goes before the word of this kind, or nil. It depends on the kind alone, as the word does.
   def outcome_glyph(kind) = OUTCOME_GLYPHS[kind.to_s]
 
+  # The muted line under a row that says what the app knows of how it came about, or nil (spec 025 D8, spec 046 D12): an order the player
+  # did not give (a hold in a movement phase, a disband in a retreat or an adjustment phase), or a retreat that bounced.
+  def result_note(row)
+    type = row.order["type"]
+    if type == "disband" && !row.submitted then "Removed (no order given)"
+    elsif type == "retreat" && row.result == "bounced" then "Bounced, so it was disbanded"
+    elsif !row.submitted then row.dislodged ? "No valid order" : "No valid order, so it held"
+    end
+  end
+
   # The tags a row shows, in order: Dislodged first, then its result, except that "Held" beside "Dislodged" reads as a contradiction.
   def outcome_tags(row)
     return [ row.result ] unless row.dislodged

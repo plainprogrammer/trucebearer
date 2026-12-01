@@ -213,7 +213,7 @@ RSpec.describe "Revealing a phase", type: :request do
       host.post reveal_path
       host.get "/games/#{id}/host"
 
-      expect(page.css(".banner--warning").map(&:text)).to eq([ "Warning: France's army in BUR was dislodged. Settle it by hand." ])
+      expect(page.css(".banner--warning").map(&:text)).to eq([ "Warning: France's army in BUR was dislodged. It retreats or disbands in the next phase." ])
       expect(page.css("[data-dislodged]").size).to eq(page.css(".outcome-tag--dislodged").size) # one banner for each Dislodged tag (spec 025 AC-2.2)
       upcoming = game.current_phase
       expect([ upcoming.title, upcoming.position.dislodged_units.size ]).to eq([ "Spring 1901 · Retreat", 1 ])

@@ -53,5 +53,13 @@ class PhaseResults
     end
   end
 
-  def starting_units = @starting_units ||= phase.position.to_h["units"].to_h { |unit| [ unit.dig("location", "province"), unit ] }
+  # The unit a row is about, by province. In a retreat phase it is the dislodged unit, not the unit that took its province (spec 046 D12);
+  # in a movement or an adjustment phase it is a unit on the board.
+  def starting_units
+    @starting_units ||= begin
+      hash = phase.position.to_h
+      source = hash["phase"] == "retreat" ? hash["dislodged_units"].map { |entry| entry["unit"] } : hash["units"]
+      source.to_h { |unit| [ unit.dig("location", "province"), unit ] }
+    end
+  end
 end

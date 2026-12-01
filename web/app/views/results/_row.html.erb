@@ -4,7 +4,7 @@
   <span class="result-row__body">
     <span class="result-row__unit"><%= row.unit ? "#{row.unit.type.to_s.capitalize} in " : "Order for " %><%= province_label(row.province) %></span>
     <span class="result-row__order"><%= order_words(row.order, row.unit) %></span>
-    <% unless row.submitted %><span class="result-row__note"><%= row.dislodged ? "No valid order" : "No valid order, so it held" %></span><% end %>
+    <% if (note = result_note(row)) %><span class="result-row__note"><%= note %></span><% end %>
   </span>
   <span class="result-row__tags"><% outcome_tags(row).each do |kind| %><%= render "results/outcome_tag", kind: kind %> <% end %></span>
 </li>
