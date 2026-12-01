@@ -4,18 +4,21 @@ module GameFlow
   PASSPHRASE = "open sesame".freeze
   MISSING_ID = "zzzzzzzzzzzz".freeze
 
-  Created = Struct.new(:game, :host_token, :session)
+  # The creator's account and its phone: the session holds the account_session cookie and the host's own seat cookie.
+  Created = Struct.new(:game, :account, :session)
 
-  # Posts the new-game form in a fresh session and follows the redirect, which is the one page that shows the host link.
-  # Returns the game, the host token read from that page, and the session (which holds the host and seat cookies).
+  # A fresh account signs in on a fresh phone, posts the new-game form and follows the redirect to the host page. The host is the
+  # account (spec 043 D1), so no token comes back: only the game, the account and the session (which holds the account session
+  # cookie and the host's own seat cookie). The passphrase is sent always: an instance with none set ignores it (spec 043 D2).
   def create_game(power: "england", host: nil, https: false, name: nil)
+    account = make_account(email: unique_email)
     session = open_session
     session.host!(host) if host
     session.https! if https
+    sign_in_session(account, session: session)
     session.post "/games", params: { passphrase: PASSPHRASE, power: power, name: name }.compact
     session.follow_redirect!
-    link = Nokogiri::HTML5(session.response.body).at_css("#host-link")["value"]
-    Created.new(Game.order(:id).last, link[/token=([^&]+)/, 1], session)
+    Created.new(Game.order(:id).last, account, session)
   end
 
   def with_passphrase
@@ -49,10 +52,26 @@ module GameFlow
     open_session.tap { |session| %w[host seat].each { |kind| session.cookies["#{kind}_#{id}"] = "junk" } }
   end
 
-  # The host's own phone with the host cookie taken away, so only the seat cookie is left. It is the same phone for both
-  # requests, so both carry the same cookie. It changes the creator's session.
+  # The host's own phone with the account session taken away, so only the host's own seat cookie is left. It is the same phone for
+  # both requests, so both carry the same cookie. It changes the creator's session.
   def seat_only_session(created)
-    created.session.tap { |session| session.cookies.delete("host_#{created.game.public_id}") }
+    created.session.tap { |session| session.cookies.delete("account_session") }
+  end
+
+  # A phone holding only the host cookie a playtest game's host held (spec 043 D5): a valid claim proof and never a right.
+  def legacy_cookie_session(legacy)
+    name = "host_#{legacy.game.public_id}"
+    open_session.tap { |phone| phone.cookies[name] = signed_cookie_value(name, legacy.host_token) }
+  end
+
+  # The host records a step-in into France through the host's own session, then only the raw step_in_<id> cookie is copied into a
+  # fresh phone: a signed-out copy of a real step-in cookie (spec 043 AC-3.2, AC-3.5).
+  def step_in_cookie_only_session(created)
+    id = created.game.public_id
+    created.game.take_seat!("france") unless created.game.seats.exists?(power: "france")
+    created.session.post "/games/#{id}/host/seats/france/phases/1/step-in"
+    name = "step_in_#{id}"
+    open_session.tap { |phone| phone.cookies[name] = created.session.cookies[name] }
   end
 end
 
