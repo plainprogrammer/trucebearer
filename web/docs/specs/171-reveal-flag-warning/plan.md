@@ -2,6 +2,8 @@
 
 **Spec:** `spec.md` 0.2.0 (approved at Gate A). **Branch:** `web/171-reveal-flag-warning`. Test first, with RSpec, in every phase. Commands run in `web/`; never two test runs at once.
 
+**Review:** Opus review round 1, approved with minor fixes (1 blocking, 11 non-blocking), all taken below.
+
 ## Goal
 
 The host's reveal screen draws one section above "Reveal orders" when the open phase has an open flag: a heading, a lead sentence and one reused `.drift-flag` block per flag. Dismiss pressed there returns to the reveal screen. The reveal is unchanged. No new CSS, no new route, no migration.
@@ -19,13 +21,19 @@ The host's reveal screen draws one section above "Reveal orders" when the open p
 
 ## Phase 1: the section, the headers and the reveal
 
-**Implements:** D1, D2, D4, D5. **Satisfies:** AC-1.1 to AC-1.6, AC-2.1, AC-2.2, AC-5.5. **Files:** `spec/requests/reveal_flag_warning_spec.rb` (new), `spec/requests/board_flag_host_spec.rb` and `spec/requests/board_flag_secrecy_spec.rb` (two examples rewritten), `app/controllers/reveals_controller.rb`, `app/views/reveals/show.html.erb`, `app/views/board_flags/_flag_warning.html.erb` (new, the section), `app/views/board_flags/_drift_flag.html.erb` (local only, Phase 2).
+**Implements:** D1, D2, D4, D5. **Satisfies:** AC-1.1 to AC-1.6, AC-2.1, AC-2.2, AC-5.5. **Files:** `spec/requests/reveal_flag_warning_spec.rb` (new), `spec/requests/board_flag_host_spec.rb` and `spec/requests/board_flag_secrecy_spec.rb` (two examples rewritten), `app/controllers/reveals_controller.rb`, `app/views/reveals/show.html.erb`, `app/views/board_flags/_flag_warning.html.erb` (new, the section), `app/views/board_flags/_drift_flag.html.erb` (header comment and local, Phase 2).
 
 **Test first** (`reveal_flag_warning_spec.rb`, copying the setup of `board_flag_host_spec.rb`: `create_game(power: "germany")`, France and England seats, `phone(token)`, `flag_for`):
 
 ```ruby
+require "rails_helper"
+require_relative "../support/results_fixtures"
+
 RSpec.describe "The reveal screen's flag warning", type: :request do
   include ResultsFixtures
+
+  around { |example| with_passphrase { example.run } }
+
   # same lets as board_flag_host_spec: created, game, id, france/england phones, host
   def reveal_path(number = 1) = "/games/#{id}/host/phases/#{number}/reveal"
   def page = Nokogiri::HTML5(host.response.body)
@@ -38,23 +46,22 @@ RSpec.describe "The reveal screen's flag warning", type: :request do
     expect(block.at_css(".banner--warning").text.squish).to match(/France says the board doesn't match the table \(flagged at /)
     expect(block.text).to include('Note: "My fleet is in Gascony"')
     expect(block.at_css("a[href='/games/#{id}/host/phases/1/position']").text).to eq("Edit the board")
-    form = block.at_css("form")
-    expect(form["action"]).to eq("/games/#{id}/host/phases/1/board-flags/#{BoardFlag.sole.id}/dismiss")
-    expect(form.at_css("input[name=return_to]")["value"]).to eq("reveal")
+    expect(block.at_css("form")["action"]).to eq("/games/#{id}/host/phases/1/board-flags/#{BoardFlag.sole.id}/dismiss")
     html = host.response.body
     expect(html.index("drift-flag")).to be < html.index("Reveal orders")
   end
+  # (the `input[name=return_to]` line of AC-1.1 is Phase 2's, in reveal_flag_dismiss_spec.rb)
   # AC-1.2 (two blocks, England then France, one h2), AC-1.3 (none / edit-ended / dismissed-ended: no h2, no .drift-flag),
-  # AC-1.4 (markup note escaped), AC-1.5 (identical section with and without France's saved and submitted orders),
+  # AC-1.4 (markup note escaped), AC-1.5 (one game: take the `.confirm__body section` markup, then save and submit France's orders and take it again; the two strings are equal),
   # AC-1.6 (seat, stranger, another game's host: stranger response, note absent; host: Cache-Control no-store and
   #         meta[name=turbo-cache-control][content=no-cache]),
   # AC-2.1 (POST reveal with the flag open: 303 to the host page, phase 1 revealed, BoardFlag.sole unchanged with cleared_at nil,
   #         the next phase's reveal page and host page have no .drift-flag),
-  # AC-2.2 (the confirm form's action and its fields are the same with and without a flag) are written the same way.
+  # AC-2.2 (the confirm form's action and its field names, not the token's value, are the same with and without a flag) are written the same way.
 end
 ```
 
-Run it: every example fails (no heading). The two rewritten examples change first, so they fail in the right way: `board_flag_host_spec.rb` "shows no other viewer, page or message a trace of the flag or its note (AC-3.4)" drops `[ host, ".../reveal" ]` from `pages`, and `board_flag_secrecy_spec.rb` "puts the note only on the host page and the flagging seat's own page (D9)" sets `"the reveal page" => [ host, ..., true ]` and renames the example to "...on the host page, the host's reveal page and the flagging seat's own page".
+Run it: AC-1.1, AC-1.2, AC-1.4, the host's header half of AC-1.6 and the rewritten secrecy example fail (no heading, no header); AC-1.3, the stranger half of AC-1.6, AC-2.1 and AC-2.2 are guards that already pass and stay green. The two rewritten examples change first, so they fail in the right way: `board_flag_host_spec.rb` "shows no other viewer, page or message a trace of the flag or its note (AC-3.4)" moves `[ host, ".../reveal" ]` out of `pages` into a second assertion beside France's own page (the host's reveal page includes the note and `drift-flag`), the example is renamed to say so, and `board_flag_secrecy_spec.rb` "puts the note only on the host page and the flagging seat's own page (D9)" sets `"the reveal page" => [ host, ..., true ]` and renames the example to "...on the host page, the host's reveal page and the flagging seat's own page".
 
 **Implementation.**
 
@@ -121,13 +128,13 @@ it "returns to the reveal screen after dismissing, with the banner and England's
 end
 ```
 
-AC-3.2 (last flag: no h2 and no `.drift-flag`); AC-3.3 (a table of `return_to` values: absent, `""`, `host`, `https://evil.example/`, `//evil.example`, `/games/x`, `reveal ` with a trailing space, `Reveal`, plus the array and hash shapes `{ "return_to[]" => "reveal" }` and `{ "return_to[a]" => "reveal" }` sent as a raw form body; each: 303 to `/games/#{id}/host`, `Location` holds no part of the value, the flag ended as dismissed); AC-3.4 (an edit-ended flag, `return_to=reveal`: 303 to the reveal page, "That flag was already cleared.", nothing written); AC-3.5 (revealed phase, removed phase via the hook the 049 specs use, over game, with `return_to=reveal`: the host page answers of spec 049, flag unchanged; seat, stranger, another game's host, `id` of `abc`, number 99: stranger response); AC-3.6 (no `return_to`: the host-page dismissal as before, and the partial on `/host` and `/styleguide` has no `input[name=return_to]`).
+AC-3.2 (last flag: no h2 and no `.drift-flag`); AC-3.3 (a table of `return_to` values: absent, `""`, `host`, `https://evil.example/`, `//evil.example`, `/games/x`, `reveal ` with a trailing space, `Reveal`, plus the array and hash shapes `{ "return_to[]" => "reveal" }` and `{ "return_to[a]" => "reveal" }` sent as a raw form body; each: status 303, `URI(location).path == "/games/#{id}/host"` and `URI(location).query` is nil, so the value is nowhere in the redirect, and the flag ended as dismissed); AC-3.4 (an edit-ended flag, `return_to=reveal`: 303 to the reveal page, "That flag was already cleared.", nothing written); AC-3.5 (revealed phase, removed phase via the hook the 049 specs use, over game, with `return_to=reveal`: the host page answers of spec 049, flag unchanged; seat, stranger, another game's host, `id` of `abc`, number 99: stranger response); AC-3.6 (no `return_to`: the host-page dismissal as before, and the partial on `/host` and `/styleguide` has no `input[name=return_to]`).
 
-The 303-to-reveal examples fail now (the answer is the host page).
+AC-1.1's remaining line sits here too: on the reveal page, `block.at_css("form input[name=return_to]")["value"]` is `reveal`. The 303-to-reveal examples and that line fail now.
 
 **Implementation.**
 
-`_drift_flag.html.erb`: add `return_to` to the locals comment (and drop the unused `id_prefix` the comment names), and the button:
+`_drift_flag.html.erb`: the header comment says the block is the host page's and the reveal screen's, lists the `return_to` local (and drops the unused `id_prefix` it names), and the button:
 
 ```erb
 <%= button_to "Dismiss", game_dismiss_board_flag_path(game.public_id, phase.number, flag.id), class: "button button--secondary",
@@ -149,7 +156,8 @@ rescue Phase::Gone ... back("That phase was taken back.")   # unchanged: no phas
 # The reveal screen when the dismissal came from it and the phase is still open; otherwise the host page, as before.
 def back(text, open_phase: nil)
   flash[:banner] = { "kind" => "info", "text" => text }
-  target = open_phase && params[:return_to] == RETURN_TO_REVEAL ? game_reveal_path(@game.public_id, open_phase.number) : game_host_path(@game.public_id)
+  from_reveal = open_phase && params[:return_to] == RETURN_TO_REVEAL
+  target = from_reveal ? game_reveal_path(@game.public_id, open_phase.number) : game_host_path(@game.public_id)
   redirect_to target, status: :see_other
 end
 ```
@@ -162,12 +170,17 @@ Verify: the new spec, `board_flag_host_spec.rb`, `board_flag_edit_spec.rb`, `boa
 
 **Implements:** D1, D3. **Satisfies:** AC-4.1, AC-4.2, AC-5.4. **Files:** `spec/system/reveal_flag_warning_spec.rb` (new), `spec/system/reveal_flag_media_spec.rb` (new, `media: true`).
 
-**Test first**, copying `measure` from `board_flag_screens_spec.rb` (no sideways scroll, controls of 44 by 44) and its setup (`Game.start!(host: host_account, power: "germany")`, France and England seats, `sign_in_as_host(started)`, `with_viewport(360)`). France and England each post a flag through the model (`game.flag_board!(seat, 1, note)`), as the other system specs do:
+**Test first**, copying `measure` from `board_flag_screens_spec.rb` (no sideways scroll, controls of 44 by 44) and its setup (`Game.start!(host: host_account, power: "germany")`, France and England seats, `sign_in_as_host(started)`, `with_viewport(360)`). The seats are `[seat, token]` pairs, so each flag is raised through the model, `game.flag_board!(france.first, 1, "My fleet is in Gascony")`, with only the host's browser session open:
 
 ```ruby
 it "draws the warning above Reveal orders with one flag and with two (AC-4.1)" do
   with_viewport(360) do
     sign_in_as_host(started)
+    game.flag_board!(france.first, 1, "My fleet is in Gascony")
+    visit "/games/#{id}/host/phases/1/reveal"
+    expect(page).to have_css(".drift-flag", count: 1)
+    measure("the reveal screen with one flag")
+    game.flag_board!(england.first, 1, nil)
     visit "/games/#{id}/host/phases/1/reveal"
     expect(page).to have_css(".drift-flag", count: 2)
     measure("the reveal screen with two flags")
@@ -198,20 +211,22 @@ Verify: `bundle exec rspec spec/system/reveal_flag_warning_spec.rb`. Commit both
 it "records the reveal screen's flag warning in spec 049's and spec 022's changelogs (#171)" do
   spec49, row49 = row_of_issue("049-board-drift", "#171")
   expect(row49).to start_with("| 0.5.0 |")
-  expect(row49).to include("Open Question 1").and include("D4").and include("D9").and include("AC-3.4").and include("return_to")
+  expect(row49).to include("Open Question 1").and include("D4").and include("D5").and include("D9").and include("AC-3.4").and include("return_to")
+  expect(row49).not_to match(/spec \d{3}/) # no older spec by number: the finders for "spec 043" and the rest keep finding their own rows
   expect(spec49[/\*\*Version:\*\* (\d+\.\d+\.\d+)/, 1]).to eq("0.5.0")
   expect(spec49).to match(/\*\*AC-3\.4\*\*[^\n]*the host's reveal page/)
 
   spec22, row22 = row_of_issue("022-phase-lifecycle", "#171")
   expect(row22).to start_with("| 1.20.0 |")
   expect(row22).to include("reveal").and include("no-store")
+  expect(row22).not_to match(/spec \d{3}/)
   expect(spec22[/\*\*Version:\*\* (\d+\.\d+\.\d+)/, 1]).to eq("1.20.0")
 end
 ```
 
 It fails (no rows). Then:
 
-- Spec 049: version 0.5.0, a changelog row at the top naming #171 and no older spec by number ("Amended by #171 (the reveal screen's warning)": Open Question 1 closed and built; D4's block is also drawn on the reveal screen; D5 and D9: a dismissal can return to the reveal screen through `return_to`; D9: the note is read on a third host-only page; AC-3.4: the host's reveal page now shows the flag; URL table: the dismissal's optional `return_to`); the text itself follows: Non-Goals and Open Question 1 say it is built by #171, D4 gets one sentence, D9's "The note's reach" says three pages, AC-3.4's list drops "the reveal page" and says the host's reveal page shows it, the URL table row gains "optional `return_to` = `reveal`".
+- Spec 049: version 0.5.0, a changelog row at the top naming #171 and no older spec by number ("Amended by #171 (the reveal screen's warning)": Open Question 1 closed and built; D4's block is also drawn on the reveal screen; D5 and D9: a dismissal can return to the reveal screen through `return_to`; D9: the note is read on a third host-only page; AC-3.4: the host's reveal page now shows the flag; URL table: the dismissal's optional `return_to`); the text itself follows: Non-Goals and Open Question 1 say it is built by #171, D4 gets one sentence, D15's last sentence ("The reveal-screen warning (Open Question 1) is a follow-up Issue.") says #171 built it, D9's "The note's reach" says three pages, AC-3.4's list drops "the reveal page" and says the host's reveal page shows it, the URL table row gains "optional `return_to` = `reveal`".
 - Spec 022: version 1.20.0, a row naming #171 and "no-store" (the reveal confirmation page, FR-7 and FR-10, gains the section when a flag is open, and sends `Cache-Control: no-store` with the Turbo no-cache meta); no other text changes except the route-table description of `GET /host/phases/:number/reveal`.
 - `docs/design-system.md`: the `.drift-flag` row keeps `#49`, "built" and `board_flags/_drift_flag`, and says "drawn on the host page and, through `board_flags/_flag_warning`, on the reveal screen (#171)".
 - `spec/support/secrecy_routes.rb`: the `why` of `GET .../reveal` gains "and, when a flag is open, each open flag's power, time and note (spec 171), never an order"; the dismissal's `why` gains "optional return_to=reveal returns to the reveal screen (spec 171)". Both stay `shows: :none`.
