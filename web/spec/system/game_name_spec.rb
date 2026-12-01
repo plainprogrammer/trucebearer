@@ -30,9 +30,9 @@ RSpec.describe "Naming a game", type: :system do
     JS
   end
 
-  # Signs the browser in as the host account (each session needs it), then creates a game through the form.
-  def create_game(name:, power: "England")
-    sign_in_browser(host_account)
+  # Signs the browser in as the host account, or as the account given (each session needs it), then creates a game through the form.
+  def create_game(name:, power: "England", account: host_account)
+    sign_in_browser(account)
     visit "/games/new"
     fill_in "Passphrase", with: "open sesame"
     fill_in "Game name (optional)", with: name if name
@@ -63,7 +63,7 @@ RSpec.describe "Naming a game", type: :system do
 
     using_session(:other) do
       with_viewport(360) do
-        create_game(name: nil)
+        create_game(name: nil, account: make_account(email: "other-host@example.org")) # the home page lists every game an account hosts
         expect(page).to have_no_css("p[data-game-name]")
         expect(page).to have_css("p[data-game-started]", text: "Started")
         visit "/"
