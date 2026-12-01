@@ -117,6 +117,14 @@ RSpec.describe "Stylesheet rules" do
     expect(block.bytesize).to be <= 2800
   end
 
+  it "keeps the board check's rule within its 400 bytes, under its own comment (spec 049 D13, AC-9.2)" do
+    css = File.read(File.join(Stylesheets::DIR, "components.css")) # the raw file: the comment is what finds the block
+    block = css[/^  \/\* ---- Board check \(#49\)[^\n]* ---- \*\/.*?(?=\n  \/\* ----|\n\}|\z)/m].to_s
+
+    expect(block).not_to be_empty
+    expect(block.bytesize).to be <= 400
+  end
+
   it "keeps the glyph block within 200 bytes and to its four properties (spec 082 AC-7.4)" do
     css = File.read(File.join(Stylesheets::DIR, "components.css")) # the raw file, as the game card's check reads it
     block = css[/^  \/\* ---- Glyph \(#82\)[^\n]* ---- \*\/.*?(?=\n  \/\* ----|\n\}|\z)/m].to_s

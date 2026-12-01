@@ -153,6 +153,9 @@ Class names follow the pattern of the base stylesheet: block, `__element`, `--va
 | Prose | `.prose` | #51 (built) | Running text with a line of about 65 characters and one spacing step between blocks; the About page's sentences and notices |
 | Key-value list | `.key-value` | #51 (built) | A `dl` of ruled rows with the term in muted small text above the value; values break long words; the build rows, the operator's contact and the license map. Links in it are 44 pixels tall. No mono face |
 | Footer | `.app-footer` (partial `shared/_footer`) | #51 (built) | After `main`, before `.app-actions`, on every page: one 44-pixel link, "About this instance", to `/about`. No setting hides it |
+| Board check | `.board-check` (partial `board_flags/_check`; the flag form is `board_flags/_form`; helper `BoardCheckHelper`) | #49 (built) | The seat page's section "Check the board": a sentence with the counts, the power's units as `.unit-row.unit-row--static` rows (the unit icon, the place in full with its abbreviation, the coast, "dislodged" in a retreat phase), its supply centers with `supply_center_icon`, then the flag form (an optional one-line note and "This doesn't match the table") or the flag's state as an `info` banner: open, ended by a board edit, or dismissed. Built from `.list`, `.unit-row`, `.field`, `.control`, `.button` and `.banner`; it adds no rule of its own beyond `.unit-row--static` |
+| Unit row, not a link | `.unit-row--static` | #49 (built) | A `.unit-row` that opens nothing: the same icon, body and spacing, with no chevron. Used by the board check's list |
+| Drift flag | `.drift-flag` (partial `board_flags/_drift_flag`, its only writer) | #49 (built) | The host page's block for one open flag: a `warning` banner that names the power and the time, the player's note when there is one, a muted line that says what ends the flag, and two buttons ("Edit the board", "Dismiss"). Built from `.stack`, `.banner` and `.button`; no rule of its own |
 
 ### 1.0 screens
 
@@ -162,7 +165,6 @@ Class names follow the pattern of the base stylesheet: block, `__element`, `--va
 | Empty state | `.empty-state` | #43 |
 | Callout | `.callout` (claim your seat) | #44 |
 | Absent seat state | `.seat-status__absent` | #48 |
-| Drift check | designed with decision #35 | #49 |
 | Timeline, event log | `.timeline`, `.event-log` | #50 |
 | Supply-center table | `.sc-table` (final standings) | #50 |
 

@@ -147,7 +147,7 @@ CSS, one rule with its header comment (the per-block measure in `stylesheet_rule
 ## Phase 2: The record and the flag
 
 **Implements** D2, D3, D6, D7, D9. **Satisfies** AC-2.1 to 2.11, AC-6.1, AC-6.2.
-**Files:** new `db/migrate/20261201130000_create_board_flags.rb`, `app/models/board_flag.rb`, `app/controllers/board_flags_controller.rb`, `app/views/board_flags/_form.html.erb`, `spec/models/board_flag_spec.rb`, `spec/models/game_board_flag_spec.rb`, `spec/requests/board_flag_spec.rb`; changed `db/schema.rb`, `app/models/game.rb`, `app/controllers/games_controller.rb`, `app/views/board_flags/_check.html.erb`, `app/views/games/show.html.erb`, `config/routes.rb`, `config/initializers/filter_parameter_logging.rb`, `spec/support/secrecy_routes.rb` (the route's entry, because `order_secrecy_spec.rb` fails the moment a route is not classified).
+**Files:** new `db/migrate/20261201140000_create_board_flags.rb`, `app/models/board_flag.rb`, `app/controllers/board_flags_controller.rb`, `app/views/board_flags/_form.html.erb`, `spec/models/board_flag_spec.rb`, `spec/models/game_board_flag_spec.rb`, `spec/requests/board_flag_spec.rb`; changed `db/schema.rb`, `app/models/game.rb`, `app/controllers/games_controller.rb`, `app/views/board_flags/_check.html.erb`, `app/views/games/show.html.erb`, `config/routes.rb`, `config/initializers/filter_parameter_logging.rb`, `spec/support/secrecy_routes.rb` (the route's entry, because `order_secrecy_spec.rb` fails the moment a route is not classified).
 
 ### 2.1 The first failing test (the model)
 
