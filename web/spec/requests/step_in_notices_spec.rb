@@ -71,37 +71,39 @@ RSpec.describe "Step-in notices and history", type: :request do
     expect(notice(phone).size).to eq(1)
   end
 
-  it "keeps the history on the host page, and drops the notice in the next phase (AC-6.4)" do
+  it "keeps the history on the history page, and drops the notice in the next phase (AC-6.4, spec 050 AC-1.7)" do
     travel_to(Time.utc(2026, 11, 26, 20, 42)) { confirm }
     travel_to(Time.utc(2026, 11, 26, 20, 43)) { game.current_phase.reveal! }
     phone = phone_for(france_and_token.last)
     phone.get "/games/#{id}"
     expect(notice(phone)).to be_empty
 
-    host.get "/games/#{id}/host"
-    rows = page.css("[data-seat-history] li").map { |li| li.text.squish }
-    expect(rows).to eq([ "Spring 1901 · Movement France stepped in 8:42 PM UTC", "Spring 1901 · Movement revealed 8:43 PM UTC" ])
-    expect(page.at_css("[data-seat-history] .power-badge").text).to eq("France")
+    host.get "/games/#{id}/history"
+    expect(page.css("[data-timeline] > li > a").map { |a| a.text.squish }).to eq([ "Spring 1901 · Movement revealed 8:43 PM UTC" ])
+    expect(page.css("[data-event-log] > li").map { |li| li.text.squish }).to eq([ "France stepped in 8:42 PM UTC" ])
+    expect(page.at_css("[data-event-log] .power-badge").text).to eq("France")
   end
 
   it "says so when there are none, and lists several oldest first (AC-6.4)" do
-    host.get "/games/#{id}/host"
-    expect(page.at_css("[data-seat-history]").text).to include("No phase has been revealed yet.")
+    host.get "/games/#{id}/history"
+    expect(page.at_css("[data-history]").text).to include("No phase has been revealed yet.")
 
     confirm("england")
     confirm("france")
-    host.get "/games/#{id}/host"
-    expect(page.css("[data-seat-history] .power-badge").map(&:text)).to eq([ "England", "France" ])
+    host.get "/games/#{id}/history"
+    expect(page.css("[data-open-block] [data-event-log] .power-badge").map(&:text)).to eq([ "England", "France" ]) # the open phase's block, for the host
   end
 
   it "shows no order, count or submitted state in the history, and the host page stays free of them (AC-6.6)" do
     england_and_token.first.save_orders!(game.current_phase, { "lon" => json_of(rules_order(:hold, :england, :lon)) }, submit: true)
     confirm("england")
-    host.get "/games/#{id}/host"
+    host.get "/games/#{id}/history"
 
-    history = page.at_css("[data-seat-history]")
+    history = page.at_css("[data-history]")
+    expect(history.at_css("[data-event-log]")).not_to be_nil
     expect(history.css("select, option")).to be_empty
     expect(history.text).not_to match(/ordered|Submitted|\d of \d|Hold/)
+    host.get "/games/#{id}/host"
     expect(host.response.body).not_to match(/\bordered\b/)
   end
 end

@@ -95,23 +95,25 @@ RSpec.describe "The board-changed notice and the history row", type: :request do
     end
   end
 
-  describe "the host page's history (AC-6.2 to AC-6.4)" do
-    it "lists the edit in words, with the phase and the time, under the History heading and the existing hook" do
+  describe "the history page's rows of board changes (AC-6.2 to AC-6.4, spec 050 AC-1.7)" do
+    it "lists the edit in words, with the phase and the time, in the open phase's block of the history page, and not on the host page" do
       add
 
       host.get "/games/#{id}/host"
+      expect(page(host).at_css("[data-seat-history]")).to be_nil
+      host.get "/games/#{id}/history"
 
-      history = page(host).at_css("[data-seat-history]")
-      expect(history.at_css("h2").text).to eq("History")
-      row = history.at_css("li").text.squish
-      expect(row).to include("Spring 1901 · Movement").and include("board changed: France's army added in BUR").and match(/\d{1,2}:\d{2} (AM|PM) [A-Z]+/)
-      expect(history.at_css("li time")["datetime"]).to be_present
+      block = page(host).at_css("[data-open-block]")
+      expect(block.at_css("h2").text).to eq("Spring 1901 · Movement")
+      row = block.at_css("[data-event-log] li").text.squish
+      expect(row).to include("board changed: France's army added in BUR").and match(/\d{1,2}:\d{2} (AM|PM) [A-Z]+/)
+      expect(block.at_css("li time")["datetime"]).to be_present
     end
 
     it "still says no phase has been revealed when there is no history (AC-6.4)" do
-      host.get "/games/#{id}/host"
+      host.get "/games/#{id}/history"
 
-      expect(page(host).at_css("[data-seat-history]").text).to include("No phase has been revealed yet.")
+      expect(page(host).at_css("[data-history]").text).to include("No phase has been revealed yet.")
     end
 
     it "words every kind of edit (AC-6.3)" do
@@ -122,21 +124,21 @@ RSpec.describe "The board-changed notice and the history row", type: :request do
       host.put "#{base}/owners", params: { owner: { center: "ven", power: "nobody" } }
       host.put "#{base}/date", params: { date: { season: "fall", year: "1901" } }
 
-      host.get "/games/#{id}/host"
+      host.get "/games/#{id}/history"
 
-      text = page(host).at_css("[data-seat-history]").text.squish
+      text = page(host).at_css("[data-open-block]").text.squish
       [ "France's fleet added in SPA (north coast)", "France's fleet moved from SPA (north coast) to SPA (south coast)", "France's fleet in SPA (south coast) removed",
         "VEN given to Austria", "VEN set to nobody", "season and year set from Spring 1901 to Fall 1901" ].each { |words| expect(text).to include(words) }
     end
 
     it "carries no order, count, token or submitted state, and is the same whatever the seats ordered (AC-6.6)" do
       add
-      host.get "/games/#{id}/host"
-      before = page(host).at_css("[data-seat-history]").to_html
+      host.get "/games/#{id}/history"
+      before = page(host).at_css("[data-history]").to_html
       england_and_token.first.save_orders!(game.current_phase, { "lon" => hold(:england, :lon) }, submit: true)
-      host.get "/games/#{id}/host"
+      host.get "/games/#{id}/history"
 
-      expect(page(host).at_css("[data-seat-history]").to_html).to eq(before)
+      expect(page(host).at_css("[data-history]").to_html).to eq(before)
       expect(before).not_to match(/hold|submitted|token/i)
     end
   end
