@@ -456,7 +456,7 @@ RSpec.describe "Spec amendments" do
   it "records spec 050's draw and its four routes in spec 022's changelog and route table (spec 050 AC-9.3)" do
     spec, row, version = row_of_050("022-phase-lifecycle")
 
-    expect(version).to eq("1.16.0")
+    expect(version).to eq("1.17.0")
     %w[D1 FR-9 AC-4.12].each { |item| expect(row).to include(item) }
     expect(row).to include("draw").and include("history")
     expect(spec.lines.find { |line| line.start_with?("| `GET /games/:id/history`") }).to include("No order")
@@ -498,7 +498,7 @@ RSpec.describe "Spec amendments" do
   it "records spec 050's move of the host page's History in spec 027's changelog (spec 050 AC-9.3)" do
     spec, row, version = row_of_050("027-position-editor")
 
-    expect(version).to eq("1.3.0")
+    expect(version).to eq("1.4.0")
     expect(row).to include("D4").and include("history page").and include("host-only")
     expect(spec).to include("Since 1.3.0 the list is on the game's history page")
   end
@@ -516,7 +516,7 @@ RSpec.describe "Spec amendments" do
   it "records spec 050's draw, replaced results and history page in the reopening spec's changelog (spec 050 AC-9.3)" do
     spec, row, version = row_of_050("047-reopen-phase")
 
-    expect(version).to eq("1.1.0")
+    expect(version).to eq("1.2.0")
     %w[D2 D4 D9 D10 D12 FR-3 AC-3.9 AC-3.10 AC-5.3 AC-6.5 AC-8.1].each { |item| expect(row).to include(item) }
     expect(row).to include("Known limits").and include("two pages").and include("draw")
     expect(spec[/^\*\*D2\..*$/]).to include("A draw removes the open phase the same way")

@@ -4,7 +4,7 @@ require "rails_helper"
 RSpec.describe Draw do
   let(:game) { Game.start!(power: "england").game }
   let(:phase) { game.phases.find_by(number: 1) }
-  let(:discarded) { { "phase" => { "number" => 2, "title" => "Fall 1901 · Movement" }, "step_ins" => [], "seat_reissues" => [], "board_changes" => [] } }
+  let(:discarded) { { "phase" => { "number" => 2, "title" => "Fall 1901 · Movement" }, "step_ins" => [], "seat_reissues" => [], "board_changes" => [], "drift_flags" => [] } }
 
   def build(**attributes)
     Draw.new({ phase: phase, reopenings_before: 0, discarded: discarded, position: phase.position }.merge(attributes))
@@ -22,11 +22,13 @@ RSpec.describe Draw do
       expect(build(discarded: discarded.merge("orders" => []))).not_to be_valid
       expect(build(discarded: discarded.merge("step_ins" => {}))).not_to be_valid
       expect(build(discarded: discarded.merge("board_changes" => nil))).not_to be_valid
+      expect(build(discarded: discarded.except("drift_flags"))).not_to be_valid
+      expect(build(discarded: discarded.merge("drift_flags" => nil))).not_to be_valid
     end
 
     it "reads the one shape the reopening keeps, so a record that gains a key changes it once" do
-      expect(Reopening::DISCARDED_KEYS).to eq(%w[board_changes phase seat_reissues step_ins])
-      expect(Reopening::DISCARDED_LISTS).to eq(%w[step_ins seat_reissues board_changes])
+      expect(Reopening::DISCARDED_KEYS).to eq(%w[board_changes drift_flags phase seat_reissues step_ins])
+      expect(Reopening::DISCARDED_LISTS).to eq(%w[step_ins seat_reissues board_changes drift_flags])
 
       stub_const("Reopening::DISCARDED_KEYS", (Reopening::DISCARDED_KEYS + [ "extra" ]).sort.freeze)
 
