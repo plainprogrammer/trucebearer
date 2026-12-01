@@ -1,7 +1,7 @@
 # Feature 049: Notice and fix board drift
 
 **Status:** Draft
-**Version:** 0.2.1
+**Version:** 0.3.0
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #49 (decision #35, recorded in `docs/architecture.md`, "Board drift")
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 0.3.0 | 2026-12-01 | Approved at Gate A by the coordinator under the maintainer's delegation, with two adjustments, taken.<br>• **Live push:** no host-only stream exists (both cable streams are game-wide and their signed names are drawn on every seat page), so the push is deferred and named in Known limits (D15).<br>• **D11:** `Game#board_flag_history` stays, but its entry shape is #50's: the reader is matched to the shape the coordinator passes, and nothing is added to the History list. The reveal-screen warning is a follow-up Issue named in the pull request |
 | 0.2.1 | 2026-12-01 | Minor fixes from the second Fable review (approved with minor fixes): the error table, the security wording and the two-endings wording match D3 to D5; a dismissal in an over game follows `game_over!`; the snapshot rule for old rows is plain; two false asides struck |
 | 0.2.0 | 2026-12-01 | Changed after the first Fable review (verdict: changes required, 4 blocking, 11 non-blocking, all taken).<br>• **B1, B2:** the answers to a flag for a revealed, removed or over phase are written out as a 303 to the seat page with a banner of their own, not the order save's 409 page (D3, D14, AC-2.5).<br>• **B3:** a dismissal is addressed by the flag's id, so a stale banner cannot dismiss a newer flag (D9, URLs, AC-3.6, AC-3.8).<br>• **B4:** the note's parameter is filtered from the log (D2, D9, AC-2.10, AC-7.4).<br>• **Non-blocking:** two endings and a derived "not open" (D5, D10); the reopening snapshot's key, shape and touch points (D10); the unique index's answer and the stale-phone case (D7); the long-note refusal (D2); the dislodged-unit limit (D1, Known limits); the record is stored for #50 and shown nowhere before it (D4, D11); the citations and acceptance criteria corrected |
 | 0.1.0 | 2026-12-01 | First draft, for review and Gate A |
@@ -42,7 +43,7 @@ The decision leaves four things to this spec: when a flag ends, whether the play
 - The game history screen (#50). This spec records flags and their endings and offers a reader; it draws no history row (D11).
 - Absent players (#48). An unheld seat has no phone and so no flag; nothing here changes how absence is shown.
 - Changing the position editor's forms or its clearing of saved orders (spec 027). Only what an edit does to open flags is added (D5).
-- A live push of a new flag to the host's phone (Open Question 1).
+- A live push of a new flag to the host's phone (D15).
 - Telling the host a flag is open on the reveal screen (Open Question 2).
 - Accounts, any change to `adjudicator/`, `.github/` or the root files.
 
@@ -137,9 +138,9 @@ The app does **not** record or show that the host has merely looked at the page.
 
 **D11. The record is for #50; this spec draws no history row, and until #50 the host sees none. (Gate A)**
 
-- `Game#board_flag_history` reads every flag of the game, oldest first, through the phases and with no `through:` association, as the other histories do. Each entry answers `phase`, `power` (the seat's), `created_at` and `id`, `cleared_at` and `cleared_by`, and `kind` (`:board_flag`); it reads every column but the note. It reports whether the flag was "left open" (no ending and a revealed phase) so #50 does not derive it again.
+- `Game#board_flag_history` reads every flag of the game, oldest first, through the phases and with no `through:` association, as the other histories do, and reads every column but the note. **The entry's shape is #50's to define** (`kind`, `created_at`, `phase`, and no order data): this reader is matched to the shape the coordinator passes from #50 and invents none. Until it is passed, the entry answers what the row holds: `phase`, the seat's `power`, `created_at` and `id`, `cleared_at` and `cleared_by`, and whether the flag was "left open" (no ending and a revealed phase).
 - **It is not merged into `seat_history` or `host_history` here.** Those lists are drawn by `step_ins/_history`, which #50 is rebuilding. A new `kind` in the merge without a branch in that partial would draw the wrong row, so this spec adds the reader and leaves the History list unchanged. Open Question 3 asks whether the maintainer wants it otherwise.
-- **Why a reader at all.** Nothing in this feature needs it; it is the one small piece that makes the table usable by #50 without #50 touching this feature's model. If the maintainer prefers fewest parts, the reader is struck and #50 writes it.
+- **Why a reader at all.** Nothing in this feature needs it; it keeps the table usable by #50 without #50 touching this feature's model. The coordinator kept it at Gate A.
 - **The raising and the ending are two facts** (a flag raised at one time, ended at another by an edit or a dismissal, or never ended and so not open once its phase is revealed), so #50 can list both from the one row.
 
 **D12. Secrecy.**
@@ -184,6 +185,8 @@ The app does **not** record or show that the host has merely looked at the page.
 | After a dismissal (info banner) | `Dismissed {Power}'s flag. The board is unchanged.` |
 | Dismissing a flag already ended | `That flag was already cleared.` |
 | Dismissing in a revealed or removed phase | `That phase was already revealed.` / `That phase was taken back.` |
+
+**D15. No live push of a flag, and why. (Gate A)** A flag shows on the host page at its next load. The app has exactly two cable streams, `seat_status:<id>` and `results:<id>`. Each stream's name is game-wide and its signed name is drawn on every seat's page (`phases/_status`, `results/_live`), and each channel accepts any holder of the name (`SeatStatusChannel`, `ResultsChannel`), so a seat can subscribe to either. There is no host-only stream. A flag message on either would reach every phone, and the note (or even the fact that France flagged) would leave the host's page. Adding a host-only stream is a new channel, a new capability and a new secrecy rule (spec 024 D4); it is not part of this feature. Revisit if the playtest shows the banner is missed. The reveal-screen warning (Open Question 2) is a follow-up Issue.
 
 ## URLs
 
@@ -346,13 +349,12 @@ Nothing here reads an order or sends anything over the cable (D12).
 
 - **A dislodged unit can't be fixed in the editor.** Spec 046 D16 keeps dislodged units and standoffs out of the position editor. A retreat-phase flag about a dislodged unit is therefore ended by a dismissal, not by an edit, and the banner's hint ("Fixing a French unit or supply center clears this flag") does not apply to it. The seat page still lists the dislodged unit so the player can say what is wrong in the note.
 - **A partial fix reads as a full one.** An edit that touches the power ends its flag even if the board still differs elsewhere. The seat is told to check again and the form comes back (D5, D6).
-- **The host learns of a flag at the next load** (Open Question 1), and until #50 nobody sees a dismissed or ended flag's record (D11).
+- **The host learns of a flag at the next load** (D15), and until #50 nobody sees a dismissed or ended flag's record (D11).
 
 ## Open Questions
 
-1. **A live push of a new flag to the host's phone.** The host page shows a flag at its next load. The only cable messages are the status snapshot and the results refresh, whose content is the same for every phone (spec 024 D2), so a flag cannot ride them without a message of its own and a new line in the secrecy scan. **Recommendation:** none in 1.0; the table is in one room and the player will say so. Revisit if the playtest shows the banner is missed.
-2. **A line on the reveal screen when a flag is open.** The reveal is the moment a wrong board costs the most. **Recommendation:** add it (one warning banner on the confirmation page naming the powers with open flags), but as a follow-up Issue, because it edits spec 022 and spec 046's reveal screen and this spec stays on the seat page and host page. Strike it from here if Gate A prefers it now.
-3. **Flag rows in the host page's History list.** **Recommendation:** leave them to #50 (D11): the list's partial is being rebuilt there, and the reader is ready. If the maintainer wants a row now, it is one branch in `step_ins/_history` and one kind in the sort order, and it would conflict with #50.
+1. **A warning on the reveal screen when a flag is open.** The reveal is the moment a wrong board costs the most. **Decided at Gate A:** a follow-up Issue, named in the pull request. It edits spec 022 and spec 046's reveal screen, and this spec stays on the seat page and the host page.
+2. **Flag rows in the host page's History list.** **Decided at Gate A:** left to #50, which owns the page and the event shape (D11).
 
 ## Out of Scope (Future Considerations)
 
