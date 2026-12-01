@@ -6,4 +6,5 @@
   <span class="mono"><%= removed["title"] %></span> <span>was removed</span>
   <%= render "histories/removed_lines", discarded: entry.discarded if host %>
 <% end %>
-<%= link_to "Results it replaced", game_replaced_results_path(game.public_id, entry.phase.number, entry.ordinal) unless entry.phase.open? %>
+<%# Several of these links sit on one page; the name says which: it begins with the visible words, as it should. %>
+<%= link_to "Results it replaced", game_replaced_results_path(game.public_id, entry.phase.number, entry.ordinal), aria: { label: "Results it replaced for #{entry.phase.title}, reopening #{entry.ordinal}" } unless entry.phase.open? %>

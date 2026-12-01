@@ -1,4 +1,4 @@
-# What one viewer reads on the history page (spec 050 D1, D2, D4). It selects from Game#history_entries and asks no query of its own.
+# What one viewer reads on the history page (spec 050 D1, D2, D4). It selects from Game#history_entries and reads the revealed phases once for the timeline; it asks nothing per phase or per entry.
 class GameHistory
   Item = Data.define(:phase, :entries)
 

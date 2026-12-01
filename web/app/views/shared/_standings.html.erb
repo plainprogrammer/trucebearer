@@ -10,7 +10,7 @@
     <tbody>
       <% rows.each do |row| %>
         <tr>
-          <td><%= power_badge(row.power) %></td>
+          <th scope="row"><%= power_badge(row.power) %></th>
           <% if row.centers.zero? && row.units.zero? %>
             <td colspan="2">Out</td>
           <% else %>

@@ -227,8 +227,8 @@ RSpec.describe "Style guide", type: :request do
       expect(table.at_css("caption").text.squish).to eq("Final standings")
       expect(table.css("thead th").map { |cell| cell.text.squish }).to eq([ "Power", "Supply centers", "Units" ])
       expect(table.css("tbody tr").size).to eq(7)
-      expect(table.css("tbody tr").first.css("td").map { |cell| cell.text.squish }).to eq([ "Germany", "9", "8" ])
-      expect(table.css("tbody tr").last.css("td").map { |cell| cell.text.squish }).to eq([ "Turkey", "Out" ])
+      expect(table.css("tbody tr").first.css("th, td").map { |cell| cell.text.squish }).to eq([ "Germany", "9", "8" ])
+      expect(table.css("tbody tr").last.css("th, td").map { |cell| cell.text.squish }).to eq([ "Turkey", "Out" ])
     end
 
     it "draws the timeline, the event log and the standings only through their partials: no other file writes their classes (spec 050 AC-9.1)" do

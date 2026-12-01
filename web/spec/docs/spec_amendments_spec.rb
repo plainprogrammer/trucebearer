@@ -552,7 +552,7 @@ RSpec.describe "Spec amendments" do
     plan = File.read(File.join(dir, "plan.md"))
     row = spec.lines.find { |line| line.start_with?("| 1.0.3 |") }
 
-    expect(spec).to include("**Version:** 1.0.3")
+    expect(Gem::Version.new(spec[/\*\*Version:\*\* (\d+\.\d+\.\d+)/, 1])).to be >= Gem::Version.new("1.0.3") # later patches move the version on
     expect(row).to include("#49").and include(":board_flag").and include("no note").and include("host-only lines")
     expect(spec[/^- \*The merge point\..*$/]).to include(":board_flag").and include("no note")
     expect(plan).to include("board_flag: 2, position_edit: 3, reveal: 4, reopening: 5, draw: 5").and include("board_flag_history")

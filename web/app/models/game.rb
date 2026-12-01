@@ -172,7 +172,7 @@ class Game < ApplicationRecord
   # Tells every open seat page, host page, order screen and picker that a phase was revealed or reopened, so each reloads itself through its own
   # authorized request (spec 025 D1, D3). The message is a refresh with no content and no request id: it carries nothing about any order,
   # and the pages' access checks decide what each phone then sees. Only Phase#reveal!, Game#reopen_latest! and Game#declare_draw! call it (spec 047 D6, spec 050 D5), and
-  # spec/models/status_broadcast_scan_spec.rb enforces that. A failed cable call never fails a reveal or a reopening that has already been stored.
+  # spec/models/status_broadcast_scan_spec.rb enforces that. A failed cable call never fails a reveal, a reopening or a draw that has already been stored.
   def broadcast_results_refresh
     Turbo::StreamsChannel.broadcast_stream_to(:results, public_id, content: results_refresh_message)
   rescue StandardError => error
@@ -187,7 +187,7 @@ class Game < ApplicationRecord
   # The host's own seat: the lowest id. Game.start! makes it in the game's own transaction and no path deletes a seat (spec 026 D5).
   def host_seat = seats.min_by(&:id)
 
-  # Every step-in of this game, oldest first, for the host page (spec 026 D6). Read through the phases, never through an
+  # Every step-in of this game, oldest first, for the history page (spec 026 D6, spec 050 D4). Read through the phases, never through an
   # association that reaches saved orders.
   def step_in_history = StepIn.joins(:phase).where(phases: { game_id: id }).includes(:phase, :seat).order(:id)
 
@@ -213,8 +213,8 @@ class Game < ApplicationRecord
     def left_open? = cleared_at.nil? && !phase.open?
   end
 
-  # Every board flag of this game, oldest first (spec 049 D11). Read through the phases, as the other histories are, and not part of
-  # seat_history or host_history: the History list's rows are #50's.
+  # Every board flag of this game, oldest first (spec 049 D11). Read through the phases, as the other histories are. It is a
+  # source of the history page (HISTORY_SOURCES, spec 050 D4) and so of host_history, and not of seat_history, which is spec 026 and 027's reader.
   def board_flag_history
     BoardFlag.joins(:phase).where(phases: { game_id: id })
              .select("board_flags.id, board_flags.phase_id, board_flags.seat_id, board_flags.created_at, board_flags.cleared_at, board_flags.cleared_by")
@@ -252,7 +252,8 @@ class Game < ApplicationRecord
     def host_only? = false
   end
 
-  # The reissues, the step-ins and the position edits together, oldest first; at the same instant a reissue comes before a step-in
+  # The reissues, the step-ins and the position edits together, oldest first. No page reads it now (the history page reads history_entries); it stays
+  # as the named reader of specs 026 and 027, which three specs still read. At the same instant a reissue comes before a step-in
   # (spec 026 D10) and a position edit after both (spec 027 D4).
   def seat_history
     (reissue_history.to_a + step_in_history.to_a + position_edit_history.to_a)

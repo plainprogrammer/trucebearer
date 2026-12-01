@@ -468,7 +468,10 @@ RSpec.describe "The game history page", type: :request do
         world.reissue_seat!(france)
         world.edit_position!(1, board_change)
       end
-      count.times { revealed_phase_with(world, outcomes: []) }
+      count.times do # every revealed phase holds an event, so the entries grow with the phases and a per-entry query would show
+        StepIn.record!(phase: world.open_phase, seat: france)
+        revealed_phase_with(world, outcomes: [])
+      end
       StepIn.record!(phase: world.open_phase, seat: france)
       world.declare_draw!(count)
       world.reopen_latest!(count)
