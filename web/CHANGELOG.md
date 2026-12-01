@@ -9,6 +9,14 @@ Until the first release the list below is everything the app does, written as th
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## 0.1.0 (2026-11-30)
+
+### Added
+
 - The release process (#54). `bin/release` moves the Unreleased entries below under a dated version, commits `Release web-vX.Y.Z` and creates the annotated tag, and never pushes (`--dry-run` shows the plan first). `config/deploy.yml` now pulls the published image by version instead of building on the deploy machine: `bin/kamal deploy --skip-push --version=X.Y.Z`, with the registry login read from the deploy machine's environment.
 - The base: a Rails 8.1 app with Turbo and Stimulus, no build step, SQLite with Solid Queue, Solid Cache and Solid Cable, and a mobile-first stylesheet with a cold-war look, a base page layout and a styleguide page in development (#20, #81). The `Dockerfile` builds the image Kamal and the self-hosters run.
 - The adjudicator boundary (#19). Every call to the rules engine goes through `RulesEngine`, positions, orders and results are stored as the gem's hash form so any phase can be replayed, and a spec fails when other code names the gem. The app pins `trucebearer-adjudicator` at the tag `adjudicator-v0.3.0` (#29, #45).
@@ -27,5 +35,3 @@ Until the first release the list below is everything the app does, written as th
 ### Changed
 
 - The Docker image carries the label `service="web"`, which Kamal checks on every image it pulls instead of builds (#54).
-
-### Fixed
