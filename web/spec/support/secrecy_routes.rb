@@ -20,6 +20,8 @@ module SecrecyRoutes
     "GET /manifest.json" => { shows: :none, revealed: :none, sweep: ->(_c) { "/manifest.json" }, why: "the web app manifest: static, the same for every viewer, no cookie (spec 052)" },
     "GET /sign-in" => { shows: :none, revealed: :none, sweep: ->(_c) { "/sign-in" }, why: "the sign-in page: a form and, later, a passkey button; no game data (spec 042)" },
     "GET /account" => { shows: :none, revealed: :none, sweep: ->(_c) { "/account" }, why: "the signed-in account's own page; a signed-out browser is redirected, and no game cookie is read (spec 042)" },
+    "GET /account/seats/:public_id/release" => { shows: :none, revealed: :none, sweep: ->(c) { "/account/seats/#{c.id}/release" }, why: "the release confirmation of a seat the signed-in account holds, by its game's public id: the game's name or start date and the power, never an order; any other game is a 404 and a signed-out browser is redirected (spec 044 D9)" },
+    "DELETE /account/seats/:public_id" => { shows: :none, revealed: :none, why: "clears the signed-in account's own claim on a seat of that game and nothing else; redirects to the account page (spec 044 D9)" },
     "PATCH /account" => { shows: :none, revealed: :none, why: "sets or clears the signed-in account's own display name; the account is always the session's (spec 042 D1)" },
     "GET /account/passkeys/new" => { shows: :none, revealed: :none, sweep: ->(_c) { "/account/passkeys/new" }, why: "the add-a-passkey page of a signed-in account; a signed-out browser is redirected (spec 042)" },
     "DELETE /session" => { shows: :none, revealed: :none, why: "signs the browser out of its account; touches no game cookie (spec 042)" },

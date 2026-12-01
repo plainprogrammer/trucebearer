@@ -25,4 +25,25 @@ RSpec.describe "Claiming a seat at phone width", type: :system do
       expect(measured["controls"].min).to be >= 44
     end
   end
+
+  it "draws the account page's seat list and the release page with 44-pixel controls and no sideways scroll at 360 pixels" do
+    started = Game.start!(power: "england", name: "The long Friday evening game of the club")
+    seat = started.game.take_seat!("france").first
+
+    with_viewport(360) do
+      sign_in_by_email_link("ann@example.org")
+      seat.claim_by(Account.find_by!(email: "ann@example.org"))
+
+      [ "/account", "/account/seats/#{started.game.public_id}/release" ].each do |path|
+        visit path
+        measured = evaluate_script(<<~JS)
+          (() => ({ scroll: document.documentElement.scrollWidth - window.innerWidth,
+                    controls: Array.from(document.querySelectorAll("main a.button, main button")).map((el) => el.getBoundingClientRect().height) }))()
+        JS
+
+        expect(measured["scroll"]).to be <= 0, path
+        expect(measured["controls"].min).to be >= 44, path
+      end
+    end
+  end
 end

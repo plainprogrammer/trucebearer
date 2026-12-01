@@ -61,6 +61,14 @@ RSpec.describe "Forgery protection", type: :request do
     expect(game.seats.pluck(:account_id)).to all(be_nil)
   end
 
+  it "refuses releasing a seat without a token, from the account that holds it (spec 044 Security)" do
+    holder = make_account
+    created.game.seats.first.claim_by(holder)
+    created.session.cookies["account_session"] = sign_in_session(holder).first.cookies["account_session"]
+    post_without_token "/account/seats/#{id}", verb: :delete
+    expect(game.seats.first.reload.account_id).to eq(holder.id)
+  end
+
   it "does accept the same posts with a token, so the check is really on" do
     ActionController::Base.allow_forgery_protection = true
     created.session.get "/games/#{id}/host/close"
