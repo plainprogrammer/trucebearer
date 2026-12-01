@@ -1,6 +1,6 @@
 # Plan 042: Sign in with passkeys and an emailed link
 
-**Spec:** `spec.md` 1.0.1 (approved). **Branch:** `web/42-sign-in`. **Status:** Draft, for the Opus plan review and Gate B.
+**Spec:** `spec.md` 1.0.1 (approved). **Branch:** `web/42-sign-in`. **Status:** 0.2, after the first Opus plan review (9 blocking, all taken), for the second review and Gate B.
 
 ## Goal
 
@@ -17,7 +17,7 @@ Accounts (an email, an optional name, passkeys) with sign-in by passkey or by an
 ## Phase 1: Settings, mail configuration, log filter, deploy and README rows
 
 **Implements:** D11, D12, D16, FR-4 (settings half). **Satisfies:** AC-7.1, 7.3, 7.6, 7.7, 7.9, 7.10 (settings half), 7.11, and the dependency half of 8.4.
-**Files:** `Gemfile`, `Gemfile.lock`, `lib/sign_in_settings.rb` (new), `config/initializers/sign_in_settings.rb` (new), `config/environments/production.rb`, `app/mailers/application_mailer.rb`, `config/initializers/filter_parameter_logging.rb`, `config/deploy.yml`, `spec/support/deploy_config.rb`, `spec/config/deploy_config_spec.rb`, `spec/config/production_config_spec.rb`, `spec/config/filter_parameters_spec.rb`, `spec/lib/sign_in_settings_spec.rb` (new), `README.md` (variable rows only; the section comes in Phase 8).
+**Files:** `Gemfile`, `Gemfile.lock`, `lib/sign_in_settings.rb` (new), `config/initializers/sign_in_settings.rb` (new), `config/environments/production.rb`, `app/mailers/application_mailer.rb`, `config/initializers/filter_parameter_logging.rb`, `config/deploy.yml`, `.kamal/secrets`, `spec/rails_helper.rb`, `spec/support/sign_in_env.rb` (new), `spec/support/deploy_config.rb`, `spec/config/deploy_config_spec.rb`, `spec/config/production_config_spec.rb`, `spec/config/filter_parameters_spec.rb`, `spec/lib/sign_in_settings_spec.rb` (new), `spec/docs/self_host_note_spec.rb`, `README.md` (the six variable rows in the self-hosting table and the `TRUCEBEARER_HOST` note; the "Signing in" section comes in Phase 8).
 
 **First failing spec:** `spec/lib/sign_in_settings_spec.rb`.
 
@@ -64,13 +64,14 @@ module SignInSettings
     port = (value("TRUCEBEARER_SMTP_PORT", env) || 587).to_i
     settings = { address: value("TRUCEBEARER_SMTP_ADDRESS", env), port: port, open_timeout: 5, read_timeout: 5 }
     settings.merge!(port == 465 ? { tls: true } : { enable_starttls: :always })
+    settings[:openssl_verify_mode] = "peer" # certificates are verified, said out loud so a spec can see it
     user = value("TRUCEBEARER_SMTP_USERNAME", env)
     settings.merge!(user_name: user, password: env["TRUCEBEARER_SMTP_PASSWORD"].to_s, authentication: :plain) if user
     settings
   end
 
   def self.parse_origin!(raw) # "https://play.example.org" or "http://localhost:3000"; anything else raises
-    uri = URI.parse(raw.to_s)
+    uri = begin URI.parse(raw.to_s) rescue URI::InvalidURIError then nil end
     ok = uri.is_a?(URI::HTTP) && uri.host.present? && uri.path.empty? && uri.query.nil? && uri.fragment.nil? && !raw.to_s.end_with?("/")
     raise ArgumentError, "TRUCEBEARER_PASSKEY_ORIGIN must be an origin such as https://play.example.org, not #{raw.inspect}" unless ok
     raw.to_s
@@ -87,27 +88,33 @@ module SignInSettings
 end
 ```
 
-`config/initializers/sign_in_settings.rb` (runs at boot, production only for the origin check, every env for the warning): validates `TRUCEBEARER_PASSKEY_ORIGIN` through `parse_origin!` (a bad value stops boot), and when `SignInSettings.partly_configured?` writes one `Rails.logger.warn("Mail is off: set #{missing.join(', ')} ...")`. `production.rb` gains, in the manner of `CableOrigins`:
+`config/initializers/sign_in_settings.rb` starts with `require_relative "../../lib/sign_in_settings"`, because `lib/` is autoloaded only after the initializers have run (the way `production.rb` already handles `CableOrigins`). It runs in every environment: it validates `TRUCEBEARER_PASSKEY_ORIGIN` through `parse_origin!` (a bad value stops boot), and when `SignInSettings.partly_configured?` writes one `Rails.logger.warn("Mail is off: set #{missing.join(', ')} ...")`. `production.rb` gains, in the manner of `CableOrigins`:
 
 ```ruby
 require_relative "../../lib/sign_in_settings"
 # ...
-config.action_mailer.delivery_method = :smtp
-config.action_mailer.smtp_settings = SignInSettings.smtp_settings
+if SignInSettings.mail_on? # SMTP only when mail is fully set (spec AC-7.6); otherwise nothing is ever delivered
+  config.action_mailer.delivery_method = :smtp
+  config.action_mailer.smtp_settings = SignInSettings.smtp_settings
+end
 config.action_mailer.raise_delivery_errors = true
 config.action_mailer.logger = nil # the mailer prints whole messages at debug, links and codes included (spec D11)
 ```
 
-and the `example.com` `default_url_options` line is removed (the mailer gets its link as an argument). `ApplicationMailer` `default from: -> { ENV["TRUCEBEARER_MAIL_FROM"].to_s.strip.presence || "Trucebearer <noreply@localhost>" }`. `filter_parameter_logging.rb` adds `:sign_in_code, :credential`. `deploy.yml` adds, under `env.clear`, the five variables with the same `.to_s.split.join(" ").to_json` ERB the About settings use, and `TRUCEBEARER_SMTP_PASSWORD` under `env.secret`; Kamal reads a secret from the deploy machine's environment, so Phase 1 proves with `bin/kamal config` (run with only `TRUCEBEARER_HOST` set) that the file still renders with the password unset. If Kamal stops on the unset secret, the line stays under `secret:` (a secret never moves to `env.clear`) and `.kamal/secrets` gets `TRUCEBEARER_SMTP_PASSWORD=$TRUCEBEARER_SMTP_PASSWORD`, which expands to blank when unset. `DeployConfig::VARIABLES` gains the six names.
+and the `example.com` `default_url_options` line is removed (the mailer gets its link as an argument). `ApplicationMailer` `default from: -> { ENV["TRUCEBEARER_MAIL_FROM"].to_s.strip.presence || "Trucebearer <noreply@localhost>" }`. `filter_parameter_logging.rb` adds `:sign_in_code, :credential`. `deploy.yml` adds, under `env.clear`, the five variables with the same `.to_s.split.join(" ").to_json` ERB the About settings use, and `TRUCEBEARER_SMTP_PASSWORD` under `env.secret`. Kamal resolves `env.secret` only from `.kamal/secrets` and stops on a missing entry (`bin/kamal config` does not resolve secrets, so it cannot prove this), so `.kamal/secrets` gets `TRUCEBEARER_SMTP_PASSWORD=$TRUCEBEARER_SMTP_PASSWORD` (blank when unset), and `spec/config/deploy_config_spec.rb` changes with it: its `contain_exactly("RAILS_MASTER_KEY", "TRUCEBEARER_PASSPHRASE")` becomes three names, and its `.kamal/secrets` check gets the new line. `spec/docs/self_host_note_spec.rb` requires every deploy variable in the README's self-hosting table, with the password row marked Secret "Yes", so the six rows go there now. `DeployConfig::VARIABLES` gains the six names.
 
-**Verify:** `bundle exec rspec spec/lib/sign_in_settings_spec.rb spec/config`, then `bin/kamal config` with only `TRUCEBEARER_HOST` set.
+`spec/support/sign_in_env.rb` is the one helper file for the settings: `with_env(vars) { }` sets and restores variables, `with_mail_on { }` sets the three mail variables to `smtp.example.org`, `play@example.org` and `play.example.org` and uses the `:test` delivery method, and a global `config.around` hook for request, system and model specs deletes the six sign-in variables (`TRUCEBEARER_SMTP_ADDRESS`, `_MAIL_FROM`, `_SMTP_PORT`, `_SMTP_USERNAME`, `_SMTP_PASSWORD`, `_PASSKEY_ORIGIN`) and `TRUCEBEARER_HOST` around each example, so a developer's exported shell never changes mail mode or the passkey origin. `spec/rails_helper.rb` requires it (and, in later phases, each new support file; there is no glob there).
+
+AC-7.6 is proved by text and unit specs in the manner of `production_config_spec` (the live lines of `production.rb` read the settings, guard `delivery_method` with `mail_on?`, drop the `example.com` line, and set `logger = nil`), plus `SignInSettings` unit specs; the spec patch 1.0.2 words the AC that way, because nothing in the suite boots production.
+
+**Verify:** `bundle exec rspec spec/lib/sign_in_settings_spec.rb spec/config spec/docs`, then `bin/kamal config` with only `TRUCEBEARER_HOST` set (it must still render).
 
 ## Phase 2: Accounts, sessions, authentication, header link, sign-out
 
 **Implements:** D1 (email), D7, D8, D14, D15, FR-1 (accounts, sessions), FR-2 (Session, Current, Authentication). **Satisfies:** AC-4.6, 4.14, 5.1 to 5.5, 8.2, 8.5.
-**Files:** `db/migrate/20261130120000_create_accounts_and_sessions.rb`, `db/schema.rb`, `app/models/account.rb`, `app/models/session.rb`, `app/models/current.rb`, `app/controllers/concerns/authentication.rb`, `app/controllers/application_controller.rb`, `app/controllers/sessions_controller.rb`, `app/controllers/other_sessions_controller.rb`, `app/views/layouts/application.html.erb`, `config/routes.rb`, `spec/support/accounts.rb` (new), `spec/models/account_spec.rb`, `spec/models/session_spec.rb`, `spec/requests/sessions_spec.rb`, `spec/requests/header_link_spec.rb`, `spec/support/secrecy_routes.rb`.
+**Files:** `db/migrate/20261130120000_create_accounts_and_sessions.rb`, `db/schema.rb`, `app/controllers/sign_ins_controller.rb` (a placeholder page for now), `app/controllers/accounts_controller.rb` (`show`, minimal), `app/controllers/passkeys_controller.rb` (`new`, minimal), `app/views/sign_ins/show.html.erb`, `app/views/accounts/show.html.erb`, `app/views/passkeys/new.html.erb`, `app/models/account.rb`, `app/models/session.rb`, `app/models/current.rb`, `app/controllers/concerns/authentication.rb`, `app/controllers/application_controller.rb`, `app/controllers/sessions_controller.rb`, `app/controllers/other_sessions_controller.rb`, `app/views/layouts/application.html.erb`, `config/routes.rb`, `spec/support/accounts.rb` (new), `spec/rails_helper.rb`, `spec/models/account_spec.rb`, `spec/models/session_spec.rb`, `spec/requests/sessions_spec.rb`, `spec/requests/header_link_spec.rb`, `spec/support/secrecy_routes.rb`.
 
-**First failing spec:** `spec/requests/sessions_spec.rb` (a signed-in browser can `DELETE /session`; the cookie and row go; replaying the token fails).
+**First failing spec:** `spec/requests/sessions_spec.rb` (a signed-in browser can `DELETE /session`; the cookie and row go; replaying the token fails; `GET /account` signed out redirects to `/sign-in`, AC-4.6). AC-5.3 has its own cases: a forged, an unsigned, a tampered and an unknown-token cookie each leave the request working and delete the cookie.
 
 ```ruby
 class CreateAccountsAndSessions < ActiveRecord::Migration[8.1]
@@ -137,10 +144,10 @@ end
 class Account < ApplicationRecord
   EMAIL_SHAPE = /\A[A-Za-z0-9.!#$%&'*+\/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+\z/
   has_many :sessions, dependent: :delete_all
-  normalizes :email, with: ->(value) { value.to_s.strip.downcase }
+  normalizes :email, with: ->(value) { value.to_s.gsub(/\A +| +\z/, "").downcase }
   before_validation(on: :create) { self.webauthn_id ||= SecureRandom.urlsafe_base64(32) }
   validates :email, format: { with: EMAIL_SHAPE }, length: { maximum: 254 }, uniqueness: true
-  def self.normalize_email(value) = value.is_a?(String) ? value.strip.downcase : nil
+  def self.normalize_email(value) = value.is_a?(String) ? value.gsub(/\A +| +\z/, "").downcase : nil # spaces only, so a newline stays and the shape check refuses it (AC-1.7)
   def self.email_shaped?(value) = (e = normalize_email(value)) && e.length <= 254 && e.match?(EMAIL_SHAPE)
 end
 ```
@@ -177,10 +184,9 @@ module Authentication
   def signed_in? = Current.account.present?
 
   def resume_session
-    token = cookies.signed[COOKIE]
-    return if token.blank?
-    row = Session.find_live(token)
-    return cookies.delete(COOKIE) unless row # a bad, old or unknown cookie is signed out, never an error
+    return if cookies[COOKIE].nil? # no cookie: no query
+    row = Session.find_live(cookies.signed[COOKIE]) # nil for a forged, unsigned or tampered value too
+    return cookies.delete(COOKIE) unless row # a bad, old or unknown cookie is signed out and deleted, never an error
     row.touch_if_stale!
     Current.session = row
     Current.account = row.account
@@ -207,24 +213,23 @@ module Authentication
     redirect_to sign_in_path, status: :see_other
   end
 
-  def no_store_page # every page of this feature (spec D16)
-    response.headers["Cache-Control"] = "no-store"
-  end
 end
 ```
 
-`ApplicationController` includes `Authentication`. The layout header gets one link (`link_to signed_in? ? "Account" : "Sign in", signed_in? ? account_path : sign_in_path, class: "app-header__link"`). `SessionsController#destroy` calls `end_session` and redirects to `root_path` (303); `OtherSessionsController#destroy` (`before_action :require_account`) runs `Current.account.sessions.where.not(id: Current.session.id).delete_all`. Routes: `delete "session"`, `delete "session/others"`.
+`ApplicationController` includes `Authentication`. The layout header gets one link (`link_to signed_in? ? "Account" : "Sign in", signed_in? ? account_path : sign_in_path, class: "app-header__link"`). Phase 2 also adds the three GET routes the layout and `require_account` already point at, each as a minimal page, so no page raises between phases: `GET /sign-in` (`SignInsController#show`, a heading and a placeholder sentence that Phase 3 replaces; a signed-in browser is redirected to `/account`), `GET /account` (`AccountsController#show`, `before_action :require_account`) and `GET /account/passkeys/new` (`PasskeysController#new`, `require_account`). Every page of this feature calls Rails' built-in `no_store` and carries the `turbo-cache-control: no-cache` meta (`content_for :head`). Their secrecy rows go in now (`shows: :none`, sweep paths `/sign-in`, `/account` and `/account/passkeys/new`).
 
-`spec/support/accounts.rb`: `sign_in_session(account)` makes an integration session that holds a valid `account_session` cookie by signing it with the cookie jar (`ActionDispatch::Request.new(Rails.application.env_config.deep_dup).cookie_jar`), so request specs never need the real flow until Phase 3.
+`SessionsController#destroy` calls `end_session` and redirects to `root_path` (303); `OtherSessionsController#destroy` (`before_action :require_account`) runs `Current.account.sessions.where.not(id: Current.session.id).delete_all`. Routes: `delete "session"`, `delete "session/others"`.
 
-Secrecy table: rows for `GET /sign-in` and the routes of this phase's controllers are added in the phase that adds the route; here only `DELETE /session` and `DELETE /session/others` (`shows: :none`, no sweep).
+`spec/support/accounts.rb` (required from `rails_helper.rb`): `sign_in_session(account)` makes an integration session that holds a valid `account_session` cookie by signing it with the cookie jar (`ActionDispatch::Request.new(Rails.application.env_config.deep_dup).cookie_jar`), so request specs never need the real flow until Phase 3.
+
+Secrecy table: every route is classified in the phase that adds it. Here: the three GETs above and `DELETE /session` and `DELETE /session/others` (`shows: :none`, no sweep for the DELETEs).
 
 **Verify:** `bundle exec rspec spec/models/account_spec.rb spec/models/session_spec.rb spec/requests/sessions_spec.rb spec/requests/header_link_spec.rb spec/requests/layout_spec.rb spec/requests/order_secrecy_spec.rb spec/requests/resume_secrecy_spec.rb`.
 
 ## Phase 3: The emailed link (request, confirmation, redemption, mail, log)
 
-**Implements:** D2, D4 (token half), D5, D6 (link limits), D10, D11 (delivery), D16, FR-3 (link controllers), FR-4. **Satisfies:** AC-1.1 to 1.12, 6.1 to 6.5, 7.2, 7.4, 7.10 (delivery half).
-**Files:** `db/migrate/20261130120100_create_sign_in_links.rb`, `app/models/sign_in_link.rb`, `app/mailers/sign_in_mailer.rb`, `app/views/sign_in_mailer/link.{text,html}.erb`, `app/controllers/sign_ins_controller.rb`, `sign_in_emails_controller.rb`, `sign_in_checks_controller.rb`, `sign_in_links_controller.rb`, `app/views/sign_ins/show.html.erb`, `sign_in_checks/show.html.erb`, `sign_in_links/show.html.erb`, `sign_in_links/invalid.html.erb`, `config/routes.rb`, `spec/models/sign_in_link_spec.rb`, `spec/requests/sign_in_link_spec.rb`, `spec/requests/sign_in_enumeration_spec.rb`, `spec/mailers/sign_in_mailer_spec.rb`, `spec/support/secrecy_routes.rb`.
+**Implements:** D2, D4 (token half), D5, D6 (link limits), D10, D11 (delivery), D16, FR-3 (link controllers), FR-4. **Satisfies:** AC-1.1, 1.3 to 1.9, 1.11, 1.12, 6.1 to 6.5, 7.2, 7.4, 7.10 (delivery half), and the link part of AC-1.2 and AC-1.10 (the code part is Phase 4's and the passkey part Phase 5's).
+**Files:** `db/migrate/20261130120100_create_sign_in_links.rb`, `db/schema.rb`, `spec/support/sign_in_env.rb`, `app/models/sign_in_link.rb`, `app/models/sign_in_delivery.rb`, `app/mailers/sign_in_mailer.rb`, `app/views/sign_in_mailer/link.{text,html}.erb`, `app/controllers/sign_ins_controller.rb`, `sign_in_emails_controller.rb`, `sign_in_checks_controller.rb`, `sign_in_links_controller.rb`, `app/views/sign_ins/show.html.erb` (replaces the placeholder), `sign_in_checks/show.html.erb`, `sign_in_links/show.html.erb`, `sign_in_links/invalid.html.erb`, `config/routes.rb`, `spec/models/sign_in_link_spec.rb`, `spec/requests/sign_in_link_spec.rb`, `spec/requests/sign_in_enumeration_spec.rb`, `spec/mailers/sign_in_mailer_spec.rb`, `spec/support/secrecy_routes.rb`.
 
 **First failing spec:** AC-1.1, the whole first story as one request spec.
 
@@ -240,10 +245,12 @@ RSpec.describe "Signing in by emailed link", type: :request do
       expect(mail.to).to eq([ "ann@example.org" ])
       expect(Account.count).to eq(0)
       link = mail.text_part.body.to_s[%r{https://play\.example\.org(/sign-in/link\?token=[^\s]+)}, 1]
+      token = Rack::Utils.parse_query(URI(link).query)["token"] # decodes the escaping the mail applies (the token's base64 holds + / =)
+      expect(SignInLink.find_by_token_for(:sign_in, token)).to be_present
       get link
       expect(response.body).to include("ann@example.org")
       expect(Account.count).to eq(0)
-      post "/sign-in/link", params: { token: Rack::Utils.parse_query(URI(link).query)["token"] }
+      post "/sign-in/link", params: { token: token }
       expect(response).to redirect_to("/account/passkeys/new")
       expect(Account.pluck(:email)).to eq([ "ann@example.org" ])
       get "/account"
@@ -307,7 +314,15 @@ class SignInLink < ApplicationRecord
     won ? self : nil
   end
 
-  def self.create_or_find_account(email) = Account.find_by(email: email) || Account.create!(email: email)
+  # [account, made_now]. Two links for one new address redeemed at once make one account, not an error.
+  def self.account_for(email)
+    made = false
+    account = Account.create_or_find_by!(email: email) { made = true }
+    [ account, made && account.previously_new_record? ]
+  end
+
+  # The 20-a-day cap of spec D6, counted from rows so a cleared cache cannot reset it; rake rows (no code) count toward nothing.
+  def self.over_daily_cap?(email) = where(email: email, created_at: 24.hours.ago..).where.not(code_digest: nil).count >= 20
 end
 ```
 
@@ -322,8 +337,9 @@ class SignInEmailsController < ApplicationController
   def create
     email = Account.normalize_email(params[:email])
     return invalid_email unless Account.email_shaped?(email) # the only visible difference (spec D10)
-    SignInDelivery.call(email, request: request) # issues a row, then mails or logs; never queries accounts
-    remember_pending(row.id)
+    return too_many_tries if SignInLink.over_daily_cap?(email)
+    row = SignInDelivery.call(email, request: request) # issues a row, then mails or logs; never queries accounts
+    remember_pending(row)
     redirect_to sign_in_check_path, status: :see_other
   end
   ...
@@ -332,26 +348,28 @@ end
 
 `address_key` is `Digest::SHA256.hexdigest(Account.normalize_email(params[:email]).to_s)` (the cache key never holds the address). The two `rate_limit` lines are the 3-minute client and 15-minute address limits. The 24-hour cap of 20 is counted from rows, because the cache can be cleared: `create` runs `SignInLink.where(email: email, created_at: 24.hours.ago..).where.not(code_digest: nil).count >= 20` before issuing and answers `too_many_tries`, so rake rows (which have no code) count toward nothing. All three are tested (AC-6.1).
 
-`SignInDelivery` (a plain Ruby object in `app/models/`) is the one place that decides mail or log:
+`SignInDelivery` (a plain Ruby object in `app/models/`) is the one place that decides mail or log. The token goes into the link escaped, because a `generates_token_for` token is strict base64 and can hold `+`, `/` and `=`; the rake task escapes it the same way. "Send again" calls the same object and the same daily cap.
 
 ```ruby
 class SignInDelivery
   def self.call(email, request:)
     row, token, code = SignInLink.issue!(email)
-    if SignInSettings.mail_on?
-      SignInMailer.link(row.email, "#{SignInSettings.mail_link_base}/sign-in/link?token=#{token}", code).deliver_now
-    else
-      Rails.logger.info("Sign-in link for #{email}: #{request.base_url}/sign-in/link?token=#{token} code: #{code}")
+    link = "/sign-in/link?token=#{ERB::Util.url_encode(token)}"
+    begin
+      if SignInSettings.mail_on?
+        SignInMailer.link(row.email, "#{SignInSettings.mail_link_base}#{link}", code).deliver_now
+      else
+        Rails.logger.info("Sign-in link for #{email}: #{request.base_url}#{link} code: #{code}")
+      end
+    rescue StandardError => error # a mail server that fails: one error line, no link, no code; the row simply expires
+      Rails.logger.error("Sign-in mail delivery failed: #{error.class}")
     end
-    row
-  rescue StandardError => error # a mail server that fails: one error line, no link, no code; the row simply expires
-    Rails.logger.error("Sign-in mail delivery failed: #{error.class}")
     row
   end
 end
 ```
 
-The pending cookie: `cookies.encrypted[:sign_in_pending] = { value: ids.last(5), expires: 15.minutes, httponly: true, same_site: :lax, secure: ... }`. `SignInChecksController#show` redirects to `/sign-in` unless some listed row is live. `SignInLinksController#show` renders the confirmation page naming the row's email (looked up by `SignInLink.find_by_token_for(:sign_in, token)`; unknown or dead tokens render the same `invalid` page, status 422) with `turbo-cache-control: no-cache` and a form posting the token; `#create` calls `redeem_token`, then `create_or_find_account`, `start_session_for`, and redirects to `/account/passkeys/new` when the account was made in this step, else `/` (all in one `SignInLink.transaction`). `SignInsController#show` redirects a signed-in browser to `/account`.
+The pending cookie (`remember_pending(row)`, in `SignInPending`, a small concern the three controllers include): it lists rows of **one address**, so a request for another address replaces the list instead of adding to it (Phase 4 relies on this): `cookies.encrypted[:sign_in_pending] = { value: (same_address ? ids + [row.id] : [row.id]).last(5), expires: 15.minutes, httponly: true, same_site: :lax, secure: ... }`. `SignInChecksController#show` redirects to `/sign-in` unless some listed row is live. `SignInLinksController#show` renders the confirmation page naming the row's email (looked up by `SignInLink.find_by_token_for(:sign_in, token)`; unknown or dead tokens render the same `invalid` page, status 422) with `turbo-cache-control: no-cache` and a form posting the token; `#create` calls `redeem_token`, then `SignInLink.account_for(email)`, `start_session_for`, and redirects to `/account/passkeys/new` when the account was made in this step, else `/` (all in one `SignInLink.transaction`). `SignInsController#show` redirects a signed-in browser to `/account`.
 
 Mailer views say "15 minutes", "one use", the link and the code, and ignore-if-not-you; no game name.
 
