@@ -16,7 +16,7 @@ RSpec.describe "Forgery protection", type: :request do
   let(:id) { game.public_id }
 
   def state
-    [ Game.count, Seat.count, game.reload.joining_closed_at, Seat.order(:id).pluck(:token_digest),
+    [ Game.count, Seat.count, game.reload.joining_closed_at, Seat.order(:id).pluck(:token_digest), Seat.order(:id).pluck(:account_id),
       Phase.count, game.current_phase.revealed_at, SavedOrder.count, Submission.count, StepIn.count, Reissue.count ]
   end
 
@@ -53,6 +53,12 @@ RSpec.describe "Forgery protection", type: :request do
 
   it "refuses reissuing a seat without a token (AC-11.1)" do
     post_without_token "/games/#{id}/host/seats/england/reissue"
+  end
+
+  it "refuses claiming a seat without a token, from a signed-in holder (spec 044 Security)" do
+    created.session.cookies["account_session"] = sign_in_session(make_account).first.cookies["account_session"]
+    post_without_token "/games/#{id}/seat/claim"
+    expect(game.seats.pluck(:account_id)).to all(be_nil)
   end
 
   it "does accept the same posts with a token, so the check is really on" do
