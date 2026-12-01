@@ -1,7 +1,7 @@
 # Feature 046: Play retreat and adjustment phases
 
 **Status:** Approved
-**Version:** 1.0.2
+**Version:** 1.0.3
 **Created:** 2026-11-30
 **Last Updated:** 2026-11-30
 **Issue:** #46 (closes #135 and #144)
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.0.3 | 2026-11-30 | Patch after the implementation review (no behavior change beyond the fixes it asked for): the Error Scenarios row for an order of another phase type says what the seat's own refusal does first (D13); the Performance line says a page makes a handful of engine calls and a `Seat` save builds its duties once, not that every call is made once; the build shortfall sentence compares with what the power can build (D9) |
 | 1.0.2 | 2026-11-30 | Patch after the build, recording four things the build ruled on, none changing the scope: (1) the two count sentences read "You have only 1 build due." / "You have only 2 disbands due." (the count and its noun together) and not "build(s)" (D13); (2) a stepped-in request in an over game is the 404 stranger page, because a step-in is active only while its phase is open, and a seat's own orders PUT is the 409 page whose link goes to the results (AC-7.5); (3) an over game whose last phase names no winner reads "The game is over." with no power (D11); (4) the map's name for St Petersburg is "St Petersburg", which the build rows and the build picker use (D9). Also: the stylesheet cap of 32 KB is unchanged, and `.adjust-count` is written by its partial only |
 | 1.0.1 | 2026-11-30 | Patch while planning (found by the Opus plan review): D17 names the new files the plan adds (`build_choices.rb`, `adjust_count_helper.rb`, `game_over_helper.rb`, and the partials `seat_orders/_adjust_count`, `seat_orders/_build_row`, `order_pickers/_build_draft`, `shared/_game_over`, `phases/_skipped_note`), the build step lives in `build_choices.rb` and not `order_choices.rb`, and the results channel and the reissue pages are among the callers of the open-phase split. The changelog entry that `web/AGENTS.md` now asks for is in D17. No change of scope or behavior |
 | 1.0.0 | 2026-11-30 | Approved at Gate A by the coordinator under the maintainer's delegation, with four points confirmed: no `retreat_options` or `capture_centers` wrapper, D16's two editor changes, the `open_phase` / `current_phase` split (the plan names every caller and covers each with a spec), and the amended older specs. No change to the text |
@@ -94,7 +95,7 @@ The app can play a movement phase, but after the reveal it builds the next phase
 
 **D8. Skipped phases.** The gem reports one skip, `skipped: :adjustment`. The app shows it as one info banner on the new spring phase's pages (seat page, host page, order screen): "No adjustment phase this year: nobody has builds or disbands due." It is read, not stored: the page asks the gem's next-phase step again about the previous revealed phase's stored result position, as D11 does for the winner, and shows the banner when the open phase is a movement phase and the step's `skipped` is the adjustment phase. It does not compare positions, so a host's edit of the open phase (date, unit or owner) does not hide it. It needs no column, and a replay shows the same. A skipped retreat phase is silent: the gem does not report it, and the movement results already show nobody was dislodged. The maintainer chose this over showing neither and over an empty skipped phase in the history (that belongs to #50).
 
-**D9. Builds, fewer than allowed.** The seat's order screen for an adjustment phase with builds due shows `.adjust-count` ("Build 2", and how many are chosen), then the free home centers the gem lists (`legal_builds`), each a `.unit-row` that opens the picker for that province. The picker offers the legal builds for that province (an army, a fleet, and a fleet's coast where a coast is needed) and "No build here" once a build is saved. Submit is allowed with fewer builds than due, and the screen says in words: "You will build 1 of 2. A build you don't order is not made." (the rule is #37's and DATC 4.D.7). The maintainer chose this over requiring every build before Submit (which contradicts the gem) and over no warning line.
+**D9. Builds, fewer than allowed.** The seat's order screen for an adjustment phase with builds due shows `.adjust-count` ("Build 2", and how many are chosen), then the free home centers the gem lists (`legal_builds`), each a `.unit-row` that opens the picker for that province. The picker offers the legal builds for that province (an army, a fleet, and a fleet's coast where a coast is needed) and "No build here" once a build is saved. Submit is allowed with fewer builds than due, and the screen says in words: "You will build 1 of 2. A build you don't order is not made." (the number is what the power can build, which is fewer than the builds due when it has too few free home centers, and a power that has chosen every build it can make sees no such line) (the rule is #37's and DATC 4.D.7). The maintainer chose this over requiring every build before Submit (which contradicts the gem) and over no warning line.
 
 **D10. Disbands and the default.** The order screen for a power with disbands due shows `.adjust-count` ("Disband 2", how many are chosen) above its units, each a `.unit-row` that opens a picker step for that unit with the choices "Disband" and, once one is saved, "No disband (keeps it)", and says before the list, in the app's own words: "Disbands you don't choose are made for you: the unit farthest from your supply centers goes first, then fleets before armies (DATC 6.J)." Submit is allowed with fewer. In a retreat phase the picker offers "Retreat" (when there is an option), "Disband", and "No order (disbands)" once an order is saved; the screen says "A unit with no order is disbanded." The results show an implied disband in words of its own (D12). Absent players and the table's civil-disorder rule are #48; this is a present player who sent too few. The maintainer chose this over requiring the full count and over warning only on the results.
 
@@ -242,7 +243,7 @@ New screens meet the rules of the base stylesheet: tap targets of 44 pixels, no 
 
 ### Performance
 
-- A page that reads duties makes the engine's calls once per request. The reveal stays one transaction.
+- A page that reads duties makes a handful of engine calls (the counts once for the seven powers, `legal_orders` for a dislodged unit, `legal_builds` for a power owed builds), and a save builds its seat's duties once. None is made for each unit of a page beyond what one `Duties` needs. The reveal stays one transaction.
 
 ### Security
 
@@ -257,7 +258,7 @@ New screens meet the rules of the base stylesheet: tap targets of 44 pixels, no 
 
 | Scenario | Expected Behavior |
 |----------|-------------------|
-| A phone sends a retreat, build or disband to a phase of another type | Refused with the `wrong_phase` sentence, nothing saved |
+| A phone sends a retreat, build or disband to a phase of another type | Refused, nothing saved: by the seat's own refusal first when the province has no unit that suits the phase ("You have no unit in …", or "No unit of yours is waiting to retreat from …" in a retreat phase), else by the gem's `wrong_phase` sentence (D13) |
 | A save for a phase that was revealed meanwhile | The existing 409 page, nothing saved (spec 022) |
 | The engine raises while revealing any phase type | The existing failure page; nothing stored, no phase opened |
 | A stale order screen picks a build after the host edited the board | The check refuses it with the gem's reason; the page shows the sentence |
