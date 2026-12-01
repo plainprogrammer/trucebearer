@@ -439,16 +439,21 @@ class Game < ApplicationRecord
   def reopen_latest!(number)
     target = transaction do
       open = phases.lock.find_by(revealed_at: nil)
-      target = phases.find_by(number: number)
-      raise NotReopenable.new(:not_revealed) unless target&.revealed_at
-      raise NotReopenable.new(:chain) if open&.reopened?
-      raise NotReopenable.new(:not_latest) unless target.id == history.last.id
+      # Everything below is read uncached, as declare_draw! reads: the controller asked the same questions earlier in this request, and the query cache
+      # would answer them again from before the lock, so two taps (or a reveal that landed first) could both pass the checks. A locked query skips
+      # the cache, a plain one does not.
+      self.class.uncached do
+        target = phases.find_by(number: number)
+        raise NotReopenable.new(:not_revealed) unless target&.revealed_at
+        raise NotReopenable.new(:chain) if open&.reopened?
+        raise NotReopenable.new(:not_latest) unless target.id == history.last.id
 
-      snapshot = open ? discard_phase!(open) : { "phase" => nil, "step_ins" => [], "seat_reissues" => [], "board_changes" => [], "drift_flags" => [] }
-      target.reopenings.create!(results: target.adjudication, position: target.position, revealed_at: target.revealed_at, discarded: snapshot)
-      # Both columns in one statement (the all-or-nothing check), after the removed phase is gone (the one-open-phase index).
-      Phase.where(id: target.id).update_all(adjudication: nil, revealed_at: nil, updated_at: Time.current)
-      target
+        snapshot = open ? discard_phase!(open) : { "phase" => nil, "step_ins" => [], "seat_reissues" => [], "board_changes" => [], "drift_flags" => [] }
+        target.reopenings.create!(results: target.adjudication, position: target.position, revealed_at: target.revealed_at, discarded: snapshot)
+        # Both columns in one statement (the all-or-nothing check), after the removed phase is gone (the one-open-phase index).
+        Phase.where(id: target.id).update_all(adjudication: nil, revealed_at: nil, updated_at: Time.current)
+        target
+      end
     end
     broadcast_seat_status # the reopened phase keeps who had submitted, so the list changes (spec 024 D3)
     broadcast_results_refresh # and every phone reloads (spec 025 D3, spec 047 D6)
