@@ -53,9 +53,9 @@ RSpec.describe "The header link", type: :request do
       id = created.game.public_id
       paths = [ "/", "/games/#{id}", "/games/#{id}/host", "/about", "/join", "/games/#{id}/phases/1/orders" ]
 
-      signed_out = created.session
-      signed_in = open_session
-      %w[host seat].each { |kind| signed_in.cookies["#{kind}_#{id}"] = signed_out.cookies["#{kind}_#{id}"] }
+      seat_cookie = created.session.cookies["seat_#{id}"] # the host's own seat, as a guest holds it; neither browser is the host account
+      signed_out = open_session.tap { |session| session.cookies["seat_#{id}"] = seat_cookie }
+      signed_in = open_session.tap { |session| session.cookies["seat_#{id}"] = seat_cookie }
       signed_in.cookies["account_session"] = sign_in_session(make_account).first.cookies["account_session"]
 
       paths.each do |path|

@@ -48,17 +48,38 @@ RSpec.describe "The production configuration" do
       ENV["TRUCEBEARER_PASSPHRASE"] = original
     end
 
-    it "marks every cookie of a created game Secure, the session cookie included" do
+    # Rack::MockRequest has no integration session, so the account's cookie is put in the header by hand (spec 043: creating needs one).
+    def cookie_header(account) = "account_session=#{Rack::Utils.escape(signed_cookie_value('account_session', Session.start(account).last))}"
+
+    def cookie_lines_of(response) = Array(response.headers["set-cookie"]).flat_map { |value| value.to_s.split("\n") }
+
+    it "marks the seat cookie of a created game Secure, and every cookie the response sets" do
       app = ActionDispatch::SSL.new(Rails.application)
       power = RulesEngine.powers.first.id.to_s
       response = Rack::MockRequest.new(app).post("https://www.example.com/games",
-                                                 "REMOTE_ADDR" => "203.0.113.5",
+                                                 "REMOTE_ADDR" => "203.0.113.5", "HTTP_COOKIE" => cookie_header(make_account),
                                                  params: { passphrase: "open sesame", power: power })
 
       expect(response.status).to eq(302)
-      lines = Array(response.headers["set-cookie"]).flat_map { |value| value.to_s.split("\n") }
-      expect(lines.size).to be >= 3
-      expect(lines.grep(/\A_?\w*session/i)).not_to be_empty
+      lines = cookie_lines_of(response)
+      expect(lines.grep(/\Aseat_/).size).to eq(1)
+      expect(lines.grep(/\Ahost_/)).to be_empty
+      expect(lines).to all(match(/;\s*secure/i))
+    end
+
+    it "marks the session cookie Secure on a response that writes the session (a reissue's QR flash)" do
+      app = ActionDispatch::SSL.new(Rails.application)
+      account = make_account
+      game = Game.start!(host: account, power: "germany").game
+      game.take_seat!("england")
+      response = Rack::MockRequest.new(app).post("https://www.example.com/games/#{game.public_id}/host/seats/england/reissue",
+                                                 "REMOTE_ADDR" => "203.0.113.6", "HTTP_COOKIE" => cookie_header(account))
+
+      expect(response.status).to eq(302)
+      expect(response.headers["location"]).to end_with("/host/seats/england/qr")
+      lines = cookie_lines_of(response)
+      session_lines = lines.grep(/\A#{Regexp.escape(Rails.application.config.session_options[:key])}=/)
+      expect(session_lines).not_to be_empty
       expect(lines).to all(match(/;\s*secure/i))
     end
   end
