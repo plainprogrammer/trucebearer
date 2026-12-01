@@ -38,7 +38,7 @@ RSpec.describe "Style guide", type: :request do
       expect(section.css("ul.seat-status")).to be_empty # the three components are not drawn again here
       expect(page.css("[id]").map { |node| node["id"] }.tally.values.max).to eq(1)
       expect(page.css("section[data-component=banner] .banner svg.glyph").size).to eq(3)
-      expect(page.css("section[data-component=seat-status] .seat-status__state svg.glyph").size).to eq(26) # three lists of seven, then five of the fourth: "Nothing to do" has none
+      expect(page.css("section[data-component=seat-status] .seat-status__state svg.glyph").size).to eq(33) # three lists of seven, five of the fourth ("Nothing to do" has none), then seven of the fifth (spec 048)
       expect(page.css("section[data-component=results] .outcome-tag svg.glyph")).not_to be_empty
     end
 
@@ -212,16 +212,31 @@ RSpec.describe "Style guide", type: :request do
       expect(lists[2].css(".picker__choice").map { |choice| choice.text.squish }).to eq([ "Army", "Fleet, north coast", "Fleet, south coast" ])
     end
 
-    it "shows the seat status with all submitted, none submitted, a mix and a list with nothing to do, each with an id of its own (spec 024 AC-8.1, spec 046 AC-8.1)" do
+    it "shows the seat status with all submitted, none submitted, a mix, a list with nothing to do and a list with absent powers, each with an id of its own (spec 024 AC-8.1, spec 046 AC-8.1, spec 048 AC-6.1)" do
       section = page.at_css("section[data-component=seat-status]")
       lists = section.css("ul.seat-status")
       states = lists.map { |list| list.css(".seat-status__state").map(&:text).uniq.sort }
 
-      expect(lists.size).to eq(4)
-      expect(lists.map { |list| list[:id] }.uniq.size).to eq(4)
-      expect(states).to contain_exactly([ "Submitted" ], [ "Not submitted" ], [ "Not submitted", "Submitted" ], [ "Not submitted", "Nothing to do", "Submitted" ])
-      expect(lists.map { |list| list.css("li").size }).to eq([ 7, 7, 7, 7 ])
-      expect(lists.last.css(".seat-status__state").select { |state| state.text == "Nothing to do" }.map { |state| state.css("svg") }).to all(be_empty)
+      expect(lists.size).to eq(5)
+      expect(lists.map { |list| list[:id] }.uniq.size).to eq(5)
+      expect(lists.map { |list| list[:id] }).to include("sg-seat-status-idle", "sg-seat-status-absent")
+      expect(states).to contain_exactly([ "Submitted" ], [ "Not submitted" ], [ "Not submitted", "Submitted" ], [ "Not submitted", "Nothing to do", "Submitted" ], [ "Absent", "Not submitted" ])
+      expect(lists.map { |list| list.css("li").size }).to eq([ 7, 7, 7, 7, 7 ])
+      expect(section.css("#sg-seat-status-idle .seat-status__state").select { |state| state.text == "Nothing to do" }.map { |state| state.css("svg") }).to all(be_empty)
+    end
+
+    it "shows an Absent row with its glyph before the word and the class of the state, and no other row with either (spec 048 AC-6.1, D10)" do
+      list = page.at_css("section[data-component=seat-status] #sg-seat-status-absent")
+      absent = list.css(".seat-status__state").select { |state| state.text == "Absent" }
+
+      expect(absent).not_to be_empty
+      absent.each do |state|
+        expect(state["class"]).to eq("seat-status__state seat-status__absent")
+        expect(state.children.map(&:name)).to eq([ "svg", "text" ])
+        expect(state.at_css("svg.glyph--absent")).to be_present
+      end
+      expect(list.css(".seat-status__state").reject { |state| state.text == "Absent" }.map { |state| state["class"] }.uniq).to eq([ "seat-status__state" ])
+      expect(page.css("svg.glyph--absent").map { |svg| svg.parent["class"] }.uniq).to include("seat-status__state seat-status__absent")
     end
 
     it "shows open power tiles as buttons and taken ones as plain text, each with a power name (AC-9.3)" do

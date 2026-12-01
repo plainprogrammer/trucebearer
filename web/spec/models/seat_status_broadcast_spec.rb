@@ -109,13 +109,13 @@ RSpec.describe "Seat status broadcast" do
     expect(payloads.size).to eq(3)
   end
 
-  it "sends one broadcast at a reveal, all seven Not submitted, and none for a reveal that finds the phase done (AC-2.5)" do
+  it "sends one broadcast at a reveal, England Not submitted and the six powers nobody holds Absent, and none for a reveal that finds the phase done (AC-2.5, spec 048 D3)" do
     seat.save_orders!(phase, {}, submit: true)
     expect(phase.reveal!.status).to eq(:revealed)
 
     expect(payloads.size).to eq(2)
     states = Nokogiri::HTML5.fragment(payloads.last).css(".seat-status__state").map(&:text)
-    expect(states).to eq([ "Not submitted" ] * 7)
+    expect(states).to eq([ "Absent", "Not submitted" ] + [ "Absent" ] * 5)
     expect(Phase.find(phase.id).reveal!.status).to eq(:already)
     expect(payloads.size).to eq(2)
   end
