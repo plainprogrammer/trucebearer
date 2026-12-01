@@ -1,7 +1,7 @@
 # Feature 049: Notice and fix board drift
 
 **Status:** Approved
-**Version:** 0.3.0
+**Version:** 0.3.1
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #49 (decision #35, recorded in `docs/architecture.md`, "Board drift")
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 0.3.1 | 2026-12-01 | D11 takes the entry shape #50 sent: `kind`, `created_at`, `phase`, `id`, `power`, `note` (always nil here), `host_only?` (false); the note stays out of the history reader. No other change |
 | 0.3.0 | 2026-12-01 | Approved at Gate A by the coordinator under the maintainer's delegation, with two adjustments, taken.<br>• **Live push:** no host-only stream exists (both cable streams are game-wide and their signed names are drawn on every seat page), so the push is deferred and named in Known limits (D15).<br>• **D11:** `Game#board_flag_history` stays, but its entry shape is #50's: the reader is matched to the shape the coordinator passes, and nothing is added to the History list. The reveal-screen warning is a follow-up Issue named in the pull request |
 | 0.2.1 | 2026-12-01 | Minor fixes from the second Fable review (approved with minor fixes): the error table, the security wording and the two-endings wording match D3 to D5; a dismissal in an over game follows `game_over!`; the snapshot rule for old rows is plain; two false asides struck |
 | 0.2.0 | 2026-12-01 | Changed after the first Fable review (verdict: changes required, 4 blocking, 11 non-blocking, all taken).<br>• **B1, B2:** the answers to a flag for a revealed, removed or over phase are written out as a 303 to the seat page with a banner of their own, not the order save's 409 page (D3, D14, AC-2.5).<br>• **B3:** a dismissal is addressed by the flag's id, so a stale banner cannot dismiss a newer flag (D9, URLs, AC-3.6, AC-3.8).<br>• **B4:** the note's parameter is filtered from the log (D2, D9, AC-2.10, AC-7.4).<br>• **Non-blocking:** two endings and a derived "not open" (D5, D10); the reopening snapshot's key, shape and touch points (D10); the unique index's answer and the stale-phone case (D7); the long-note refusal (D2); the dislodged-unit limit (D1, Known limits); the record is stored for #50 and shown nowhere before it (D4, D11); the citations and acceptance criteria corrected |
@@ -138,7 +139,7 @@ The app does **not** record or show that the host has merely looked at the page.
 
 **D11. The record is for #50; this spec draws no history row, and until #50 the host sees none. (Gate A)**
 
-- `Game#board_flag_history` reads every flag of the game, oldest first, through the phases and with no `through:` association, as the other histories do, and reads every column but the note. **The entry's shape is #50's to define** (`kind`, `created_at`, `phase`, and no order data): this reader is matched to the shape the coordinator passes from #50 and invents none. Until it is passed, the entry answers what the row holds: `phase`, the seat's `power`, `created_at` and `id`, `cleared_at` and `cleared_by`, and whether the flag was "left open" (no ending and a revealed phase).
+- `Game#board_flag_history` reads every flag of the game, oldest first, through the phases and with no `through:` association, as the other histories do, and reads every column but the note. **The entry's shape is #50's** (it owns the history page), as #50 sent it: `kind` (`:board_flag`), `created_at` (when the flag was raised), `phase` (the phase it was raised in), `id`, `power` (the power's id, a string), `note` and `host_only?`. This reader answers that shape and adds three facts #50 may use for a second line: `cleared_at`, `cleared_by` and `left_open?` (no ending and a revealed phase). **`note` is always nil and `host_only?` is false**: the reader never selects the note column, so the entry is safe for every viewer, and a history that shows notes to the host alone would read them through a separate, host-only reader added by a later spec. #50 will send the exact names it wires in after its Gate B; the reader follows them. The History list's partial and its sort order are #50's: this spec adds nothing to either.
 - **It is not merged into `seat_history` or `host_history` here.** Those lists are drawn by `step_ins/_history`, which #50 is rebuilding. A new `kind` in the merge without a branch in that partial would draw the wrong row, so this spec adds the reader and leaves the History list unchanged. Open Question 2 records that it is left to #50.
 - **Why a reader at all.** Nothing in this feature needs it; it keeps the table usable by #50 without #50 touching this feature's model. The coordinator kept it at Gate A.
 - **The raising and the ending are two facts** (a flag raised at one time, ended at another by an edit or a dismissal, or never ended and so not open once its phase is revealed), so #50 can list both from the one row.
@@ -271,7 +272,7 @@ No page is new. The section is on the seat page, the banners on the host page, a
 
 - [ ] **AC-6.1** `board_flags` has the columns of D9; a row with only one of `cleared_at` and `cleared_by`, a `cleared_by` that is not `edit` or `dismissed`, or a note over 140 characters is refused.
 - [ ] **AC-6.2** A written row can't be deleted by the model and can be changed once: its `cleared_at` and `cleared_by` from null. Any other update, and any second ending, raises.
-- [ ] **AC-6.3** `Game#board_flag_history` returns every flag of the game, oldest first (by time, then id), whatever the phase, with the power, phase, raised time, ending and left-open fact, and with no note anywhere in what it returns.
+- [ ] **AC-6.3** `Game#board_flag_history` returns every flag of the game, oldest first (by time, then id), whatever the phase, each entry answering `kind` (`:board_flag`), `created_at`, `phase`, `id`, `power` (a string), `note` (nil), `host_only?` (false), `cleared_at`, `cleared_by` and `left_open?`, and with the note's text nowhere in what it returns (the column is not even selected, so reading it would raise).
 - [ ] **AC-6.4** The host page's History list and `seat_history` and `host_history` are unchanged: no flag row is drawn there (D11).
 - [ ] **AC-6.5** Reading the history reads no saved order and no submission.
 
