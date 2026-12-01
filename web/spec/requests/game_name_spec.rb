@@ -229,7 +229,7 @@ RSpec.describe "Naming a game", type: :request do
 
   describe "the game card (AC-2.1, AC-2.2, AC-2.3, AC-2.5)" do
     it "shows the name as the title and the date as the note for a named game" do
-      started = Game.start!(power: "england", name: "Friday group")
+      started = Game.start!(host: host_account, power: "england", name: "Friday group")
       phone = phone_for(started, :seat)
       phone.get "/"
 
@@ -244,7 +244,7 @@ RSpec.describe "Naming a game", type: :request do
     end
 
     it "shows the date as the title and no second date for a game with no name, as spec 028 shipped it" do
-      started = Game.start!(power: "england")
+      started = Game.start!(host: host_account, power: "england")
       phone = phone_for(started, :seat)
       phone.get "/"
 
@@ -255,7 +255,7 @@ RSpec.describe "Naming a game", type: :request do
     end
 
     it "puts the date line before the words a host sees" do
-      started = Game.start!(power: "germany", name: "Friday group")
+      started = Game.start!(host: host_account, power: "germany", name: "Friday group")
       phone = phone_for(started, :seat, :host)
       phone.get "/"
 
@@ -264,8 +264,8 @@ RSpec.describe "Naming a game", type: :request do
     end
 
     it "tells two games with one name apart by the date line" do
-      older = Game.start!(power: "england", name: "Friday group")
-      newer = Game.start!(power: "england", name: "Friday group")
+      older = Game.start!(host: host_account, power: "england", name: "Friday group")
+      newer = Game.start!(host: host_account, power: "england", name: "Friday group")
       older.game.update_columns(created_at: Time.utc(2026, 3, 3, 12))
       newer.game.update_columns(created_at: Time.utc(2026, 4, 4, 12))
       phone = open_session
@@ -277,7 +277,7 @@ RSpec.describe "Naming a game", type: :request do
     end
 
     it "is plain text: the card is its only link and holds no break and no element but its own" do
-      started = Game.start!(power: "england", name: "Friday group")
+      started = Game.start!(host: host_account, power: "england", name: "Friday group")
       phone = phone_for(started, :seat)
       phone.get "/"
 
@@ -288,7 +288,7 @@ RSpec.describe "Naming a game", type: :request do
     end
 
     it "keeps the home page no-store" do
-      phone = phone_for(Game.start!(power: "england", name: "Friday group"), :seat)
+      phone = phone_for(Game.start!(host: host_account, power: "england", name: "Friday group"), :seat)
       phone.get "/"
 
       expect(phone.response.headers["Cache-Control"]).to include("no-store")

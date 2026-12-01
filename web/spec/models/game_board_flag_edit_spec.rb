@@ -2,7 +2,7 @@ require "rails_helper"
 
 # Spec 049 Story 4 (D5): a board edit ends the open flags of the powers it touches, in its own transaction.
 RSpec.describe "A board edit and the open flags", type: :model do
-  let(:game) { Game.start!(power: "germany").game }
+  let(:game) { Game.start!(host: host_account, power: "germany").game }
   let!(:france) { game.take_seat!("france").first }
   let!(:england) { game.take_seat!("england").first }
 

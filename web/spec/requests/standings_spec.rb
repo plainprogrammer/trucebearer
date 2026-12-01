@@ -70,7 +70,7 @@ RSpec.describe "The final standings", type: :request do
 
   describe "centers, units and the order of rows (AC-3.2)" do
     it "reads a draw's stored position: units are counted apart from centers, dislodged units are not counted, and rows are ordered by centers then the gem's order" do
-      other = Game.start!(power: "germany").game
+      other = Game.start!(host: host_account, power: "germany").game
       position = rules_position(
         units: [ [ :austria, :army, :bud ], [ :russia, :fleet, :sev ] ], season: "fall", phase: "retreat",
         ownership: { vie: :austria, par: :france, bre: :france, lon: :england, ber: :germany },

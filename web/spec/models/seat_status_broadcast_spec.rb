@@ -7,7 +7,7 @@ RSpec.describe "Seat status broadcast" do
   include RulesHelpers
   include ResultsFixtures
 
-  let(:game) { Game.start!(power: "england").game }
+  let(:game) { Game.start!(host: host_account, power: "england").game }
   let(:seat) { game.seats.find_by(power: "england") }
   let(:phase) { game.current_phase }
   let(:stream) { "seat_status:#{game.public_id}" }

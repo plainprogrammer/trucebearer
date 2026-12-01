@@ -7,9 +7,9 @@ RSpec.describe "What the home page shows each browser", type: :request do
 
   # Three games, each with its own powers, its own start day and its own phase title, so a leak of any one of them can be seen.
   # Spec 121: each game has a name of its own, so a name that leaks can be told from the others.
-  let!(:a) { Game.start!(power: "england", name: "Alder table") }
-  let!(:b) { Game.start!(power: "france", name: "Birch table") }
-  let!(:c) { Game.start!(power: "germany", name: "Cedar table") }
+  let!(:a) { Game.start!(host: host_account, power: "england", name: "Alder table") }
+  let!(:b) { Game.start!(host: host_account, power: "france", name: "Birch table") }
+  let!(:c) { Game.start!(host: host_account, power: "germany", name: "Cedar table") }
   let(:games) { { a: a.game, b: b.game, c: c.game } }
 
   before do
@@ -166,7 +166,7 @@ RSpec.describe "What the home page shows each browser", type: :request do
   it "makes at most three queries on games, seats and phases, whatever the cookies (AC-3.7)" do
     mine = [ a, b, c ].map { |started| header_pair("seat_#{started.game.public_id}", phone([ started.game, "seat", started.seat_token ])) }
     filler = Array.new(57) { |i| "seat_#{format('%012d', i)}=junk" }
-    over = Game.start!(power: "turkey", name: "Dune table") # a game that is over holds the same limit (spec 046 AC-7.6)
+    over = Game.start!(host: host_account, power: "turkey", name: "Dune table") # a game that is over holds the same limit (spec 046 AC-7.6)
     reveal_position!(over.game, units: [], orders: [], season: "fall", phase: "retreat",
                                 ownership: RulesEngine.supply_centers.first(RulesEngine.victory_centers).to_h { |center| [ center.to_sym, :turkey ] })
     mine << header_pair("seat_#{over.game.public_id}", phone([ over.game, "seat", over.seat_token ]))

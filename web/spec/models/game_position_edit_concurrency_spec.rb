@@ -7,9 +7,9 @@ RSpec.describe Game, "#edit_position! under concurrent requests" do
 
   self.use_transactional_tests = false
 
-  after { [ PositionEdit, Submission, SavedOrder, Phase, Seat, Game ].each(&:delete_all) }
+  after { [ PositionEdit, Submission, SavedOrder, Phase, Seat, Game, Account ].each(&:delete_all) }
 
-  let(:game) { Game.start!(power: "england").game }
+  let(:game) { Game.start!(host: host_account, power: "england").game }
 
   def in_thread
     Thread.new do

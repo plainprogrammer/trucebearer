@@ -6,7 +6,7 @@ require_relative "../support/rules_helpers"
 RSpec.describe Seat, "saving orders" do
   include RulesHelpers
 
-  let(:game) { Game.start!(power: "england").game }
+  let(:game) { Game.start!(host: host_account, power: "england").game }
   let(:seat) { game.seats.find_by(power: "england") }
   let(:phase) { game.current_phase }
   let(:hold_lon) { rules_order(:hold, :england, :lon) }
@@ -425,7 +425,7 @@ RSpec.describe Seat, "saving orders" do
   end
 
   describe "in an adjustment phase (spec 046 D5, D6, D13, AC-3.5, AC-3.7, AC-3.8)" do
-    let(:game) { Game.start!(power: "russia").game }
+    let(:game) { Game.start!(host: host_account, power: "russia").game }
     let(:seat) { game.seats.find_by(power: "russia") }
     let(:homes) { { mos: :russia, sev: :russia, stp: :russia, war: :russia } }
     let(:units) { [] }

@@ -325,7 +325,7 @@ RSpec.describe "Stepping into a seat", type: :request do
     end
 
     it "ignores a correctly signed cookie that names a row of another game (AC-5.3)" do
-      other = Game.start!(power: "germany").game
+      other = Game.start!(host: host_account, power: "germany").game
       row = StepIn.record!(phase: other.current_phase, seat: other.take_seat!("france").first)
       host_only = open_session.tap { |session| session.get "/games/#{id}/host-link", params: { token: created.host_token } }
       allow_any_instance_of(ActionDispatch::Cookies::CookieJar).to receive(:signed)

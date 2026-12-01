@@ -2,7 +2,7 @@ require "rails_helper"
 
 # Spec 026 D10, AC-10.5: the record is append-only and holds no order.
 RSpec.describe Reissue do
-  let(:game) { Game.start!(power: "germany").game }
+  let(:game) { Game.start!(host: host_account, power: "germany").game }
   let(:france) { game.take_seat!("france").first }
   let(:phase) { game.current_phase }
 
@@ -16,7 +16,7 @@ RSpec.describe Reissue do
   end
 
   it "refuses a seat of another game" do
-    other = Game.start!(power: "england").game.seats.first
+    other = Game.start!(host: host_account, power: "england").game.seats.first
 
     expect { described_class.record!(phase: phase, seat: other) }.to raise_error(ActiveRecord::RecordInvalid)
   end

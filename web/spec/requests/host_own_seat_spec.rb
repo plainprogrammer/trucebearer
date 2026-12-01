@@ -2,7 +2,7 @@ require "rails_helper"
 
 # Issue #120, a fix to specs 021, 026 and 028 (028 D5): the host page links to the host's own seat only for a browser that holds it.
 RSpec.describe "The host page's way to the host's own seat", type: :request do
-  let(:started) { Game.start!(power: "england") }
+  let(:started) { Game.start!(host: host_account, power: "england") }
   let(:game) { started.game }
   let(:id) { game.public_id }
   let(:sentence) { "This phone doesn't hold your seat. To play here, reissue your own seat from the Seats list. That clears its saved orders for this phase." }

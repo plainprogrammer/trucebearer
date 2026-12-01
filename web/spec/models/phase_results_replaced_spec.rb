@@ -6,7 +6,7 @@ require_relative "../support/rules_helpers"
 RSpec.describe PhaseResults, "built from a replaced set" do
   include RulesHelpers
 
-  let(:game) { Game.start!(power: "england").game }
+  let(:game) { Game.start!(host: host_account, power: "england").game }
   let(:england) { game.seats.find_by(power: "england") }
   let!(:france) { game.take_seat!("france").first }
   let(:phase) { game.phases.find_by(number: 1) }

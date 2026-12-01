@@ -283,7 +283,7 @@ RSpec.describe "A game that is over", type: :request do
     end
 
     it "reads the latest phase of each held game in one query, over-game or not" do
-      other = Game.start!(power: "france")
+      other = Game.start!(host: host_account, power: "france")
       sql = []
       counter = ->(*, payload) { sql << payload[:sql] if payload[:name] != "SCHEMA" && payload[:sql].match?(/FROM "(?:games|seats|phases)"/) }
       phone = open_session

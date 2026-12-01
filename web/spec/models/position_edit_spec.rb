@@ -5,7 +5,7 @@ require_relative "../support/rules_helpers"
 RSpec.describe PositionEdit do
   include RulesHelpers
 
-  let(:game) { Game.start!(power: "germany").game }
+  let(:game) { Game.start!(host: host_account, power: "germany").game }
   let(:phase) { game.current_phase }
   let(:position) { phase.position }
 

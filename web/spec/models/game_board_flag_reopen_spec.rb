@@ -7,7 +7,7 @@ RSpec.describe "Board flags across a reveal and a reopening", type: :model do
   include RulesHelpers
   include ResultsFixtures
 
-  let(:game) { Game.start!(power: "england").game }
+  let(:game) { Game.start!(host: host_account, power: "england").game }
   let!(:england) { game.seats.find_by(power: "england") }
   let!(:france) { game.take_seat!("france").first }
   let(:first_phase) { game.phases.find_by(number: 1) }

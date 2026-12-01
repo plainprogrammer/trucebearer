@@ -6,7 +6,7 @@ require_relative "../support/rules_helpers"
 RSpec.describe PhaseResults, "after a reopening" do
   include RulesHelpers
 
-  let(:game) { Game.start!(power: "england").game }
+  let(:game) { Game.start!(host: host_account, power: "england").game }
   let(:england) { game.seats.find_by(power: "england") }
   let!(:france) { game.take_seat!("france").first }
   let(:phase) { game.phases.find_by(number: 1) }
@@ -67,7 +67,7 @@ RSpec.describe PhaseResults, "after a reopening" do
   end
 
   it "counts a withdrawn build as an order taken out, not as changed (AC-6.1a)" do
-    game2 = Game.start!(power: "germany").game
+    game2 = Game.start!(host: host_account, power: "germany").game
     germany = game2.seats.find_by(power: "germany")
     adjustment = game2.phases.find_by(number: 1)
     adjustment.update_columns(position: RulesEngine.load_position(
@@ -88,7 +88,7 @@ RSpec.describe PhaseResults, "after a reopening" do
   end
 
   def adjustment_game
-    game2 = Game.start!(power: "germany").game
+    game2 = Game.start!(host: host_account, power: "germany").game
     germany = game2.seats.find_by(power: "germany")
     first = game2.phases.find_by(number: 1)
     first.update_columns(position: RulesEngine.load_position(
@@ -116,7 +116,7 @@ RSpec.describe PhaseResults, "after a reopening" do
   end
 
   it "marks a retreat given up as a changed row, because the gem gives that unit an implied disband, and reports nothing taken out (AC-6.1a, AC-6.4)" do
-    game2 = Game.start!(power: "germany").game
+    game2 = Game.start!(host: host_account, power: "germany").game
     germany = game2.seats.find_by(power: "germany")
     retreat = game2.phases.find_by(number: 1)
     retreat.update_columns(position: RulesEngine.load_position(

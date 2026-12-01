@@ -51,6 +51,19 @@ RSpec.describe Game, "hosting" do
     end
   end
 
+  it "matches only the host token of a game that still has one" do
+    legacy = legacy_game
+    expect(legacy.game.host_token?(legacy.host_token)).to be(true)
+    expect(legacy.game.host_token?(legacy.seat_token)).to be(false)
+    expect(legacy.game.host_token?(nil)).to be(false)
+  end
+
+  it "makes no host token and no digest when an account starts a game" do
+    started = Game.start!(host: ann, power: "england")
+    expect(started).not_to respond_to(:host_token)
+    expect(started.game).to have_attributes(host_account_id: ann.id, host_token_digest: nil)
+  end
+
   it "assigns a game to an account, whether it has a host or not" do
     started = legacy_game
     Game.assign_host!(started.game, ann)

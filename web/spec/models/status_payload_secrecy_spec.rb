@@ -28,7 +28,7 @@ RSpec.describe "The status payload", type: :channel do
   # after each of the six steps, what a subscriber is sent (catch_ups, each with the latest broadcast at that moment). The
   # step marked "no flip" changes England's orders while it stays submitted, in the second game, and changes nothing in the first.
   def run_flips(england_first:, england_edit:, england_resubmit:, france_orders:)
-    game = Game.start!(power: "england").game
+    game = Game.start!(host: host_account, power: "england").game
     @game_ids << game.public_id
     england = game.seats.find_by(power: "england")
     france = game.take_seat!("france").first
@@ -159,7 +159,7 @@ RSpec.describe "The status payload", type: :channel do
   end
 
   it "broadcasts nothing when a subscriber arrives (AC-9.3)" do
-    game = Game.start!(power: "england").game
+    game = Game.start!(host: host_account, power: "england").game
     stream = "seat_status:#{game.public_id}"
     expect(ActionCable.server).not_to receive(:broadcast)
 
@@ -190,7 +190,7 @@ RSpec.describe "The status payload", type: :channel do
     end
 
     def retreat_game(orders:)
-      game = Game.start!(power: "england").game
+      game = Game.start!(host: host_account, power: "england").game
       @game_ids << game.public_id
       france = game.take_seat!("france").first
       phase = game.open_phase

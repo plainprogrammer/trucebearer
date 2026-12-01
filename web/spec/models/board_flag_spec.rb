@@ -2,7 +2,7 @@ require "rails_helper"
 
 # Spec 049 D9: a flag row, its one allowed change and its checks.
 RSpec.describe BoardFlag do
-  let(:game) { Game.start!(power: "france").game }
+  let(:game) { Game.start!(host: host_account, power: "france").game }
   let(:seat) { game.seats.find_by(power: "france") }
   let(:phase) { game.current_phase }
 

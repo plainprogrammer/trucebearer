@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe Seat do
-  let(:game) { Game.start!(power: "england").game }
+  let(:game) { Game.start!(host: host_account, power: "england").game }
 
   it "accepts each of the seven powers" do
     RulesEngine.powers.each do |power|

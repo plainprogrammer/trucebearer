@@ -4,7 +4,7 @@ require_relative "../support/rules_helpers"
 RSpec.describe Phase do
   include RulesHelpers
 
-  let(:started) { Game.start!(power: "england") }
+  let(:started) { Game.start!(host: host_account, power: "england") }
   let(:game) { started.game }
 
   # A real adjudication, to make a phase look revealed without any reveal code (the reveal itself is tested elsewhere).

@@ -8,7 +8,7 @@ RSpec.describe "Rate limits", type: :request do
     ENV["TRUCEBEARER_PASSPHRASE"] = original
   end
 
-  let(:code) { Game.start!(power: "england").game.join_code }
+  let(:code) { Game.start!(host: host_account, power: "england").game.join_code }
   let(:one_address) { { "REMOTE_ADDR" => "203.0.113.7" } }
   let(:other_address) { { "REMOTE_ADDR" => "203.0.113.8" } }
 

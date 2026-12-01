@@ -5,7 +5,7 @@ require_relative "../support/results_fixtures"
 RSpec.describe "Game#flag_board!" do
   include ResultsFixtures
 
-  let(:game) { Game.start!(power: "france").game }
+  let(:game) { Game.start!(host: host_account, power: "france").game }
   let(:seat) { game.seats.find_by(power: "france") }
 
   it "writes one open row for the seat and the open phase (AC-2.1)" do
@@ -53,7 +53,7 @@ end
 
 # Spec 049 D5, D9: Game#dismiss_board_flag! ends one flag by its id, under the phase lock.
 RSpec.describe "Game#dismiss_board_flag!" do
-  let(:game) { Game.start!(power: "france").game }
+  let(:game) { Game.start!(host: host_account, power: "france").game }
   let(:seat) { game.seats.find_by(power: "france") }
   let!(:flag) { game.flag_board!(seat, 1, nil) }
 
@@ -82,7 +82,7 @@ RSpec.describe "Game#dismiss_board_flag!" do
   end
 
   it "does not end a flag of another game (AC-3.6)" do
-    other = Game.start!(power: "england").game
+    other = Game.start!(host: host_account, power: "england").game
 
     expect(other.dismiss_board_flag!(1, flag.id)).to be_nil
     expect(flag.reload.cleared_at).to be_nil

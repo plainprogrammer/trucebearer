@@ -2,7 +2,7 @@ require "rails_helper"
 
 # Spec 028 Story 1: a phone that holds a seat is led back to its game from the home page, and a phone with no cookie sees no game.
 RSpec.describe "Resuming a game", type: :request do
-  let(:started) { Game.start!(power: "england") }
+  let(:started) { Game.start!(host: host_account, power: "england") }
   let(:game) { started.game }
   let(:id) { game.public_id }
   let(:england_phone) do
@@ -71,7 +71,7 @@ RSpec.describe "Resuming a game", type: :request do
   it "lists two games newest first, each with its own phase and power (AC-1.4)" do
     older = started
     older.game.update_columns(created_at: 3.days.ago)
-    newer = Game.start!(power: "france")
+    newer = Game.start!(host: host_account, power: "france")
     phone = open_session
     phone.get "/games/#{older.game.public_id}/seat-link", params: { token: older.seat_token }
     phone.get "/games/#{newer.game.public_id}/seat-link", params: { token: newer.seat_token }
@@ -129,7 +129,7 @@ RSpec.describe "Resuming a game", type: :request do
     end
 
     it "gives each game its own card by the table (AC-2.5)" do
-      other = Game.start!(power: "france")
+      other = Game.start!(host: host_account, power: "france")
       phone = holder([ "host-link", host_token ], [ "seat-link", started.seat_token ])
       phone.get "/games/#{other.game.public_id}/seat-link", params: { token: other.seat_token }
       phone.get "/"
