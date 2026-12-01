@@ -7,5 +7,5 @@
     <span class="result-row__order"><%= order_words(row.order, row.unit) %></span>
     <% if (note = result_note(row)) %><span class="result-row__note"><%= note %></span><% end %>
   </span>
-  <span class="result-row__tags"><% outcome_tags(row).each do |kind| %><%= render "results/outcome_tag", kind: kind %> <% end %></span>
+  <span class="result-row__tags"><% outcome_tags(row).each do |kind| %><%= render "results/outcome_tag", kind: kind %> <% end %><%= render "results/changed_marker", text: "Changed" if row.changed %></span>
 </li>

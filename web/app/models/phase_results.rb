@@ -2,7 +2,10 @@
 # position's hash form, and nothing else: no gem class, no saved order, no computed outcome. So a result from any gem release draws the same.
 class PhaseResults
   UnitRef = Data.define(:type)
-  Row = Data.define(:order, :power, :province, :unit, :result, :submitted, :dislodged)
+  # changed: the row's outcome is not one of the results a reopening replaced (spec 047 D11). It defaults to false, so a row made without it is as before.
+  Row = Data.define(:order, :power, :province, :unit, :result, :submitted, :dislodged, :changed) do
+    def initialize(changed: false, **rest) = super
+  end
   Group = Data.define(:power, :rows) { def dislodged? = rows.any?(&:dislodged) }
   Banner = Data.define(:power, :unit_type, :province)
 
@@ -16,6 +19,18 @@ class PhaseResults
   end
 
   def paradox? = @hash["paradox"] == true
+
+  # Spec 047 D11: the host's latest reopening of this phase, or nil. Its replaced results are what the rows are compared with. Nothing here
+  # reads anything but the two results' hash forms.
+  def reopening = @reopening ||= phase.reopenings.last
+
+  def reopened? = !reopening.nil?
+
+  def changed_count = rows.count(&:changed)
+
+  # Orders the replaced results held for a power and a province that the new results hold nothing for: a build withdrawn, say. A retreat given
+  # up is not one, because the gem gives that unit an implied disband, so its row is a changed one.
+  def taken_out_count = match.last.count { |outcome| !new_keys.include?(key_of(outcome)) }
 
   # Powers in the gem's order. Within a group, dislodged rows come first and the rest keep the order the result gives them.
   def groups
@@ -44,14 +59,33 @@ class PhaseResults
   private
 
   def rows
-    @rows ||= @hash["outcomes"].map do |outcome|
+    @rows ||= @hash["outcomes"].each_with_index.map do |outcome, index|
       order = outcome["order"]
       unit = starting_units[order["at"]]
       ref = unit && unit["power"] == order["power"] ? UnitRef.new(type: unit["type"].to_sym) : nil
       Row.new(order: order, power: order["power"], province: order["at"], unit: ref, result: outcome["result"],
-              submitted: outcome["submitted"], dislodged: outcome["dislodged"])
+              submitted: outcome["submitted"], dislodged: outcome["dislodged"], changed: match.first[index])
     end
   end
+
+  # New outcomes are matched one to one against equal old ones (equal rows need equal rows). What is left over on the new side is "changed";
+  # what is left over on the old side is a candidate to be "taken out". Without a reopening nothing is changed.
+  def match
+    @match ||= begin
+      left = (reopening ? reopening.results.to_h["outcomes"] : []).tally
+      flags = @hash["outcomes"].map do |outcome|
+        if !reopening then false
+        elsif left[outcome].to_i.positive? then (left[outcome] -= 1) && false
+        else true
+        end
+      end
+      [ flags, left.flat_map { |outcome, count| [ outcome ] * count } ]
+    end
+  end
+
+  def new_keys = @new_keys ||= @hash["outcomes"].to_set { |outcome| key_of(outcome) }
+
+  def key_of(outcome) = [ outcome.dig("order", "power"), outcome.dig("order", "at") ]
 
   # The unit a row is about, by province. In a retreat phase it is the dislodged unit, not the unit that took its province (spec 046 D12);
   # in a movement or an adjustment phase it is a unit on the board.

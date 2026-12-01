@@ -105,6 +105,14 @@ RSpec.describe "The design-system document (AC-9.1, 9.2)" do
     end
   end
 
+  it "lists the changed marker of Issue 47 as built, with its partial (spec 047 AC-9.2)" do
+    line = doc.lines.find { |l| l.include?("`.changed-marker`") && l.include?("#47") && l.match?(/built/i) }
+
+    expect(line).not_to be_nil, "no catalog line names .changed-marker with #47 and built"
+    expect(line).to include("results/_changed_marker")
+    expect(doc.lines.find { |l| l.include?("`.changed-marker`") && l.match?(/\| #47\s*\|\s*$/) }).to be_nil # no longer a row of the 1.0 table
+  end
+
   it "says the seat state \"Nothing to do\" is a word with no glyph (spec 046 AC-8.2)" do
     seat_status = doc.lines.find { |l| l.include?("`.seat-status`") && l.include?("#24") }
     expect(seat_status).to include("Nothing to do").and include("no glyph")
