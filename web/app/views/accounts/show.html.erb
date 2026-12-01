@@ -3,7 +3,19 @@
 
 <div class="stack">
   <h1>Your account</h1>
-  <p>Signed in as <%= Current.account.email %>.</p>
+  <p>Signed in as <%= Current.account.name ? "#{Current.account.name} (#{Current.account.email})" : Current.account.email %>.</p>
+
+  <%= form_with url: account_path, method: :patch, class: "stack" do %>
+    <div class="field">
+      <label class="field__label" for="account-name">Your name (optional)</label>
+      <%= text_field_tag :name, @name, id: "account-name", class: "control", maxlength: CleanName::LIMIT, autocomplete: "name", "aria-describedby": "account-name-hint" %>
+      <span class="field__hint" id="account-name-hint">Up to <%= CleanName::LIMIT %> characters. Only you see it. Leave it empty to have none.</span>
+    </div>
+    <% if @name_error %>
+      <p role="alert"><%= @name_error %></p>
+    <% end %>
+    <button type="submit" class="button">Save name</button>
+  <% end %>
 
   <section class="stack" aria-labelledby="passkeys-heading">
     <h2 id="passkeys-heading">Passkeys</h2>

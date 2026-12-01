@@ -82,6 +82,7 @@ Rails.application.routes.draw do
     post "link", to: "sign_in_links#create"
   end
   get "account", to: "accounts#show", as: :account, format: false
+  patch "account", to: "accounts#update", format: false
   scope "account", format: false do
     get "passkeys/new", to: "passkeys#new", as: :new_account_passkey
     post "passkeys/options", to: "passkeys#options", as: :account_passkey_options, defaults: { format: :json }

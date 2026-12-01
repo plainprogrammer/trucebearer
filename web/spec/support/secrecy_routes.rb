@@ -18,6 +18,7 @@ module SecrecyRoutes
     "GET /manifest.json" => { shows: :none, revealed: :none, sweep: ->(_c) { "/manifest.json" }, why: "the web app manifest: static, the same for every viewer, no cookie (spec 052)" },
     "GET /sign-in" => { shows: :none, revealed: :none, sweep: ->(_c) { "/sign-in" }, why: "the sign-in page: a form and, later, a passkey button; no game data (spec 042)" },
     "GET /account" => { shows: :none, revealed: :none, sweep: ->(_c) { "/account" }, why: "the signed-in account's own page; a signed-out browser is redirected, and no game cookie is read (spec 042)" },
+    "PATCH /account" => { shows: :none, revealed: :none, why: "sets or clears the signed-in account's own display name; the account is always the session's (spec 042 D1)" },
     "GET /account/passkeys/new" => { shows: :none, revealed: :none, sweep: ->(_c) { "/account/passkeys/new" }, why: "the add-a-passkey page of a signed-in account; a signed-out browser is redirected (spec 042)" },
     "DELETE /session" => { shows: :none, revealed: :none, why: "signs the browser out of its account; touches no game cookie (spec 042)" },
     "DELETE /session/others" => { shows: :none, revealed: :none, why: "ends the account's other sessions (spec 042)" },

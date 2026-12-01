@@ -82,6 +82,18 @@ RSpec.describe "Forgery protection of the sign-in feature", type: :request do
     end
   end
 
+  describe "the account name (spec 042 D1)" do
+    it "refuses PATCH /account without a token, changing nothing, and accepts it with one" do
+      browser, = sign_in_session(account)
+      refused_without_token(browser, :patch, "/account", params: { name: "Ann" })
+      expect(account.reload.name).to be_nil
+
+      browser.patch "/account", params: { name: "Ann" }, headers: { "X-CSRF-Token" => token_for(browser) }
+      expect(redirect_path(browser)).to eq("/account")
+      expect(account.reload.name).to eq("Ann")
+    end
+  end
+
   describe "the passkey routes (spec 042 D3, D9)" do
     def csrf_header(browser, path) = { "X-CSRF-Token" => token_for(browser, path) }
 
