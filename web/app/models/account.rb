@@ -4,13 +4,18 @@ class Account < ApplicationRecord
   EMAIL_SHAPE = /\A[A-Za-z0-9.!#$%&'*+\/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+\z/
   EMAIL_LIMIT = 254
 
+  PASSKEY_LIMIT = 10
+
   has_many :sessions, dependent: :delete_all
+  has_many :passkeys, dependent: :delete_all
 
   normalizes :email, with: ->(value) { Account.normalize_email(value).to_s }
   attribute :webauthn_id, default: -> { SecureRandom.urlsafe_base64(32) } # the passkey user handle: 32 random bytes, never the address
   # No uniqueness validation: the unique index is the rule, so a race between two redemptions is a RecordNotUnique that
   # create_or_find_by! recovers from.
   validates :email, format: { with: EMAIL_SHAPE }, length: { maximum: EMAIL_LIMIT }
+
+  def can_add_passkey? = passkeys.count < PASSKEY_LIMIT
 
   # Only spaces are trimmed, so a newline stays in and email_shaped? refuses it (AC-1.7). Not a String is no address.
   def self.normalize_email(value) = value.is_a?(String) ? value.gsub(/\A +| +\z/, "").downcase : nil

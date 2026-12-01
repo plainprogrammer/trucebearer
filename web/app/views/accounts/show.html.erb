@@ -4,6 +4,25 @@
 <div class="stack">
   <h1>Your account</h1>
   <p>Signed in as <%= Current.account.email %>.</p>
+
+  <section class="stack" aria-labelledby="passkeys-heading">
+    <h2 id="passkeys-heading">Passkeys</h2>
+    <% if @passkeys.any? %>
+      <ul class="list">
+        <% @passkeys.each do |passkey| %>
+          <li class="list__row">
+            <span><%= passkey.label %>.
+              <%= passkey.last_used_at ? "Last used #{passkey.last_used_at.in_time_zone(table_zone).strftime('%-d %b %Y')}" : "Not used yet" %>.</span>
+            <%= link_to "Remove", remove_account_passkey_path(passkey) %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p>No passkey yet. You can always sign in with an emailed link.</p>
+    <% end %>
+    <%= link_to "Add a passkey", new_account_passkey_path, class: "button button--secondary" %>
+  </section>
+
   <%= button_to "Sign out", session_path, method: :delete, class: "button button--secondary" %>
   <%= button_to "Sign out of other devices", other_sessions_path, method: :delete, class: "button button--secondary" %>
 </div>

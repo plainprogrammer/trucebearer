@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_120100) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_120200) do
   create_table "accounts", force: :cascade do |t|
     t.string "email", null: false
     t.string "name"
@@ -35,6 +35,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_120100) do
     t.index ["join_code"], name: "index_games_on_join_code_while_open", unique: true, where: "joining_closed_at IS NULL"
     t.index ["public_id"], name: "index_games_on_public_id", unique: true
     t.check_constraint "name IS NULL OR length(name) BETWEEN 1 AND 40", name: "games_name_is_none_or_1_to_40"
+  end
+
+  create_table "passkey_challenges", force: :cascade do |t|
+    t.string "nonce_digest", null: false
+    t.string "purpose", null: false
+    t.integer "account_id"
+    t.string "challenge", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["nonce_digest"], name: "index_passkey_challenges_on_nonce_digest", unique: true
+  end
+
+  create_table "passkeys", force: :cascade do |t|
+    t.integer "account_id", null: false
+    t.string "external_id", null: false
+    t.text "public_key", null: false
+    t.integer "sign_count", default: 0, null: false
+    t.string "label", null: false
+    t.datetime "last_used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_passkeys_on_account_id"
+    t.index ["external_id"], name: "index_passkeys_on_external_id", unique: true
   end
 
   create_table "phases", force: :cascade do |t|
@@ -125,6 +149,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_120100) do
     t.index ["seat_id"], name: "index_submissions_on_seat_id"
   end
 
+  add_foreign_key "passkeys", "accounts", on_delete: :cascade
   add_foreign_key "phases", "games"
   add_foreign_key "position_edits", "phases"
   add_foreign_key "reissues", "phases"

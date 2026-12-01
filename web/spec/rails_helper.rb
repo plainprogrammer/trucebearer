@@ -19,6 +19,7 @@ require_relative "support/game_flow"
 require_relative "support/secrecy_routes"
 require_relative "support/sign_in_env"
 require_relative "support/accounts"
+require_relative "support/fake_authenticator"
 
 # Requires supporting ruby files with custom matchers and macros, etc, in
 # spec/support/ and its subdirectories. Files matching `spec/**/*_spec.rb` are

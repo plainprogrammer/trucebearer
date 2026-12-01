@@ -76,11 +76,19 @@ Rails.application.routes.draw do
     get "check", to: "sign_in_checks#show", as: :sign_in_check
     post "code", to: "sign_in_codes#create", as: :sign_in_code
     post "again", to: "sign_in_agains#create", as: :sign_in_again
+    post "passkey/options", to: "passkey_sign_ins#options", as: :sign_in_passkey_options, defaults: { format: :json }
+    post "passkey", to: "passkey_sign_ins#create", as: :sign_in_passkey, defaults: { format: :json }
     get "link", to: "sign_in_links#show", as: :sign_in_link
     post "link", to: "sign_in_links#create"
   end
   get "account", to: "accounts#show", as: :account, format: false
-  get "account/passkeys/new", to: "passkeys#new", as: :new_account_passkey, format: false
+  scope "account", format: false do
+    get "passkeys/new", to: "passkeys#new", as: :new_account_passkey
+    post "passkeys/options", to: "passkeys#options", as: :account_passkey_options, defaults: { format: :json }
+    post "passkeys", to: "passkeys#create", as: :account_passkeys, defaults: { format: :json }
+    get "passkeys/:id/remove", to: "passkeys#remove", as: :remove_account_passkey, constraints: { id: /\d+/ }
+    delete "passkeys/:id", to: "passkeys#destroy", as: :account_passkey, constraints: { id: /\d+/ }
+  end
   delete "session", to: "sessions#destroy", as: :session, format: false
   delete "session/others", to: "other_sessions#destroy", as: :other_sessions, format: false
 

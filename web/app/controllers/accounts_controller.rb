@@ -3,5 +3,7 @@ class AccountsController < ApplicationController
   before_action :no_store
   before_action :require_account
 
-  def show; end
+  def show
+    @passkeys = Current.account.passkeys.order(:created_at, :id)
+  end
 end

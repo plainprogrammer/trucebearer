@@ -12,7 +12,7 @@ RSpec.describe "Forgery protection of the sign-in feature", type: :request do
 
   let(:account) { make_account }
 
-  def state = [ Account.count, Session.count, Account.pluck(:name) ]
+  def state = [ Account.count, Session.count, Account.pluck(:name), Passkey.count, PasskeyChallenge.count, SignInLink.count ]
 
   # The CSRF token the page of this browser holds, as the browser's own scripts and forms would send it.
   def token_for(browser, path = "/account")
@@ -79,6 +79,39 @@ RSpec.describe "Forgery protection of the sign-in feature", type: :request do
         browser.post "/sign-in/code", params: { sign_in_code: code }, headers: header
         expect(redirect_path(browser)).to eq("/account/passkeys/new")
       end
+    end
+  end
+
+  describe "the passkey routes (spec 042 D3, D9)" do
+    def csrf_header(browser, path) = { "X-CSRF-Token" => token_for(browser, path) }
+
+    it "refuses the two JSON routes of signing in without a token, and accepts them with one" do
+      browser = open_session
+      refused_without_token(browser, :post, "/sign-in/passkey/options", as: :json)
+      refused_without_token(browser, :post, "/sign-in/passkey", params: { credential: {} }, as: :json)
+
+      browser.post "/sign-in/passkey/options", headers: csrf_header(browser, "/sign-in"), as: :json
+      expect(browser.response).to have_http_status(:ok)
+      browser.post "/sign-in/passkey", params: { credential: {} }, headers: csrf_header(browser, "/sign-in"), as: :json
+      expect(browser.response).to have_http_status(:unprocessable_content) # past the token check: refused as a bad credential
+    end
+
+    it "refuses the two JSON routes of registering, and the removal, without a token, and accepts them with one" do
+      browser, = sign_in_session(account)
+      refused_without_token(browser, :post, "/account/passkeys/options", as: :json)
+      refused_without_token(browser, :post, "/account/passkeys", params: { credential: {} }, as: :json)
+
+      browser.post "/account/passkeys/options", headers: csrf_header(browser, "/account"), as: :json
+      expect(browser.response).to have_http_status(:ok)
+      browser.post "/account/passkeys", params: { credential: {} }, headers: csrf_header(browser, "/account"), as: :json
+      expect(browser.response).to have_http_status(:unprocessable_content)
+
+      passkey = account.passkeys.create!(external_id: "x", public_key: "y", label: "Added")
+      refused_without_token(browser, :delete, "/account/passkeys/#{passkey.id}")
+      expect(Passkey.exists?(passkey.id)).to be(true)
+      browser.delete "/account/passkeys/#{passkey.id}", headers: csrf_header(browser, "/account")
+      expect(redirect_path(browser)).to eq("/account")
+      expect(Passkey.exists?(passkey.id)).to be(false)
     end
   end
 
