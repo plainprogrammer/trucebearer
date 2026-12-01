@@ -86,6 +86,21 @@ RSpec.describe "Stylesheet rules" do
     expect(File.size?(File.join(Stylesheets::DIR, "styleguide.css")).to_i).to be <= 6 * 1024
   end
 
+  it "has the rules of the three #50 components, each under its own comment, within 560 bytes together, sharing the list's box (spec 050 AC-9.5)" do
+    css = File.read(File.join(Stylesheets::DIR, "components.css")) # the raw file, as the game card's check reads it
+    rules = Stylesheets.rules(Stylesheets.read(File.join(Stylesheets::DIR, "components.css")))
+    selectors = rules.flat_map { |selector, _| selector.split(",").map(&:strip) }
+    blocks = [ "Timeline", "Event log", "Supply-center table" ].map do |name|
+      css[/^  \/\* ---- #{Regexp.escape(name)} \(#50\)[^\n]* ---- \*\/.*?(?=\n  \/\* ----|\n\}|\z)/m].to_s
+    end
+
+    expect(blocks).to all(be_present)
+    expect(blocks.sum(&:bytesize)).to be <= 560
+    expect(selectors).to include(".timeline", ".event-log", ".event-log__row", ".sc-table")
+    box = rules.find { |_, body| body.include?("list-style: none") && body.include?("overflow: hidden") }&.first.to_s.split(",").map(&:strip)
+    expect(box).to include(".list", ".timeline", ".event-log") # the list's box is shared, not restated
+  end
+
   it "keeps the sign-in rules (the notice page, the header link and the hidden attribute) within 1,000 bytes (spec 042 AC-9.5)" do
     notice = File.read(File.join(Stylesheets::DIR, "components.css"))[/\/\* ---- Notice page \(#42\).*?(?=\/\* ---- Prose)/m]
     link = File.read(File.join(Stylesheets::DIR, "layout.css"))[/\/\* ---- Account link in the header \(#42\).*?(?=\/\* ---- App footer)/m]
