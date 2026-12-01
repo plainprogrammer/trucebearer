@@ -1,6 +1,6 @@
 # Repository layout
 
-How this repository is organized, and how work moves between the adjudicator gem and the Rails app. Written 24 November 2026.
+How this repository is organized, and how work moves between the adjudicator gem and the Rails app. Written 24 November 2026, updated 30 November 2026.
 
 ## Intent
 
@@ -15,7 +15,6 @@ The repository holds two projects: the `trucebearer-adjudicator` gem and the Rai
 ## Non-goals
 
 - Extracting the gem into its own repository. That can happen later if other projects want it.
-- Publishing the gem to RubyGems before the name is final.
 
 ## Approaches considered
 
@@ -25,12 +24,12 @@ The repository holds two projects: the `trucebearer-adjudicator` gem and the Rai
 | Rails at the root, gem in a subfolder | The common Rails setup, but every gem agent would inherit the Rails instructions | Rejected |
 | Two repositories | The strongest isolation, but the decision to keep one repository was already made | Rejected; pinning gives most of the same isolation |
 
-For how the app depends on the gem:
+For how the app depends on the gem (decided 30 November 2026: the app keeps pinning by git tag, and RubyGems releases are mainly for other people's use):
 
 | Approach | Trade-off | Outcome |
 |---|---|---|
-| **Pin to git tags** | A gem feature reaches the app only after a release | **Chosen.** The repository is public, so no credentials are needed, and nothing is published under a name that isn't final |
-| Publish to RubyGems and pin by version | The simplest Gemfile, but the name can't be withdrawn from the registry later | Later, once the name is final |
+| **Pin to git tags** | A gem feature reaches the app only after a release | **Chosen.** The app and the gem sometimes need to move in step, and the repository is public, so no credentials are needed |
+| Publish to RubyGems and pin by version | The simplest Gemfile, but the app would depend on a registry release instead of a tag in this repository | Not how the app pins. The gem is published too, for other users: the name `trucebearer-adjudicator` has been final since 30 November 2026, and every release from 0.3.1 on goes to RubyGems |
 | Local path | Instant, but every gem change reaches the app immediately | Rejected |
 
 ## Layout
@@ -72,7 +71,8 @@ Agent instructions live in `AGENTS.md` files so that tools other than Claude Cod
 2. **A gem agent picks it up.** The example becomes the first failing spec. Additions go under "Added" in the gem's `CHANGELOG.md`.
 3. **The gem changes its interface.** The pull request updates `adjudicator/docs/interface.md`, adds an entry under "Changed", and opens an "Interface change" Issue labeled `web`.
 4. **A release.** Run `bin/release major|minor|patch|X.Y.Z` in `adjudicator/`. It bumps the version, moves the "Unreleased" entries under it, regenerates `Gemfile.lock`, commits, and tags `adjudicator-vX.Y.Z`. It never pushes; it prints the push command for you to run. Run it first with `--dry-run` (for example `bin/release --dry-run minor`) to see the plan. Before 1.0, a minor version may break the interface and a patch version never does.
-5. **The app upgrades.** A pull request of its own moves the pin to the new tag, after reading the CHANGELOG and any open "Interface change" Issues.
+   - **Publishing to RubyGems.** From 0.3.1 on, every tagged release is also published. After the tag is pushed, the maintainer checks out the tag, runs `gem build` in `adjudicator/`, and runs `gem push` on the `.gem` file with their own RubyGems account and two-factor sign-in (MFA). `bin/release` never builds for the registry or pushes to it. The tags before 0.3.1 are not published, because their gemspec blocks pushing.
+5. **The app upgrades.** A pull request of its own moves the pin to the new git tag (`adjudicator-vX.Y.Z`, found with Bundler's `glob:`), after reading the CHANGELOG and any open "Interface change" Issues. The app never pins by RubyGems version. Each tag and its RubyGems release carry the same version, so the two never disagree.
 
 Each pull request touches one side only. Root files change in pull requests of their own.
 

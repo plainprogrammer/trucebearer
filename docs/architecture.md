@@ -65,6 +65,8 @@ Neither target includes the phase clock, the shared display or backups. Also out
 
 The playtest needs 0.2.0. 1.0 needs 0.3.0.
 
+The name `trucebearer-adjudicator` is final (decided 30 November 2026), and every release from 0.3.1 on is published to RubyGems for other users. The app still pins the gem by git tag. `docs/repository-layout.md` gives the reasons and the steps.
+
 ## The boundary between the gem and the app
 
 The gem knows maps as data, powers, provinces, coasts, units, order types, checking a single order against a position, adjudication of a full set of orders for a phase, retreat options, adjustment counts, the change of supply-center ownership after a fall (`TA.capture_centers`), working out the next phase (`TA.next_phase`), the solo victory (the number of supply centers that wins alone comes from the map data), and the resulting position. (`TA` is short for `Trucebearer::Adjudicator`, as in `adjudicator/docs/interface.md`.)
