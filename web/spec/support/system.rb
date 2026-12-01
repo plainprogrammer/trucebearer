@@ -31,12 +31,38 @@ module ViewportHelper
   end
 end
 
+# A virtual authenticator for the passkey specs (spec 042 D13): headless Chrome plays the phone's part, so the browser's own JSON
+# helpers, the Stimulus controller and the routes run together. `overrides` change what it does: user_verified: false (with user
+# verification required) makes the browser raise NotAllowedError at once, as a person cancelling does; user_consenting: false stalls.
+module VirtualAuthenticatorHelper
+  def with_virtual_authenticator(**overrides)
+    options = Selenium::WebDriver::VirtualAuthenticatorOptions.new
+    options.protocol = :ctap2
+    options.transport = :internal
+    options.resident_key = true
+    options.user_verification = true
+    options.user_verified = true
+    overrides.each { |name, value| options.public_send("#{name}=", value) }
+    authenticator = page.driver.browser.add_virtual_authenticator(options)
+    yield authenticator
+  ensure
+    authenticator&.remove!
+  end
+end
+
 RSpec.configure do |config|
   config.include ViewportHelper, type: :system
+  config.include VirtualAuthenticatorHelper, type: :system
 
   config.before(:each, type: :system) do
     driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 900 ]
   end
+
+  # An IP address cannot be a relying-party id, so the passkey specs run with the server as localhost. This is a before hook declared
+  # after the driven_by one: an around hook would run first, when the session is still rack_test and has no server. The Rails
+  # system-test server sets Capybara.always_include_port, so only the host is given.
+  config.before(:each, :localhost, type: :system) { Capybara.app_host = "http://localhost" }
+  config.after(:each, :localhost, type: :system) { Capybara.app_host = nil }
 end
 
 # Chrome 158 rejects the wildcard origin that Capybara 3.40.0 sends when it
@@ -55,7 +81,7 @@ module ChromeResetWithoutWildcardOrigin
     types = params[:storageTypes].to_s.split(",") - [ "cookies" ]
     server = Capybara.current_session.server
     if types.any? && server
-      super(cmd, origin: "http://#{server.host}:#{server.port}", storageTypes: types.join(","))
+      [ server.host, "localhost" ].uniq.each { |host| super(cmd, origin: "http://#{host}:#{server.port}", storageTypes: types.join(",")) }
     end
   end
 end
