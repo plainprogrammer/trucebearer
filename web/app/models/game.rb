@@ -220,7 +220,7 @@ class Game < ApplicationRecord
   def reissue_seat!(seat)
     token = Token.generate
     withdrew = transaction do
-      phase = phases.lock.find_by!(revealed_at: nil) # read under the lock, so a reveal can't slip in between
+      phase = phases.lock.find_by(revealed_at: nil) || raise(Over) # read under the lock, so a reveal can't slip in between; an over game has no phase to reissue in (spec 046 D11)
       seat.update!(token_digest: Token.digest(token))
       withdrawn = seat.clear_orders!(phase)
       Reissue.record!(phase: phase, seat: seat) # spec 026 D10: the reissue and its record stand or fall together

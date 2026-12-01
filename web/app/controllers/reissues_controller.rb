@@ -1,12 +1,15 @@
 class ReissuesController < ApplicationController
   before_action :require_host
   before_action :find_seat
+  before_action :game_over!, if: -> { @game.over? }, only: %i[show create] # an over game has no phase to reissue a seat in (spec 046 AC-7.5)
 
   def show; end
 
   def create
     flash[:seat_token] = @game.reissue_seat!(@seat)
     redirect_to game_seat_qr_path(@game.public_id, @seat.power)
+  rescue Game::Over # a reveal that ended the game landed after the check above
+    game_over!
   end
 
   # The new code, shown once (spec D6). A reload finds no token and goes back to the host page.

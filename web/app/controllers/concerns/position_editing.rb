@@ -22,6 +22,7 @@ module PositionEditing
   def find_open_phase
     @phase = find_phase(@game)
     return stranger!(@game) unless @phase && @phase.number <= @game.current_phase.number
+    return game_over! if @game.over?
     return if @phase.open?
 
     revealed
@@ -65,6 +66,8 @@ module PositionEditing
     redirect_to editor_path, status: :see_other
   rescue Phase::Revealed
     revealed
+  rescue Game::Over # a reveal that ended the game landed after the check above (spec 046 AC-7.5)
+    game_over!
   rescue Choose => error
     refuse(form, error.message)
   rescue RulesEngine::EditRefused => error

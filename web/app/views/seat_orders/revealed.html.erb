@@ -4,5 +4,11 @@
   <h1><%= @stepped_in_page ? "#{power_name(@seat.power)}'s orders" : "Your orders" %></h1>
   <%= render "phases/header", phase: @phase, power: @seat.power %>
   <%= render "shared/banner", kind: "danger", text: "The host has already revealed this phase. Your orders were not saved." %>
-  <%= link_to "Go to the current phase", orders_path_for(@game.current_phase.number), class: "button" %>
+  <% if @game.over? %>
+    <%# An over game has no current phase to go to: the link leads to the last results, never back to this page (spec 046 AC-7.5). %>
+    <% last = @game.current_phase.number %>
+    <%= link_to "See the results", (@stepped_in_page ? game_host_results_path(@game.public_id, last) : game_seat_results_path(@game.public_id, last)), class: "button" %>
+  <% else %>
+    <%= link_to "Go to the current phase", orders_path_for(@game.current_phase.number), class: "button" %>
+  <% end %>
 </div>
