@@ -1,0 +1,10 @@
+<%# One time a seat said the board in the app does not match the table (spec 049 D11, spec 050 D4): the power, when, and how it ended. The entry carries no
+    note and this file never asks for one. locals: entry (a Game::BoardFlagEntry), host %>
+<%= power_badge(entry.power) %> <span>said the board doesn't match the table</span> <span class="text-muted"><%= table_time(entry.created_at) %></span>
+<% if entry.cleared_by == "edit" %>
+  <span>the host changed the board</span> <span class="text-muted"><%= table_time(entry.cleared_at) %></span>
+<% elsif entry.cleared_by == "dismissed" %>
+  <span>the host looked at it and left the board as it is</span> <span class="text-muted"><%= table_time(entry.cleared_at) %></span>
+<% elsif entry.left_open? %>
+  <span>still open when the phase was revealed</span>
+<% end %>

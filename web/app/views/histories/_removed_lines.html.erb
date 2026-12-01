@@ -1,7 +1,8 @@
-<%# What a removed phase held that is not secret: a power or a board change and a time, never an order or a count (spec 047 D12, spec 050 D4). The host's alone.
+<%# What a removed phase held that is not secret: a power or a board change or a board flag and a time, never an order or a count (spec 047 D12, spec 050 D4). The host's alone.
     locals: discarded (the record's snapshot) %>
 <ul class="list" data-removed>
   <% discarded["step_ins"].each do |item| %><li class="list__row"><%= power_badge(item["power"]) %> <span>stepped in</span> <span class="text-muted"><%= table_time(Time.iso8601(item["at"])) %></span></li><% end %>
   <% discarded["seat_reissues"].each do |item| %><li class="list__row"><%= power_badge(item["power"]) %> <span>seat reissued</span> <span class="text-muted"><%= table_time(Time.iso8601(item["at"])) %></span></li><% end %>
   <% discarded["board_changes"].each do |item| %><li class="list__row"><span>board changed: <%= position_edit_text(item["detail"]) %></span> <span class="text-muted"><%= table_time(Time.iso8601(item["at"])) %></span></li><% end %>
+  <% discarded.fetch("drift_flags", []).each do |item| %><li class="list__row"><%= power_badge(item["power"]) %> <span>said the board doesn't match the table</span> <span class="text-muted"><%= table_time(Time.iso8601(item["at"])) %></span></li><% end %>
 </ul>

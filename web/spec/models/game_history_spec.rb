@@ -177,7 +177,7 @@ RSpec.describe GameHistory do
       entries = [ flag.new(kind: :flag, created_at: instant, phase: game.history.first, id: 1, host_only: false),
                   flag.new(kind: :flag, created_at: instant, phase: game.history.first, id: 2, host_only: true) ]
       stub_const("Game::HISTORY_SOURCES", Game::HISTORY_SOURCES + [ :flag_entries ])
-      stub_const("Game::SEAT_HISTORY_ORDER", Game::SEAT_HISTORY_ORDER.merge(flag: 5)) # its own place, so no tie decides the order
+      stub_const("Game::SEAT_HISTORY_ORDER", Game::SEAT_HISTORY_ORDER.merge(flag: 9)) # its own place, so no tie decides the order
       Game.class_eval { define_method(:flag_entries) { entries } }
       begin
         expect(GameHistory.new(game, host: false).timeline.last.entries.map(&:id)).to eq([ 1 ]) # a seat gets the first only
@@ -187,9 +187,9 @@ RSpec.describe GameHistory do
       end
     end
 
-    it "leaves the readers of the existing kinds and their order untouched" do
-      expect(Game::HISTORY_SOURCES).to eq(%i[reissue_history step_in_history position_edit_history reveal_entries reopening_entries draw_entries])
-      expect(Game::SEAT_HISTORY_ORDER).to eq(reissue: 0, step_in: 1, position_edit: 2, reveal: 3, reopening: 4, draw: 4)
+    it "lists the readers of the kinds and their order, the board flag between the step-in and the position edit" do
+      expect(Game::HISTORY_SOURCES).to eq(%i[reissue_history step_in_history board_flag_history position_edit_history reveal_entries reopening_entries draw_entries])
+      expect(Game::SEAT_HISTORY_ORDER).to eq(reissue: 0, step_in: 1, board_flag: 2, position_edit: 3, reveal: 4, reopening: 5, draw: 5)
     end
   end
 

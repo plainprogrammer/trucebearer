@@ -436,7 +436,7 @@ RSpec.describe "The game history page", type: :request do
       reveal_at(instant, 1)
       flag = Data.define(:kind, :created_at, :phase, :id, :host_only) { def host_only? = host_only }
       stub_const("Game::HISTORY_SOURCES", Game::HISTORY_SOURCES + [ :flag_entries ])
-      stub_const("Game::SEAT_HISTORY_ORDER", Game::SEAT_HISTORY_ORDER.merge(flag: 5))
+      stub_const("Game::SEAT_HISTORY_ORDER", Game::SEAT_HISTORY_ORDER.merge(flag: 9))
       Game.class_eval do
         define_method(:flag_entries) do
           [ flag.new(kind: :flag, created_at: Time.utc(2026, 12, 1, 12, 0, 1), phase: history.first, id: 1, host_only: false),

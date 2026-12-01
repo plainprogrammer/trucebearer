@@ -235,12 +235,13 @@ class Game < ApplicationRecord
 
   # The readers of the history's events (spec 050 D4, the merge point): each is a method of Game that answers a list of entries. An entry answers
   # `kind` (a symbol with a place in SEAT_HISTORY_ORDER), `created_at`, `phase`, `id` and `host_only?`. A new kind of event is three additions: a reader here,
-  # a place in the kind order and a template in app/views/histories/entries (board drift, #49).
-  HISTORY_SOURCES = %i[reissue_history step_in_history position_edit_history reveal_entries reopening_entries draw_entries].freeze
+  # a place in the kind order and a template in app/views/histories/entries (board drift, #49, was the first to use it).
+  HISTORY_SOURCES = %i[reissue_history step_in_history board_flag_history position_edit_history reveal_entries reopening_entries draw_entries].freeze
 
   # Spec 026 D11: the kind order at one instant. A reveal comes last of the seat events, because it closes the phase they belong to, and a
-  # reopening comes after the reveal it undoes (spec 047 D12). A draw shares the reopening's place and is told apart by its rank (spec 050 D4).
-  SEAT_HISTORY_ORDER = { reissue: 0, step_in: 1, position_edit: 2, reveal: 3, reopening: 4, draw: 4 }.freeze
+  # reopening comes after the reveal it undoes (spec 047 D12). A draw shares the reopening's place and is told apart by its rank (spec 050 D4). A board
+  # flag comes before the position edit that ends it (spec 049 D11), so at one instant the flag reads first.
+  SEAT_HISTORY_ORDER = { reissue: 0, step_in: 1, board_flag: 2, position_edit: 3, reveal: 4, reopening: 5, draw: 5 }.freeze
 
   # One reveal as a row of the history: it answers what the other rows answer, so the partial names no constant. It holds
   # the phase and nothing else, and only a revealed phase is ever wrapped.
