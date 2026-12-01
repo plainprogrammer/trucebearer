@@ -1,7 +1,7 @@
 # Feature 043: Hosts sign in, and the host link is retired
 
-**Status:** Draft
-**Version:** 0.2.2
+**Status:** Approved
+**Version:** 1.0.0
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #43 (decisions: #32 closing comment and the passphrase comment of 30 November 2026)
@@ -13,10 +13,11 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.0.0 | 2026-12-01 | Approved at Gate A by the coordinator under the maintainer's delegation. The maintainer approved D5 (a valid host cookie also proves a claim), the shape of the return piece (D12, confirmed to #44) and the same-account redirect (D4 check 1). No text change besides this row, the status and the marks on D5 |
 | 0.2.2 | 2026-12-01 | D12 registers a second target, a game's own page (`/games/<12 characters>`), for #44's return after claiming a seat (spec 044 D4), and names the cookie `sign_in_return`; AC-4.13 follows |
 | 0.2.1 | 2026-12-01 | Patch after the second Fable review (approve with minor fixes, no blocking left): AC-3.1, AC-3.2, AC-3.3 and AC-3.7 are scoped to the host-only routes and say what the "host or seat" routes do; AC-1.3, AC-4.15 and AC-5.3 name the host account's redirect; D12 takes the path after a successful sign-in; the digest's readers agree in FR-2 and AC-3.8; and small wording fixes |
 | 0.2.0 | 2026-12-01 | Changed after the first Fable review (changes required: 6 blocking, 24 non-blocking; all taken).<br>• **B1:** the account that already hosts a game is sent to its host page by the link, by the claim `GET` and by the claim `POST`, and AC-4.3 and AC-4.4 now agree (D4).<br>• **B2:** a table of the host routes is added and the ACs point at it.<br>• **B3:** the claim `POST` has its own order of checks (D4).<br>• **B4:** on the cookie path no token enters the page, and a present `token` is the only proof considered (D4, D5).<br>• **B5:** the amendment list now covers specs 022, 023, 024, 046 and 121 and three README sections (Story 11).<br>• **B6:** the passkey landing is JSON, and the places a token may appear are listed (AC-4.7, AC-4.9).<br>• Non-blocking: the return cookie's life cycle and name clash (D12), exactly-one check constraint, restrict FK, migration notes, split and testable ACs, placeholders removed, a rule for a host signing in on a player's phone (AC-3.6) |
-| 0.1.0 | 2026-12-01 | First draft, for review and Gate A. The maintainer answered the four product questions on 1 December 2026, all as recommended (D3, D4, D6, D8); for Q2 a signed-out host returns to the claim page after signing in, through one narrow return path (D12). D5 (a host cookie also proves a claim) is this draft's own and is put to the maintainer at Gate A |
+| 0.1.0 | 2026-12-01 | First draft, for review and Gate A. The maintainer answered the four product questions on 1 December 2026, all as recommended (D3, D4, D6, D8); for Q2 a signed-out host returns to the claim page after signing in, through one narrow return path (D12). D5 (a host cookie also proves a claim) was this draft's own and the maintainer approved it at Gate A |
 
 ## Problem Statement
 
@@ -67,7 +68,7 @@ This spec makes hosting a game belong to an account. Creating a game needs one, 
 
 On the link path the token is a hidden field of the claim page. On the cookie path the page and its form carry no token and the `POST` reads the cookie again. After sign-in the person returns to the claim page through D12's one narrow path, and there is a button to press: signing in alone claims nothing. After a claim the link grants nothing: for the new host it is the redirect of check 1, and for everyone else the stranger 404.
 
-**D5. A valid host cookie proves the token too, so a playtest host who never saved the link is not locked out (added by this spec, for the maintainer at Gate A; the Issue says existing games are attached).** The link was shown once, and many playtest hosts hold only the cookie. A valid `host_<id>` cookie (the signed token that matches the digest, as `host?` checked it in the playtest) is accepted as the proof of D3 when the request carries no `token`: `GET /games/:id/host-link` from a browser with a valid cookie for that game is the claim page of D4, and the cookie's value is never written into a page, a form or a header. The cookie never grants a host right. The home page lists such games under "Claim your games" (D6) whether or not the browser is signed in. A cookie that no longer verifies is deleted by the stranger response, as today. The three readers of a `host_<id>` cookie are the proof (this decision), the "Claim your games" list (D6) and the stranger response's clean-up, all through one method that says whether the cookie is a valid proof.
+**D5. A valid host cookie proves the token too, so a playtest host who never saved the link is not locked out (added by this spec and approved by the maintainer at Gate A, 1 December 2026; the Issue says existing games are attached).** The link was shown once, and many playtest hosts hold only the cookie. A valid `host_<id>` cookie (the signed token that matches the digest, as `host?` checked it in the playtest) is accepted as the proof of D3 when the request carries no `token`: `GET /games/:id/host-link` from a browser with a valid cookie for that game is the claim page of D4, and the cookie's value is never written into a page, a form or a header. The cookie never grants a host right. The home page lists such games under "Claim your games" (D6) whether or not the browser is signed in. A cookie that no longer verifies is deleted by the stranger response, as today. The three readers of a `host_<id>` cookie are the proof (this decision), the "Claim your games" list (D6) and the stranger response's clean-up, all through one method that says whether the cookie is a valid proof.
 
 **D6. "Your games" is the home page's list; an empty one says so (decided by the maintainer, 1 December 2026, Q3).** The existing "Your games" section stays on the home page. For a signed-in browser it holds the games the account hosts plus the guest games the browser's cookies prove, one card per game, newest first, with "You host this game" on the hosted ones. A game that is both hosted and held through a seat cookie is one card, to the host's own seat page when the browser holds that seat and to the host page otherwise (spec 028 D5). The list is built from one or more sources, each a method that returns entries for the browser (the account's source returns at most its 40 newest games, as the cookie source examines at most 40 ids, spec 028 D2); a later source is added by naming it in one list, and #44 adds its claimed seats that way (D10). Below it, "Claim your games" lists each claimable game of D5, as a `.game-card` linking to its claim page, with the line "Claim it to keep hosting it." The signed-out home page lists guest seats only (and "Claim your games" when it holds a valid host cookie), with "Sign in to host a game" in place of "Create a game". When a signed-in browser has no card of any kind, the home page draws `.empty-state` in place of the list, which says the browser has no games yet; the two buttons stay under it. No page lists games by account to anyone but the signed-in account.
 
@@ -277,11 +278,11 @@ One migration: `games.host_account_id` (integer, null, indexed, foreign key to `
 
 ## Open Questions
 
-The maintainer answered the four product questions on 1 December 2026, all as recommended. One thing in this draft is not from those answers and is put to the maintainer at Gate A: D5, where a valid host cookie also proves a claim, so that a playtest host who never saved the link can still attach their game.
+The maintainer answered the four product questions on 1 December 2026, all as recommended. D5, where a valid host cookie also proves a claim so that a playtest host who never saved the link can still attach their game, was added by this spec and approved by the maintainer at Gate A on 1 December 2026.
 
 | # | Question | Decision |
 |---|---|---|
-| Q1 | How existing playtest games attach | A signed-in person who opens a valid host link gets a confirmation page and claims the game once; after that the link and the old host cookie grant nothing (D3). A lost account is reassigned by the rake task (D8). The cookie as a second proof is D5, put to the maintainer at Gate A |
+| Q1 | How existing playtest games attach | A signed-in person who opens a valid host link gets a confirmation page and claims the game once; after that the link and the old host cookie grant nothing (D3). A lost account is reassigned by the rake task (D8). The cookie as a second proof is D5, approved at Gate A |
 | Q2 | What the link does after retirement | D4's ordered checks: signed out goes through sign-in and returns to the claim page by one narrow return path with no open redirect, a small named piece that #44 may reuse (D12); the stranger 404 otherwise |
 | Q3 | The empty state and where "Your games" lives | The home page; `.empty-state` for a signed-in browser with no games; "Sign in to host a game" for a signed-out one (D6) |
 | Q4 | Handing a game over or a co-host | Not in 1.0; the maintainer reassigns with a task (D8) |
