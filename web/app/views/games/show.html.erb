@@ -8,6 +8,7 @@
   <p><%= @ordered %> of <%= @units %> units ordered.</p>
   <%= render "step_ins/notices", seat: @seat, phase: @phase %>
   <%= render "positions/notice", game: @game, phase: @phase %>
+  <%= render "phases/skipped_note", game: @game %>
   <%= link_to "Enter orders", game_seat_orders_path(@game.public_id, @phase.number), class: "button", id: "enter-orders" %>
   <p>Keep this page. The host reveals each phase when the table is ready.</p>
   <%= render "phases/status", game: @game, phase: @phase, level: 2 %>

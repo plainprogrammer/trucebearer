@@ -4,6 +4,7 @@
   <h1>Your game</h1>
   <%= render "hosts/game_name", game: @game %>
   <%= render "phases/header", phase: @phase %>
+  <%= render "phases/skipped_note", game: @game %>
   <%= render "results/live", game: @game, phase: @phase %>
   <%= render "results/section", results: @results, kind: :host, game: @game, earlier: [], banners: true, skip: false if @results %>
 
