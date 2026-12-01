@@ -1,3 +1,4 @@
 <%# The Game over line (spec 046 D11), written through the banner so its glyph is. It is drawn once on the seat page, once on the host page
-    and above the last revealed phase's rows on a results page. locals: game %>
+    and above the last revealed phase's rows on a results page. locals: game, history_link (optional, true unless the page links to the history itself, spec 050 D3) %>
 <%= render "shared/banner", kind: "info", marker: "game-over", text: game_over_text(game) %>
+<%= link_to "Game history", game_history_path(game.public_id), class: "button button--secondary" if local_assigns.fetch(:history_link, true) %>

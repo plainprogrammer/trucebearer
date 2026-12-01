@@ -22,6 +22,7 @@
     <% end %>
     <p>Keep this page. The host reveals each phase when the table is ready.</p>
     <%= render "phases/status", game: @game, phase: @phase, level: 2 %>
+    <%= link_to "Game history", game_history_path(@game.public_id), class: "button button--secondary" if @game.history.exists? %>
   <% end %>
   <% if @host %>
     <section class="host-section stack" aria-labelledby="host-link-heading">

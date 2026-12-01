@@ -2,6 +2,7 @@
 
 <div class="stack">
   <h1>Results</h1>
-  <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: [], banners: false, skip: false %>
+  <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: [], banners: false, skip: false, history_link: false %>
+  <%= link_to "Game history", game_history_path(@game.public_id), class: "button button--secondary" %>
   <%= link_to "Your seat", game_path(@game.public_id), class: "button button--secondary" %>
 </div>

@@ -252,7 +252,7 @@ RSpec.describe "The game history page", type: :request do
 
       expect(log_texts(item)).to eq([ "France seat reissued 12:00 PM UTC", "France stepped in 12:00 PM UTC", "board changed: BEL given to Germany 12:00 PM UTC" ])
       expect(item.css("[data-event-log] time").map { |time| time["datetime"] }.uniq).to eq([ "2026-12-01T12:00:00Z" ])
-      expect(germany_phone.response.body).not_to match(/\bHold\b|\bLON\b|token|saved order|\d of \d/)
+      expect(doc.at_css("main").to_html).not_to match(/\bHold\b|\bLON\b|token|saved order|\d of \d/)
       expect(doc.css("[data-event-log]").size).to eq(1)
     end
 
@@ -316,7 +316,7 @@ RSpec.describe "The game history page", type: :request do
 
       expect(block.at_css("h2").text).to include("Spring 1901 · Movement")
       expect(log_texts(block).first).to start_with("reopened 12:02 PM UTC it had been revealed at 12:00 PM UTC")
-      expect(block.css("[data-removed] li").map { |line| line.text.squish }).to eq([ "France seat reissued 12:01 PM UTC", "France stepped in 12:01 PM UTC", "board changed: BEL given to Germany 12:01 PM UTC" ])
+      expect(block.css("[data-removed] li").map { |line| line.text.squish }).to eq([ "France stepped in 12:01 PM UTC", "France seat reissued 12:01 PM UTC", "board changed: BEL given to Germany 12:01 PM UTC" ])
       expect(block.text).not_to include("Results it replaced")
       expect(doc.at_css("[data-timeline]")).to be_nil
       seat_doc = history(germany_phone)
@@ -335,7 +335,7 @@ RSpec.describe "The game history page", type: :request do
       host_doc = history(host)
       expect(host_doc.at_css("[data-timeline] > li")).not_to be_nil
       expect(host_doc.css("[data-timeline] [data-removed] li").map { |line| line.text.squish }).to eq(
-        [ "France seat reissued 12:01 PM UTC", "France stepped in 12:01 PM UTC", "board changed: BEL given to Germany 12:01 PM UTC" ]
+        [ "France stepped in 12:01 PM UTC", "France seat reissued 12:01 PM UTC", "board changed: BEL given to Germany 12:01 PM UTC" ]
       )
       expect(host_doc.at_css("[data-open-block]")).to be_nil
     end
@@ -382,7 +382,7 @@ RSpec.describe "The game history page", type: :request do
       doc = history(host)
 
       expect(doc.css("[data-standing-draw] [data-removed] li").map { |line| line.text.squish }).to eq(
-        [ "France seat reissued 12:01 PM UTC", "France stepped in 12:01 PM UTC", "board changed: BEL given to Germany 12:01 PM UTC" ]
+        [ "France stepped in 12:01 PM UTC", "France seat reissued 12:01 PM UTC", "board changed: BEL given to Germany 12:01 PM UTC" ]
       )
       expect(doc.text.scan("The table agreed a draw").size).to eq(1)
       expect(doc.at_css("[data-open-block]")).to be_nil

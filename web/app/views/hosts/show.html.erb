@@ -29,6 +29,7 @@
       <%= link_to "Reveal orders", game_reveal_path(@game.public_id, @phase.number), class: "button" %>
       <%= link_to "Edit the board", game_position_path(@game.public_id, @phase.number), class: "button button--secondary" %>
     <% end %>
+    <%= link_to "Game history", game_history_path(@game.public_id), class: "button button--secondary" %>
     <%= link_to "Reopen #{@reopenable.title}", game_reopen_path(@game.public_id, @reopenable.number), class: "button button--secondary" if @reopenable %>
     <% if @game.open? %>
       <% join_link = join_game_url(@game.join_code) %>
