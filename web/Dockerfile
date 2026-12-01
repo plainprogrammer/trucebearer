@@ -76,6 +76,10 @@ ARG TRUCEBEARER_COMMIT=""
 ENV TRUCEBEARER_VERSION=$TRUCEBEARER_VERSION \
     TRUCEBEARER_COMMIT=$TRUCEBEARER_COMMIT
 
+# Kamal checks this label on every image it pulls, and refuses one whose value is not the service name in config/deploy.yml.
+# Kamal sets it itself when it builds an image; the image the Web image job publishes needs it here.
+LABEL service="web"
+
 # Entrypoint prepares the database.
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]
 

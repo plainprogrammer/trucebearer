@@ -150,10 +150,38 @@ RSpec.describe "The Kamal deploy configuration" do
     end
   end
 
-  describe "the registry" do
-    it "is the local one Kamal starts itself, so no outside account is needed" do
-      expect(deploy.dig("registry", "server")).to eq("localhost:5555")
-      expect(deploy["registry"]).not_to include("username", "password")
+  # Issue #54: the app is deployed from the image the Web image job publishes for a tag, never built on the deploy machine. Kamal
+  # always logs in to a registry that is not on localhost, even to pull a public image, so the login is read from the deploy
+  # machine's environment through .kamal/secrets.
+  describe "the registry and the image" do
+    let(:secret_lines) { File.readlines(Rails.root.join(".kamal/secrets")).reject { |line| line.strip.start_with?("#") }.join }
+
+    it "pulls the published image from ghcr.io, under the repository's own name" do
+      expect(deploy["image"]).to eq("plainprogrammer/trucebearer")
+      expect(deploy.dig("registry", "server")).to eq("ghcr.io")
+    end
+
+    it "names the image the Web image job publishes, ghcr.io/<owner>/<repo>" do
+      workflow = Rails.root.join("../.github/workflows/web-image.yml")
+      skip "the workflow is outside this folder" unless workflow.exist?
+
+      expect(workflow.read).to include("images: ghcr.io/${{ github.repository }}")
+      expect("#{deploy.dig('registry', 'server')}/#{deploy['image']}").to eq("ghcr.io/plainprogrammer/trucebearer")
+    end
+
+    it "takes the registry user name and token as secrets from the deploy machine, with no value in the file" do
+      expect(deploy.dig("registry", "username")).to eq([ "KAMAL_REGISTRY_USERNAME" ])
+      expect(deploy.dig("registry", "password")).to eq([ "KAMAL_REGISTRY_PASSWORD" ])
+      expect(secret_lines).to match(/^KAMAL_REGISTRY_USERNAME=\$KAMAL_REGISTRY_USERNAME$/)
+      expect(secret_lines).to match(/^KAMAL_REGISTRY_PASSWORD=\$KAMAL_REGISTRY_PASSWORD$/)
+    end
+
+    it "starts no registry of its own on the deploy machine" do
+      expect(deploy.dig("registry", "server")).not_to start_with("localhost")
+    end
+
+    it "has no active build arguments, remote builder or build secrets, so nothing is built from the deploy file alone" do
+      expect(deploy["builder"]).not_to include("args", "remote", "secrets")
     end
   end
 end
