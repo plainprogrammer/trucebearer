@@ -33,6 +33,22 @@
     <%= link_to "Add a passkey", new_account_passkey_path, class: "button button--secondary" %>
   </section>
 
+  <section class="stack" aria-labelledby="seats-heading">
+    <h2 id="seats-heading">Your seats</h2>
+    <% if @claimed.any? %>
+      <% @claimed.each do |seat| %>
+        <% title = seat_game_title(seat.game) %>
+        <div class="stack" data-seat="<%= seat.game.public_id %>">
+          <p><%= title %>. <%= power_badge(seat.power) %></p>
+          <%= link_to "Open", game_path(seat.game.public_id), class: "button", "aria-label": "Open #{power_name(seat.power)} in #{title}" %>
+          <%= link_to "Release", release_account_seat_path(seat.game.public_id), class: "button button--secondary", "aria-label": "Release #{power_name(seat.power)} in #{title}" %>
+        </div>
+      <% end %>
+    <% else %>
+      <p>You have not claimed a seat.</p>
+    <% end %>
+  </section>
+
   <%= button_to "Sign out", session_path, method: :delete, class: "button button--secondary" %>
   <%= button_to "Sign out of other devices", other_sessions_path, method: :delete, class: "button button--secondary" %>
 </div>

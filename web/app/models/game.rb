@@ -342,7 +342,8 @@ class Game < ApplicationRecord
       phase = phases.lock.find_by(revealed_at: nil) || raise(Over) # read under the lock, so a reveal can't slip in between; an over game has no phase to reissue in (spec 046 D11)
       seat.reload
       became_held = !seat.held?
-      seat.update!(token_digest: Token.digest(token), held_since: seat.held_since || Time.current)
+      seat.account_id_will_change! # a claim ends with the token (spec 044 D7): the NULL is written with the new digest, never left to change tracking
+      seat.update!(token_digest: Token.digest(token), held_since: seat.held_since || Time.current, account_id: nil)
       withdrawn = seat.clear_orders!(phase)
       Reissue.record!(phase: phase, seat: seat) # spec 026 D10: the reissue and its record stand or fall together
       withdrawn # the block's value, as before: whether a submission was removed (spec 024 D3)

@@ -46,10 +46,11 @@ RSpec.describe "The header link", type: :request do
       page = Nokogiri::HTML5(response.body)
       page.css("header a.app-header__link").each(&:remove)
       page.css("main a.button[href='/games/new'], main a.button[href='/sign-in']").each(&:remove) # the home page's host button (spec 043 D6)
+      page.css("section.callout").each(&:remove) # the seat page's offer differs by design: it names the account (spec 044 D3, D16)
       page.to_html.gsub(/\s+/, " ")
     end
 
-    it "get the same game pages, apart from the header link and the home page's host button" do
+    it "get the same game pages, apart from the header link, the home page's host button and the claim callout" do
       created = create_game(power: "england")
       id = created.game.public_id
       paths = [ "/", "/games/#{id}", "/games/#{id}/host", "/about", "/join", "/games/#{id}/phases/1/orders" ]
@@ -65,6 +66,25 @@ RSpec.describe "The header link", type: :request do
         expect(signed_in.response.status).to eq(signed_out.response.status), path
         expect(body_without_link(signed_in.response)).to eq(body_without_link(signed_out.response)), path
       end
+    end
+
+    it "differ on the seat page only by the claim callout: the signed-in offer names the account, the signed-out offer does not (spec 044 D3)" do
+      created = create_game(power: "england")
+      id = created.game.public_id
+      seat_cookie = created.session.cookies["seat_#{id}"] # the host's own seat, as a guest holds it; neither browser is the host account
+      signed_out = open_session.tap { |session| session.cookies["seat_#{id}"] = seat_cookie }
+      signed_in = open_session.tap { |session| session.cookies["seat_#{id}"] = seat_cookie }
+      signed_in.cookies["account_session"] = sign_in_session(make_account(email: "ann@example.org")).first.cookies["account_session"]
+
+      signed_out.get "/games/#{id}"
+      signed_in.get "/games/#{id}"
+      out_box = Nokogiri::HTML5(signed_out.response.body).at_css("section.callout")
+      in_box = Nokogiri::HTML5(signed_in.response.body).at_css("section.callout")
+
+      expect(out_box.text).not_to include("ann@example.org")
+      expect(out_box.at_css("button").text.strip).to eq("Sign in to claim this seat")
+      expect(in_box.text).to include("ann@example.org")
+      expect(in_box.at_css("button").text.strip).to eq("Claim this seat")
     end
 
     it "mentions no account on a stranger response" do

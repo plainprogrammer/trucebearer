@@ -7,5 +7,8 @@
   <% else %>
     <p>Nobody holds this seat. The orders you entered for this phase are deleted with the reissue. Show the new QR code to the player who takes it.</p>
   <% end %>
+  <% if @seat.claimed? %>
+    <p>An account has claimed this seat. Reissuing it removes the claim, so that account no longer opens the seat.</p>
+  <% end %>
   <p>If you open the new link on your own phone, that counts as stepping into this seat: you will be asked to confirm, and it is recorded.</p>
 <% end %>

@@ -24,6 +24,7 @@ Rails.application.routes.draw do
     get "host-link", to: "host_links#show", as: :game_host_link
     post "host-link", to: "host_links#create"
     get "seat-link", to: "seat_links#show", as: :game_seat_link
+    post "seat/claim", to: "seat_claims#create", as: :game_seat_claim # spec 044: a guest claims the seat their cookie holds, with their account
     get "host/close", to: "closings#show", as: :game_close
     post "host/close", to: "closings#create"
     get "host/seats/:power/reissue", to: "reissues#show", as: :game_reissue
@@ -107,6 +108,9 @@ Rails.application.routes.draw do
     post "passkeys", to: "passkeys#create", as: :account_passkeys, defaults: { format: :json }
     get "passkeys/:id/remove", to: "passkeys#remove", as: :remove_account_passkey, constraints: { id: /\d+/ }
     delete "passkeys/:id", to: "passkeys#destroy", as: :account_passkey, constraints: { id: /\d+/ }
+    # Releasing a claimed seat (spec 044 D9): a seat is named by its game's public id, which is unique for an account (D8).
+    get "seats/:public_id/release", to: "seat_releases#show", as: :release_account_seat, constraints: { public_id: %r{[^/]+} }
+    delete "seats/:public_id", to: "seat_releases#destroy", as: :account_seat, constraints: { public_id: %r{[^/]+} }
   end
   delete "session", to: "sessions#destroy", as: :session, format: false
   delete "session/others", to: "other_sessions#destroy", as: :other_sessions, format: false

@@ -1,0 +1,6 @@
+<% content_for :title, "Release a seat" %>
+
+<%= render layout: "shared/confirm", locals: { title: "Release #{power_name(@seat.power)}?", confirm_label: "Release the seat",
+      confirm_path: account_seat_path(@seat.game.public_id), confirm_method: :delete, cancel_path: account_path } do %>
+  <p>Your account will stop opening this seat. A phone that already holds it keeps it. You can claim it again from the seat page.</p>
+<% end %>

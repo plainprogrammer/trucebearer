@@ -493,8 +493,9 @@
     cursor: default;
   }
 
-  /* ---- Host section: the host's controls, apart from a player's own content ---- */
-  .host-section {
+  /* ---- Host section: the host's controls, apart from a player's own content; the claim callout (#44) shares its ground ---- */
+  .host-section,
+  .callout {
     padding: var(--space-4);
     background: var(--color-ice-pale);
     border-radius: var(--radius);
