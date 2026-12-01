@@ -61,7 +61,11 @@ class Seat < ApplicationRecord
   def save_orders!(phase, entries, submit: false)
     before = nil
     saved = Phase.transaction do
-      phase.lock!
+      begin
+        phase.lock!
+      rescue ActiveRecord::RecordNotFound
+        raise Phase::Gone # a reopening removed the phase under this save (spec 047 D10)
+      end
       raise Phase::Revealed unless phase.open?
       raise Stale unless Seat.exists?(id: id, token_digest: token_digest)
 

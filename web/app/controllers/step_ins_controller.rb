@@ -7,7 +7,12 @@ class StepInsController < ApplicationController
   def show; end
 
   def create
-    row = StepIn.record!(phase: @phase, seat: @seat) # written before the redirect, so before any page shows an order (AC-2.1)
+    row = begin
+      StepIn.record!(phase: @phase, seat: @seat) # written before the redirect, so before any page shows an order (AC-2.1)
+    rescue Phase::Gone # a reopening removed the phase since the confirmation was drawn (spec 047 D10)
+      flash[:banner] = { "kind" => "info", "text" => "That phase was taken back. Check the open phase and confirm again." }
+      return redirect_to(game_step_in_path(@game.public_id, @seat.power, @game.current_phase.number), status: :see_other)
+    end
     remember_step_in(@game, row)
     redirect_to game_step_in_orders_path(@game.public_id, @seat.power, @phase.number), status: :see_other
   end

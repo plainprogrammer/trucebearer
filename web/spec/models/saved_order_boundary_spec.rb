@@ -34,11 +34,15 @@ RSpec.describe "The saved-orders boundary" do
     expect(outside).to be_empty, "reads orders outside the seat and its own controller: #{outside.map(&:first).join(', ')}"
   end
 
-  it "reads a whole phase's orders in one place, Phase's reveal (AC-7.8)" do
+  it "reads a whole phase's orders in three places, all in Phase: the reveal, the reopening's total and its removal (AC-7.8, spec 047 D13)" do
     phase = File.read(File.join(root, "app/models/phase.rb"))
     reveal = phase[/def reveal!.*?\n  end\n/m]
+    lines = phase.lines.select { |line| line.match?(name) }
 
-    expect(phase.scan(name).size).to eq(1)
+    expect(lines.size).to eq(3) # the pattern matches code lines only: no comment of the file names the model or the table
+    expect(lines.grep(/\A\s*#/)).to be_empty
     expect(reveal).to include("SavedOrder.joins(:seat).where(phase_id: id)")
+    expect(phase).to include("def order_total = SavedOrder.where(phase_id: id).count")
+    expect(phase).to include("def discard_orders! = SavedOrder.where(phase_id: id).destroy_all")
   end
 end

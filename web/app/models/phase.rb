@@ -3,6 +3,7 @@
 class Phase < ApplicationRecord
   belongs_to :game
   has_many :submissions, dependent: :destroy # who has submitted is the one per-seat fact the host may read
+  has_many :reopenings, -> { order(:id) } # the host's reopenings of this phase, oldest first (spec 047 D5)
 
   attribute :position, RulesObjectType.position
   attribute :adjudication, RulesObjectType.adjudication
@@ -19,12 +20,22 @@ class Phase < ApplicationRecord
   end
 
   class Revealed < StandardError; end # the phase is no longer open
+  class Gone < Revealed; end # a reopening removed the phase (spec 047 D10): every `rescue Phase::Revealed` covers it too
   class Conflict < StandardError; end # the reveal's conditional write changed no row (spec 022 D8, a backstop)
 
   # True while no reveal has been committed, read from the database and not from this object (spec 022 AC-6.5).
   def self.open?(id) = uncached { where(id: id, revealed_at: nil).exists? }
 
   def open? = revealed_at.nil?
+
+  # True while the phase is open again after a reopening, and until it is revealed once more (spec 047 D3, D6).
+  def reopened? = open? && reopenings.exists?
+
+  # With reveal!, the only places that name the saved-orders model (spec 047 D13): the total for the reopening's warning, and the removal
+  # of them with the phase. The names and the comments here avoid the table's name, because the boundary scan counts every match.
+  def order_total = SavedOrder.where(phase_id: id).count
+
+  def discard_orders! = SavedOrder.where(phase_id: id).destroy_all # each destroy runs the open-phase guard, which holds: this phase is open
 
   Reveal = Data.define(:status) # :revealed, or :already when an earlier request did it
 
@@ -35,7 +46,11 @@ class Phase < ApplicationRecord
   # rolls all of it back. Callers rescue RulesEngine::InvalidInput.
   def reveal!
     status = transaction do
-      lock!
+      begin
+        lock!
+      rescue ActiveRecord::RecordNotFound
+        raise Gone # a reopening removed this phase between the request's check and this lock (spec 047 D10)
+      end
       next :already unless open?
 
       orders = SavedOrder.joins(:seat).where(phase_id: id).order("seats.power", :province).map(&:content)

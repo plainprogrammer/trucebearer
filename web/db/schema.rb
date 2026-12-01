@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
   create_table "games", force: :cascade do |t|
     t.string "public_id", null: false
     t.string "host_token_digest", null: false
@@ -51,6 +51,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_120000) do
     t.datetime "created_at", null: false
     t.index ["phase_id"], name: "index_reissues_on_phase_id"
     t.index ["seat_id"], name: "index_reissues_on_seat_id"
+  end
+
+  create_table "reopenings", force: :cascade do |t|
+    t.integer "phase_id", null: false
+    t.text "results", null: false
+    t.text "position", null: false
+    t.datetime "revealed_at", null: false
+    t.json "discarded", null: false
+    t.datetime "created_at", null: false
+    t.index ["phase_id"], name: "index_reopenings_on_phase_id"
   end
 
   create_table "saved_orders", force: :cascade do |t|
@@ -94,6 +104,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_120000) do
   add_foreign_key "position_edits", "phases"
   add_foreign_key "reissues", "phases"
   add_foreign_key "reissues", "seats"
+  add_foreign_key "reopenings", "phases"
   add_foreign_key "saved_orders", "phases"
   add_foreign_key "saved_orders", "seats"
   add_foreign_key "seats", "games"
