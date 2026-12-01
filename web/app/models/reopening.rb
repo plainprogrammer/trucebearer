@@ -17,11 +17,11 @@ class Reopening < ApplicationRecord
   private
 
   # {"phase" => {"number" => 2, "title" => "…"} or nil, "step_ins" => [{"power", "at"}], "seat_reissues" => [{"power", "at"}],
-  #  "board_changes" => [{"detail", "at"}]}. The keys avoid the names of the tables they come from on purpose: the boundary scans read
+  #  "board_changes" => [{"detail", "at"}], "drift_flags" => [{"power", "at", "ended_at", "ended_by"}]} (spec 049 D10; a row written before it has no such key). The keys avoid the names of the tables they come from on purpose: the boundary scans read
   # views and helpers for those words.
   def discarded_has_its_shape
-    keys = %w[board_changes phase seat_reissues step_ins]
-    ok = discarded.is_a?(Hash) && discarded.keys.sort == keys && %w[step_ins seat_reissues board_changes].all? { |key| discarded[key].is_a?(Array) }
+    keys = %w[board_changes drift_flags phase seat_reissues step_ins]
+    ok = discarded.is_a?(Hash) && discarded.keys.sort == keys && %w[step_ins seat_reissues board_changes drift_flags].all? { |key| discarded[key].is_a?(Array) }
     errors.add(:discarded, "has the wrong shape") unless ok
   end
 end

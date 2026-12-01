@@ -170,6 +170,24 @@ class Game < ApplicationRecord
   # Every reopening of this game, oldest first (spec 047 D12). Read through the phases, as the other histories are.
   def reopening_history = Reopening.joins(:phase).where(phases: { game_id: id }).includes(:phase).order(:id)
 
+  # One flag as a history entry (spec 049 D11): the shape #50 reads, and no note. The note column is never selected, so no entry can carry it.
+  BoardFlagEntry = Data.define(:flag) do
+    delegate :id, :phase, :created_at, :cleared_at, :cleared_by, :kind, to: :flag
+
+    def power = flag.seat.power
+    def note = nil
+    def host_only? = false
+    def left_open? = cleared_at.nil? && !phase.open?
+  end
+
+  # Every board flag of this game, oldest first (spec 049 D11). Read through the phases, as the other histories are, and not part of
+  # seat_history or host_history: the History list's rows are #50's.
+  def board_flag_history
+    BoardFlag.joins(:phase).where(phases: { game_id: id })
+             .select("board_flags.id, board_flags.phase_id, board_flags.seat_id, board_flags.created_at, board_flags.cleared_at, board_flags.cleared_by")
+             .includes(:phase, :seat).order(:created_at, :id).map { |row| BoardFlagEntry.new(row) }
+  end
+
   # Spec 026 D11: the kind order at one instant. A reveal comes last of the seat events, because it closes the phase they belong to, and a
   # reopening comes after the reveal it undoes (spec 047 D12).
   SEAT_HISTORY_ORDER = { reissue: 0, step_in: 1, position_edit: 2, reveal: 3, reopening: 4 }.freeze
@@ -260,6 +278,7 @@ class Game < ApplicationRecord
       kind = phase.position.phase
       phase.update!(position: result.position)
       entry = PositionEdit.create!(phase: phase, detail: result.detail)
+      BoardFlag.end_open!(phase, powers: entry.powers, by: "edit", at: entry.created_at) # spec 049 D5: the ending stands or falls with the edit
       withdrew = seats.map { |seat| seat.clear_orders!(phase) }.any? if entry.clears_orders?(kind)
       duties_move = kind != :movement
       entry
@@ -326,7 +345,7 @@ class Game < ApplicationRecord
       raise NotReopenable.new(:chain) if open&.reopened?
       raise NotReopenable.new(:not_latest) unless target.id == history.last.id
 
-      snapshot = open ? discard_phase!(open) : { "phase" => nil, "step_ins" => [], "seat_reissues" => [], "board_changes" => [] }
+      snapshot = open ? discard_phase!(open) : { "phase" => nil, "step_ins" => [], "seat_reissues" => [], "board_changes" => [], "drift_flags" => [] }
       target.reopenings.create!(results: target.adjudication, position: target.position, revealed_at: target.revealed_at, discarded: snapshot)
       # Both columns in one statement (the all-or-nothing check), after the removed phase is gone (the one-open-phase index).
       Phase.where(id: target.id).update_all(adjudication: nil, revealed_at: nil, updated_at: Time.current)
@@ -348,10 +367,12 @@ class Game < ApplicationRecord
       "phase" => { "number" => open.number, "title" => open.title },
       "step_ins" => rows.(StepIn).includes(:seat).map { |row| { "power" => row.seat.power, "at" => stamp.(row) } },
       "seat_reissues" => rows.(Reissue).includes(:seat).map { |row| { "power" => row.seat.power, "at" => stamp.(row) } },
-      "board_changes" => rows.(PositionEdit).map { |row| { "detail" => row.detail, "at" => stamp.(row) } }
+      "board_changes" => rows.(PositionEdit).map { |row| { "detail" => row.detail, "at" => stamp.(row) } },
+      # Spec 049 D10: the power, when it was raised, and how and when it ended; never the player's note
+      "drift_flags" => rows.(BoardFlag).includes(:seat).map { |row| { "power" => row.seat.power, "at" => stamp.(row), "ended_at" => row.cleared_at&.utc&.iso8601(6), "ended_by" => row.cleared_by } }
     }
     open.discard_orders! # the phase's own `dependent: :destroy` removes who had submitted, while it is still open
-    [ StepIn, Reissue, PositionEdit ].each { |model| model.where(phase_id: open.id).delete_all }
+    [ StepIn, Reissue, PositionEdit, BoardFlag ].each { |model| model.where(phase_id: open.id).delete_all }
     open.destroy!
     snapshot
   end
