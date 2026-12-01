@@ -1,7 +1,7 @@
 # Feature 050: The game history, and ending a game
 
 **Status:** Approved
-**Version:** 1.0.6
+**Version:** 1.0.7
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #50
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.0.7 | 2026-12-01 | Amended by spec 043 (host accounts, #43). Where this spec says "the host cookie" or "the host link", the host is now the signed-in account that hosts the game (spec 043 D9). No behaviour changes. |
 | 1.0.6 | 2026-12-01 | Fix for #175, a bug, no new feature: a draw declared during a fall retreat phase now counts the centers the fall's change of ownership gives. **D7** says the standings read such a draw's stored position through the gem's `capture_centers` (as `RulesEngine.capture_centers`) when it is a retreat position, a retreat phase's orders being unplayed and a dislodged unit capturing nothing; **AC-3.2** and the new **AC-3.6** say so; the **Known limit** that said the capture was not counted is replaced by a narrower one: a retreat that was never played is not counted. A draw in any other phase reads as stored |
 | 1.0.5 | 2026-12-01 | Patch after the maintainer read the screenshots: every event row is one sentence that names who acted, with its time inline after the verb phrase and the power chip hidden from a screen reader (D4, new AC-2.9). The rows now read "The host stepped in for France at 6:42 PM UTC.", "The host reissued Germany's seat at …", "The host changed the board: NWY given to Germany at …", "France said the board doesn't match the table at …; the host changed the board at …", "The host reopened Spring 1903 · Movement at … (revealed at …); Fall 1903 · Movement was removed." and "The host declared a draw that the table agreed at …; <title> was removed.", then the link "Results it replaced". No behavior, route or style changes |
 | 1.0.4 | 2026-12-01 | Patch after the implementation review, no change of behavior: D4 and D11 name the per-kind templates and the real view files; the standings table's power cell is a row header; each "Results it replaced" link carries the phase and reopening in its accessible name; and a Known limit says a draw declared during a fall retreat phase counts centers as that phase's stored position holds them, before the year's change of ownership |

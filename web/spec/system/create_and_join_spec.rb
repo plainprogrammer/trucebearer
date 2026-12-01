@@ -2,13 +2,7 @@ require "rails_helper"
 
 # Spec 021, Story 10: a game is created and joined in real browsers, each session with its own cookies.
 RSpec.describe "Creating a game and joining it", type: :system do
-  around do |example|
-    original = ENV["TRUCEBEARER_PASSPHRASE"]
-    ENV["TRUCEBEARER_PASSPHRASE"] = "open sesame"
-    example.run
-  ensure
-    ENV["TRUCEBEARER_PASSPHRASE"] = original
-  end
+  around { |example| with_passphrase { example.run } }
 
   def no_sideways_scroll
     widths = evaluate_script("({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth })")
@@ -18,6 +12,7 @@ RSpec.describe "Creating a game and joining it", type: :system do
   it "lets a host create a game at 360 pixels and a second phone join it by code (AC-10.1 to 10.4)" do
     join_code = nil
 
+    sign_in_browser(host_account)
     with_viewport(360) do
       visit "/games/new"
       no_sideways_scroll
@@ -25,7 +20,7 @@ RSpec.describe "Creating a game and joining it", type: :system do
       click_button "England"
 
       expect(page).to have_css(".qr-card svg[role=img]")
-      expect(page).to have_css("#host-link")
+      expect(page).to have_css("h1", text: "Your game")
       join_code = find(".join-code").text.delete(" ")
       expect(join_code).to match(JoinCode::SHAPE)
       no_sideways_scroll
@@ -75,6 +70,7 @@ RSpec.describe "Creating a game and joining it", type: :system do
     join_code = nil
     seat_link = nil
 
+    sign_in_browser(host_account)
     with_viewport(360) do
       visit "/games/new"
       fill_in "Passphrase", with: "open sesame"

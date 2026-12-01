@@ -2,7 +2,7 @@ require "rails_helper"
 
 # Spec 049 D11, Story 6: the reader #50 builds its history page from.
 RSpec.describe "Game#board_flag_history" do
-  let(:game) { Game.start!(power: "england").game }
+  let(:game) { Game.start!(host: host_account, power: "england").game }
   let!(:england) { game.seats.find_by(power: "england") }
   let!(:france) { game.take_seat!("france").first }
 

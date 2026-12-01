@@ -8,7 +8,7 @@ RSpec.describe "Reopening a phase on every phone", type: :system do
 
   def connected(count) = expect(page).to have_css("turbo-cable-stream-source[connected]", count: count, visible: :all, wait: 5)
 
-  let(:started) { Game.start!(power: "germany") }
+  let(:started) { Game.start!(host: host_account, power: "germany") }
   let(:game) { started.game }
   let(:id) { game.public_id }
   let!(:england) { game.take_seat!("england") }
@@ -24,7 +24,7 @@ RSpec.describe "Reopening a phase on every phone", type: :system do
   def host_reopens
     Capybara.using_session(:reopener) do
       with_viewport(360) do
-        visit "/games/#{id}/host-link?token=#{started.host_token}"
+        sign_in_as_host(started)
         click_on "Reopen Spring 1901 · Movement"
         expect(page).to have_css("h1", text: "Reopen Spring 1901 · Movement")
         click_button "Reopen Spring 1901 · Movement"

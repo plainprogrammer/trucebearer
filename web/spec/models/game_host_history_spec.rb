@@ -6,7 +6,7 @@ RSpec.describe Game, "#host_history" do
   include RulesHelpers
   include ActiveSupport::Testing::TimeHelpers
 
-  let(:started) { Game.start!(power: "england") }
+  let(:started) { Game.start!(host: host_account, power: "england") }
   let(:game) { started.game }
   let(:phase) { game.current_phase }
   let!(:france) { game.take_seat!("france").first }

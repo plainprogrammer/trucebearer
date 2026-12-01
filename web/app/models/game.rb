@@ -2,6 +2,10 @@ class Game < ApplicationRecord
   # The shape of a public id, as Game.start! generates it with SecureRandom.alphanumeric(12). The channels parse stream names with it (spec 024 D10).
   PUBLIC_ID_PATTERN = /[A-Za-z0-9]{12}/
 
+  # The account that hosts the game (spec 043 D1). A playtest game has none until it is claimed, and keeps its host token digest
+  # until then; the games_have_one_host_or_one_link check says a game has exactly one of the two.
+  belongs_to :host_account, class_name: "Account", optional: true, inverse_of: :hosted_games
+
   has_many :seats, dependent: :destroy
   # Declared after seats. No destroy path for a game exists today, and a game with a revealed phase could not be
   # destroyed anyway: a saved order of a revealed phase refuses to be destroyed (spec 022 AC-6.5).
@@ -40,7 +44,7 @@ class Game < ApplicationRecord
     end
   end
 
-  Started = Data.define(:game, :host_token, :seat_token)
+  Started = Data.define(:game, :seat_token)
 
   CODE_TRIES = 5
 
@@ -54,18 +58,31 @@ class Game < ApplicationRecord
   normalizes :name, with: ->(value) { clean_name(value) }
   validates :name, length: { maximum: NAME_LIMIT }
 
-  # Makes a game and the host's seat in one step. A clash on the join code (or the public id) is retried (spec FR-3).
-  def self.start!(power:, name: nil)
+  def claimable? = host_account_id.nil? && host_token_digest.present?
+
+  # The one atomic write of spec 043 D3: only if no account has claimed the game and the digest is still the one the token matched.
+  # True when this call attached the game, false when the token is wrong or another claim won.
+  def self.claim!(game, account, token)
+    return false unless game.claimable? && game.host_token?(token)
+
+    where(id: game.id, host_account_id: nil, host_token_digest: game.host_token_digest)
+      .update_all(host_account_id: account.id, host_token_digest: nil) == 1
+  end
+
+  # The maintainer's write (spec 043 D8): attaches or reassigns a game, whether it has a host account or not.
+  def self.assign_host!(game, account) = game.update_columns(host_account_id: account.id, host_token_digest: nil)
+
+  # Makes a game hosted by the account, and the host's own seat, in one step. There is no host token (spec 043 D1). A clash on the
+  # join code (or the public id) is retried (spec FR-3).
+  def self.start!(power:, host:, name: nil)
     tries = 0
     begin
       transaction(requires_new: true) do
-        host_token = Token.generate
         seat_token = Token.generate
-        game = create!(public_id: SecureRandom.alphanumeric(12), host_token_digest: Token.digest(host_token),
-                       join_code: JoinCode.generate, name: name)
+        game = create!(public_id: SecureRandom.alphanumeric(12), host_account: host, join_code: JoinCode.generate, name: name)
         game.seats.create!(power: power, token_digest: Token.digest(seat_token), held_since: Time.current)
         game.phases.create!(number: 1, position: RulesEngine.starting_position)
-        Started.new(game: game, host_token: host_token, seat_token: seat_token)
+        Started.new(game: game, seat_token: seat_token)
       end
     rescue ActiveRecord::RecordNotUnique
       tries += 1

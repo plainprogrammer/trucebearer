@@ -18,10 +18,11 @@ RSpec.describe "The footer link", type: :request do
   end
 
   it "is on the home page, the forms, the style guide and the About page itself (AC-5.1)" do
+    phone = sign_in_session(make_account).first # the new-game form needs an account (spec 043 D2)
     %w[/ /games/new /join /styleguide /about].each do |path|
-      get path
-      expect(response).to have_http_status(:ok)
-      expect_footer(response, path)
+      phone.get path
+      expect(phone.response).to have_http_status(:ok)
+      expect_footer(phone.response, path)
     end
   end
 
@@ -42,7 +43,7 @@ RSpec.describe "The footer link", type: :request do
   it "is on every page the invariance sweep requests that the layout draws (AC-5.1)" do
     created = create_game
     game = created.game
-    context = SecrecyRoutes::Context.new(id: game.public_id, code: game.join_code, host_token: created.host_token, france_token: "unused")
+    context = SecrecyRoutes::Context.new(id: game.public_id, code: game.join_code, host_account: created.account, france_token: "unused")
     checked = 0
 
     SecrecyRoutes.sweeps(context).each do |label, sweep|
@@ -54,17 +55,6 @@ RSpec.describe "The footer link", type: :request do
     end
 
     expect(checked).to be >= 12
-  end
-
-  it "is on the refusal that POST /games gives when games are turned off (AC-5.1)" do
-    original = ENV["TRUCEBEARER_PASSPHRASE"]
-    ENV["TRUCEBEARER_PASSPHRASE"] = nil # no passphrase set: creating a game is refused with a 403 drawn by the layout
-    post "/games", params: { passphrase: "anything", power: "england" }
-
-    expect(response).to have_http_status(:forbidden)
-    expect_footer(response, "the refusal")
-  ensure
-    ENV["TRUCEBEARER_PASSPHRASE"] = original
   end
 
   it "is on the results pages of a revealed phase (AC-5.1)" do

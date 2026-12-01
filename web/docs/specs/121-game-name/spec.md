@@ -1,9 +1,9 @@
 # Feature 121: An optional name for a game
 
 **Status:** Approved
-**Version:** 1.0.2
+**Version:** 1.0.3
 **Created:** 2026-11-29
-**Last Updated:** 2026-11-30
+**Last Updated:** 2026-12-01
 **Issue:** #121
 **Branch:** `web/121-game-name`
 
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.0.3 | 2026-12-01 | Amended by spec 043 (host accounts, #43). **AC-2.3, AC-4.1 and AC-4.2:** the host page "needs the host cookie" reads as it needs the signed-in account that hosts the game (spec 043 D9); the name rules are unchanged. No behaviour changes. |
 | 1.0.2 | 2026-11-30 | Amended by spec 042 (sign-in, #42). **D2, FR-1:** the cleaning of a name moved, unchanged, from `Game.clean_name` into the shared module `CleanName`, which an account's optional name uses too; `Game.clean_name` now calls `CleanName.call`, and `Game::NAME_LIMIT` is `CleanName::LIMIT`. No behaviour of a game's name changes, and every example of this spec passes as written |
 | 1.0.1 | 2026-11-29 | Patch while planning (Opus plan review): FR-3 has no `game_title` helper; the card partial draws the title branch itself, so the AC-3.6 scan of the helper's file can hold. No other change |
 | 1.0.0 | 2026-11-29 | Approved at Gate A by the coordinator under the maintainer's delegation: D1 to D8 as written (not on the seat page, no edit after creation, host text unfiltered). The spec 022 amendment is numbered 1.10.0, because PR #132 (#51) already adds 1.9.0 and a `GET /about` row to spec 022 |

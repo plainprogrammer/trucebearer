@@ -8,7 +8,7 @@ RSpec.describe Game, "#declare_draw!" do
   include ResultsFixtures
   include ActiveSupport::Testing::TimeHelpers
 
-  let(:game) { Game.start!(power: "england").game }
+  let(:game) { Game.start!(host: host_account, power: "england").game }
   let!(:england) { game.seats.find_by(power: "england") }
   let!(:france) { game.take_seat!("france").first }
   let(:first_phase) { game.phases.find_by(number: 1) }
@@ -106,7 +106,7 @@ RSpec.describe Game, "#declare_draw!" do
       expect(game.draw_refusal(0)).to eq(:over)
       expect(game.declarable_phase).to be_nil
 
-      won = Game.start!(power: "england").game
+      won = Game.start!(host: host_account, power: "england").game
       centers = RulesEngine.supply_centers.first(RulesEngine.victory_centers).map(&:to_sym)
       reveal_position!(won, units: [], orders: [], season: "fall", phase: "retreat", ownership: centers.to_h { |c| [ c, :england ] })
 

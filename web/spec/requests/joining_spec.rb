@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Joining a game by code or QR", type: :request do
-  let(:started) { Game.start!(power: "england") }
+  let(:started) { Game.start!(host: host_account, power: "england") }
   let(:game) { started.game }
   let(:id) { game.public_id }
   let(:code) { game.join_code }
@@ -220,7 +220,7 @@ RSpec.describe "Joining a game by code or QR", type: :request do
   end
 
   describe "unknown, closed and malformed codes (AC-5.1 to AC-5.4)" do
-    let(:closed) { Game.start!(power: "france").game.tap(&:close_joining!) }
+    let(:closed) { Game.start!(host: host_account, power: "france").game.tap(&:close_joining!) }
     let(:unknown) { (JoinCode::ALPHABET.each_cons(6).map(&:join) - Game.pluck(:join_code)).first }
     let(:malformed) { %w[ABCDE ABCDEFG AB!DEF AB.DEF ABC%20DE ABCDEB abcd%0Aef] }
 

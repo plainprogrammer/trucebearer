@@ -1,7 +1,7 @@
 # Feature 027: The host's position editor
 
 **Status:** Approved
-**Version:** 1.4.0
+**Version:** 1.4.1
 **Created:** 2026-11-26
 **Last Updated:** 2026-12-01
 **Issue:** #27
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.4.1 | 2026-12-01 | Amended by spec 043 (host accounts, #43). Where this spec says "the host cookie" or "the host link", the host is now the signed-in account that hosts the game (spec 043 D9). No behaviour changes. |
 | 1.4.0 | 2026-12-01 | Amended by spec 050 (the game history and ending a game, #50).<br>• **D4:** the host page's History list moved to the game's history page, which the host page links to. A board change of the open phase is shown there in the host-only block above the timeline; a board change of a revealed phase is shown to every seat and the host under its phase, as its words and its time. "Who sees the history: only the host" is read this way. The "never deleted" sentences also stand for a draw, which moves the board changes of the open phase it removes into its own record. Everything else stands |
 | 1.3.0 | 2026-12-01 | Amended by spec 049 (board drift, #49).<br>• **D3:** an edit also ends the open flags of the powers it touches (a unit of that power added, moved or removed, or a supply center set from or to it; the season and year touch none), in the edit's own transaction and with the edit record's time, so the flag and the edit stand or fall together; a refused edit, or one that changes nothing, ends none.<br>• Everything else stands |
 | 1.2.0 | 2026-12-01 | Amended by spec 047 (reopening a revealed phase, #47).<br>• **D4 and the "never deleted" sentences:** the board changes of a phase a reopening removes are moved into the reopening's record and their rows removed.<br>• **D1:** a reopened phase is the open phase again, and the editor works on it as on any open phase; a request for the number of a removed phase ends with the banner "That phase was taken back." Everything else stands |

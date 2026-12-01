@@ -4,16 +4,11 @@ require "rails_helper"
 # Tagged media: true, so it runs only with MEDIA=1 (bin/pr-media); a normal run and CI skip it. Copy its shape for a pull request
 # that changes a screen: screenshots for the states worth a look, frames at each step of an interaction, one finish per clip.
 RSpec.describe "Pull request media: creating and joining a game", type: :system, media: true do
-  around do |example|
-    original = ENV["TRUCEBEARER_PASSPHRASE"]
-    ENV["TRUCEBEARER_PASSPHRASE"] = "open sesame"
-    example.run
-  ensure
-    ENV["TRUCEBEARER_PASSPHRASE"] = original
-  end
+  around { |example| with_passphrase { example.run } }
 
   it "captures the host's new-game page, then a host creating a game and a player joining it" do
     join_code = nil
+    sign_in_browser(host_account)
 
     with_viewport(360, 640) do
       visit "/games/new"
@@ -24,7 +19,7 @@ RSpec.describe "Pull request media: creating and joining a game", type: :system,
       click_button "England"
       expect(page).to have_css(".qr-card svg[role=img]")
       join_code = find(".join-code").text.delete(" ")
-      media.screenshot("host-link")
+      media.screenshot("host-page")
       media.frame("create-and-join")
     end
 

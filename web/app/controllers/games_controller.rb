@@ -1,12 +1,13 @@
 class GamesController < ApplicationController
   rate_limit to: 10, within: 5.minutes, scope: :games_create, by: -> { client_key }, with: -> { too_many_tries }, only: :create
-  before_action :require_passphrase_set, only: %i[new create]
+  before_action :require_account, only: %i[new create] # after the rate limit, so a 429 comes first (spec 042 D6)
 
   def new; end
 
   def create
-    # The comparison always runs, so a missing guess takes the same path (spec AC-1.7).
-    return form_error("That passphrase isn't right.") unless Passphrase.correct?(params[:passphrase])
+    # When the instance has a passphrase the comparison always runs, so a missing guess takes the same path (spec 021 AC-1.7).
+    # Without one, creating needs only the account (spec 043 D2).
+    return form_error("That passphrase isn't right.") if Passphrase.configured? && !Passphrase.correct?(params[:passphrase])
 
     power = RulesEngine.powers.find { |candidate| candidate.id.to_s == params[:power].to_s }
     return form_error("Pick one of the seven powers.") unless power
@@ -14,10 +15,8 @@ class GamesController < ApplicationController
     name = Game.clean_name(params[:name])
     return form_error("Keep the name to #{Game::NAME_LIMIT} characters or fewer.") if name && name.length > Game::NAME_LIMIT
 
-    started = Game.start!(power: power.id.to_s, name: name)
-    remember(:host, started.game, started.host_token)
+    started = Game.start!(power: power.id.to_s, name: name, host: Current.account)
     remember(:seat, started.game, started.seat_token)
-    flash[:host_token] = started.host_token
     redirect_to game_host_path(started.game.public_id)
   end
 
@@ -45,13 +44,6 @@ class GamesController < ApplicationController
   end
 
   private
-
-  def require_passphrase_set
-    return if Passphrase.configured?
-
-    Rails.logger.warn("#{Passphrase::ENV_NAME} is not set: creating games is refused")
-    render "games/turned_off", status: :forbidden
-  end
 
   def form_error(message)
     @error = message

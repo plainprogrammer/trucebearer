@@ -3,7 +3,7 @@ require "rails_helper"
 # Spec 049 Story 8: the seat page's board check and the host's flag banners at 360 pixels, with no sideways scroll, controls of at least 44
 # pixels, the note field reached by its label, and the keyboard order note then button.
 RSpec.describe "The board flag screens", type: :system do
-  let(:started) { Game.start!(power: "germany") }
+  let(:started) { Game.start!(host: host_account, power: "germany") }
   let(:game) { started.game }
   let(:id) { game.public_id }
   let!(:france) { game.take_seat!("france") }
@@ -45,7 +45,7 @@ RSpec.describe "The board flag screens", type: :system do
 
     Capybara.using_session(:host) do
       with_viewport(360) do
-        visit "/games/#{id}/host-link?token=#{started.host_token}"
+        sign_in_as_host(started)
         visit "/games/#{id}/host"
         expect(page).to have_css(".drift-flag", count: 1)
         expect(page).to have_css(".drift-flag .banner--warning", text: "France says the board doesn't match the table")
@@ -98,7 +98,7 @@ RSpec.describe "The board flag screens", type: :system do
 
     Capybara.using_session(:host) do
       with_viewport(360) do
-        visit "/games/#{id}/host-link?token=#{started.host_token}"
+        sign_in_as_host(started)
         visit "/games/#{id}/host"
         within(".drift-flag") { click_on "Edit the board" }
         click_on "Add a unit"

@@ -296,7 +296,7 @@ RSpec.describe "Stepping into a seat", type: :request do
       end
     end
 
-    it "ignores a cookie that is forged, of another name, of another seat's row, missing its row or without the host cookie (AC-5.3)" do
+    it "ignores a cookie that is forged, of another name, of another seat's row, missing its row or a browser not signed in as the host (AC-5.3)" do
       host.cookies["step_in_#{id}"] = "garbage"
       host.get screen
       expect_stranger(host, "garbage")
@@ -321,15 +321,15 @@ RSpec.describe "Stepping into a seat", type: :request do
       no_host = open_session
       no_host.cookies["step_in_#{id}"] = host.cookies["step_in_#{id}"]
       no_host.get screen
-      expect_stranger(no_host, "no host cookie")
+      expect_stranger(no_host, "not signed in as the host")
     end
 
     it "ignores a correctly signed cookie that names a row of another game (AC-5.3)" do
-      other = Game.start!(power: "germany").game
+      other = Game.start!(host: host_account, power: "germany").game
       row = StepIn.record!(phase: other.current_phase, seat: other.take_seat!("france").first)
-      host_only = open_session.tap { |session| session.get "/games/#{id}/host-link", params: { token: created.host_token } }
+      host_only, _row, session_token = sign_in_session(created.account)
       allow_any_instance_of(ActionDispatch::Cookies::CookieJar).to receive(:signed)
-        .and_return("host_#{id}" => created.host_token, "step_in_#{id}" => row.id)
+        .and_return("account_session" => session_token, "step_in_#{id}" => row.id)
 
       host_only.get screen
       expect(host_only.response).to have_http_status(:not_found)

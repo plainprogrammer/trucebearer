@@ -19,7 +19,7 @@ RSpec.describe "Revealing a phase", type: :request do
   def stranger_page?(response) = response.status == 404 && response.body.include?("We can't find that page.")
 
   describe "who may reveal (AC-4.4)" do
-    it "gives the stranger response, and changes nothing, to a seat without the host cookie, to no cookie, and to another game's host" do
+    it "gives the stranger response, and changes nothing, to a seat phone that is not signed in as the host, to no cookie, and to another game's host" do
       other = create_game(power: "france")
 
       [ seat_only_session(created), open_session, other.session ].each do |session|
@@ -195,8 +195,7 @@ RSpec.describe "Revealing a phase", type: :request do
     it "is refused with 409 and the sentence, and nothing lands in the next phase" do
       england_phone = created.session
       england_phone.get "/games/#{id}/phases/1/orders" # the page is open on the phone
-      other_host = open_session
-      other_host.get "/games/#{id}/host-link", params: { token: created.host_token }
+      other_host = sign_in_session(created.account).first
       other_host.post reveal_path
 
       england_phone.put "/games/#{id}/phases/1/orders", params: { orders: { "lon" => json_of(rules_order(:hold, :england, :lon)) }, submit: "1" }

@@ -88,6 +88,17 @@ RSpec.describe "Order secrecy", type: :request do
 
   # A game with the host on Germany, England and France seated, and a viewer of every kind that is not England.
   describe "the sweep" do
+    # The host viewers are signed in now (spec 043), so the sweep also reaches account pages that raise a 404 (a passkey that is not
+    # theirs). With detailed exceptions the test app draws a debug page with source lines that move between requests; without them it
+    # draws the public 404, which is what a person gets.
+    around do |example|
+      original = Rails.application.env_config["action_dispatch.show_detailed_exceptions"]
+      Rails.application.env_config["action_dispatch.show_detailed_exceptions"] = false
+      example.run
+    ensure
+      Rails.application.env_config["action_dispatch.show_detailed_exceptions"] = original
+    end
+
     let(:game_name) { "Quartzfield table" } # spec 121: the sweep's game has a name, to see where it shows (it is not the style guide sample's)
     let!(:created) { create_game(power: "germany", name: game_name) }
     let(:game) { created.game }
@@ -103,26 +114,31 @@ RSpec.describe "Order secrecy", type: :request do
     let(:phase) { game.current_phase }
     let(:open_number) { 1 } # the number of the open phase the viewers are built for (spec 025: 2 after a reveal)
     let(:context) do
-      SecrecyRoutes::Context.new(id: id, code: game.join_code, host_token: created.host_token, france_token: france_seat_and_token.last)
+      SecrecyRoutes::Context.new(id: id, code: game.join_code, host_account: created.account, france_token: france_seat_and_token.last)
     end
 
     let(:viewers) do
-      host_without_seat = open_session.tap { |session| session.get "/games/#{id}/host-link", params: { token: created.host_token } }
+      host_without_seat = sign_in_session(created.account).first
       france = open_session.tap { |session| session.get "/games/#{id}/seat-link", params: { token: france_seat_and_token.last } }
       # The host with France's seat cookie is sent away, and its first own-seat request deletes that cookie (spec 026 D5), so the
       # sweep puts it back before every request (see `snapshot`); otherwise the next snapshot would be a host with no seat.
       wearing_france = open_session.tap do |session|
         session.get "/games/#{id}/seat-link", params: { token: france_seat_and_token.last }
-        session.get "/games/#{id}/host-link", params: { token: created.host_token }
+        sign_in_session(created.account, session: session)
         @wearing_france_cookie = session.cookies["seat_#{id}"]
       end
       # Stepped into France before the baseline, so its bar and cookie are the same in every snapshot.
       stepped_in = open_session.tap do |session|
-        session.get "/games/#{id}/host-link", params: { token: created.host_token }
+        sign_in_session(created.account, session: session)
         session.post "/games/#{id}/host/seats/france/phases/#{open_number}/step-in"
       end
+      # Two viewers with a claim proof at most, never a right (spec 043 AC-8.2): an account that does not host the game, and a browser
+      # holding a valid host_ cookie of a playtest game (another game: no game that has a host account can have a valid one).
+      non_host = sign_in_session(make_account(email: unique_email)).first
+      legacy_cookie = legacy_cookie_session(legacy_game)
       { "another seat" => france, "the host, with a seat of its own" => created.session, "the host, with no seat" => host_without_seat,
-        "a stranger" => open_session, "the host, with France's seat cookie" => wearing_france, "the host, stepped into France" => stepped_in }
+        "a stranger" => open_session, "the host, with France's seat cookie" => wearing_france, "the host, stepped into France" => stepped_in,
+        "a non-host account" => non_host, "a valid legacy host cookie" => legacy_cookie }
     end
     let(:england_phone) do
       open_session.tap { |session| session.get "/games/#{id}/seat-link", params: { token: england_seat_and_token.last } }
@@ -144,7 +160,7 @@ RSpec.describe "Order secrecy", type: :request do
       expect(history.css("[data-event-log] > li").map { |row| reading_text(row) }.join(" ")).to include("The host changed the board: BEL given to Germany")
     end
 
-    it "serves the About page identically to all six viewers and to one with no cookie, setting no game cookie (spec 051 AC-9.2)" do
+    it "serves the About page identically to all eight viewers and to one with no cookie, setting no game cookie (spec 051 AC-9.2)" do
       pages = viewers.to_h do |name, session|
         session.get "/about"
         [ name, normalized(session.response) ]
@@ -158,7 +174,7 @@ RSpec.describe "Order secrecy", type: :request do
       expect(pages.values.first[3]).to be_empty # no host_, seat_ or step_in_ cookie line (comparable reads only those)
     end
 
-    it "draws the footer link once, after main, on every layout page each of the six viewers is sent (spec 051 AC-5.1)" do
+    it "draws the footer link once, after main, on every layout page each of the eight viewers is sent (spec 051 AC-5.1)" do
       checked = 0
       viewers.each do |name, session|
         SecrecyRoutes.sweeps(context).each do |label, item|
@@ -176,7 +192,7 @@ RSpec.describe "Order secrecy", type: :request do
         end
       end
 
-      expect(checked).to be >= 6 * 12
+      expect(checked).to be >= 8 * 12
     end
 
     it "lists on the home page exactly what each viewer's cookies verify for (spec 028 AC-3.9)" do
@@ -191,12 +207,15 @@ RSpec.describe "Order secrecy", type: :request do
       expect(listed["another seat"].first.last).to include("France").and not_include("You host this game")
       expect(listed["the host, with a seat of its own"].map(&:first)).to eq([ "/games/#{id}" ])
       expect(listed["the host, with a seat of its own"].first.last).to include("Germany").and include("You host this game")
-      expect(listed["the host, with no seat"].map(&:first)).to eq([ "/games/#{id}/host" ])
+      expect(listed["the host, with no seat"].map(&:first)).to eq([ "/games/#{id}/host" ]) # the account's own game (spec 043 D6)
+      expect(listed["the host, with no seat"].first.last).to include("You host this game")
       expect(listed["a stranger"]).to be_empty
       expect(listed["the host, with France's seat cookie"].map(&:first)).to eq([ "/games/#{id}/host" ])
       expect(listed["the host, with France's seat cookie"].first.last).not_to include("France") # a foreign seat is no seat of this browser's
       expect(viewers["the host, with France's seat cookie"].cookies["seat_#{id}"]).to be_present # and the home page deleted nothing
-      expect(listed["the host, stepped into France"].map(&:first)).to eq([ "/games/#{id}/host" ])
+      expect(listed["the host, stepped into France"].map(&:first)).to eq([ "/games/#{id}/host" ]) # as the host with no seat: no cookie of the game
+      expect(listed["a non-host account"].map(&:first)).not_to include("/games/#{id}", "/games/#{id}/host")
+      expect(listed["a valid legacy host cookie"].map(&:first)).not_to include("/games/#{id}", "/games/#{id}/host")
     end
 
     it "shows the game's name only to a browser that belongs to the game (spec 121 AC-4.3)" do
@@ -258,7 +277,8 @@ RSpec.describe "Order secrecy", type: :request do
     end
 
     # Spec 121 AC-4.3: the game's name is in a response if and only if it is the home page for a viewer whose cookies verify, or the host
-    # page for a viewer who holds the host cookie. An exact set: no other pair may hold it and every allowed pair must.
+    # page for a viewer who is the host account. An exact set: no other pair may hold it and every allowed pair must. (The home page lists
+    # the account's own games, spec 043 D6, so the two hosts without a seat cookie are on the home list too.)
     def name_home_viewers = [ "another seat", "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ]
 
     def name_host_viewers = [ "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ]
@@ -313,6 +333,11 @@ RSpec.describe "Order secrecy", type: :request do
       expect(status.call("another seat", "GET /games/:public_id")).to eq(200)
       expect(status.call("the host, with a seat of its own", "GET /games/:public_id")).to eq(200)
       expect(status.call("a stranger", orders)).to eq(404)
+      # An account that is not the host, and a legacy host cookie, are strangers on every page of the game (spec 043 AC-8.2, AC-5.4).
+      [ "a non-host account", "a valid legacy host cookie" ].each do |viewer|
+        [ orders, "GET /games/:public_id", "GET /games/:public_id/host", "GET /games/:public_id/host/phases/:number/reveal",
+          "GET /games/:public_id/host/phases/:number/position" ].each { |key| expect(status.call(viewer, key)).to eq(404), "#{viewer} on #{key}" }
+      end
       [ "the host, with a seat of its own", "the host, with no seat" ].each do |host|
         expect(status.call(host, "GET /games/:public_id/host")).to eq(200)
         expect(status.call(host, "GET /games/:public_id/host/phases/:number/reveal")).to eq(200)
@@ -566,7 +591,7 @@ RSpec.describe "Order secrecy", type: :request do
         first.reload
       end
       let(:context) do
-        SecrecyRoutes::Context.new(id: id, code: game.join_code, host_token: created.host_token, france_token: france_seat_and_token.last, open: 2, revealed: 1)
+        SecrecyRoutes::Context.new(id: id, code: game.join_code, host_account: created.account, france_token: france_seat_and_token.last, open: 2, revealed: 1)
       end
       let(:hosts) { [ "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ] }
 
@@ -758,7 +783,7 @@ RSpec.describe "Order secrecy", type: :request do
         first.reload
       end
       let(:context) do
-        SecrecyRoutes::Context.new(id: id, code: game.join_code, host_token: created.host_token, france_token: france_seat_and_token.last, open: 2, revealed: 1)
+        SecrecyRoutes::Context.new(id: id, code: game.join_code, host_account: created.account, france_token: france_seat_and_token.last, open: 2, revealed: 1)
       end
       let(:hosts) { [ "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ] }
       let(:seats) { [ "another seat", "the host, with a seat of its own" ] }
@@ -868,7 +893,7 @@ RSpec.describe "Order secrecy", type: :request do
       include_context "a game with events and a reopening revealed again"
 
       let(:open_number) { 1 } # the reopening that withdraws the draw leaves phase 1 open
-      let(:context) { SecrecyRoutes::Context.new(id: id, code: game.join_code, host_token: created.host_token, france_token: france_seat_and_token.last) }
+      let(:context) { SecrecyRoutes::Context.new(id: id, code: game.join_code, host_account: created.account, france_token: france_seat_and_token.last) }
       let!(:withdrawn_world) do
         england_seat.save_orders!(game.phases.find_by(number: 2), { "lon" => json_of(move(:england, :lon, :nth)) }, submit: true) # held by the phase the draw removes
         created.session.post "/games/#{id}/host/phases/1/draw"
@@ -979,7 +1004,7 @@ RSpec.describe "Order secrecy", type: :request do
       it "shows the host stepped into England England's orders, and the host's own pages none (spec 026 holds for the new phases)" do
         set_variant(:all)
         stepped = open_session.tap do |session|
-          session.get "/games/#{id}/host-link", params: { token: created.host_token }
+          sign_in_session(created.account, session: session)
           session.post "/games/#{id}/host/seats/england/phases/1/step-in"
         end
         stepped.get "/games/#{id}/host/seats/england/phases/1/orders"
@@ -1087,7 +1112,7 @@ RSpec.describe "Order secrecy", type: :request do
 
     # Spec 026: the one sanctioned way for the host to see or change another seat's orders before the reveal.
     describe "the step-in (spec 026 Story 8)" do
-      let(:stepped_host) { open_session.tap { |session| session.get "/games/#{id}/host-link", params: { token: created.host_token } } }
+      let(:stepped_host) { sign_in_session(created.account).first }
       let(:england_screen) { "/games/#{id}/host/seats/england/phases/1/orders" }
 
       def rows_of(session) = Nokogiri::HTML5(session.response.body).css(".unit-row__order").map { |row| row.text.squish }

@@ -25,7 +25,7 @@ RSpec.describe "The source that draws a game's name" do
   end
 
   it "keeps the name out of the streams (AC-4.6)" do
-    started = Game.start!(power: "england", name: "Quartzfield table")
+    started = Game.start!(host: host_account, power: "england", name: "Quartzfield table")
     game = started.game
 
     expect(game.seat_status_message).not_to include("Quartzfield")

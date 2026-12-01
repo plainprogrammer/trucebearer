@@ -5,7 +5,7 @@ require_relative "../support/results_fixtures"
 RSpec.describe PhaseResults do
   include ResultsFixtures
 
-  let(:game) { Game.start!(power: "england").game }
+  let(:game) { Game.start!(host: host_account, power: "england").game }
   let(:hold) { ->(power, at) { { "format" => 1, "type" => "hold", "power" => power, "at" => at } } }
 
   it "refuses an open phase" do
@@ -44,7 +44,7 @@ RSpec.describe PhaseResults do
       end
     end
     phases = [ documented, reversed.call(documented) ].map do |hash|
-      phase = Game.start!(power: "england").game.current_phase
+      phase = Game.start!(host: host_account, power: "england").game.current_phase
       phase.update_columns(adjudication: RulesEngine.load_adjudication(hash), revealed_at: Time.current)
       phase.reload
     end
@@ -59,7 +59,7 @@ RSpec.describe PhaseResults do
 
   it "carries the stored paradox flag" do
     expect(PhaseResults.new(revealed_phase_with(game, outcomes: [], paradox: true)).paradox?).to be(true)
-    expect(PhaseResults.new(revealed_phase_with(Game.start!(power: "england").game, outcomes: [])).paradox?).to be(false)
+    expect(PhaseResults.new(revealed_phase_with(Game.start!(host: host_account, power: "england").game, outcomes: [])).paradox?).to be(false)
   end
 
   # Spec 046 D12: a row of a retreat phase is the dislodged unit, never the unit that took its province.

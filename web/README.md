@@ -6,13 +6,28 @@ The Rails app that players and hosts use at the table. Agent instructions are in
 - Run the tests: `bundle exec rspec`
 - Run the app: `bin/rails server`
 
-## Playtest access
+## Hosting a game
 
-Creating a game needs a shared passphrase. Set `TRUCEBEARER_PASSPHRASE` in the environment of the server (for Kamal deploys it is listed under `env.secret` in `config/deploy.yml` and read from the deploy machine's environment through `.kamal/secrets`). When it is unset or blank, creating a game is refused with a 403 and the app logs a warning. Joining and playing in a game that already exists does not need it.
+A game's host is an account. Sign in (the "Sign in to host a game" button on the home page goes to `/sign-in`; "Signing in" below has the details), then "Create a game" makes a game that the account hosts. The host controls work on any phone the account signs in on, not only the one that made the game, and they stop on a phone when that phone's session signs out. Signing out ends only that phone's session: the account's other phones stay hosts until they sign out too, or until "Sign out of other devices" ends them. Nothing else grants them: a seat cookie, a step-in cookie, a copied link and the old `host_` cookie are all strangers on the host page. Joining and playing in a game that already exists needs no account and no passphrase.
+
+**The passphrase is optional.** `TRUCEBEARER_PASSPHRASE` is an extra gate on creating a game, on top of signing in. When it is set and not blank, the new-game form asks for it and a wrong one is refused. When it is unset, blank or only spaces, the form has no passphrase field, a signed-in account can create a game, and the app logs no warning. For Kamal deploys it is listed under `env.secret` in `config/deploy.yml` and read from the deploy machine's environment through `.kamal/secrets`; leave it out of the environment to run without it.
+
+**Claiming a playtest game.** A game made before accounts has no host account, and its host link (`/games/<id>/host-link?token=...`) is the only proof that someone hosted it. The host link no longer grants host rights. Opened by a signed-in account, it shows a page that names the account's email address and has one button, "Claim this game". Pressing it makes that account the host, once: the link is erased in the same step, so after a claim it works for nobody else, and the claimer's old `host_` cookie for the game is removed. Opened signed out, the page says to sign in first and brings the person back to the claim page afterwards (for up to 30 minutes, on that browser). A browser that still holds the host's `host_` cookie for a game needs no link: the home page lists the game under "Claim your games", and the claim page it opens works the same way and carries no token. A cookie that is no longer valid, or belongs to a game that has been claimed, opens nothing. The account that already hosts a game is sent to its host page by the old link instead.
+
+**A host who signs in on a player's phone.** When a signed-in host account opens the game on a phone that holds another power's seat cookie, the phone is sent to the step-in confirmation and that seat cookie is deleted, as the old host cookie did in the playtest. A seat link opened by a signed-in host account stores nothing.
+
+**The maintainer attaches a game.** `games:assign` sets a game's host account to the existing account with an email address and erases the game's host link. It works for a playtest game nobody has claimed and for a game that already has a host: the previous host becomes a stranger on it. It is the way to attach a game whose host lost both the link and the cookie, and the way out for a lost account.
+
+```sh
+bin/rails games:assign GAME=<public id> EMAIL=<address>
+bin/kamal app exec 'bin/rails games:assign GAME=<public id> EMAIL=<address>'   # on a Kamal deploy, from web/ on the deploy machine
+```
+
+`GAME` is the twelve characters after `/games/` in the game's address, and `EMAIL` is the address of an account (any capitalization). The task prints one line naming the game and the address. It exits with an error and changes nothing when no game has that public id, or when no account has that address (it never makes an account and sends no mail, so ask the person to sign in once first). A page the previous host already had open keeps receiving the status and results updates it was drawn with, since those streams carry no orders.
 
 When the host steps into another seat, the seat's owner is told the time ("The host entered your orders at 8:42 PM EST"). Set `TRUCEBEARER_TIME_ZONE` to a zone name such as `America/New_York` to show that time at the table's own clock. It is read each time a page is drawn, an unset or unknown name means UTC, and the zone's abbreviation is always shown. It is not a secret: for Kamal deploys it is under `env.clear` in `config/deploy.yml`.
 
-Host and seat links carry a secret token in the query string. Proxy and tunnel logs, and browser history, may keep those links. In this release the host token cannot be rotated, so treat a host link like a password and share it only with the host.
+Seat links carry a secret token in the query string, and a host link that has not been claimed yet carries one too. Proxy and tunnel logs, and browser history, may keep those links. A seat's token can be reissued by the host; share a seat link only with the player it is for.
 
 ## The position editor
 
@@ -20,7 +35,7 @@ The host fixes the board by hand: the host page has an "Edit the board" link nex
 
 ## Coming back to a game
 
-Open the home page on the phone that played before. It lists the games that phone belongs to as cards (the game's name, the open phase, and your power; a game with no name shows when it started instead, and a named card says when it started too), and each card opens that game's current phase. The page looks at every `host_` and `seat_` cookie the phone sends, lists only the games whose signed cookie verifies, and sets or removes no cookie. A host who opens the host link on a phone that holds the host's own seat lands on that seat; on a phone with no seat, or with a seat that is not the host's own, the link lands on the host page, and the host takes the host's own seat back by reissuing it, which clears that seat's saved orders for the open phase. A player whose cookie is gone asks the host for a new QR code. The card's date is shown in the zone `TRUCEBEARER_TIME_ZONE` names (UTC when unset). A game can be named when it is created: the create page has an optional "Game name" field of up to 40 characters, cleaned of stray whitespace and invisible characters, and a game with no name shows when it started. A name is shown only on that game's card and the host page, to phones that already belong to the game. It can't be changed after the game is created.
+Open the home page on the phone that played before. It lists the games that phone belongs to as cards (the game's name, the open phase, and your power; a game with no name shows when it started instead, and a named card says when it started too), and each card opens that game's current phase. The page looks at every `seat_` cookie the phone sends and lists only the games whose signed cookie verifies. A signed-in account also sees every game it hosts (the newest 40), marked "You host this game", on any phone and without a cookie. A game appears once, however it is found. A phone that still holds the old `host_` cookie of a playtest game nobody has claimed lists it under "Claim your games", as a card that opens the claim page; it is not listed as a game to play until it is claimed (see "Hosting a game"). A signed-in account with no games and no cookies sees a short sentence in place of the list, and a signed-out phone with no cookie sees "Sign in to host a game" and "Join a game". The page sets or removes no cookie. A host account that opens the old host link on a phone that holds the host's own seat lands on that seat; on a phone with no seat, or with a seat that is not the host's own, the link lands on the host page, and the host takes the host's own seat back by reissuing it, which clears that seat's saved orders for the open phase. A player whose cookie is gone asks the host for a new QR code. The card's date is shown in the zone `TRUCEBEARER_TIME_ZONE` names (UTC when unset). A game can be named when it is created: the create page has an optional "Game name" field of up to 40 characters, cleaned of stray whitespace and invisible characters, and a game with no name shows when it started. A name is shown only on that game's card and the host page, to phones that already belong to the game. It can't be changed after the game is created.
 
 ## About this instance
 
@@ -36,7 +51,7 @@ Open the home page on the phone that played before. It lists the games that phon
 
 ## Signing in
 
-Accounts arrive with 1.0, and nothing requires one yet. A guest who joins by QR code and a host who uses the host link play exactly as before: guest play is unchanged, and an account's session cookie is separate from every game cookie.
+Hosting a game needs an account (see "Hosting a game"); playing does not. A guest who joins by QR code plays exactly as before: guest play is unchanged, and an account's session cookie is separate from every game cookie.
 
 An account is an email address, an optional name and its passkeys. No password is ever asked for or stored. The `/sign-in` page offers two ways in: a passkey (your fingerprint, face or screen lock, with no email typed), and an emailed link with an eight digit code to type instead. The first emailed link or code makes the account, and the page that follows offers to add a passkey. A session lasts 30 days from its last use. The account page, `/account`, shows the passkeys, lets a person add or remove one, set a name that only they see, sign out, and sign out of other devices.
 
@@ -80,13 +95,13 @@ This is how the playtest runs: one VM, deployed with Kamal, behind a Cloudflare 
 | Variable | Set where | Secret | What it does |
 |---|---|---|---|
 | `TRUCEBEARER_HOST` | Deploy machine's shell, required | No | The public host name the tunnel serves, with no scheme, such as `play.example.org`. It becomes kamal-proxy's `host` and is passed to the container, where `production.rb` allows only that host (and `/up`). Unset or blank, `bin/kamal` stops with a `KeyError`; stray spaces are trimmed. It is also what the emailed sign-in link is built from, and sign-in mail stays off without it. In the app alone, unset or blank means any host is allowed. |
-| `TRUCEBEARER_PASSPHRASE` | Deploy machine's shell, required to create games | Yes | The passphrase that lets a host create a game. See "Playtest access". |
+| `TRUCEBEARER_PASSPHRASE` | Deploy machine's shell, optional | Yes | An extra passphrase that a signed-in host must give to create a game. Leave it out and creating a game needs only an account. See "Hosting a game". |
 | `RAILS_MASTER_KEY` | Read from `config/master.key` by `.kamal/secrets` | Yes | Decrypts `config/credentials.yml.enc`. |
 | `TUNNEL_TOKEN` | Deploy machine's shell, required | Yes | The token of your Cloudflare tunnel. Only the cloudflared accessory gets it, not the app. |
 | `KAMAL_REGISTRY_USERNAME` | Deploy machine's shell, required | No | Your GitHub user name. Kamal logs in to `ghcr.io` with it on the VM. A plain name, read through `.kamal/secrets` like the secrets. |
 | `KAMAL_REGISTRY_PASSWORD` | Deploy machine's shell, required | Yes | A GitHub personal access token (classic) with only the `read:packages` scope. It is used for the registry login only and never reaches the app. |
 | `TRUCEBEARER_CABLE_ORIGINS` | Deploy machine's shell, optional | No | Extra origins that may open the live-update socket. In `deploy.yml` it defaults to `https://` plus `TRUCEBEARER_HOST`. See "Live updates". |
-| `TRUCEBEARER_TIME_ZONE` | `env.clear` in `config/deploy.yml` | No | The table's time zone, `UTC` unless you change it there. See "Playtest access". |
+| `TRUCEBEARER_TIME_ZONE` | `env.clear` in `config/deploy.yml` | No | The table's time zone, `UTC` unless you change it there. See "Hosting a game". |
 | `TRUCEBEARER_MODIFICATIONS` | Deploy machine's shell, optional | No | One line saying how this instance differs from the published program. Setting it makes the About page say the instance is modified. See "About this instance". |
 | `TRUCEBEARER_MODIFIED_ON` | Deploy machine's shell, optional | No | The date of the most recent change, `YYYY-MM-DD`. |
 | `TRUCEBEARER_OPERATOR_CONTACT` | Deploy machine's shell, optional | No | How to reach you, as plain text. Shown on the About page whether or not you changed anything. |
@@ -118,7 +133,7 @@ The first deploy (`bin/kamal setup --skip-push --version=X.Y.Z`) boots the acces
 
 ```sh
 export TRUCEBEARER_HOST=play.example.org
-export TRUCEBEARER_PASSPHRASE='choose-a-passphrase'
+export TRUCEBEARER_PASSPHRASE='choose-a-passphrase'   # optional: leave this line out to let any signed-in account create games
 export TUNNEL_TOKEN='the token from the Cloudflare dashboard'
 export KAMAL_REGISTRY_USERNAME='your GitHub user name'
 export KAMAL_REGISTRY_PASSWORD='a token with the read:packages scope'

@@ -141,6 +141,21 @@ RSpec.describe "Stylesheet rules" do
     expect(block.bytesize).to be <= 2800
   end
 
+  it "gives .empty-state the game card's box and one rule of its own, under its own comment, within 150 added bytes (spec 043 AC-9.3)" do
+    css = File.read(File.join(Stylesheets::DIR, "components.css")) # the raw file: the comment is what finds the block
+    rules = Stylesheets.rules(Stylesheets.read(File.join(Stylesheets::DIR, "components.css")))
+    block = css[/^  \/\* ---- Empty state \(#43\)[^\n]* ---- \*\/.*?(?=\n  \/\* ----|\n\}|\z)/m].to_s
+    own = rules.find { |selector, _| selector == ".empty-state" }
+    shared = rules.select { |selector, _| selector.split(",").map(&:strip).include?(".empty-state") && selector != ".empty-state" }
+
+    expect(block).not_to be_empty
+    expect(own&.last).to include("color: var(--color-text-muted)")
+    expect(shared.map { |selector, _| selector.split(",").map(&:strip) }).to all(include("a.game-card")) # the card's lists, not a copy of its box
+    expect(shared.size).to eq(2) # the boxes list and the card's own block
+    joined = css.scan(/(?:^  \.empty-state,\n|,\n  \.empty-state(?= \{))/).sum(&:bytesize)
+    expect(joined + block.bytesize).to be <= 150
+  end
+
   it "keeps the board check's rule within its 400 bytes, under its own comment (spec 049 D13, AC-9.2)" do
     css = File.read(File.join(Stylesheets::DIR, "components.css")) # the raw file: the comment is what finds the block
     block = css[/^  \/\* ---- Board check \(#49\)[^\n]* ---- \*\/.*?(?=\n  \/\* ----|\n\}|\z)/m].to_s

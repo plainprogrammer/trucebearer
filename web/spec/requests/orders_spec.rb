@@ -263,9 +263,8 @@ RSpec.describe "Saving orders", type: :request do
 
     def stranger_page?(response) = response.status == 404 && response.body.include?("We can't find that page.")
 
-    it "gives the stranger response, and stores nothing, with no cookie, with the host cookie only, and with another game's seat" do
-      host_only = open_session
-      host_only.get "/games/#{id}/host-link", params: { token: created.host_token }
+    it "gives the stranger response, and stores nothing, with no cookie, signed in as the host with no seat, and with another game's seat" do
+      host_only = sign_in_session(created.account).first
       other = create_game(power: "france")
 
       [ open_session, host_only, other.session ].each do |session|

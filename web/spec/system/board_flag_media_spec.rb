@@ -3,7 +3,7 @@ require "rails_helper"
 # Issue #49: the pull request's media. France checks the board and flags it, the host sees the banner and fixes the board, and France's page
 # says the host changed it. Tagged media: true, so it runs only with MEDIA=1 (bin/pr-media); a normal run and CI skip it.
 RSpec.describe "Pull request media: board drift", type: :system, media: true do
-  let(:started) { Game.start!(power: "germany") }
+  let(:started) { Game.start!(host: host_account, power: "germany") }
   let(:game) { started.game }
   let(:id) { game.public_id }
   let!(:france) { game.take_seat!("france") }
@@ -31,7 +31,7 @@ RSpec.describe "Pull request media: board drift", type: :system, media: true do
 
     using_session(:host) do
       with_viewport(360, 720) do
-        visit "/games/#{id}/host-link?token=#{started.host_token}"
+        sign_in_as_host(started)
         visit "/games/#{id}/host"
         expect(page).to have_css(".drift-flag .banner--warning", text: "France says the board doesn't match the table")
         media.screenshot("host-banner")

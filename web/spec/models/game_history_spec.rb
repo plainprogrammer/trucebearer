@@ -6,7 +6,7 @@ RSpec.describe GameHistory do
   include RulesHelpers
   include ActiveSupport::Testing::TimeHelpers
 
-  let(:game) { Game.start!(power: "england").game }
+  let(:game) { Game.start!(host: host_account, power: "england").game }
   let!(:france) { game.take_seat!("france").first }
   let(:instant) { Time.utc(2026, 12, 1, 12, 0, 0) }
   let(:add_army) { { "action" => "unit_added", "power" => "france", "type" => "army", "province" => "bur", "coast" => nil } }
@@ -51,7 +51,7 @@ RSpec.describe GameHistory do
     end
 
     it "is empty only when there is nothing in the timeline (AC-1.3)" do
-      fresh = Game.start!(power: "england").game
+      fresh = Game.start!(host: host_account, power: "england").game
 
       expect(GameHistory.new(fresh, host: false)).to be_empty
       expect(seat_view).not_to be_empty
@@ -69,7 +69,7 @@ RSpec.describe GameHistory do
     end
 
     it "is not empty for a game with only an event in the open phase (AC-1.3)" do
-      fresh = Game.start!(power: "england").game
+      fresh = Game.start!(host: host_account, power: "england").game
       fresh.reissue_seat!(fresh.take_seat!("germany").first)
 
       expect(GameHistory.new(fresh, host: true)).not_to be_empty

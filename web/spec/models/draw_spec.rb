@@ -2,7 +2,7 @@ require "rails_helper"
 
 # Spec 050 D6 (Phase 1): the draws record's shape, its append-only rule and what it answers about itself.
 RSpec.describe Draw do
-  let(:game) { Game.start!(power: "england").game }
+  let(:game) { Game.start!(host: host_account, power: "england").game }
   let(:phase) { game.phases.find_by(number: 1) }
   let(:discarded) { { "phase" => { "number" => 2, "title" => "Fall 1901 · Movement" }, "step_ins" => [], "seat_reissues" => [], "board_changes" => [], "drift_flags" => [] } }
 

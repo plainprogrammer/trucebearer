@@ -129,6 +129,8 @@ Class names follow the pattern of the base stylesheet: block, `__element`, `--va
 
 **Account link (#42):** `.app-header__link` is the one link at the end of the header, 44 pixels tall: "Sign in", or "Account" once someone is signed in. `.notice-page` is a short message page with one form: the "Check your email" page and the page that confirms a sign-in link use it. The sign-in, account, add-a-passkey and removal pages are built from `.stack`, `.field`, `.control` and `.button`. A hidden element stays hidden: `[hidden]` sits outside every layer, so a component's `display` cannot undo it.
 
+**Empty state (#43):** `.empty-state` is one muted sentence in the game card's box, with no glyph. The home page draws it, in place of the list of games, when a signed-in browser has no games, no seat cookie and no game to claim. Its text names no game, and "Create a game" and "Join a game" stay below it. It is a paragraph (`<p class="empty-state">`), not a link, so it has no hover or focus state.
+
 ### Playtest screens
 
 | Component | Class | Built by | Notes |
@@ -167,7 +169,7 @@ Class names follow the pattern of the base stylesheet: block, `__element`, `--va
 | Component | Class | Built by |
 |---|---|---|
 | "Check your email" page | `.notice-page` (forms use `.field` and `.button`) | #42 (built) |
-| Empty state | `.empty-state` | #43 |
+| Empty state | `.empty-state` | #43 (built) |
 | Callout | `.callout` (claim your seat) | #44 |
 
 ### Glyphs (#82)

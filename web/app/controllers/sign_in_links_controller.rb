@@ -26,7 +26,7 @@ class SignInLinksController < ApplicationController
     end
     return invalid unless redeemed # rendered outside the transaction, so no page is drawn while the write lock is held
 
-    redirect_to(made ? new_account_passkey_path : root_path, status: :see_other)
+    redirect_to(landing_path(made), status: :see_other)
   end
 
   private

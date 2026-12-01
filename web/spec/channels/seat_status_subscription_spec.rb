@@ -6,8 +6,8 @@ require_relative "../support/results_fixtures"
 RSpec.describe SeatStatusChannel, type: :channel do
   include ResultsFixtures
 
-  let(:game) { Game.start!(power: "england").game }
-  let(:other) { Game.start!(power: "france").game }
+  let(:game) { Game.start!(host: host_account, power: "england").game }
+  let(:other) { Game.start!(host: host_account, power: "france").game }
 
   def signed(*streamables) = Turbo::StreamsChannel.signed_stream_name(streamables)
 

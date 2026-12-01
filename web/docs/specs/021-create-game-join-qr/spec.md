@@ -1,7 +1,7 @@
 # Feature 021: Create a game and join it by QR code
 
 **Status:** Approved
-**Version:** 1.7.0
+**Version:** 1.8.0
 **Created:** 2026-11-26
 **Last Updated:** 2026-12-01
 **Issue:** #21
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.8.0 | 2026-12-01 | Amended by spec 043 (host accounts, #43).<br>• **D1 to D5:** the host of a game is the signed-in account that made it. A new game has no host link and no `host_<id>` cookie, the "Your host link" block is gone, and an old host link or cookie grants no host right: it only leads to a claim of a playtest game (spec 043 D3, D4).<br>• **D1 and AC-1.7:** the passphrase is optional. It is asked for only when `TRUCEBEARER_PASSPHRASE` is set and not blank, and the "Creating games is turned off" page and its 403 are gone (spec 043 D2).<br>• **FR-8:** the limit of `POST /games` stays; the host link's rate limit (20 a minute per client) now covers the claim page and its post. |
 | 1.7.0 | 2026-12-01 | Amended by spec 048 (absent players, #48).<br>• **D1 and FR-2:** a seat's token is nullable and a seat has `held_since`, the time it first had a token. A seat with neither is an **unheld seat**: the one the host steps into when nobody holds a power, or reissues later. A check constraint keeps the two together, `Game.start!` and a join set both, and a seat with no token never matches one.<br>• The unique index on the token digest stays, because SQLite allows several nulls, so a game can have several unheld seats. Nothing about the create page, the join page, the cookies or the stranger response changes. |
 | 1.6.0 | 2026-11-29 | Amended by spec 121 (an optional game name, #121).<br>• **D1** (a pointer: a name is added by #121) and **Non-Goals** ("a name for a game" is lifted; a player's display name and the "my games" list stay out).<br>• **AC-1.1, AC-1.2, AC-1.3, AC-1.5:** the create page also has an optional name field; the game stores the cleaned name or none; a refused form keeps the cleaned name in the field.<br>• **AC-1.4:** the sameness holds for requests that post the same name, or none.<br>• **AC-1.9** (new): the length limit of 40 characters and its refusal.<br>• **FR-1** (the `/games/new` row), the error table, **FR-9** (the `games` table gains a nullable `name`, and the "Must not" line no longer lists a game name) and Out of Scope. |
 | 1.5.0 | 2026-11-26 | Amended by spec 028 (resuming a game, #28).<br>• **AC-2.1:** the redirect after a verified host link goes to the seat page when the browser holds the host's own seat, and to the host page otherwise (spec 028 D5).<br>• The URL table's home page row (`/`): after its existing text it lists the games the browser's cookies verify for, then the two buttons, then the lost-seat line (spec 028 D1, D6).<br>• The stranger page also holds the line "Lost your seat? Ask the host for a new QR code." It is part of the one answer every request gets (D4, AC-5.5 still hold). |

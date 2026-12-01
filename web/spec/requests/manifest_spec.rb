@@ -67,7 +67,7 @@ RSpec.describe "The manifest", type: :request do
     seat = open_session.tap { |session| session.get "/games/#{id}/seat-link", params: { token: token } }
     viewers = [ created.session, seat, open_session ]
 
-    expect(created.session.cookies.to_hash.keys.grep(/\Ahost_/)).not_to be_empty
+    expect(created.session.cookies.to_hash.keys.grep(/\Aaccount_session\z/)).not_to be_empty # the host's account session
     expect(seat.cookies.to_hash.keys.grep(/\Aseat_/)).not_to be_empty
     answers = viewers.map do |session|
       session.get "/manifest.json"

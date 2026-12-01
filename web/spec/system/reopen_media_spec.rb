@@ -6,7 +6,7 @@ require_relative "../support/rules_helpers"
 RSpec.describe "Pull request media: reopening a phase", type: :system, media: true do
   include RulesHelpers
 
-  let(:started) { Game.start!(power: "germany") }
+  let(:started) { Game.start!(host: host_account, power: "germany") }
   let(:game) { started.game }
   let(:id) { game.public_id }
   let!(:england) { game.take_seat!("england") }
@@ -21,7 +21,7 @@ RSpec.describe "Pull request media: reopening a phase", type: :system, media: tr
 
   it "captures the reopening, the notice on a phone, the second reveal and the changed marker" do
     with_viewport(360, 720) do
-      visit "/games/#{id}/host-link?token=#{started.host_token}"
+      sign_in_as_host(started)
       visit "/games/#{id}/host"
       media.screenshot("host-page")
       media.frame("reopen-and-correct")

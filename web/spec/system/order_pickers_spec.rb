@@ -34,7 +34,7 @@ RSpec.describe "Entering orders with the pickers", type: :system do
   end
 
   def start_game_with(units)
-    started = Game.start!(power: "england")
+    started = Game.start!(host: host_account, power: "england")
     started.game.current_phase.update_columns(position: rules_position(units: units))
     visit "/games/#{started.game.public_id}/seat-link?token=#{started.seat_token}"
     started

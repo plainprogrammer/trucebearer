@@ -5,7 +5,7 @@ require_relative "../support/rules_helpers"
 RSpec.describe "The results broadcast" do
   include RulesHelpers
 
-  let(:game) { Game.start!(power: "england").game }
+  let(:game) { Game.start!(host: host_account, power: "england").game }
   let(:england) { game.seats.find_by(power: "england") }
 
   def raw(game) = ActionCable.server.pubsub.broadcasts("results:#{game.public_id}")
@@ -27,14 +27,14 @@ RSpec.describe "The results broadcast" do
     phase.reveal! # already revealed
     expect(raw(game).size).to eq(1)
 
-    other = Game.start!(power: "england").game
+    other = Game.start!(host: host_account, power: "england").game
     allow(RulesEngine).to receive(:adjudicate).and_raise(RulesEngine::InvalidInput, "refused")
     expect { other.current_phase.reveal! }.to raise_error(RulesEngine::InvalidInput)
     expect(raw(other)).to be_empty
   end
 
   it "is one element with one attribute, no child and no text, and equal for a game with orders and one without (AC-4.2)" do
-    quiet = Game.start!(power: "england").game
+    quiet = Game.start!(host: host_account, power: "england").game
     busy = game
     busy.seats.find_by(power: "england").save_orders!(busy.current_phase, { "lon" => json_of(move(:england, :lon, :nth)), "edi" => json_of(move(:england, :edi, :nwg)) }, submit: true)
     busy.take_seat!("france").first.save_orders!(busy.current_phase, { "par" => json_of(move(:france, :par, :bur)) }, submit: true)
@@ -67,7 +67,7 @@ RSpec.describe "The results broadcast" do
   end
 
   it "is on a stream of its own: not the status stream, and never another game's (AC-4.4)" do
-    other = Game.start!(power: "england").game
+    other = Game.start!(host: host_account, power: "england").game
     game.current_phase.reveal!
 
     expect(raw(other)).to be_empty

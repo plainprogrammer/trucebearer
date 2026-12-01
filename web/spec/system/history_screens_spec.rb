@@ -8,7 +8,7 @@ RSpec.describe "The history and the draw at phone widths", type: :system do
   include RulesHelpers
 
   let(:centers) { %w[bel hol den swe nwy spa por tun ser gre] }
-  let(:started) { Game.start!(power: "england") }
+  let(:started) { Game.start!(host: host_account, power: "england") }
   let(:game) { started.game }
   let(:id) { game.public_id }
   let!(:france) { game.take_seat!("france") }
@@ -76,10 +76,10 @@ RSpec.describe "The history and the draw at phone widths", type: :system do
     expect(box["scroll"]).to be <= box["client"]
   end
 
-  def host_signs_in = visit("/games/#{id}/host-link?token=#{started.host_token}")
+  def host_signs_in = sign_in_as_host(started)
 
   def seat_history(width, full:)
-    Capybara.using_session(:france) do # a browser that holds the host cookie is sent to the host's pages
+    Capybara.using_session(:france) do # a browser signed in as the host account is sent to the host's pages
       with_viewport(width) do
         visit "/games/#{id}/seat-link?token=#{france.last}"
         visit "/games/#{id}/history"

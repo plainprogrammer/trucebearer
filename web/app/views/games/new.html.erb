@@ -6,10 +6,12 @@
     <p role="alert"><%= @error %></p>
   <% end %>
   <%= form_with url: games_path, class: "stack" do %>
-    <div class="field">
-      <label class="field__label" for="passphrase">Passphrase</label>
-      <input class="control" id="passphrase" type="text" name="passphrase" autocomplete="off" autocapitalize="off">
-    </div>
+    <% if Passphrase.configured? %>
+      <div class="field">
+        <label class="field__label" for="passphrase">Passphrase</label>
+        <input class="control" id="passphrase" type="text" name="passphrase" autocomplete="off" autocapitalize="off">
+      </div>
+    <% end %>
     <div class="field">
       <label class="field__label" for="game-name">Game name (optional)</label>
       <%= text_field_tag :name, @name, id: "game-name", class: "control", maxlength: Game::NAME_LIMIT, autocomplete: "off", "aria-describedby": "game-name-hint" %>

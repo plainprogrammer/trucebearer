@@ -5,7 +5,7 @@ require_relative "../support/results_fixtures"
 RSpec.describe Phase, "#reveal! with the real engine" do
   include ResultsFixtures
 
-  let(:game) { Game.start!(power: "germany").game }
+  let(:game) { Game.start!(host: host_account, power: "germany").game }
   let(:revealed) do
     reveal_position!(game, units: [ %i[germany army mun], %i[germany army ruh], %i[france army bur] ],
                            orders: [ [ :move, :germany, :mun, { destination: { "province" => "bur", "coast" => nil } } ],
@@ -161,7 +161,7 @@ RSpec.describe Phase, "#reveal! with the real engine" do
       game.edit_position!(2, { "action" => "date_set", "from_season" => "spring", "from_year" => 1902, "to_season" => "spring", "to_year" => 1903 })
       expect(game.adjustment_skipped?).to be(true)
 
-      other = Game.start!(power: "germany").game
+      other = Game.start!(host: host_account, power: "germany").game
       reveal_position!(other, units: [ %i[france army par], %i[france army mar] ], orders: [], season: "fall", phase: "adjustment", ownership: { par: :france })
       expect(other.adjustment_skipped?).to be(false)
     end

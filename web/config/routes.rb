@@ -22,6 +22,7 @@ Rails.application.routes.draw do
     get "host", to: "hosts#show", as: :game_host
     get "history", to: "histories#show", as: :game_history # spec 050: every seat and the host, never a stepped-in page
     get "host-link", to: "host_links#show", as: :game_host_link
+    post "host-link", to: "host_links#create"
     get "seat-link", to: "seat_links#show", as: :game_seat_link
     get "host/close", to: "closings#show", as: :game_close
     post "host/close", to: "closings#create"

@@ -10,7 +10,7 @@ RSpec.describe "Declaring a draw on every phone", type: :system do
   def listening = expect(page).to have_css("turbo-cable-stream-source[connected]", minimum: 1, visible: :all, wait: 5)
 
   let(:sentence) { "Game over: the table agreed a draw." }
-  let(:started) { Game.start!(power: "germany") }
+  let(:started) { Game.start!(host: host_account, power: "germany") }
   let(:game) { started.game }
   let(:id) { game.public_id }
   let!(:england) { game.take_seat!("england") }
@@ -26,7 +26,7 @@ RSpec.describe "Declaring a draw on every phone", type: :system do
   def host_declares
     Capybara.using_session(:declarer) do
       with_viewport(360) do
-        visit "/games/#{id}/host-link?token=#{started.host_token}"
+        sign_in_as_host(started)
         click_on "Declare a draw after Spring 1901 · Movement"
         expect(page).to have_css("h1", text: "Declare a draw")
         click_button "Declare a draw"
@@ -50,7 +50,7 @@ RSpec.describe "Declaring a draw on every phone", type: :system do
           Capybara.using_session(:host) do
             with_viewport(360) do
               visit "/games/#{id}/seat-link?token=#{started.seat_token}" # the host's own seat, then the host link, as the host's own phone holds both
-              visit "/games/#{id}/host-link?token=#{started.host_token}"
+              sign_in_as_host(started)
               visit "/games/#{id}"
               expect(page).to have_current_path("/games/#{id}")
               listening

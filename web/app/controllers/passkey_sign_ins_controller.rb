@@ -15,6 +15,6 @@ class PasskeySignInsController < ApplicationController
     return refused unless account
 
     start_session_for(account)
-    render json: { redirect: root_path }
+    render json: { redirect: take_return || root_path }
   end
 end

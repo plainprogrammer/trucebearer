@@ -5,7 +5,7 @@ require_relative "../support/rules_helpers"
 RSpec.describe Phase, "position guard" do
   include RulesHelpers
 
-  let(:game) { Game.start!(power: "england").game }
+  let(:game) { Game.start!(host: host_account, power: "england").game }
   let(:other) { RulesEngine.set_date(RulesEngine.starting_position, season: "fall", year: 1902) }
 
   it "lets an open phase's position change" do

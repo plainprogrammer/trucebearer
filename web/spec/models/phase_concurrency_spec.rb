@@ -11,7 +11,7 @@ RSpec.describe Phase, "under concurrent requests" do
 
   self.use_transactional_tests = false
 
-  after { [ Reopening, StepIn, Reissue, PositionEdit, Submission, SavedOrder, Phase, Seat, Game ].each(&:delete_all) }
+  after { [ Reopening, StepIn, Reissue, PositionEdit, Submission, SavedOrder, Phase, Seat, Game, Account ].each(&:delete_all) }
 
   # Runs the block on its own thread and its own connection. The thread's value is the block's value, or the error it raised.
   def in_thread
@@ -51,7 +51,7 @@ RSpec.describe Phase, "under concurrent requests" do
     end
   end
 
-  let(:game) { Game.start!(power: "england").game }
+  let(:game) { Game.start!(host: host_account, power: "england").game }
   let(:england) { game.seats.find_by(power: "england") }
   let(:phase_id) { game.current_phase.id }
 

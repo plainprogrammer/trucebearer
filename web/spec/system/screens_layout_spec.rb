@@ -3,13 +3,7 @@ require "rails_helper"
 # Spec 021, AC-9.2 and AC-10.4: every screen the feature adds, at phone width and at 768 pixels, has no sideways
 # scroll and no tappable control under 44 by 44 CSS pixels. Geometry is read in the page, as in the style guide spec.
 RSpec.describe "Screens of creating and joining a game", type: :system do
-  around do |example|
-    original = ENV["TRUCEBEARER_PASSPHRASE"]
-    ENV["TRUCEBEARER_PASSPHRASE"] = "open sesame"
-    example.run
-  ensure
-    ENV["TRUCEBEARER_PASSPHRASE"] = original
-  end
+  around { |example| with_passphrase { example.run } }
 
   # A link inside a paragraph is running text and exempt; every other link on these screens is a .button or a .list__row.
   def tappable = "a:not(p a), button, input:not([type=hidden]), select, .power-tile:not(.power-tile--taken)"
@@ -43,23 +37,14 @@ RSpec.describe "Screens of creating and joining a game", type: :system do
 
   [ 360, 768 ].each do |width|
     it "has no sideways scroll and no small tap target on any screen at #{width} pixels wide" do
-      started = Game.start!(power: "england")
+      started = Game.start!(host: host_account, power: "england")
       game = started.game
       id = game.public_id
       code = game.join_code
 
       with_viewport(width) do
         # Signed out, in a fresh session: each visit must reach the screen it names.
-        check_screen("/", width) { expect(page).to have_link("Create a game") }
-        check_screen("/games/new", width) { expect(page).to have_field("Passphrase") }
-
-        original = ENV.delete("TRUCEBEARER_PASSPHRASE")
-        begin
-          check_screen("/games/new", width) { expect(page).to have_text("turned off") }
-        ensure
-          ENV["TRUCEBEARER_PASSPHRASE"] = original
-        end
-
+        check_screen("/", width) { expect(page).to have_link("Sign in to host a game", href: "/sign-in") }
         check_screen("/join", width) { expect(page).to have_field("Game code") }
         check_screen("/join/#{code}", width) { expect(page).to have_css("button.power-tile") }
         check_screen("/join/ZZZZZZ", width) { expect(page).to have_text(JoinsController::NOT_OPEN) }
@@ -71,9 +56,10 @@ RSpec.describe "Screens of creating and joining a game", type: :system do
         expect(page).to have_text("Too many tries")
         measure_screen("the too-many-tries page", width)
 
-        # Signed in: a host link and a seat link, as the host's phone and a seat holder's phone would use them.
-        visit "/games/#{id}/host-link?token=#{started.host_token}"
+        # Signed in as the host account: its own page, and a seat link, as a seat holder's phone would use.
+        sign_in_as_host(started)
         expect(page).to have_css("h1", text: "Your game")
+        check_screen("/games/new", width) { expect(page).to have_field("Passphrase") }
         visit "/games/#{id}/seat-link?token=#{started.seat_token}"
 
         check_screen("/games/#{id}", width) { expect(page).to have_css("h1", text: "You hold") }
@@ -91,7 +77,7 @@ RSpec.describe "Screens of creating and joining a game", type: :system do
         expect(page).to have_css("[role=status]", text: "shown once")
         measure_screen("the host page with a note", width)
 
-        # A wrong passphrase shows the form again with a message, and a right one shows the host page with its link.
+        # A wrong passphrase shows the form again with a message, and a right one shows the host page.
         visit "/games/new"
         fill_in "Passphrase", with: "wrong"
         click_button "France"
@@ -100,8 +86,8 @@ RSpec.describe "Screens of creating and joining a game", type: :system do
 
         fill_in "Passphrase", with: "open sesame"
         click_button "France"
-        expect(page).to have_css("#host-link")
-        measure_screen("the host page with its link", width)
+        expect(page).to have_css("h1", text: "Your game")
+        measure_screen("the host page of the new game", width)
       end
     end
   end
