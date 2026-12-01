@@ -3,7 +3,7 @@ require_relative "../support/stylesheets"
 
 RSpec.describe "Style guide", type: :request do
   components = %w[button link list field choice power-badge heading-text unit-icon supply-center-icon mono-text
-                join-code qr-card power-tile host-section phase-header banner confirm adjust-count unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer notice-page glyph]
+                join-code qr-card power-tile host-section phase-header banner confirm adjust-count unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer notice-page glyph changed-marker]
   # The documented pairs other than the power pairs (spec FR-3).
   non_power_pair_count = Contrast::DOCUMENTED_PAIRS.size
 
@@ -183,6 +183,15 @@ RSpec.describe "Style guide", type: :request do
       ])
       expect(rows.map { |row| row.css(".outcome-tag").map(&:text) }).to eq([ [ "Bounced" ], [ "Succeeded" ], [ "Disbanded" ] ])
       expect(rows[1].at_css(".unit-icon")).to be_present # a build has no unit yet, so it draws the type that was ordered
+    end
+
+    it "shows the changed marker as a section sentence and as a row word, through its partial, and the confirmation's count sentence (spec 047 AC-9.1)" do
+      section = page.at_css("section[data-component=changed-marker]")
+
+      expect(section.css(".changed-marker").map { |marker| marker.text.squish }).to eq([
+        "The host reopened this phase at 8:47 PM UTC and revealed it again at 8:52 PM UTC. 2 results changed. 1 order was taken out.", "Changed"
+      ])
+      expect(section.text).to include("It holds 3 saved orders, 1 step-in and 2 board changes.")
     end
 
     it "shows the adjustment count as Build 2 and Disband 1, through its partial (spec 046 AC-8.1)" do

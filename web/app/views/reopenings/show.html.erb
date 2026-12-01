@@ -1,0 +1,14 @@
+<% content_for :title, "Reopen #{@phase.title}" %>
+
+<%= render layout: "shared/confirm", locals: { title: "Reopen #{@phase.title}", confirm_label: "Reopen #{@phase.title}", danger: true,
+      confirm_path: game_reopen_path(@game.public_id, @phase.number), cancel_path: game_host_path(@game.public_id) } do %>
+  <p>Reopening takes back the reveal. The results come off every phone, and each player can change their orders for <%= @phase.title %> again. You reveal it again when the table is ready.</p>
+  <% if @preview %>
+    <p><%= @preview.title %> will be removed. <%= reopen_count_sentence(@preview) %></p>
+  <% else %>
+    <p>This phase ended the game. Reopening it takes back the winner: the game goes on from here until a reveal ends it again.</p>
+  <% end %>
+  <p>Every phone is told, and the reopening is recorded with the results it replaces. When you reveal again, results that changed are marked.</p>
+  <% open = @game.open_phase %>
+  <p>To fix only the board, use <%= open ? link_to("Edit the board", game_position_path(@game.public_id, open.number)) : "Edit the board" %> on the open phase instead; it needs no reopening.</p>
+<% end %>

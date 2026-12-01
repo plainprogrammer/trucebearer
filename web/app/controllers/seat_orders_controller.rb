@@ -25,6 +25,9 @@ class SeatOrdersController < ApplicationController
     redirect_to orders_path_for(@phase.number), status: :see_other
   rescue Seat::Refusal => error
     refuse(error.message)
+  rescue Phase::Gone # a reopening removed the phase under this save (spec 047 D10)
+    @taken_back = true
+    render_revealed
   rescue Phase::Revealed
     render_revealed
   rescue Seat::Stale

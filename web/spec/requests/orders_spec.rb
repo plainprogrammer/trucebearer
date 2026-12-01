@@ -278,8 +278,17 @@ RSpec.describe "Saving orders", type: :request do
       expect(Submission.count).to eq(0)
     end
 
+    it "sends a seat's own GET of a number above the latest phase to its seat page, and saves nothing for it (spec 047 D7)" do
+      phone.get "/games/#{id}/phases/2/orders"
+      expect(phone.response).to have_http_status(:see_other)
+      expect(phone.response.location).to eq("http://www.example.com/games/#{id}")
+      phone.put "/games/#{id}/phases/2/orders", params: { orders: { "lon" => order } }
+      expect(stranger_page?(phone.response)).to be(true)
+      expect(SavedOrder.count).to eq(0)
+    end
+
     it "gives the stranger response for a number that is not one of the game's phases" do
-      %w[2 01 0 1abc 1.5 -1].each do |number|
+      %w[01 0 1abc 1.5 -1].each do |number|
         phone.get "/games/#{id}/phases/#{number}/orders"
         expect(stranger_page?(phone.response)).to be(true), number
         phone.put "/games/#{id}/phases/#{number}/orders", params: { orders: { "lon" => order } }

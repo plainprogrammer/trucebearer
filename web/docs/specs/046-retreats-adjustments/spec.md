@@ -1,9 +1,9 @@
 # Feature 046: Play retreat and adjustment phases
 
 **Status:** Approved
-**Version:** 1.0.3
+**Version:** 1.1.0
 **Created:** 2026-11-30
-**Last Updated:** 2026-11-30
+**Last Updated:** 2026-12-01
 **Issue:** #46 (closes #135 and #144)
 **Branch:** `web/46-retreats-adjustments`
 
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.1.0 | 2026-12-01 | Amended by spec 047 (reopening a revealed phase, #47).<br>• **D11 and AC-7.5:** a phase that ended the game can be reopened; the host page of an over game offers the reopen entry as its only control that writes game state, and the two reopen routes answer in an over game. "Over" is still "no open phase", so a reopened game is no longer over.<br>• **D3 and D8:** the reveal that follows a reopening is the ordinary one. Everything else stands |
 | 1.0.3 | 2026-11-30 | Patch after the implementation review (no behavior change beyond the fixes it asked for): the Error Scenarios row for an order of another phase type says what the seat's own refusal does first (D13); the Performance line says a page makes a handful of engine calls and a `Seat` save builds its duties once, not that every call is made once; the build shortfall sentence compares with what the power can build (D9) |
 | 1.0.2 | 2026-11-30 | Patch after the build, recording four things the build ruled on, none changing the scope: (1) the two count sentences read "You have only 1 build due." / "You have only 2 disbands due." (the count and its noun together) and not "build(s)" (D13); (2) a stepped-in request in an over game is the 404 stranger page, because a step-in is active only while its phase is open, and a seat's own orders PUT is the 409 page whose link goes to the results (AC-7.5); (3) an over game whose last phase names no winner reads "The game is over." with no power (D11); (4) the map's name for St Petersburg is "St Petersburg", which the build rows and the build picker use (D9). Also: the stylesheet cap of 32 KB is unchanged, and `.adjust-count` is written by its partial only |
 | 1.0.1 | 2026-11-30 | Patch while planning (found by the Opus plan review): D17 names the new files the plan adds (`build_choices.rb`, `adjust_count_helper.rb`, `game_over_helper.rb`, and the partials `seat_orders/_adjust_count`, `seat_orders/_build_row`, `order_pickers/_build_draft`, `shared/_game_over`, `phases/_skipped_note`), the build step lives in `build_choices.rb` and not `order_choices.rb`, and the results channel and the reissue pages are among the callers of the open-phase split. The changelog entry that `web/AGENTS.md` now asks for is in D17. No change of scope or behavior |

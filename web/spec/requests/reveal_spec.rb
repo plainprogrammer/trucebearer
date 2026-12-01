@@ -88,7 +88,7 @@ RSpec.describe "The reveal confirmation page", type: :request do
 
       page = Nokogiri::HTML5(created.session.response.body)
       expect(page.at_css("h1").text).to eq("Reveal Spring 1901 · Movement?")
-      expect(page.text).to include("This cannot be undone.")
+      expect(page.text).to include("Until the next reveal, you can reopen this phase to correct it.") # spec 047 amends spec 022 AC-4.3
       expect(page.at_css(".confirm form[action='/games/#{id}/host/phases/1/reveal'] button.button").text).to eq("Reveal orders")
       back = page.at_css(".confirm a.button.button--secondary")
       expect(back["href"]).to eq("/games/#{id}/host")

@@ -800,6 +800,15 @@
     font-size: var(--text-base);
   }
 
+  /* ---- Changed marker (#47): a quiet label on the pale ground, words only; the section's sentence and a row's "Changed" ---- */
+  .changed-marker {
+    display: inline-block;
+    padding: 0.125rem var(--space-2);
+    border-radius: var(--space-1);
+    background: var(--color-ice-pale);
+    font-size: var(--text-sm);
+  }
+
   /* ---- Reduced motion: no transition runs ---- */
   @media (prefers-reduced-motion: reduce) {
     .button {

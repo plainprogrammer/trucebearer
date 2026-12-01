@@ -12,8 +12,11 @@ class HostResultsController < ApplicationController
 
   private
 
+  # A phase the host has reopened is open again: its results are gone and the host goes to the host page (spec 047 D7).
   def find_revealed_or_stranger
     @phase = find_phase(@game)
+    return redirect_to(game_host_path(@game.public_id), status: :see_other) if @phase&.reopened?
+
     stranger!(@game) unless @phase && !@phase.open?
   end
 end

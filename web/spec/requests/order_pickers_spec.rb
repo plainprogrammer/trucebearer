@@ -93,7 +93,10 @@ RSpec.describe "The picker steps", type: :request do
       phone.get "#{base}/#{province}"
       expect(phone.response).to have_http_status(:not_found), province
     end
-    phone.get "/games/#{id}/phases/2/orders/lvp"
+    phone.get "/games/#{id}/phases/2/orders/lvp" # a number above the latest phase: a page a reopening may have removed (spec 047 D7)
+    expect(phone.response).to have_http_status(:see_other)
+    expect(phone.response.location).to eq("http://www.example.com/games/#{id}")
+    phone.get "/games/#{id}/phases/01/orders/lvp"
     expect(phone.response).to have_http_status(:not_found)
     expect(SavedOrder.count).to eq(0)
   end

@@ -11,6 +11,16 @@ class Game < ApplicationRecord
   class NotOpen < StandardError; end
   class Over < StandardError; end # the game has no open phase (spec 046 D11)
 
+  # A reopening that is refused (spec 047 D3). reason is :not_revealed, :chain or :not_latest.
+  class NotReopenable < StandardError
+    attr_reader :reason
+
+    def initialize(reason)
+      @reason = reason
+      super(reason.to_s)
+    end
+  end
+
   Started = Data.define(:game, :host_token, :seat_token)
 
   CODE_TRIES = 5
@@ -120,10 +130,10 @@ class Game < ApplicationRecord
     Turbo::StreamsChannel.turbo_stream_action_tag(:update, target: "seat-status", template: html, method: :morph)
   end
 
-  # Tells every open seat page, host page, order screen and picker that a phase was revealed, so each reloads itself through its own
+  # Tells every open seat page, host page, order screen and picker that a phase was revealed or reopened, so each reloads itself through its own
   # authorized request (spec 025 D1, D3). The message is a refresh with no content and no request id: it carries nothing about any order,
-  # and the pages' access checks decide what each phone then sees. Only Phase#reveal! calls it, and spec/models/status_broadcast_scan_spec.rb
-  # enforces that. A failed cable call never fails a reveal that has already been stored.
+  # and the pages' access checks decide what each phone then sees. Only Phase#reveal! and Game#reopen_latest! call it (spec 047 D6), and
+  # spec/models/status_broadcast_scan_spec.rb enforces that. A failed cable call never fails a reveal or a reopening that has already been stored.
   def broadcast_results_refresh
     Turbo::StreamsChannel.broadcast_stream_to(:results, public_id, content: results_refresh_message)
   rescue StandardError => error
@@ -148,8 +158,12 @@ class Game < ApplicationRecord
   # Every hand edit of the position in this game, oldest first (spec 027 D4). Read through the phases, as the other histories are.
   def position_edit_history = PositionEdit.joins(:phase).where(phases: { game_id: id }).includes(:phase).order(:id)
 
-  # Spec 026 D11: the kind order at one instant. A reveal comes last, because it closes the phase the other rows belong to.
-  SEAT_HISTORY_ORDER = { reissue: 0, step_in: 1, position_edit: 2, reveal: 3 }.freeze
+  # Every reopening of this game, oldest first (spec 047 D12). Read through the phases, as the other histories are.
+  def reopening_history = Reopening.joins(:phase).where(phases: { game_id: id }).includes(:phase).order(:id)
+
+  # Spec 026 D11: the kind order at one instant. A reveal comes last of the seat events, because it closes the phase they belong to, and a
+  # reopening comes after the reveal it undoes (spec 047 D12).
+  SEAT_HISTORY_ORDER = { reissue: 0, step_in: 1, position_edit: 2, reveal: 3, reopening: 4 }.freeze
 
   # One reveal as a row of the host page's history: it answers what the other rows answer, so the partial names no constant. It holds
   # the phase and nothing else, and only a revealed phase is ever wrapped.
@@ -166,10 +180,10 @@ class Game < ApplicationRecord
       .sort_by { |entry| [ entry.created_at, SEAT_HISTORY_ORDER.fetch(entry.kind), entry.id ] }
   end
 
-  # The host page's one history (spec 026 D11): the seat history and the reveals, oldest first. At one instant the rows of an earlier
-  # phase come first, then within a phase a reissue, a step-in, a position edit and the reveal, then the id (compared within one kind).
+  # The host page's one history (spec 026 D11, spec 047 D12): the seat history, the reveals and the reopenings, oldest first. At one instant the rows of an earlier
+  # phase come first, then within a phase a reissue, a step-in, a position edit, the reveal and a reopening, then the id (compared within one kind).
   def host_history
-    (seat_history + history.map { |revealed| RevealEntry.new(phase: revealed) })
+    (seat_history + history.map { |revealed| RevealEntry.new(phase: revealed) } + reopening_history.to_a)
       .sort_by { |entry| [ entry.created_at, entry.phase.number, SEAT_HISTORY_ORDER.fetch(entry.kind), entry.id ] }
   end
 
@@ -229,7 +243,7 @@ class Game < ApplicationRecord
     duties_move = false
     row = transaction do
       phase = phases.lock.find_by(revealed_at: nil) || raise(Over) # read under the lock, so a reveal can't slip in between
-      raise Phase::Revealed unless phase.number == number
+      raise(number > phase.number ? Phase::Gone : Phase::Revealed) unless phase.number == number # a later number is a phase a reopening removed (spec 047 D10)
 
       result = PositionEdit.apply(phase.position, intent)
       raise RulesEngine::EditRefused.new(:no_change) if result.position == phase.position
@@ -243,5 +257,60 @@ class Game < ApplicationRecord
     end
     broadcast_seat_status if withdrew || duties_move
     row
+  end
+  Preview = Data.define(:orders, :step_ins, :reissued, :board_changes, :title) # the reopening's warning (spec 047 D4); built from the next phase
+
+  # The latest revealed phase when it can be reopened now: not while the open phase is itself reopened (spec 047 D3). The host page's entry.
+  def reopenable_phase = (history.last unless open_phase&.reopened?)
+
+  # What the confirmation says will be discarded, or nil when no phase follows (a game that is over). A total over all seats, never an order.
+  def reopen_preview
+    open = open_phase
+    return nil unless open
+
+    Preview.new(orders: open.order_total, step_ins: StepIn.where(phase_id: open.id).count, reissued: Reissue.where(phase_id: open.id).count,
+                board_changes: PositionEdit.where(phase_id: open.id).count, title: open.title)
+  end
+
+  # The host takes back the reveal of phase `number`, the latest revealed phase (spec 047 D1, D2, D3). One transaction, under the lock every
+  # writer of a phase takes: the phase after it goes with what it holds (the append-only records are snapshotted into the record first),
+  # `number` loses its results and its revealed time, and the record is written. The broadcasts follow the commit, as a reveal's do. Returns
+  # the reopened phase. Raises NotReopenable (:not_revealed, :chain, :not_latest) for a phase that can't be reopened now.
+  def reopen_latest!(number)
+    target = transaction do
+      open = phases.lock.find_by(revealed_at: nil)
+      target = phases.find_by(number: number)
+      raise NotReopenable.new(:not_revealed) unless target&.revealed_at
+      raise NotReopenable.new(:chain) if open&.reopened?
+      raise NotReopenable.new(:not_latest) unless target.id == history.last.id
+
+      snapshot = open ? discard_phase!(open) : { "phase" => nil, "step_ins" => [], "seat_reissues" => [], "board_changes" => [] }
+      target.reopenings.create!(results: target.adjudication, position: target.position, revealed_at: target.revealed_at, discarded: snapshot)
+      # Both columns in one statement (the all-or-nothing check), after the removed phase is gone (the one-open-phase index).
+      Phase.where(id: target.id).update_all(adjudication: nil, revealed_at: nil, updated_at: Time.current)
+      target
+    end
+    broadcast_seat_status # the reopened phase keeps who had submitted, so the list changes (spec 024 D3)
+    broadcast_results_refresh # and every phone reloads (spec 025 D3, spec 047 D6)
+    target.reload
+  end
+
+  private
+
+  # Removes the open phase with everything in it and returns the snapshot of its append-only records (spec 047 D2). The rows of those
+  # records are removed with a class-level delete on purpose: they are moved into the reopening, not lost.
+  def discard_phase!(open)
+    stamp = ->(row) { row.created_at.utc.iso8601(6) }
+    rows = ->(model) { model.where(phase_id: open.id).order(:id) }
+    snapshot = {
+      "phase" => { "number" => open.number, "title" => open.title },
+      "step_ins" => rows.(StepIn).includes(:seat).map { |row| { "power" => row.seat.power, "at" => stamp.(row) } },
+      "seat_reissues" => rows.(Reissue).includes(:seat).map { |row| { "power" => row.seat.power, "at" => stamp.(row) } },
+      "board_changes" => rows.(PositionEdit).map { |row| { "detail" => row.detail, "at" => stamp.(row) } }
+    }
+    open.discard_orders! # the phase's own `dependent: :destroy` removes who had submitted, while it is still open
+    [ StepIn, Reissue, PositionEdit ].each { |model| model.where(phase_id: open.id).delete_all }
+    open.destroy!
+    snapshot
   end
 end

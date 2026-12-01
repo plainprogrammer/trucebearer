@@ -43,8 +43,6 @@ RSpec.describe ResultsChannel, type: :channel do
     "zero" => ->(g) { [ :results, g.public_id, 0 ] },
     "a suffix on the number" => ->(g) { [ :results, g.public_id, "1x" ] },
     "two numbers" => ->(g) { [ :results, g.public_id, 1, 2 ] },
-    "a phase that does not exist" => ->(g) { [ :results, g.public_id, 9 ] },
-    "a number beyond the integer range" => ->(g) { [ :results, g.public_id, "99999999999999999999" ] },
     "a game that does not exist" => ->(_g) { [ :results, "AAAAAAAAAAAA", 1 ] },
     "an id with a suffix" => ->(g) { [ :results, "#{g.public_id}x", 1 ] }
   }.each do |label, streamables|
@@ -54,6 +52,19 @@ RSpec.describe ResultsChannel, type: :channel do
 
       expect(subscription).to be_rejected
       expect(transmissions).to be_empty
+    end
+  end
+
+  # Spec 047 D7: a number above the game's latest phase is a page drawn for a phase a reopening removed. It is behind, so it streams and is sent
+  # the one refresh (these two examples were rejections before the reopening existed).
+  it "streams and refreshes a page drawn for a phase above the game's latest, as one a reopening removed (spec 047 D7)" do
+    game.current_phase.reveal!
+    [ 9, "99999999999999999999" ].each do |number|
+      subscribe(signed_stream_name: signed(:results, game.public_id, number))
+
+      expect(subscription).to be_confirmed
+      expect(subscription).to have_stream_from("results:#{game.public_id}")
+      expect(transmissions.last.to_str).to eq(%(<turbo-stream action="refresh"></turbo-stream>))
     end
   end
 

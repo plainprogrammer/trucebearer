@@ -36,9 +36,17 @@ RSpec.describe "Order secrecy", type: :request do
     end
 
     it "gives every GET it classifies a path to sweep, so a new page cannot be classified and then never requested" do
-      unswept = SecrecyRoutes::APP.select { |key, entry| key.start_with?("GET ") && entry[:sweep].nil? }.keys
+      unswept = SecrecyRoutes::APP.select { |key, entry| key.start_with?("GET ") && !entry[:sweep].respond_to?(:call) && entry[:sweep] != :count_page }.keys
 
       expect(unswept).to be_empty, "give these a sweep path in spec/support/secrecy_routes.rb: #{unswept.join(', ')}"
+    end
+
+    it "lets only the reopening's confirmation skip the sweep, and says what it shows: a count, to the host (spec 047 AC-3.9)" do
+      counted = SecrecyRoutes::APP.select { |_key, entry| entry[:sweep] == :count_page }.keys
+
+      expect(counted).to eq([ "GET /games/:public_id/host/phases/:number/reopen" ])
+      expect(SecrecyRoutes::APP.select { |_key, entry| entry[:shows] == :count }.keys).to eq(counted)
+      expect(SecrecyRoutes::APP[counted.first][:why]).to include("the one sanctioned count")
     end
 
     it "does not let a framework prefix swallow a game route" do
@@ -486,6 +494,48 @@ RSpec.describe "Order secrecy", type: :request do
       expect(row.at_css(".outcome-tag").text).to eq("Succeeded")
     end
 
+    # Spec 047 Story 3 (AC-3.9, AC-4.4): the same viewers after the host has reopened phase 1. It is open again with its orders from before the
+    # reveal, a reopening row is in the history, and the open phase's orders are as secret as ever.
+    describe "after a reopening (spec 047)" do
+      let!(:reopened_phase) do
+        first = game.current_phase
+        england_seat.save_orders!(first, { "lvp" => json_of(move(:england, :lvp, :yor)) }, submit: true)
+        france_seat_and_token.first.save_orders!(first, { "mar" => json_of(move(:france, :mar, :pie)) }, submit: true)
+        created.session.post "/games/#{id}/host/phases/1/reveal"
+        created.session.post "/games/#{id}/host/phases/1/reopen"
+        created.session.get "/games/#{id}/host" # shows and so consumes the flash, which no sweep request would repeat
+        first.reload
+      end
+
+      it "answers every viewer but England the same whatever England orders in the reopened phase (AC-3.9, AC-4.4)" do
+        expect(reopened_phase).to be_open
+        set_orders(:none)
+        baseline = snapshot
+        expect(baseline.values.flat_map(&:keys).uniq.size).to eq(SecrecyRoutes.sweeps(context).size)
+        status = ->(viewer, key) { baseline.fetch(viewer).fetch(key).first }
+        expect(status.call("another seat", "GET /games/:public_id/phases/:number/orders")).to eq(200) # the sweep meets real pages
+        expect(status.call("a stranger", "GET /games/:public_id/phases/:number/orders")).to eq(404)
+
+        %i[one all other none].each do |name|
+          set_orders(name)
+          changed = differences(baseline, snapshot)
+          expect(changed).to be_empty, "the pages changed when England's orders became #{name}: #{changed.join('; ')}"
+        end
+      end
+
+      it "shows no page of anyone but England an order of the reopened phase, England's own words included (AC-4.4)" do
+        set_orders(:all)
+        england = open_session.tap { |session| session.get "/games/#{id}/seat-link", params: { token: england_seat_and_token.last } }
+        words = [ "Move to North Sea (NTH)", "Move to Yorkshire (YOR)" ]
+        england.get "/games/#{id}/phases/1/orders"
+        expect(Nokogiri::HTML5(england.response.body).text).to include(*words.first(1)) # the positive control: England reads its own
+
+        snapshot.reject { |viewer, _| viewer == "a stranger" }.each do |viewer, routes|
+          routes.each { |key, response| expect(response[1]).not_to include("Move to North Sea (NTH)"), "#{viewer} on #{key}" }
+        end
+      end
+    end
+
     # Spec 025 Story 5: the same viewers after one reveal. Phase 1 is revealed, phase 2 is open, and the open phase's orders are as secret as ever.
     describe "after one reveal (spec 025)" do
       let(:open_number) { 2 }
@@ -528,6 +578,30 @@ RSpec.describe "Order secrecy", type: :request do
 
         expect(history.css("li a[href='/games/#{id}/host/phases/1/results']").size).to eq(1)
         expect(text).to include("revealed").and include("seat reissued").and include("stepped in").and include("board changed: BEL given to Germany")
+      end
+
+      it "shows the host's reopening confirmation the one count, and every other viewer the stranger page (spec 047 AC-3.9)" do
+        path = "/games/#{id}/host/phases/1/reopen"
+        seen = %i[none all].to_h do |name|
+          set_orders2(name)
+          [ name, viewers.to_h do |viewer, session|
+            session.cookies["seat_#{id}"] = @wearing_france_cookie if viewer == "the host, with France's seat cookie"
+            session.get path
+            [ viewer, normalized(session.response) ]
+          end ]
+        end
+        count = ->(page) { page[1].gsub(/It holds [^.]*\.|Nothing has been saved in it, so nothing is lost\./, "COUNT") }
+
+        hosts.each do |viewer|
+          expect(seen[:none][viewer][0]).to eq(200), viewer
+          expect(seen[:none][viewer][1]).to include("It holds 1 step-in."), viewer # the sweep's stepped-in viewer made one in phase 2
+          expect(seen[:all][viewer][1]).to include("It holds 3 saved orders and 1 step-in."), viewer
+          expect(count.call(seen[:all][viewer])).to eq(count.call(seen[:none][viewer])), viewer # the count is the only difference
+        end
+        [ "another seat", "a stranger" ].each do |viewer|
+          expect(seen[:none][viewer][0]).to eq(404), viewer
+          expect(seen[:all][viewer]).to eq(seen[:none][viewer]), viewer # a viewer without the right learns nothing
+        end
       end
 
       it "answers every viewer but England the same whatever England orders in the open phase (AC-5.3)" do
