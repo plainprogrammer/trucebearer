@@ -42,14 +42,14 @@ RSpec.describe "The phase on the seat page and the host page", type: :request do
       expect(page.at_css("select")).to be_nil
     end
 
-    it "says Submitted in the seat's own row once the seat has submitted, and Not submitted in the others (spec 024 AC-2.1)" do
+    it "says Submitted in the seat's own row once the seat has submitted, and Absent in the others, which nobody holds (spec 024 AC-2.1, spec 048 D3)" do
       Submission.create!(phase: game.current_phase, seat: game.seats.find_by(power: "england"))
       created.session.get "/games/#{id}"
 
       page = Nokogiri::HTML5(created.session.response.body)
       states = page.css("#seat-status li").to_h { |row| [ row["data-power"], row.at_css(".seat-status__state").text ] }
       expect(states["england"]).to eq("Submitted")
-      expect(states.except("england").values.uniq).to eq([ "Not submitted" ])
+      expect(states.except("england").values.uniq).to eq([ "Absent" ])
     end
   end
 

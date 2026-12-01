@@ -53,7 +53,10 @@ class PhaseResults
   end
 
   # The host's reading order: groups holding a dislodged unit first (spec 025 D8).
-  def reading_groups = groups.each_with_index.sort_by { |group, index| [ group.dislodged? ? 0 : 1, index ] }.map(&:first)
+  def reading_groups = self.class.reading_order(groups)
+
+  # The one sort of the reading order, for any list of groups: those holding a dislodged unit first, the rest keeping the order given.
+  def self.reading_order(groups) = groups.each_with_index.sort_by { |group, index| [ group.dislodged? ? 0 : 1, index ] }.map(&:first)
 
   # From the stored position's dislodged units, which is the authority for the host's warnings (spec 025 D8).
   def banners

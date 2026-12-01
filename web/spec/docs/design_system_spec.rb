@@ -140,4 +140,27 @@ RSpec.describe "The design-system document (AC-9.1, 9.2)" do
     glyphs = doc[/### Glyphs \(#82\).*?(?=\n### |\n## |\z)/m].to_s
     expect(glyphs).to include("Nothing to do").and include("no glyph")
   end
+
+  it "lists the absent seat state of Issue 48 as built, with four states in the seat status row, and says where the absent glyph is drawn (spec 048 AC-6.2)" do
+    line = doc.lines.find { |l| l.include?("`.seat-status__absent`") && l.include?("#48") && l.match?(/built/i) }
+
+    expect(line).not_to be_nil, "no catalog line names .seat-status__absent with #48 and built"
+    expect(line).to include("Absent").and include("shared/_seat_status")
+    expect(doc[/### 1\.0 screens.*?(?=\n### |\n## |\z)/m].to_s).not_to include("seat-status__absent") # it moved out of the 1.0 table
+
+    seat_status = doc.lines.find { |l| l.include?("`.seat-status`") && l.include?("#24") }
+    expect(seat_status).to include("four states").and include("Absent")
+
+    glyphs = doc[/### Glyphs \(#82\).*?(?=\n### |\n## |\z)/m].to_s
+    absent = glyphs.lines.find { |l| l.start_with?("| `absent`") }
+    expect(absent).to include("shared/_seat_status").and include("style guide")
+    expect(absent).not_to include("no page draws it yet")
+  end
+
+  it "lists the absence note of Issue 48 as built markup with no rule of its own (spec 048 D6)" do
+    line = doc.lines.find { |l| l.include?("`.absence-note`") && l.include?("#48") && l.match?(/built/i) }
+
+    expect(line).not_to be_nil, "no catalog line names .absence-note with #48 and built"
+    expect(line).to include("results/_absence_note").and include("Markup only").and include("text-muted")
+  end
 end

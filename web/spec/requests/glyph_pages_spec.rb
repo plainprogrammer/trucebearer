@@ -12,19 +12,23 @@ RSpec.describe "Glyphs on the pages", type: :request do
   let(:game) { created.game }
   let(:id) { game.public_id }
 
-  it "draws no absent glyph on any page the invariance sweep requests, the style guide excepted (AC-4.3)" do
+  it "draws the absent glyph on no swept page but inside an Absent state of the seat list, and the style guide's elsewhere (AC-4.3, spec 048 AC-6.3)" do
     context = SecrecyRoutes::Context.new(id: id, code: game.join_code, host_token: created.host_token, france_token: "unused")
     checked = 0
+    drawn_on = []
 
     SecrecyRoutes.sweeps(context).each do |label, sweep|
       next if sweep[:path] == "/styleguide"
 
       created.session.get sweep[:path]
-      expect(created.session.response.body).not_to include("glyph--absent"), "#{label} #{sweep[:path]}"
+      page = Nokogiri::HTML5(created.session.response.body)
+      expect(page.css("svg.glyph--absent").map { |svg| [ svg.parent["class"], svg.parent.text ] }.uniq).to all(eq([ "seat-status__state seat-status__absent", "Absent" ])), "#{label} #{sweep[:path]}"
+      drawn_on << sweep[:path] if page.at_css("svg.glyph--absent")
       checked += 1
     end
 
     expect(checked).to be >= 12
+    expect(drawn_on).to include("/games/#{id}") # six powers nobody holds
   end
 
   it "draws the style guide's absent glyph there, and only there (AC-7.1)" do

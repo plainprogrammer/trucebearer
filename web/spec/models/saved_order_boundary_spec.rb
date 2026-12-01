@@ -12,7 +12,9 @@ RSpec.describe "The saved-orders boundary" do
 
   it "is named only by the model, Seat, Phase's reveal, the migration and the schema (AC-7.8)" do
     allowed = %w[app/models/saved_order.rb app/models/seat.rb app/models/phase.rb db/schema.rb]
-    outside = naming.reject { |path| allowed.include?(path) || path.match?(%r{\Adb/migrate/\d+_create_phases_saved_orders_and_submissions\.rb\z}) }
+    # The second migration's rollback deletes an unheld seat's rows by raw SQL, which names the table (spec 048 phase 1).
+    migrations = %r{\Adb/migrate/(?:\d+_create_phases_saved_orders_and_submissions|20261201130000_add_held_since_to_seats)\.rb\z}
+    outside = naming.reject { |path| allowed.include?(path) || path.match?(migrations) }
 
     expect(outside).to be_empty, "names the saved orders outside the boundary: #{outside.join(', ')}"
     expect(naming).to include("app/models/saved_order.rb", "app/models/seat.rb", "app/models/phase.rb")

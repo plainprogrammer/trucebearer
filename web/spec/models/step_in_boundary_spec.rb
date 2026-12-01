@@ -11,7 +11,7 @@ RSpec.describe "The step-in boundary" do
     outside = naming.reject { |path| allowed.include?(path) }
 
     expect(outside).to be_empty, "names StepIn outside the boundary: #{outside.join(', ')}"
-    expect(naming).to include("app/models/step_in.rb", "app/controllers/step_ins_controller.rb", "app/controllers/concerns/game_access.rb")
+    expect(naming).to include("app/models/step_in.rb", "app/models/game.rb", "app/controllers/concerns/game_access.rb") # the controller is allowed above, not required: Game#step_in! writes the row (spec 048 D7)
   end
 
   it "holds no saved-orders association and reaches none (the record has no order)" do
@@ -21,7 +21,7 @@ RSpec.describe "The step-in boundary" do
     expect(File.read(File.join(root, "app/models/game.rb"))).not_to match(/through:\s*:?step_ins/)
   end
 
-  reissue_pattern = /\bReissue(?:\.|::|\s*<)/
+  reissue_pattern = /\bReissue(?:\.\w|::|\s*<)/ # a method call, a scope or a subclass: not the word ending a sentence (spec 048's step-in words end with "Reissue.")
 
   it "names the Reissue constant only in its own file and Game (AC-10.7, a guard: it passes as soon as the model is in)" do
     reissue_users = files.select { |path| File.binread(path).force_encoding("UTF-8").scrub.match?(reissue_pattern) }.map { |path| path.delete_prefix("#{root}/") }
@@ -33,6 +33,7 @@ RSpec.describe "The step-in boundary" do
     expect("Reissue.record!(phase: phase)").to match(reissue_pattern)
     expect("class Reissue < ApplicationRecord").to match(reissue_pattern)
     expect("Reissue seat").not_to match(reissue_pattern)
+    expect("You can hand it to a player later with Reissue.").not_to match(reissue_pattern)
     expect("class ReissuesController < ApplicationController").not_to match(reissue_pattern)
   end
 

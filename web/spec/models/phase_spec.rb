@@ -76,6 +76,33 @@ RSpec.describe Phase do
     end
   end
 
+  describe "#pending, held and stepped in (spec 048 D5)" do
+    let(:phase) { game.current_phase }
+
+    it "reads an unheld seat as not seated, and says whether the host stepped into the power in this phase" do
+      turkey = game.seats.create!(power: "turkey") # an unheld seat: no token, no held_since
+      game.take_seat!("france")
+      entry = ->(power) { phase.pending.find { |row| row.power == power } }
+
+      expect(entry.call("turkey")).to eq(Phase::Pending.new(power: "turkey", seated: false, stepped_in: false))
+      expect(entry.call("italy")).to eq(Phase::Pending.new(power: "italy", seated: false, stepped_in: false)) # no seat at all
+      expect(entry.call("france")).to eq(Phase::Pending.new(power: "france", seated: true, stepped_in: false))
+
+      StepIn.record!(phase: phase, seat: turkey)
+
+      expect(entry.call("turkey")).to eq(Phase::Pending.new(power: "turkey", seated: false, stepped_in: true))
+      expect(entry.call("italy").stepped_in).to be(false)
+    end
+
+    it "leaves out an unheld seat whose orders the host submitted" do
+      turkey = game.seats.create!(power: "turkey")
+      turkey.save_orders!(phase, {}, submit: true)
+
+      expect(phase.pending.map(&:power)).not_to include("turkey")
+      expect(phase.submitted_seat_ids).to include(turkey.id)
+    end
+  end
+
   describe "#pending with a retreat phase (spec 046 D7)" do
     it "leaves out the powers with nothing to order" do
       phase = game.current_phase
@@ -88,7 +115,7 @@ RSpec.describe Phase do
       phase = game.current_phase
       phase.update_columns(position: rules_position(units: [ [ :germany, :army, :par ] ], phase: "retreat", dislodged: [ [ :france, :army, :lon, :nth ] ]))
 
-      expect(phase.reload.pending).to eq([ Phase::Pending.new(power: "france", seated: false) ])
+      expect(phase.reload.pending).to eq([ Phase::Pending.new(power: "france", seated: false, stepped_in: false) ])
     end
   end
 

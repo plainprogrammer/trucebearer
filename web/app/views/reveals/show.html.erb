@@ -9,9 +9,10 @@
     <p>These powers have not submitted:</p>
     <ul class="list">
       <% @pending.each do |entry| %>
-        <li><div class="list__row"><%= power_badge(entry.power) %> <% unless entry.seated %><span class="text-muted">no one has joined</span><% end %></div></li>
+        <li><div class="list__row"><%= power_badge(entry.power) %> <span class="text-muted"><%= entry.seated ? "Not submitted" : "Absent: nobody holds it#{" (the host stepped in)" if entry.stepped_in}" %></span></div></li>
       <% end %>
     </ul>
+    <p>A power that sends nothing is in civil disorder: the rules' defaults apply to it.</p>
     <p><%= unordered_closing(@phase.position.phase) %></p>
   <% end %>
 <% end %>

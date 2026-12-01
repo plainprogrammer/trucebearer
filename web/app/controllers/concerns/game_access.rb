@@ -103,13 +103,14 @@ module GameAccess
   end
 
   # The active step-in of this request, or nil: the host cookie is valid, the cookie verifies and names a row, the row is of this
-  # game and still active (spec 026 D2). It never raises and never sets or deletes the cookie.
+  # game and still active (spec 026 D2). A row made while its seat was unheld ends when the seat becomes held, so the host cannot
+  # read the orders of a player they handed the seat to (spec 048 D7, AC-4.15). It never raises and never sets or deletes the cookie.
   def active_step_in(game)
     return nil unless host?(game)
 
     id = cookies.signed[step_in_cookie_name(game.public_id)]
     row = id.is_a?(Integer) ? StepIn.includes(:phase, :seat).find_by(id: id) : nil
-    row if row && row.phase.game_id == game.id && row.seat.game_id == game.id && row.active?
+    row if row && row.phase.game_id == game.id && row.seat.game_id == game.id && row.active? && !row.seat.became_held_after?(row.created_at)
   end
 
   # Sets @step_in, which the layout draws the bar from, for a verified host (spec 026 D7).

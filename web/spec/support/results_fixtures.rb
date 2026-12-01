@@ -7,11 +7,14 @@ module ResultsFixtures
 
   # outcomes: [[order_hash, result, submitted, dislodged], ...]; dislodged: [[power, type, province], ...] for the position after the phase.
   # It obeys the gem's "Impossible objects" rules: a result that suits its order class, no dislodged void order, submitted outcomes before
-  # implied holds, implied holds sorted by province. Returns the phase, revealed, with the next phase opened.
-  def revealed_phase_with(game, outcomes:, dislodged: [], paradox: false, units: nil)
+  # implied holds, implied holds sorted by province. Returns the phase, revealed, with the next phase opened. The outcomes are written by hand
+  # for some powers only, so each power gets a seat that submits before the reveal (seated: true, the default) and none is absent in the
+  # results (spec 048); an example that wants an absent power passes seated: false.
+  def revealed_phase_with(game, outcomes:, dislodged: [], paradox: false, units: nil, seated: true)
     phase = game.current_phase
     phase.update_columns(position: rules_position(units: units)) if units
     phase.reload
+    submit_every_seat!(game, phase) if seated
     after = phase.position.to_h.merge(
       "phase" => "retreat",
       "dislodged_units" => dislodged.map do |power, type, province|
@@ -24,6 +27,13 @@ module ResultsFixtures
     phase.update_columns(adjudication: RulesEngine.load_adjudication(hash), revealed_at: Time.current)
     game.phases.create!(number: phase.number + 1, position: phase.position)
     phase.reload
+  end
+
+  def submit_every_seat!(game, phase)
+    RulesEngine.powers.each do |power|
+      seat = game.seats.find_by(power: power.id.to_s) || game.take_seat!(power.id.to_s).first
+      seat.save_orders!(phase, {}, submit: true)
+    end
   end
 
   # Stores a result the real engine made, for a phase of any kind (spec 045 AC-4.2): the open phase is revealed with it and the next opens.

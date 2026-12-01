@@ -32,10 +32,11 @@ RSpec.describe "Who writes and broadcasts the status" do
     expect(text.call(Rails.root.join("app/models/phase.rb").to_s)[/def reveal!.*?\n  end\n/m]).to include("broadcast_seat_status")
     expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def reissue_seat!.*?\n  end\n/m]).to include("broadcast_seat_status")
     expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def edit_position!.*?\n  end\n/m]).to include("broadcast_seat_status") # spec 027 AC-7.9
+    expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def take_seat!.*?\n  end\n/m]).to include("broadcast_seat_status") # spec 048 AC-1.5
     expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def reopen_latest!.*?\n  end\n/m]).to include("broadcast_seat_status") # spec 047 D6
-    # And nowhere else: one call in Seat, one in Phase, the definition and three calls in Game (the reissue, spec 027's edit and spec 047's reopening).
+    # And nowhere else: one call in Seat, one in Phase, and in Game the definition and four calls (a join, the reissue, spec 027's edit and spec 047's reopening).
     calls = %w[app/models/seat.rb app/models/phase.rb app/models/game.rb].to_h { |path| [ path, code.call(Rails.root.join(path).to_s).scan("broadcast_seat_status").size ] }
-    expect(calls).to eq("app/models/seat.rb" => 1, "app/models/phase.rb" => 1, "app/models/game.rb" => 4)
+    expect(calls).to eq("app/models/seat.rb" => 1, "app/models/phase.rb" => 1, "app/models/game.rb" => 5)
   end
 
   it "calls broadcast_results_refresh only from Phase#reveal!, Game#reopen_latest! and Game#declare_draw!, once each (spec 025 AC-4.6, spec 047 D6, spec 050 D5)" do

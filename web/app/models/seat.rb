@@ -38,14 +38,24 @@ class Seat < ApplicationRecord
 
   Saved = Data.define(:changed, :submitted)
 
+  # An unheld seat has no token and no held_since (spec 048 D1, D7); the table's check constraint keeps the two together.
+  def held? = held_since.present?
+
   # This seat's own orders for a phase, { "lon" => order }. With save_orders! and clear_orders!, the only way anything
   # outside Phase reads or writes saved orders (spec 022 FR-9).
   def orders_for(phase) = saved_orders.where(phase_id: phase.id).to_h { |row| [ row.province, row.content ] }
 
   def submitted?(phase) = submissions.exists?(phase_id: phase.id)
 
-  # When the host entered this seat in the phase, oldest first (spec 026 D6). Times only: no order, no count of orders.
-  def step_in_times(phase) = step_ins.where(phase_id: phase.id).order(:id).pluck(:created_at)
+  # When the host entered this seat in the phase, oldest first (spec 026 D6). Times only: no order, no count of orders. A step-in made
+  # while the seat was unheld is not the owner's to be told of: only those at or after held_since count (spec 048 D7, AC-4.15).
+  def step_in_times(phase)
+    times = step_ins.where(phase_id: phase.id).order(:id).pluck(:created_at)
+    held_since ? times.reject { |time| time < held_since } : times
+  end
+
+  # Whether the seat became held after the given time (spec 048 D7).
+  def became_held_after?(time) = held_since.present? && held_since > time
 
   # How many units this seat has an order for, without reading or parsing the orders. among: limits it to the orders saved for those
   # provinces, so an order for a unit the seat could not be asked about (a dislodged unit with only a disband) is not counted.

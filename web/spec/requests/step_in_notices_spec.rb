@@ -18,24 +18,25 @@ RSpec.describe "Step-in notices and history", type: :request do
 
   def phone_for(token) = open_session.tap { |phone| phone.get "/games/#{id}/seat-link", params: { token: token } }
 
+  # The step-ins are made at a later time than the seats' held_since, as they always are for a held seat (spec 048 AC-4.15).
   def confirm(power = "france", number = 1) = host.post("/games/#{id}/host/seats/#{power}/phases/#{number}/step-in")
 
   def notice(session) = page(session).css(".banner--warning").map { |banner| banner.text.squish }.grep(/The host entered/)
 
   it "shows France one banner with the time on its seat page and order screen (AC-6.1, AC-6.2)" do
-    travel_to(Time.utc(2026, 11, 26, 20, 42)) { confirm }
+    travel_to(Time.utc(2030, 11, 26, 20, 42)) { confirm }
     phone = phone_for(france_and_token.last)
 
     [ "/games/#{id}", "/games/#{id}/phases/1/orders" ].each do |path|
       phone.get path
       expect(notice(phone)).to eq([ "Warning: The host entered your orders at 8:42 PM UTC." ]), path
-      expect(page(phone).at_css(".banner--warning time")["datetime"]).to eq("2026-11-26T20:42:00Z"), path
+      expect(page(phone).at_css(".banner--warning time")["datetime"]).to eq("2030-11-26T20:42:00Z"), path
     end
   end
 
   it "lists every time in the one banner (AC-6.1)" do
-    travel_to(Time.utc(2026, 11, 26, 20, 42)) { confirm }
-    travel_to(Time.utc(2026, 11, 26, 21, 5)) { confirm }
+    travel_to(Time.utc(2030, 11, 26, 20, 42)) { confirm }
+    travel_to(Time.utc(2030, 11, 26, 21, 5)) { confirm }
     phone = phone_for(france_and_token.last)
     phone.get "/games/#{id}"
 
@@ -72,8 +73,8 @@ RSpec.describe "Step-in notices and history", type: :request do
   end
 
   it "keeps the history on the history page, and drops the notice in the next phase (AC-6.4, spec 050 AC-1.7)" do
-    travel_to(Time.utc(2026, 11, 26, 20, 42)) { confirm }
-    travel_to(Time.utc(2026, 11, 26, 20, 43)) { game.current_phase.reveal! }
+    travel_to(Time.utc(2030, 11, 26, 20, 42)) { confirm }
+    travel_to(Time.utc(2030, 11, 26, 20, 43)) { game.current_phase.reveal! }
     phone = phone_for(france_and_token.last)
     phone.get "/games/#{id}"
     expect(notice(phone)).to be_empty

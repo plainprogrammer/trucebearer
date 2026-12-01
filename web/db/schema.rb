@@ -122,11 +122,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_150000) do
   create_table "seats", force: :cascade do |t|
     t.integer "game_id", null: false
     t.string "power", null: false
-    t.string "token_digest", null: false
+    t.string "token_digest"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "held_since"
     t.index ["game_id", "power"], name: "index_seats_on_game_id_and_power", unique: true
     t.index ["token_digest"], name: "index_seats_on_token_digest", unique: true
+    t.check_constraint "(token_digest IS NULL) = (held_since IS NULL)", name: "seats_token_with_held_since"
   end
 
   create_table "sessions", force: :cascade do |t|

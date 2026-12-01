@@ -1,12 +1,18 @@
-<%# The host page's way in (spec 026 D8): one row for each held seat but the host's own. No order, count or submitted state.
-    locals: game, seats (by power), phase %>
-<% others = RulesEngine.powers.filter_map { |power| seats[power.id.to_s] }.reject { |seat| seat == game.host_seat } %>
-<% if others.any? %>
-  <h3>Step into a seat</h3>
+<%# The host page's way in (spec 026 D8, spec 048 D7): one row for each power but the host's own, held or not. No order, count or submitted state.
+    A power nobody holds says so. locals: game, seats (by power), phase %>
+<% host_power = game.host_seat.power %>
+<% powers = RulesEngine.powers.map { |power| power.id.to_s }.reject { |id| id == host_power } %>
+<% unheld_row = powers.any? { |id| !seats[id]&.held? } %>
+<h3>Step into a seat</h3>
+<% if unheld_row %>
+  <p>Enter orders for a player who can't, or for a power nobody holds. It is recorded. A player is told; the table is told after the reveal when nobody holds the power.</p>
+<% else %>
   <p>Enter orders for a player who can't. It is recorded, and that player is told.</p>
-  <ul class="list" data-step-in-entry>
-    <% others.each do |seat| %>
-      <li><%= link_to safe_join([ power_badge(seat.power), tag.span("Step in") ]), game_step_in_path(game.public_id, seat.power, phase.number), class: "list__row" %></li>
-    <% end %>
-  </ul>
 <% end %>
+<ul class="list" data-step-in-entry>
+  <% powers.each do |id| %>
+    <% label = [ tag.span("Step in") ] %>
+    <% label << tag.span("nobody holds it", class: "text-muted") unless seats[id]&.held? %>
+    <li><%= link_to safe_join([ power_badge(id), *label ]), game_step_in_path(game.public_id, id, phase.number), class: "list__row" %></li>
+  <% end %>
+</ul>

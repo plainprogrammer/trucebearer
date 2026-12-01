@@ -26,8 +26,8 @@ RSpec.describe "The reveal confirmation page", type: :request do
     expect(rows.size).to eq(7)
     RulesEngine.powers.each { |power| expect(rows.map(&:text).join(" ")).to include(power.name) }
     england = rows.find { |row| row.text.include?("England") }
-    expect(england.text).not_to include("no one has joined")
-    expect(rows.count { |row| row.text.include?("no one has joined") }).to eq(6)
+    expect(england.text.squish).to eq("England Not submitted")
+    expect(rows.count { |row| row.text.include?("Absent: nobody holds it") }).to eq(6)
     expect(page.text).to match(/their unordered units will hold/i)
     expect(page.at_css(".confirm")).to be_present
   end
@@ -74,7 +74,7 @@ RSpec.describe "The reveal confirmation page", type: :request do
 
     it "marks a power nobody holds, even while joining is open (AC-4.13)" do
       expect(game).to be_open
-      expect(rows_for(created.session).count { |row| row.text.include?("no one has joined") }).to eq(6)
+      expect(rows_for(created.session).count { |row| row.text.include?("Absent: nobody holds it") }).to eq(6)
     end
   end
 

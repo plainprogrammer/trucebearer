@@ -1,7 +1,7 @@
 # Feature 025: Reveal results to every phone at once
 
 **Status:** Approved
-**Version:** 1.6.0
+**Version:** 1.7.0
 **Created:** 2026-11-26
 **Last Updated:** 2026-12-01
 **Issue:** #25 (amended by #112)
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.7.0 | 2026-12-01 | Amended by spec 048 (absent players, #48).<br>• **D6 and the results partials:** in every place a phase's results are drawn, the group of a power that was absent in the result opens with one plain muted note: who ("Nobody held Italy." or "Italy sent no orders."), then what the rules' defaults did in that phase type. The notes are read by a new reader, `Absence`, beside `PhaseResults`, which stays hash-only (FR-1).<br>• **D8:** a power nobody held at the reveal that the host entered orders for opens its group with "Entered by the host." and carries no absent note. A phase with no absent power and no host-entered power is drawn as before. |
 | 1.6.0 | 2026-12-01 | Amended by spec 047 (reopening a revealed phase, #47).<br>• **D2, AC-1.8 and AC-5.2:** the results page of an open phase is the stranger response unless the phase has been reopened; for a seat or the host it then goes to their own page (303).<br>• **D3 and AC-4.6:** the results refresh is also broadcast by `Game#reopen_latest!`, once; the scan counts two mentions in `game.rb` (the definition and the reopening) and one in `phase.rb`.<br>• **D8 and the results section:** a phase revealed again carries the changed-marker (the section's sentence and a word on each changed row), drawn by `results/_changed_marker` from the two results' hash forms (spec 047 D11). Everything else stands |
 | 1.5.0 | 2026-11-30 | Amended by spec 046 (retreats and adjustments, #46).<br>• **D8, AC-1.3 and AC-1.4:** retreat, disband and build orders have words of their own ("Retreat to Galicia (GAL)", "Disband", "Build a fleet, south coast"); a retreat row's unit is the dislodged unit and a build row has "Build in <province>" and the ordered type's icon.<br>• **AC-1.6:** an implied disband in a retreat or an adjustment phase carries the muted note "Removed (no order given)"; a bounced retreat carries "Bounced, so it was disbanded".<br>• **AC-2.2:** the banner for a dislodged unit reads "<Power>'s army in X was dislodged. It retreats or disbands in the next phase." and nothing says "Settle it by hand"; the host no longer settles dislodged units by hand. Everything else stands. |
 | 1.4.0 | 2026-11-30 | Amended by spec 045 (gem 0.3.0, #45).<br>• D6's paradox paragraph and AC-7.4's sentence: the gem now specifies the outcomes of a paradox, so the warning (same marker `data-paradox`, same tone) says the engine settled it with the Szykman rule and that a table with another rule can settle the phase by hand. "Can't be trusted" is retired.<br>• D6's `disrupted` row: the Dislodged tag comes only when `dislodged` is true, because a fleet set aside by the paradox rule need not be dislodged.<br>• The nine-symbol lines (D6, AC-1.4 and the error table) read eleven: `disbanded` ("Disbanded") and `ignored` ("Not carried out") join.<br>• AC-8.1's "one row for each tag" is "every tag the sample shows is a word of the table" (a subset check); the two new words join the sample in #46. Everything else stands. |

@@ -104,6 +104,10 @@
     font-weight: var(--weight-strong);
   }
 
+  .seat-status__absent {
+    color: var(--color-text-muted);
+  }
+
   .list__row {
     display: flex;
     align-items: center;

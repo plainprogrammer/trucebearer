@@ -32,12 +32,13 @@ RSpec.describe "The step-in screens", type: :system do
       visit "/games/#{id}/host-link?token=#{started.host_token}"
       visit "/games/#{id}/seat-link?token=#{started.seat_token}"
       visit "/games/#{id}/host"
-      expect(page).to have_css("[data-step-in-entry] li", count: 1)
+      expect(page).to have_css("[data-step-in-entry] li", count: 6) # every power but the host's own; five of them nobody holds (spec 048 D7)
+      expect(page).to have_css("[data-step-in-entry] .text-muted", text: "nobody holds it", count: 5)
       measure("the host page")
       execute_script("document.querySelector('[data-step-in-entry]').scrollIntoView({ block: 'center' })")
       screenshot("01-host-step-in-list")
 
-      click_on "Step in"
+      find("[data-step-in-entry] a[href$='/seats/france/phases/1/step-in']").click
       expect(page).to have_css("h1", text: "Step into France's seat")
       expect(page).to have_css(".confirm .button--danger", text: "Step into France")
       measure("the confirmation")
