@@ -1,7 +1,7 @@
 # Feature 050: The game history, and ending a game
 
 **Status:** Approved
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #50
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.0.1 | 2026-12-01 | Patch at Gate B, no change of behavior, approved by the coordinator: (1) D4: a new kind of event is one template per kind chosen by its `kind`, not a branch of one partial, and the row's `li` is written by the event-log partial alone; (2) D11: the history for a viewer is a read model (`GameHistory`) with a viewer concern (`ReadingAccess`), the replaced-results view is `replaced_results/show`, and the history page has no step-in bar and shows no game name; (3) D7 and AC-4.10: in a drawn game the seat page, the host page and the last results page say "Game over: the table agreed a draw." and the history says it by the draw's row, once; (4) D3: the last results page's game-over line carries no history link of its own (its back link serves); (5) D5: the draw confirmation says reopening takes the draw back, the host's link reads "Declare a draw after <title>", and `Game#host_history` also lists draws; (6) AC-9.3: spec 022's FR-9 route table gains the four routes |
 | 1.0.0 | 2026-12-01 | Approved at Gate A by the coordinator under the maintainer's delegation. P5 is decided as recommended (the replaced results are linked from each reopening row), and the removed-phase lines stay host-only. No other change to the text |
 | 0.2.1 | 2026-12-01 | After round 2 of the Fable review (approve with minor fixes, 10 non-blocking, all taken): the locked block applies every refusal again; the scan and amendment lists are completed; a withdrawn draw shows in the host's open-phase block; a tiebreak orders draws and reopenings; the standings do not count dislodged units; the merge point is described as three additions with a test seam |
 | 0.2.0 | 2026-12-01 | After round 1 of the Fable review (4 blocking, 12 non-blocking, all taken): the draw's withdrawn rule is a stored reopening count (D6), the draw routes carry the latest revealed phase's number and a precedence (D5), the host always has the history and sees the open phase's block with its reopening row (D3, D4), the host page offers the draw (D5), the standings of a draw come from the removed phase's stored position (D6, D7), the draw's removed lines are shown (D4), and the list of amended specs is completed (AC-9.3) |
