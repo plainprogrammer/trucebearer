@@ -1,9 +1,9 @@
 # Feature 082: The UI glyphs
 
 **Status:** Approved
-**Version:** 1.1.3
+**Version:** 1.2.0
 **Created:** 2026-11-29
-**Last Updated:** 2026-11-30
+**Last Updated:** 2026-12-01
 **Issue:** #82
 **Branch:** `web/82-ui-glyphs`
 
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.2.0 | 2026-12-01 | Amended by spec 048 (absent players, #48).<br>• **AC-4.3:** the `absent` glyph is drawn by `shared/_seat_status`, on an "Absent" row of the status list, as well as by `/styleguide`; no other file calls `glyph` with `absent`, and the source scan says so.<br>• **AC-5.5 and D10:** the payload allowlist admits a fourth state, "Absent", whose state span has the class `seat-status__absent` and exactly the `absent` glyph before the word; the control cases (a glyph that does not match its word, a second child, a glyph that differs by one byte) cover it too. The set stays at fourteen glyphs and no file is added. |
 | 1.1.3 | 2026-11-30 | Patch, by spec 046 (retreats and adjustments, #46): the seat state "Nothing to do" is a third state, a word with no glyph. The set stays at fourteen glyphs and no file is added; a seat-state glyph is still chosen by the submitted flag for "Submitted" and "Not submitted" only. The payload allowlist of D10 is unchanged: the state span of the third state holds its word and nothing else. |
 | 1.1.2 | 2026-11-30 | Patch, by spec 045 (gem 0.3.0, #45): "the other six kinds", "the six others", "the six" (a generic glyph) and "the six outcomes without one" are eight from gem 0.3.0 (six at the time of this spec): `disbanded` and `ignored` join `no_route`, `held`, `given`, `unmatched`, `disrupted` and `void`. Still four glyphs (D7). |
 | 1.1.1 | 2026-11-29 | Approved at Gate A by the coordinator under the maintainer's delegation, with the second Fable review's two wording fixes applied (AC-4.3 excepts `/styleguide`; D10 compares the glyph in the raw payload string). All six Open Questions are settled as recommended (below). The root `NOTICE` change is repository Issue #140 (AC-6.3). |

@@ -72,7 +72,10 @@ RSpec.describe "The status payload", type: :channel do
   def power_ids = %w[austria england france germany italy russia turkey]
 
   # Spec 082 D10: the one thing a state span may hold besides its word is the glyph for that word, byte for byte as the helper draws it.
-  def glyph_by_word = { "Submitted" => ApplicationController.helpers.glyph(:submitted), "Not submitted" => ApplicationController.helpers.glyph(:not_submitted) }
+  def glyph_by_word
+    helpers = ApplicationController.helpers
+    { "Submitted" => helpers.glyph(:submitted), "Not submitted" => helpers.glyph(:not_submitted), "Absent" => helpers.glyph(:absent) }
+  end
   def glyph_for(word) = glyph_by_word.fetch(word)
 
   # Everything wrong with a payload against the exact allowlist of AC-3.1; empty means it conforms. Whitespace between
@@ -85,7 +88,7 @@ RSpec.describe "The status payload", type: :channel do
     return found unless found.empty?
 
     # Compared in the raw string, before any parse: the state span is the glyph for its word, then the word, and nothing else.
-    inners = payload.scan(%r{<span class="seat-status__state">(.*?)</span>}m).flatten
+    inners = payload.scan(%r{<span class="seat-status__state(?: seat-status__absent)?">(.*?)</span>}m).flatten
     found << "state spans not all glyph-checked" unless inners.size == 7 # a span written another way would otherwise skip the check
     inners.each do |inner|
       found << "state span is not a glyph and its word" unless glyph_by_word.any? { |word, svg| inner == "#{svg}#{word}" } || inner == NOTHING_TO_DO
@@ -111,20 +114,42 @@ RSpec.describe "The status payload", type: :channel do
 
       found << "badge" unless badge.name == "span" && badge["class"] == "power-badge power-badge--#{row['data-power']}" &&
                               badge.attributes.keys == [ "class" ] && badge.text == row["data-power"].capitalize && badge.element_children.empty?
-      found << "state" unless state.name == "span" && state["class"] == "seat-status__state" && state.attributes.keys == [ "class" ] &&
-                              (([ "Submitted", "Not submitted" ].include?(state.text) && state.element_children.map(&:name) == [ "svg" ]) ||
-                               (state.text == NOTHING_TO_DO && state.element_children.empty?))
+      # The class says "Absent" and only "Absent": the glyph is that of the word, so the class, the glyph and the word agree (spec 048 AC-1.6).
+      found << "state" unless state.name == "span" && state.attributes.keys == [ "class" ] &&
+                              (([ "Submitted", "Not submitted" ].include?(state.text) && state["class"] == "seat-status__state" && state.element_children.map(&:name) == [ "svg" ]) ||
+                               (state.text == "Absent" && state["class"] == "seat-status__state seat-status__absent" && state.element_children.map { |node| node["class"].split.last } == [ "glyph--absent" ]) ||
+                               (state.text == NOTHING_TO_DO && state["class"] == "seat-status__state" && state.element_children.empty?))
     end
     found
   end
 
   it "has the same payloads, in the same count and order, whatever the orders are (AC-3.2)" do
-    expect(quiet.size).to eq(5)
+    expect(quiet.size).to eq(6) # a join sends a snapshot too (spec 048 AC-1.5)
     expect(busy).to eq(quiet)
   end
 
   it "matches an exact allowlist of elements, attributes and text (AC-3.1)" do
     (quiet + busy + catch_ups).each { |payload| expect(violations(payload)).to be_empty }
+  end
+
+  it "says only four states, with the absent glyph and class only on an Absent row, and no order, count or digit in any row (spec 048 AC-1.6)" do
+    allowed = [ "Absent", "Submitted", "Not submitted", NOTHING_TO_DO ]
+    seen = []
+
+    (quiet + busy + catch_ups).each do |payload|
+      Nokogiri::HTML5.fragment(payload).css("li.seat-status__row").each do |row|
+        state = row.at_css(".seat-status__state")
+        seen << state.text
+        absent = state.text == "Absent"
+        expect(allowed).to include(state.text)
+        expect(state["class"].split.include?("seat-status__absent")).to eq(absent)
+        expect(state.css("svg.glyph--absent").any?).to eq(absent)
+        expect(state.element_children.size).to be <= 1
+        expect(row.text.gsub(/\s+/, " ")).not_to match(/\d/)
+      end
+    end
+
+    expect(seen.uniq).to include("Absent", "Not submitted", "Submitted") # the games above have six powers nobody holds
   end
 
   it "sends a subscriber, byte for byte, the latest broadcast for the same state, and the same in both games (AC-9.3)" do
@@ -221,6 +246,9 @@ RSpec.describe "The status payload", type: :channel do
       "text in the template" => good.sub("<template>", "<template>Hold "),
       "the glyph of the other word" => good.sub(glyph_for("Not submitted"), glyph_for("Submitted")),
       "a second child in the state span" => good.sub(%r{(<span class="seat-status__state">.*?)</span>}m) { "#{$1}<i></i></span>" },
+      "the glyph of the other word on an Absent row" => good.sub(glyph_for("Absent"), glyph_for("Not submitted")),
+      "the absent class on a row that is not Absent" => good.sub('<span class="seat-status__state"><svg', '<span class="seat-status__state seat-status__absent"><svg'),
+      "an order count beside Absent" => good.sub("Absent", "Absent, 2 ordered"),
       "a glyph that differs by a byte" => good.sub(glyph_for("Not submitted"), glyph_for("Not submitted").sub('stroke-width="2"', 'stroke-width="3"')),
       "a span written another way, with an extra attribute on its svg" => good.sub(%r{<span class="seat-status__state">(<svg )}) { %(<span class='seat-status__state'>#{$1}data-x="many" ) }
     }

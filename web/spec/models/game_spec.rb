@@ -95,7 +95,7 @@ RSpec.describe Game do
 
     it "raises SeatTaken when the check was bypassed and the insert ran second (AC-4.6)" do
       game.take_seat!("france")
-      expect { game.seats.create!(power: "france", token_digest: Token.digest("other")) }.to raise_error(ActiveRecord::RecordNotUnique)
+      expect { game.seats.create!(power: "france", token_digest: Token.digest("other"), held_since: Time.current) }.to raise_error(ActiveRecord::RecordNotUnique)
       expect { game.take_seat!("france") }.to raise_error(Game::SeatTaken)
     end
 

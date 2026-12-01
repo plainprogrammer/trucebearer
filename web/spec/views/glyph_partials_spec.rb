@@ -79,8 +79,21 @@ RSpec.describe "Glyphs in the partials", type: :view do
       expect(html).not_to include("<svg")
     end
 
-    it "never draws the absent glyph (AC-4.3)" do
+    it "draws no absent glyph for a status that is not absent (AC-4.3)" do
       expect(render(partial: "shared/seat_status", locals: { statuses: statuses })).not_to include("glyph--absent")
+    end
+
+    it "draws the absent glyph, byte for byte, before the word Absent, with the class of the state, for a status with absent: true (spec 048 D3, D10)" do
+      absent = [ Phase::Status.new(power: "austria", submitted: false, absent: true), Phase::Status.new(power: "england", submitted: true, absent: true),
+                 Phase::Status.new(power: "france", submitted: false, idle: true, absent: true), Phase::Status.new(power: "germany", submitted: false) ]
+      html = render(partial: "shared/seat_status", locals: { statuses: absent })
+      states = Nokogiri::HTML5.fragment(html).css(".seat-status__state")
+
+      expect(states.map(&:text)).to eq([ "Absent", "Submitted", "Nothing to do", "Not submitted" ])
+      expect(states.first["class"]).to eq("seat-status__state seat-status__absent")
+      expect(states.first.children.map(&:name)).to eq([ "svg", "text" ])
+      expect(html.scan(ApplicationController.helpers.glyph(:absent)).size).to eq(1)
+      expect(html.scan("seat-status__absent").size).to eq(1)
     end
   end
 
@@ -108,5 +121,18 @@ RSpec.describe "Glyphs in the partials", type: :view do
     hits = files.select { |path| File.read(path).match?(/\bglyph[\s(]+:?["']?absent\b/) }
 
     expect(hits).to be_empty, hits.join(", ")
+  end
+
+  # The partial holds the name in an array literal (`[ "Absent", :absent ]`), so a scan for `glyph(:absent)` alone would never match it. The
+  # glyph helper's own table of names (GLYPH_FILES) is the one place the name is defined, and is not a draw (spec 048 AC-6.3).
+  it "names the absent glyph in the views and helpers only in the seat status partial, the style guide and the glyph table (spec 048 AC-6.3)" do
+    pattern = /:absent\b|"absent"/
+    files = Dir.glob(Rails.root.join("app/{views,helpers}/**/*.{erb,rb}")).map { |path| Pathname(path).relative_path_from(Rails.root).to_s }
+    hits = files.select { |path| File.read(Rails.root.join(path)).match?(pattern) }
+
+    allowed = [ "app/views/shared/_seat_status.html.erb", "app/helpers/glyph_helper.rb", "app/helpers/styleguide_helper.rb" ]
+    expect(hits.reject { |path| allowed.include?(path) || path.start_with?("app/views/styleguide/") }).to be_empty
+    expect(hits).to include("app/views/shared/_seat_status.html.erb")
+    expect(":absent and \"absent\"").to match(pattern) # control
   end
 end

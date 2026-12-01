@@ -142,7 +142,7 @@ RSpec.describe "The pages of a retreat phase", type: :request do
     it "names only the powers with something to order, and ends with the line for a retreat phase" do
       reveal = reveal_page
 
-      expect(reveal.css(".list__row").map { |row| row.text.squish }).to eq([ "England" ])
+      expect(reveal.css(".list__row").map { |row| row.text.squish }).to eq([ "England Not submitted" ])
       expect(reveal.text).to include("Their dislodged units will be disbanded.")
       expect(reveal.text).not_to include("Their unordered units will hold.")
     end
