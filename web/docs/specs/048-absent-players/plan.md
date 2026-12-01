@@ -1,6 +1,6 @@
 # Plan 048: Handle absent players
 
-**Spec:** `spec.md` v0.4.0 (Approved). **Branch:** `web/48-absent-players`. **Version:** 0.2.0 (after the first Opus plan review: 9 blocking and 8 non-blocking findings, all taken; Gate B next).
+**Spec:** `spec.md` v0.4.0 (Approved). **Branch:** `web/48-absent-players`. **Version:** 0.3.0 (after the second Opus plan review: 1 blocking and 8 non-blocking findings, all taken, on top of 0.2.0's nine and eight from the first).
 
 ## Goal
 
@@ -113,7 +113,7 @@ RSpec.describe "Held seats" do
 end
 ```
 
-The source scan (AC-4.13) goes in `spec/models/seat_write_scan_spec.rb`: `token_digest:` and `held_since` are assigned a value other than nil only in `game.rb` (`start!`, `take_seat!`, `reissue_seat!`) and the migration (`step_in!` makes an unheld seat with both nil; the read `Seat.exists?(id: id, token_digest: token_digest)` at `seat.rb:66` is not a write, so the pattern matches an assignment in a `create!`/`update!`/`create`/`new` call and not an `exists?`/`where`); nothing calls `seats.destroy`/`Seat.destroy`/`delete` outside `dependent: :destroy` on `Game`. `spec/models/game_spec.rb:98` (the join-code clash example) creates a seat with a digest and no `held_since`; it gains `held_since: Time.current`, because the check constraint would otherwise raise before the unique index does. The existing scan in `status_broadcast_scan_spec.rb` changes from `"app/models/game.rb" => 3` to `4` (the new `take_seat!` call) and gains an `include("broadcast_seat_status")` check on `def take_seat!`.
+The source scan (AC-4.13) goes in `spec/models/seat_write_scan_spec.rb`: `token_digest:` and `held_since` are assigned a value other than nil only in `game.rb` (`start!`, `take_seat!`, `reissue_seat!`) and the migration (`step_in!` makes an unheld seat with both nil; the scan extracts the bodies of `start!`, `take_seat!`, `reissue_seat!` and `step_in!` as `status_broadcast_scan_spec.rb` does, so a new method in `game.rb` cannot write a token and pass; it also asserts no `(token_digest|held_since):\s*nil` and no `update_column`/`update_all` on those columns outside `step_in!`'s `create!`, and no `\b(?:seats|Seat)\.(?:destroy|delete)` anywhere (a bare `delete` would match `cookies.delete`); the migration's raw `DELETE FROM seats` is in `db/`, which the scan does not read; the read `Seat.exists?(id: id, token_digest: token_digest)` at `seat.rb:66` is not a write, so the pattern matches an assignment in a `create!`/`update!`/`create`/`new` call and not an `exists?`/`where`); nothing calls `seats.destroy`/`Seat.destroy`/`delete` outside `dependent: :destroy` on `Game`. `spec/models/status_payload_secrecy_spec.rb:123` (`quiet.size` 5 becomes 6) and `spec/models/seat_status_broadcast_spec.rb:107` (`payloads.size` 2 becomes 3), because a join now sends a snapshot. `spec/models/game_spec.rb:98` (the join-code clash example) creates a seat with a digest and no `held_since`; it gains `held_since: Time.current`, because the check constraint would otherwise raise before the unique index does. The existing scan in `status_broadcast_scan_spec.rb` changes from `"app/models/game.rb" => 3` to `4` (the new `take_seat!` call) and gains an `include("broadcast_seat_status")` check on `def take_seat!`.
 
 **Implementation.**
 
@@ -129,14 +129,16 @@ class AddHeldSinceToSeats < ActiveRecord::Migration[8.1]
 
   def down
     remove_check_constraint :seats, name: "seats_token_with_held_since"
-    execute "DELETE FROM seats WHERE token_digest IS NULL" # an unheld seat has no token to keep; its step-ins and orders go with it
+    unheld = "(SELECT id FROM seats WHERE token_digest IS NULL)" # an unheld seat has no token to keep; its dependents go first (foreign keys)
+    %w[step_ins reissues saved_orders submissions].each { |table| execute "DELETE FROM #{table} WHERE seat_id IN #{unheld}" }
+    execute "DELETE FROM seats WHERE token_digest IS NULL"
     remove_column :seats, :held_since
     change_column_null :seats, :token_digest, false
   end
 end
 ```
 
-(The `down` deletes the dependents first, by raw SQL (`DELETE FROM step_ins WHERE seat_id IN (SELECT id FROM seats WHERE token_digest IS NULL)`, and the same for `reissues`, `saved_orders`, `submissions`), because `step_in_boundary_spec.rb` scans `db/` and fails on the constants `StepIn` and `Reissue`. It runs only in development.)
+(The `down` deletes the dependents first, by raw SQL, as the code above shows, because `step_in_boundary_spec.rb` scans `db/` and fails on the constants `StepIn` and `Reissue`. It runs only in development.)
 
 ```ruby
 # app/models/seat.rb
@@ -184,17 +186,19 @@ it "says Absent for an unheld power in a movement phase, with the glyph before t
 end
 ```
 
-plus one example for AC-1.5's second half (a subscribed page: after a join the same request's row reads "Not submitted"), and one each for AC-1.2 (retreat and adjustment idle, "Nothing to do", no glyph), AC-1.3 (movement power with no units, unheld: "Absent"), AC-1.4 (host-submitted unheld seat reads "Submitted"), AC-1.6 (the channel payload and catch-up in `status_payload_secrecy_spec.rb`: the allowed words list gains "Absent"; `svg.glyph--absent` only on an "Absent" row; no digits), and a scan (AC-6.3) in `spec/views/glyph_partials_spec.rb`: `glyph(:absent)`/`glyph("absent")` appears only in `app/views/shared/_seat_status.html.erb` and `app/views/styleguide/`.
+plus one example for AC-1.5's second half (a subscribed page: after a join the same request's row reads "Not submitted"), and one each for AC-1.2 (retreat and adjustment idle, "Nothing to do", no glyph), AC-1.3 (movement power with no units, unheld: "Absent"), AC-1.4 (host-submitted unheld seat reads "Submitted"), AC-1.6 (the channel payload and catch-up in `status_payload_secrecy_spec.rb`: the allowed words list gains "Absent"; `svg.glyph--absent` only on an "Absent" row; no digits), and a scan (AC-6.3) in `spec/views/glyph_partials_spec.rb`: the pattern `:absent\b|"absent"` (the partial holds the name in an array literal, so `glyph(:absent)` would never match) occurs in `app/{views,helpers}` only in `shared/_seat_status.html.erb` and `styleguide/`, and the partial does contain it.
 
 **Existing specs this phase amends** (each is found by running the named file; the edit is stated):
 
 | Spec | Edit |
 |---|---|
 | `spec/requests/glyph_pages_spec.rb:15` | spec 082's AC-4.3: the swept seat and host pages now draw `glyph--absent` for an unseated power; the check becomes "only on an Absent row" |
-| `spec/views/glyph_partials_spec.rb:82,106` | the same AC (the partial draws `absent` for a status with `absent: true`) |
+| `spec/views/glyph_partials_spec.rb` | one new example: the partial draws `absent` for a status with `absent: true`; its lines 82 and 106 are unchanged |
 | `spec/requests/phase_pages_spec.rb:52`, `spec/channels/seat_status_subscription_spec.rb:34`, `spec/models/seat_status_broadcast_spec.rb:117` | rows of unseated powers read "Absent", not "Not submitted"; the expected counts change accordingly |
 | `spec/requests/styleguide_spec.rb:222` | `contain_exactly` gains the fifth list (`sg-seat-status-absent`) |
-| `spec/models/status_payload_secrecy_spec.rb:88,112,123` | the raw-markup regex and the class check accept `seat-status__state seat-status__absent`; `glyph_by_word` gains "Absent" with `absent`; `quiet.size` changes from 5 to 6 because a join now sends a snapshot |
+| `spec/models/status_payload_secrecy_spec.rb:88,112` | the raw-markup regex and the class check accept `seat-status__state seat-status__absent`; `glyph_by_word` gains "Absent" with `absent` (the `quiet.size` 5 to 6 edit at line 123 and `seat_status_broadcast_spec.rb:107`'s `payloads.size` 2 to 3 are Phase 1's, because the extra snapshot comes from the join) |
+| `spec/requests/seat_status_pages_spec.rb:48`, `spec/channels/seat_status_subscription_spec.rb:26` | France has no seat, so its row reads "Absent" |
+| `spec/requests/styleguide_spec.rb:41,219-224` | the glyph count 26 becomes 33; 4 lists and ids become 5; `[7,7,7,7]` gains a 7; the "Nothing to do" check at line 224 points at `#sg-seat-status-idle`, not `lists.last` (now the Absent list) |
 | `spec/models/phase_spec.rb:91` | `Phase::Pending.new` gets its `stepped_in` default (below) |
 | `spec/requests/styleguide_spec.rb`, `spec/docs/design_system_spec.rb` | new examples: the Absent row with the glyph and class (AC-6.1); the catalog row says `#48` and "built" (AC-6.2) |
 
@@ -256,7 +260,7 @@ end
   .seat-status__absent { color: var(--color-text-muted); }
 ```
 
-The partial's header comment ("chosen by the submitted flag alone") is rewritten to say the order of D3. `docs/design-system.md`: the "Absent seat state" row moves from "1.0 screens" to the built catalog ("#48 (built)", description of the four-state order of D3), the `absent` glyph row says where it is drawn, the Seat status row says four states. `spec/docs/design_system_spec.rb` and `spec/styles/stylesheet_rules_spec.rb` are run and amended only where they list the catalog.
+The partial's header comment ("chosen by the submitted flag alone") is rewritten to say the order of D3, in words that avoid "saved orders" and "orders_for" (`status_broadcast_scan_spec.rb:96-107` reads that file whole, comments included). `docs/design-system.md`: the "Absent seat state" row moves from "1.0 screens" to the built catalog ("#48 (built)", description of the four-state order of D3), the `absent` glyph row says where it is drawn, the Seat status row says four states. `spec/docs/design_system_spec.rb` and `spec/styles/stylesheet_rules_spec.rb` are run and amended only where they list the catalog.
 
 **Verify:** `bundle exec rspec spec/requests/absent_status_spec.rb spec/helpers spec/models/phase_spec.rb spec/models/status_payload_secrecy_spec.rb spec/models/seat_status_broadcast_spec.rb spec/channels spec/views spec/assets spec/styles spec/docs spec/requests/styleguide_spec.rb spec/requests/seat_status_pages_spec.rb spec/requests/glyph_pages_spec.rb spec/requests/phase_pages_spec.rb`.
 
@@ -265,6 +269,8 @@ The partial's header comment ("chosen by the submitted flag alone") is rewritten
 **Test first** (`spec/models/game_step_in_spec.rb`, `spec/requests/absent_step_in_spec.rb`, `spec/requests/absent_host_page_spec.rb`). The model spec drives `Game#step_in!` through its four cases and the race:
 
 ```ruby
+require "rails_helper"
+
 RSpec.describe "Game#step_in!" do
   let(:game) { Game.start!(power: "england").game }
   let(:phase) { game.open_phase }
@@ -342,6 +348,7 @@ end
 before_action :find_power_and_seat, only: %i[show create]
 
 def create
+  # Game#step_in! writes the StepIn row and, for an unheld power, the seat (spec 026 AC-8.6 wants this controller to name the record).
   entry = @game.step_in!(@phase, @power, unheld: params[:unheld] == "1")
   case entry.status
   when :recorded
@@ -365,7 +372,7 @@ def find_power_and_seat
 end
 ```
 
-`find_phase_or_redirect` (the before_action that runs after `find_power_and_seat`) builds its "already revealed" redirect from `@power`, not `@seat.power` (`step_ins_controller.rb:38`), so a revealed phase and a power with no seat is the redirect and not an error; AC-4.12 has an example for it. The `show` view and its `confirm` form use `@power` and `@seat&.held?`; the unheld form adds `hidden_field_tag :unheld, "1"` through a new `locals` entry `hidden:` in `shared/_confirm` (a backward-compatible addition: `hidden = local_assigns.fetch(:hidden, {})` and `button_to ..., params: hidden`; the style guide's use passes nothing). Copy is exactly the Words table: `step_ins/show` branches on `@seat&.held?`, the bar on `step_in.seat.held?`, `_entry` lists the host's non-own powers (all six, held ones as today) with `nobody holds it` for the others and its unheld intro when it has one. `reissues/show` branches on `@seat.held?` for its text; `ReissuesController` is unchanged (`find_seat` finds any seat; a power with no seat is the stranger response).
+The comment on `create` names `StepIn`, which `step_in_boundary_spec.rb:14` requires of this controller (it names the constant nowhere else once `Game#step_in!` does the write). `find_phase_or_redirect` (the before_action that runs after `find_power_and_seat`) builds its "already revealed" redirect from `@power`, not `@seat.power` (`step_ins_controller.rb:38`), so a revealed phase and a power with no seat is the redirect and not an error; AC-4.12 has an example for it. The `show` view and its `confirm` form use `@power` and `@seat&.held?`; the unheld form adds `hidden_field_tag :unheld, "1"` through a new `locals` entry `hidden:` in `shared/_confirm` (a backward-compatible addition: `hidden = local_assigns.fetch(:hidden, {})` and `button_to ..., params: hidden`; the style guide's use passes nothing). Copy is exactly the Words table: `step_ins/show` branches on `@seat&.held?`, the bar on `step_in.seat.held?`, `_entry` lists the host's non-own powers (all six, held ones as today) with `nobody holds it` for the others and its unheld intro when it has one. `reissues/show` branches on `@seat.held?` for its text; `ReissuesController` is unchanged (`find_seat` finds any seat; a power with no seat is the stranger response).
 
 `hosts/show.html.erb` replaces the seat `<li>` block with `render partial: "hosts/seat_row", locals: { id:, seat: @seats[id], game: @game, over: @over }` and adds, after the Seats list and before the step-in entry, the stand-in note (not in an over game):
 
@@ -429,7 +436,7 @@ it "notes an unheld power's held units in a movement phase, and not a held seat 
 end
 ```
 
-Examples, one per AC: held seat with no submission or order (`:silent`, AC-3.2); retreat (`:disbanded`, AC-3.3); adjustment owed 2 builds (`:builds`, 2) and 1 build, and owed 2 disbands (`:disbands`, 2) (AC-3.4, AC-3.5); saved-not-submitted and not-expected powers have no note (AC-3.7); a power taken after the reveal still `:nobody`, by join and by reissue (AC-3.8); the stored `adjudication` replaced with a hash (`phase.update_columns`) changes the notes (AC-3.9); a host-entered unheld power is `:host`, including part-ordered, submitted-with-nothing, and after a later reissue (AC-4.8, AC-3.11); nothing absent gives `{}` (AC-3.10). The request spec checks the words on `/games/:id/phases/:n/results` (seat), `/games/:id/host/phases/:n/results` (host), and the seat and host pages' latest results; and AC-3.10 compares a no-absence page's markup with the same page before this change (the string the same page gives on `main`, captured in the example from a game with every power seated and submitted).
+Examples, one per AC: held seat with no submission or order (`:silent`, AC-3.2); retreat (`:disbanded`, AC-3.3); adjustment owed 2 builds (`:builds`, 2) and 1 build, and owed 2 disbands (`:disbands`, 2) (AC-3.4, AC-3.5); saved-not-submitted and not-expected powers have no note (AC-3.7); a power taken after the reveal still `:nobody`, by join and by reissue (AC-3.8); the stored `adjudication` replaced with a hash (`phase.update_columns`) changes the notes (AC-3.9); a host-entered unheld power is `:host`, including part-ordered, submitted-with-nothing, and after a later reissue (AC-4.8, AC-3.11); nothing absent gives `{}` (AC-3.10). The request spec checks the words on `/games/:id/phases/:n/results` (seat), `/games/:id/host/phases/:n/results` (host), and the seat and host pages' latest results; and AC-3.10 compares a no-absence page's markup with the same page before this change (the page rendered with `Absence#notes` stubbed to `{}` against the page rendered for real, in a game where every power is held and submitted: the two bodies are equal).
 
 **Implementation.**
 
@@ -515,7 +522,7 @@ end
 
 `results/_group` reads `local_assigns[:note]` (the style guide renders the group without it). `results/_section.html.erb` swaps its group loop for `groups_with_notes(results, absence_for(results), reading: kind == :host)` and passes `note: absence_for(results).note_for(group.power)` to `results/_group`, which draws `render "results/absence_note", note: note if note` before the rows (a `<p class="text-muted">` per sentence in one wrapper, words only). `results_boundary_spec.rb` still passes (the new files are not in its list and name no saved order). `status_broadcast_scan_spec.rb` still passes because `Absence` reaches submissions only through `Phase#submitted_seat_ids`, and neither its code nor its comments use the word (that scan reads comments too).
 
-**Hand-written results in existing specs.** `revealed_phase_with` (in `spec/support/results_fixtures.rb`) stores outcomes for only some powers over a full starting position, so the other powers would now be "expected" with no submitted outcome and draw an empty group with a note, breaking `host_results_spec.rb:40,44,56`, `spec/views/results_partials_spec.rb:108-110` and any group count. The helper gains `seated: true` (the default): it takes a held seat for every power and submits it for the phase before the reveal is stored, so no power is absent unless an example asks for it with `seated: false`. Examples that want an absent power say so.
+**Hand-written results in existing specs.** `revealed_phase_with` (in `spec/support/results_fixtures.rb`) stores outcomes for only some powers over a full starting position, so the other powers would now be "expected" with no submitted outcome and draw an empty group with a note, breaking `host_results_spec.rb:40,44,56`, `spec/views/results_partials_spec.rb:108-110` and any group count. The helper gains `seated: true` (the default): for every power it uses `game.seats.find_by(power: power) || game.take_seat!(power).first` (as `reveal_position!` at `results_fixtures.rb:50` does, because the host's seat exists, several examples take France with `let!`, and a plain loop would raise `SeatTaken`; joining must be open, which no caller contradicts) and submits it with `seat.save_orders!(phase, {}, submit: true)` before the reveal is stored, so no power is absent unless an example asks for it with `seated: false`. Examples that want an absent power say so.
 
 **Verify:** `bundle exec rspec spec/models/absence_spec.rb spec/views spec/requests/absent_results_spec.rb spec/requests/results_spec.rb spec/requests/host_results_spec.rb spec/requests/real_results_spec.rb spec/models/results_boundary_spec.rb spec/models/phase_results_spec.rb spec/requests/over_game_spec.rb`.
 
