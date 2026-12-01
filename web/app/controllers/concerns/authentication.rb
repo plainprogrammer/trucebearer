@@ -42,6 +42,7 @@ module Authentication
     Current.session&.destroy
     reset_session
     forget_sign_in_state
+    cookies.delete(SignInReturn::RETURN_COOKIE)
     cookies.delete(COOKIE)
     Current.reset
   end
@@ -51,6 +52,9 @@ module Authentication
     cookies.delete(:sign_in_pending)
     cookies.delete(:passkey_nonce)
   end
+
+  # Where a successful sign-in lands: the stored return path once (spec 043 D12), else spec 042's landing.
+  def landing_path(account_made) = take_return || (account_made ? new_account_passkey_path : root_path)
 
   # A page sends a signed-out browser to sign in, with no return address (so no open redirect); a JSON route says so in JSON.
   def require_account
