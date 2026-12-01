@@ -1,0 +1,28 @@
+<%# The seat page's "Check the board" section (spec 049 D1, D2, D6). It reads the position only. locals: position, power, title,
+    dislodged (units), flag (a flag row or nil), form_path, id_prefix (optional: the page draws it once and the style guide several
+    times, so every id carries a prefix) %>
+<% ids = local_assigns.fetch(:id_prefix, "board-check") %>
+<% units = units_of(position, power) %>
+<% centers = centers_of(position, power) %>
+<section class="board-check stack" aria-labelledby="<%= ids %>-heading">
+  <h2 id="<%= ids %>-heading">Check the board</h2>
+  <p>This is where <%= power_name(power) %>'s pieces stand in the app for <%= title %>. Compare it with the table.</p>
+  <p><%= board_counts(units.size, centers.size) %></p>
+  <% if units.empty? && dislodged.empty? %>
+    <p>You have no units.</p>
+  <% else %>
+    <ul class="list">
+      <% units.each do |unit| %>
+        <li><div class="list__row unit-row unit-row--static"><%= unit_icon(power, unit.type, size: 32, decorative: true) %><span class="unit-row__body"><span class="unit-row__unit"><%= board_unit_words(unit) %></span></span></div></li>
+      <% end %>
+      <% dislodged.each do |unit| %>
+        <li><div class="list__row unit-row unit-row--static"><%= unit_icon(power, unit.type, size: 32, decorative: true) %><span class="unit-row__body"><span class="unit-row__unit"><%= board_unit_words(unit, dislodged: true) %></span></span></div></li>
+      <% end %>
+    </ul>
+  <% end %>
+  <% if centers.empty? %>
+    <p>You own no supply centers.</p>
+  <% else %>
+    <ul class="list"><li><div class="list__row"><%= supply_center_icon(power, size: 32, decorative: true) %> <span>Supply centers: <%= board_centers_words(centers) %></span></div></li></ul>
+  <% end %>
+</section>
