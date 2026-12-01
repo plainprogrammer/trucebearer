@@ -51,6 +51,20 @@ RSpec.describe "The results a reopening replaced", type: :request do
     page(session).css("[data-event-log] a").select { |link| link.text == "Results it replaced" }.map { |link| link["href"] }
   end
 
+  describe "absent-power notes (spec 048 on the replaced results, spec 050 D9)" do
+    it "draws no civil-disorder note on the replaced page, which would describe the current results, and still draws them on the results page" do
+      reveal_reopen_reveal!
+      france = phone
+      france.get "/games/#{id}/phases/1/results"
+      expect(page(france).text).to include("Civil disorder") # the positive control: powers nobody holds are noted on the ordinary page
+
+      france.get replaced_path
+      expect(france.response).to have_http_status(:ok)
+      expect(page(france).text).not_to include("Civil disorder")
+      expect(page(france).css(".absence-note")).to be_empty
+    end
+  end
+
   describe "AC-6.1: the results the reopening kept" do
     it "shows a seat the results phase 1 had when it was reopened, with the two times and no changed marker" do
       submit!(move(:england, :lon, :nth))
