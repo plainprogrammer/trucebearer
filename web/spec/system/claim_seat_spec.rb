@@ -26,6 +26,21 @@ RSpec.describe "Claiming a seat at phone width", type: :system do
     end
   end
 
+  it "gives the callout the pale ground and padding of the host section (spec 044 D14)" do
+    with_viewport(360) do
+      visit "/styleguide"
+      callout, host = evaluate_script(<<~JS)
+        [ "section.callout", ".host-section" ].map((selector) => {
+          const style = getComputedStyle(document.querySelector(selector));
+          return [ style.backgroundColor, style.paddingTop, style.borderTopLeftRadius ];
+        })
+      JS
+
+      expect(callout).to eq(host)
+      expect(callout.first).not_to eq("rgba(0, 0, 0, 0)")
+    end
+  end
+
   it "draws the account page's seat list and the release page with 44-pixel controls and no sideways scroll at 360 pixels" do
     started = Game.start!(power: "england", name: "The long Friday evening game of the club")
     seat = started.game.take_seat!("france").first
