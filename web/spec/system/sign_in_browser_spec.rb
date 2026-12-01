@@ -31,6 +31,16 @@ RSpec.describe "Signing a browser in for a spec", type: :system do
     expect(page).to have_current_path("/games/#{started.game.public_id}/host")
   end
 
+  it "lands the host on the seat page when the browser holds the host's own seat cookie" do
+    started = Game.start!(host: host_account, power: "england")
+    visit "/"
+    name = "seat_#{started.game.public_id}"
+    page.driver.browser.manage.add_cookie(name: name, value: signed_cookie_value(name, started.seat_token), path: "/")
+    sign_in_as_host(started)
+
+    expect(page).to have_current_path("/games/#{started.game.public_id}")
+  end
+
   it "gives a legacy host cookie no right to the game" do
     legacy = legacy_game
     legacy_cookie(legacy)

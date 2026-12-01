@@ -11,11 +11,11 @@ module SignInBrowser
     account
   end
 
-  # Signs in as the game's host account, then follows the host link, which sends the host to the page the old host-link visit ended
-  # on: the host page, or the seat page when this browser holds the host's own seat.
+  # Signs in as the game's host account and visits the page the app sends a host to first (the same rule as own_seat_target): the seat
+  # page when this browser holds the host's own seat cookie, else the host page.
   def sign_in_as_host(started)
     sign_in_browser(started.game.host_account)
-    visit "/games/#{started.game.public_id}/host-link"
+    visit holds_hosts_own_seat?(started.game) ? "/games/#{started.game.public_id}" : "/games/#{started.game.public_id}/host"
   end
 
   # A browser holding only the host cookie a playtest game's host held (spec 043 D5): a valid claim proof and never a right.
@@ -26,6 +26,17 @@ module SignInBrowser
   end
 
   private
+
+  # True when the browser's seat_ cookie for the game verifies and names the host's own seat. The browser must be on the app's host.
+  def holds_hosts_own_seat?(game)
+    name = "seat_#{game.public_id}"
+    raw = page.driver.browser.manage.all_cookies.find { |cookie| cookie[:name] == name }&.fetch(:value)
+    return false unless raw
+
+    request = ActionDispatch::Request.new(Rails.application.env_config.merge("HTTP_COOKIE" => "#{name}=#{raw}"))
+    token = request.cookie_jar.signed[name]
+    token.present? && game.seat_for(token) == game.host_seat
+  end
 
   def add_browser_cookie(name, value)
     page.driver.browser.manage.add_cookie(name: name, value: value, path: "/")
