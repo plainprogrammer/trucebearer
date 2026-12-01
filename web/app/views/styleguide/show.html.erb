@@ -270,7 +270,7 @@
     <p>A full page, never a modal: a heading, what will happen in plain words, a confirm button and a way back.</p>
     <%= render layout: "shared/confirm", locals: { title: "Reveal the orders?", heading: "h2", confirm_label: "Reveal orders",
           confirm_path: nil, cancel_path: "#sg-confirm" } do %>
-      <p>Orders are locked and adjudicated. This cannot be undone.</p>
+      <p>Orders are locked and adjudicated. Until the next reveal, you can reopen this phase to correct it.</p>
     <% end %>
     <%= render layout: "shared/confirm", locals: { title: "Close joining", heading: "h2", confirm_label: "Close joining", danger: true,
           confirm_path: nil, cancel_path: "#sg-confirm" } do %>

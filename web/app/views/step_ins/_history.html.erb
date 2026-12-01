@@ -2,7 +2,7 @@
 <% entries = game.host_history %>
 <section class="stack" aria-labelledby="history-heading" data-seat-history>
   <h2 id="history-heading">History</h2>
-  <% unless entries.any? { |entry| entry.kind == :reveal } %>
+  <% unless entries.any? { |entry| entry.kind == :reveal || entry.kind == :reopening } %>
     <p>No phase has been revealed yet.</p>
   <% end %>
   <% if entries.any? %>
@@ -11,6 +11,20 @@
         <% case entry.kind %>
         <% when :reveal %>
           <li><%= link_to game_host_results_path(game.public_id, entry.phase.number), class: "list__row" do %><span class="mono"><%= entry.phase.title %></span> <span>revealed</span> <span class="text-muted"><%= table_time(entry.created_at) %></span><% end %></li>
+        <% when :reopening %>
+          <% removed = entry.discarded["phase"] %>
+          <li>
+            <div class="list__row"><span class="mono"><%= entry.phase.title %></span> <span>reopened</span> <span class="text-muted"><%= table_time(entry.created_at) %></span> <span class="text-muted">it had been revealed at <%= table_time(entry.revealed_at) %></span></div>
+            <% if removed %>
+              <%# What the removed phase held that is not secret: a power or a board change and a time, never an order or a count (spec 047 D12). %>
+              <ul class="list">
+                <li class="list__row"><span class="mono"><%= removed["title"] %></span> <span>removed</span></li>
+                <% entry.discarded["step_ins"].each do |item| %><li class="list__row"><%= power_badge(item["power"]) %> <span>stepped in</span> <span class="text-muted"><%= table_time(Time.iso8601(item["at"])) %></span></li><% end %>
+                <% entry.discarded["seat_reissues"].each do |item| %><li class="list__row"><%= power_badge(item["power"]) %> <span>seat reissued</span> <span class="text-muted"><%= table_time(Time.iso8601(item["at"])) %></span></li><% end %>
+                <% entry.discarded["board_changes"].each do |item| %><li class="list__row"><span>board changed: <%= position_edit_text(item["detail"]) %></span> <span class="text-muted"><%= table_time(Time.iso8601(item["at"])) %></span></li><% end %>
+              </ul>
+            <% end %>
+          </li>
         <% when :position_edit %>
           <li><div class="list__row"><span class="mono"><%= entry.phase.title %></span> <span>board changed: <%= position_edit_text(entry.detail) %></span> <span class="text-muted"><%= table_time(entry.created_at) %></span></div></li>
         <% else %>

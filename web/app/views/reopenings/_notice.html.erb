@@ -1,0 +1,8 @@
+<%# The notice that the host reopened the open phase (spec 047 D6): the time of the latest reopening, the same for every seat. Drawn only while the
+    phase is open again, so it ends with the next reveal. locals: phase, host (optional, true on the host's page) %>
+<% reopening = phase.open? ? phase.reopenings.last : nil %>
+<% if reopening %>
+  <%# The wrapper lets a .stack space the banner: .banner sets its own margin to 0, which would beat the stack's rule. %>
+  <% orders = local_assigns[:host] ? "Orders for it are still saved, and you can change them until you reveal it again." : "Your orders for it are still saved, and you can change them until the host reveals it again." %>
+  <div><%= render "shared/banner", kind: "warning", text: safe_join([ "The host reopened #{phase.title} at ", table_time(reopening.created_at), ". #{orders}" ]) %></div>
+<% end %>
