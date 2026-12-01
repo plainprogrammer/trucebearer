@@ -1,0 +1,3 @@
+<%# The Game over line (spec 046 D11), written through the banner so its glyph is. It is drawn once on the seat page, once on the host page
+    and above the last revealed phase's rows on a results page. locals: game %>
+<%= render "shared/banner", kind: "info", marker: "game-over", text: game_over_text(game) %>

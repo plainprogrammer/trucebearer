@@ -1,9 +1,11 @@
 <%# One phase's results for one kind of reader (spec 025 D4, D6, D7, D8).
     locals: results (PhaseResults), kind (:seat or :host), game, earlier (phases, newest first), banners (true for the latest phase, host only),
-    skip (true on the seat page, which links to the orders button) %>
+    skip (true on the seat page, which links to the orders button), game_over (optional, true unless a page draws the Game over line itself) %>
 <section class="results stack" aria-labelledby="results-heading" data-results data-phase="<%= results.phase.number %>">
   <h2 id="results-heading">Results: <%= results.phase.title %></h2>
   <%= link_to "Skip to orders", "#enter-orders", class: "button button--secondary" if skip %>
+  <%# The game's last phase says who won above its rows (spec 046 D11). %>
+  <%= render "shared/game_over", game: game if local_assigns.fetch(:game_over, true) && game.over? && results.phase == game.phases.last %>
   <% if results.paradox? %>
     <%= render "shared/banner", kind: "warning", marker: "paradox",
           text: "The rules engine found a convoy paradox in this phase and settled it with the Szykman rule: each convoying fleet caught in it counts as holding. If your table settles paradoxes another way, settle this phase by hand." %>

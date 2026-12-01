@@ -21,6 +21,17 @@ RSpec.describe "The host's reading view", type: :request do
 
   let(:outcomes) { [ [ hold.("england", "lon"), :held, true, false ], [ hold.("france", "par"), :held, true, true ] ] }
 
+  it "shows the Game over line above the last phase's rows in the reading view, and not on an earlier phase (spec 046 AC-7.2)" do
+    reveal_position!(game, units: [], orders: [])
+    owned = RulesEngine.supply_centers.first(RulesEngine.victory_centers).to_h { |center| [ center.to_sym, :germany ] }
+    reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: owned)
+
+    host.get "/games/#{id}/host/phases/2/results"
+    expect(page.css("section[data-results] > [data-game-over]").map { |node| node.text.squish }).to eq([ "Game over: Germany won with 18 supply centers." ])
+    host.get "/games/#{id}/host/phases/1/results"
+    expect(page.css("[data-game-over]")).to be_empty
+  end
+
   it "shows the host the reading view above the Host section, and the seat page the player version (AC-2.1, AC-2.4)" do
     revealed_phase_with(game, outcomes: outcomes, dislodged: [ %w[france army par] ])
 

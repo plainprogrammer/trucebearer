@@ -1,9 +1,11 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
+require_relative "../support/results_fixtures"
 
 # Spec 027 Stories 5 and 6: Game#edit_position!, what it clears, what it records and what it tells the status stream.
 RSpec.describe Game, "#edit_position!" do
   include RulesHelpers
+  include ResultsFixtures
   include ActiveSupport::Testing::TimeHelpers
 
   let(:started) { Game.start!(power: "england") }
@@ -238,6 +240,27 @@ RSpec.describe Game, "#edit_position!" do
       phase.reveal!
 
       expect(game.seat_history.map(&:kind)).to eq([ :position_edit ])
+    end
+  end
+
+  describe "in a game that is over (spec 046 D11, AC-7.5)" do
+    before do
+      owned = RulesEngine.supply_centers.first(RulesEngine.victory_centers).to_h { |center| [ center.to_sym, :germany ] }
+      reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: owned)
+    end
+
+    it "raises Game::Over, and records and changes nothing" do
+      before = [ game.phases.last.reload.position, PositionEdit.count ]
+
+      expect { game.edit_position!(1, DATE) }.to raise_error(Game::Over)
+      expect([ game.phases.last.reload.position, PositionEdit.count ]).to eq(before)
+    end
+
+    it "refuses a reissue with Game::Over, and leaves the seat and the history as they were" do
+      digest = france.token_digest
+
+      expect { game.reissue_seat!(france) }.to raise_error(Game::Over)
+      expect([ france.reload.token_digest, Reissue.count ]).to eq([ digest, 0 ])
     end
   end
 

@@ -23,6 +23,18 @@ RSpec.describe "Results after the reveal", type: :request do
 
   def stranger_body? = ->(response) { response.status == 404 && response.body.include?("We can't find that page.") }
 
+  it "shows the Game over line above the last phase's rows only, once a won fall has been revealed (spec 046 AC-7.2)" do
+    reveal_position!(game, units: [], orders: [])
+    owned = RulesEngine.supply_centers.first(RulesEngine.victory_centers).to_h { |center| [ center.to_sym, :germany ] }
+    reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: owned)
+    expect(game.phases.count).to eq(2)
+
+    host.get "/games/#{id}/phases/2/results"
+    expect(page(host).css("section[data-results] > [data-game-over]").map { |node| node.text.squish }).to eq([ "Game over: Germany won with 18 supply centers." ])
+    host.get "/games/#{id}/phases/1/results"
+    expect(page(host).css("[data-game-over]")).to be_empty
+  end
+
   it "shows France's seat page England's order and the tag Succeeded once the host has revealed (AC-1.1)" do
     england = game.seats.find_by(power: "england")
     england.save_orders!(game.current_phase, { "lon" => json_of(move(:england, :lon, :nth)) }, submit: true)

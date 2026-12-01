@@ -1,9 +1,11 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
+require_relative "../support/results_fixtures"
 
 # Spec 024 D1, D3, D7: when the status stream is told, what it is told, and what a failure does.
 RSpec.describe "Seat status broadcast" do
   include RulesHelpers
+  include ResultsFixtures
 
   let(:game) { Game.start!(power: "england").game }
   let(:seat) { game.seats.find_by(power: "england") }
@@ -24,6 +26,15 @@ RSpec.describe "Seat status broadcast" do
     row = Nokogiri::HTML5.fragment(payloads.first).at_css("[data-power='england']")
     expect(row[:class]).to include("seat-status__row")
     expect(row.at_css(".seat-status__state").text).to eq("Submitted")
+  end
+
+  it "sends no status broadcast for the reveal that ends the game, and has no message to send afterwards (spec 046 D11)" do
+    owned = RulesEngine.supply_centers.first(RulesEngine.victory_centers).to_h { |center| [ center.to_sym, :germany ] }
+    reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: owned)
+
+    expect(game.over?).to be(true)
+    expect(payloads).to be_empty
+    expect(game.seat_status_message).to be_nil
   end
 
   it "sends nothing for a save that does not submit (AC-3.3)" do

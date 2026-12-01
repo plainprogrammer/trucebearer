@@ -30,10 +30,14 @@ class GamesController < ApplicationController
 
     load_step_in(@game)
     @host = host?(@game)
-    @phase = @game.current_phase
-    @duties = Duties.for(@phase.position, @seat.power)
-    @units = @duties.total
-    @ordered = @seat.ordered_count(@phase, among: @duties.order_provinces)
+    open = @game.open_phase
+    @over = open.nil? # an over game has no duties, no orders and no status to draw (spec 046 D11)
+    @phase = open || @game.phases.last
+    unless @over
+      @duties = Duties.for(@phase.position, @seat.power)
+      @units = @duties.total
+      @ordered = @seat.ordered_count(@phase, among: @duties.order_provinces)
+    end
     no_store # the page can carry the orders of a revealed phase (spec 025 D9); set after the access checks above
     latest = @game.history.last
     @results = latest && PhaseResults.new(latest)

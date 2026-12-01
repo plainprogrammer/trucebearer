@@ -5,7 +5,9 @@ class HostsController < ApplicationController
   def show
     @host_token = flash[:host_token]
     @seats = @game.seats.index_by(&:power)
-    @phase = @game.current_phase
+    open = @game.open_phase
+    @over = open.nil? # an over game offers no reveal, edit, step-in, reissue or status (spec 046 D11)
+    @phase = open || @game.phases.last
     latest = @game.history.last
     @results = latest && PhaseResults.new(latest)
   end
