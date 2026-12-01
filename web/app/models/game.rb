@@ -62,8 +62,44 @@ class Game < ApplicationRecord
 
   def open? = joining_closed_at.nil?
 
-  # The one phase that has not been revealed. Every game has one from the moment it is created (spec 022 FR-1).
-  def current_phase = phases.find_by(revealed_at: nil)
+  # The phase players are playing, or nil once the game is over (spec 046 D11). Every writer (the reveal, a save, a reissue, a position
+  # edit, a step-in) uses this one, so none of them can touch a revealed phase. A new game has one from the moment it is created
+  # (spec 022 FR-1).
+  def open_phase = phases.find_by(revealed_at: nil)
+
+  # A game with no open phase is over: every reveal opens the next phase in its own transaction except the one that ends the game
+  # (spec 046 D11), so "over" needs no column.
+  def over? = !phases.exists?(revealed_at: nil)
+
+  # The phase a page draws its header from: the open phase, or the last revealed one when the game is over, so a page never meets nil.
+  def current_phase = open_phase || phases.last
+
+  Victory = Data.define(:power, :centers, :threshold) # the winner's power id, the centers it holds after the fall, the map's threshold
+
+  # Who won and with how many centers, or nil (spec 046 D11). It asks the gem's next-phase step about the last revealed phase's stored
+  # result, which is a pure function and so the same on every request. The centers are counted in the step's position, because the
+  # change of ownership at the end of a fall happens inside the step and the stored result still shows the old owners.
+  def victory
+    return nil unless over?
+
+    result = phases.last&.adjudication
+    step = result && RulesEngine.next_phase(result.position)
+    return nil unless step&.winner
+
+    Victory.new(power: step.winner.to_s, centers: step.position.ownership.count { |_, owner| owner == step.winner },
+                threshold: RulesEngine.victory_centers)
+  end
+
+  # True on the pages of a spring phase opened after a fall whose adjustment phase the gem skipped (spec 046 D8). It is read from the
+  # gem again, from the previous phase's stored result, and not stored; it compares no position, so a host's edit of the open phase
+  # does not hide it.
+  def adjustment_skipped?
+    open = open_phase
+    return false unless open&.position&.phase == :movement
+
+    result = history.last&.adjudication
+    !result.nil? && RulesEngine.next_phase(result.position).skipped == :adjustment
+  end
 
   # The phases already revealed, oldest first.
   def history = phases.where.not(revealed_at: nil)

@@ -39,9 +39,11 @@ module ResultsFixtures
   # Reveals a phase from a position and orders, the way the host would (spec 029 D4): the open phase's position is set from
   # units ([[power, type, province], ...]), each power's orders are saved through its seat (the seat is taken when the game has
   # none), and Phase#reveal! adjudicates them. orders: [[type, power, at, {extra fields}], ...]. Returns the revealed phase.
-  def reveal_position!(game, units:, orders:)
-    phase = game.current_phase
-    phase.update_columns(position: rules_position(units: units))
+  # season:, year:, ownership:, phase: and dislodged: set the rest of the position (spec 046), so a fall, a retreat position or an
+  # adjustment position can be revealed; the defaults are the movement phase of spring 1901 with no ownership, as before.
+  def reveal_position!(game, units:, orders:, **position)
+    phase = game.open_phase
+    phase.update_columns(position: rules_position(units: units, **position))
     phase.reload
     orders.map { |type, power, at, rest| rules_order(type, power, at, **(rest || {})) }
           .group_by { |order| order.to_h["power"] }.each do |power, list|
