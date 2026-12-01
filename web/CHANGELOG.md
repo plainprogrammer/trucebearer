@@ -10,6 +10,7 @@ Until the first release the list below is everything the app does, written as th
 ### Added
 
 - Retreats, builds and disbands (#46, #135, #144). Players order retreats, builds and disbands on their phones, with the same pickers and unit rows as moves. The phase after each reveal comes from the rules engine: a retreat phase opens only when a unit was dislodged, an adjustment phase only when a power has builds or disbands to make, and supply centers change hands at the end of a fall without a hand edit. A seat with nothing to order is told so and shows "Nothing to do" in the status list, a third state read from the position alone. A solo victory ends the game with a "Game over" page that names the winner; final standings and ending a game are #50. `.adjust-count` shows how many builds or disbands are due and how many are chosen.
+- Pull request media (#162). `bin/pr-media` runs system specs tagged `media: true` with `MEDIA=1` to capture phone-width screenshots and ffmpeg-built GIF/MP4 clips, and publishes them to `pr-media/<number>/` on an orphan branch for the pull request description; normal runs and CI skip it.
 
 ### Changed
 
