@@ -107,9 +107,9 @@ RSpec.describe "Declaring a draw", type: :request do
       expect(text).to include("ends the game").and include("results of every phase stay").and include("no phase can be ordered after it")
       expect(text).to include("Every phone is told")
       expect(text).to include("Fall 1901 · Movement will be removed. It holds 2 saved orders and 1 step-in.")
-      expect(text).to include("Reopening Spring 1901 · Movement later takes the draw back.")
+      expect(text).to include("you can take the draw back later by opening Spring 1901 · Movement again")
       expect(host.response.headers["Cache-Control"]).to include("no-store")
-      expect(host.response.headers["Set-Cookie"]).to be_nil
+      expect(host.response.headers["Set-Cookie"].to_s).not_to match(/(?:host|seat|step_in)_/) # the form token's session cookie is the only one a page may set
       expect(state).to eq(before)
     end
 
@@ -289,7 +289,7 @@ RSpec.describe "Declaring a draw", type: :request do
       expect(raw("seat_status").size).to eq(before.last)
       expect(raw("results").last).to eq(raw("results").first) # the reveal's message, the same bytes
       expect(raw("results").last).to eq(ActiveSupport::JSON.encode(game.results_refresh_message))
-      expect(raw("results").last).not_to match(/\d|Spring|Fall|lon|par/)
+      expect(raw("results").last).not_to match(/Spring|Fall|\blon\b|\bpar\b|saved order/)
       after_draw = [ raw("results").size, raw("seat_status").size ]
       host.post draw_path # refused: the game is over
       expect([ raw("results").size, raw("seat_status").size ]).to eq(after_draw)

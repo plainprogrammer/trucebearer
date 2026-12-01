@@ -100,6 +100,26 @@ class Game < ApplicationRecord
     Victory.new(power: step.winner.to_s, centers: step.position.ownership.count { |_, owner| owner == step.winner })
   end
 
+  Standing = Data.define(:power, :centers, :units) # one power's row of the final standings (spec 050 D7): its id and what it holds
+
+  # The final standings of a game that has ended, or nil (spec 050 D7): one row for each of the seven powers, most centers first and then in the gem's
+  # order. A draw's are read from the position the removed phase held, which keeps a host's correction of the board; otherwise from the position the gem's
+  # next-phase step gives for the last revealed phase, as `victory` reads it, so a center captured in the last fall is counted. Both are read as hash forms
+  # (spec 050 AC-7.4), whose `units` leave out a retreat position's dislodged units: they are held apart and are not counted.
+  def standings
+    return nil unless over?
+
+    result = phases.last&.adjudication
+    position = draw&.position || (result && RulesEngine.next_phase(result.position).position)
+    return nil unless position
+
+    hash = position.to_h
+    rows = RulesEngine.powers.map { |power| power.id.to_s }.map do |id|
+      Standing.new(power: id, centers: hash["ownership"].count { |_, owner| owner.to_s == id }, units: hash["units"].count { |unit| unit["power"] == id })
+    end
+    rows.each_with_index.sort_by { |row, index| [ -row.centers, index ] }.map(&:first)
+  end
+
   # True on the pages of a spring phase opened after a fall whose adjustment phase the gem skipped (spec 046 D8). It is read from the
   # gem again, from the previous phase's stored result, and not stored; it compares no position, so a host's edit of the open phase
   # does not hide it.
@@ -142,7 +162,7 @@ class Game < ApplicationRecord
 
   # Tells every open seat page, host page, order screen and picker that a phase was revealed or reopened, so each reloads itself through its own
   # authorized request (spec 025 D1, D3). The message is a refresh with no content and no request id: it carries nothing about any order,
-  # and the pages' access checks decide what each phone then sees. Only Phase#reveal! and Game#reopen_latest! call it (spec 047 D6), and
+  # and the pages' access checks decide what each phone then sees. Only Phase#reveal!, Game#reopen_latest! and Game#declare_draw! call it (spec 047 D6, spec 050 D5), and
   # spec/models/status_broadcast_scan_spec.rb enforces that. A failed cable call never fails a reveal or a reopening that has already been stored.
   def broadcast_results_refresh
     Turbo::StreamsChannel.broadcast_stream_to(:results, public_id, content: results_refresh_message)

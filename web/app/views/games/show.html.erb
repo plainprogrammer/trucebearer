@@ -6,6 +6,7 @@
   <% if @over %>
     <%# No order, status or live results in an over game: the last results are the page's one thing to read (spec 046 D11, AC-7.5). %>
     <%= render "shared/game_over", game: @game %>
+    <%= render "shared/standings", game: @game %>
     <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: @earlier, banners: false, skip: false, game_over: false if @results %>
   <% else %>
     <%= render "results/live", game: @game, phase: @phase %>

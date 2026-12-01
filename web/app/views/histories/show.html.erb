@@ -11,6 +11,7 @@
   <% elsif @game.over? %>
     <%= render "shared/game_over", game: @game, history_link: false %>
   <% end %>
+  <%= render "shared/standings", game: @game if @game.over? %>
   <% if @history.open_block.any? %>
     <section class="stack" data-open-block aria-labelledby="open-block-heading">
       <h2 id="open-block-heading"><%= @history.open_block.first.phase.title %></h2>
