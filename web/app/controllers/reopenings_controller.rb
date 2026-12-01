@@ -39,7 +39,8 @@ class ReopeningsController < ApplicationController
   end
 
   def refuse(reason)
-    text = reason == :chain ? "Reveal #{@game.open_phase.title} again before reopening an earlier phase." : SENTENCES.fetch(reason)
+    open = @game.open_phase # nil when a reveal that ended the game landed since the check: then it is no chain, only not the latest
+    text = reason == :chain && open ? "Reveal #{open.title} again before reopening an earlier phase." : SENTENCES.fetch(reason == :chain ? :not_latest : reason)
     flash[:banner] = { "kind" => "info", "text" => text }
     redirect_to game_host_path(@game.public_id), status: :see_other
   end

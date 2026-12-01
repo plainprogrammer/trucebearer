@@ -22,7 +22,11 @@ class PhaseResults
 
   # Spec 047 D11: the host's latest reopening of this phase, or nil. Its replaced results are what the rows are compared with. Nothing here
   # reads anything but the two results' hash forms.
-  def reopening = @reopening ||= phase.reopenings.last
+  def reopening
+    return @reopening if defined?(@reopening) # a phase that was never reopened is asked once, not for every row
+
+    @reopening = phase.reopenings.last
+  end
 
   def reopened? = !reopening.nil?
 
@@ -72,9 +76,10 @@ class PhaseResults
   # what is left over on the old side is a candidate to be "taken out". Without a reopening nothing is changed.
   def match
     @match ||= begin
-      left = (reopening ? reopening.results.to_h["outcomes"] : []).tally
+      replaced = reopening
+      left = (replaced ? replaced.results.to_h["outcomes"] : []).tally
       flags = @hash["outcomes"].map do |outcome|
-        if !reopening then false
+        if !replaced then false
         elsif left[outcome].to_i.positive? then (left[outcome] -= 1) && false
         else true
         end

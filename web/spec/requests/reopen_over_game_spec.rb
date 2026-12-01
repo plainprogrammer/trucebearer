@@ -69,6 +69,9 @@ RSpec.describe "Reopening a phase that ended the game", type: :request do
     host.post reopen_path
     game.phases.find_by(number: 1).reveal!
     expect(game.reload).to be_over
+    host.get "/games/#{id}/host"
+    expect(page.text).to include("Game over: Germany won with 18 supply centers")
+    expect(page.css(".changed-marker").map { |marker| marker.text.squish }).to include(a_string_matching(/Nothing changed|result changed|results changed/))
 
     host.post reopen_path
     game.phases.find_by(number: 1).update_columns(position: rules_position(units: [], season: "fall", phase: "retreat", ownership: centers.first(17).to_h { |c| [ c, :germany ] }))

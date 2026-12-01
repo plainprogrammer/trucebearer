@@ -140,10 +140,10 @@ class Game < ApplicationRecord
     Turbo::StreamsChannel.turbo_stream_action_tag(:update, target: "seat-status", template: html, method: :morph)
   end
 
-  # Tells every open seat page, host page, order screen and picker that a phase was revealed, so each reloads itself through its own
+  # Tells every open seat page, host page, order screen and picker that a phase was revealed or reopened, so each reloads itself through its own
   # authorized request (spec 025 D1, D3). The message is a refresh with no content and no request id: it carries nothing about any order,
-  # and the pages' access checks decide what each phone then sees. Only Phase#reveal! calls it, and spec/models/status_broadcast_scan_spec.rb
-  # enforces that. A failed cable call never fails a reveal that has already been stored.
+  # and the pages' access checks decide what each phone then sees. Only Phase#reveal! and Game#reopen_latest! call it (spec 047 D6), and
+  # spec/models/status_broadcast_scan_spec.rb enforces that. A failed cable call never fails a reveal or a reopening that has already been stored.
   def broadcast_results_refresh
     Turbo::StreamsChannel.broadcast_stream_to(:results, public_id, content: results_refresh_message)
   rescue StandardError => error
@@ -190,8 +190,8 @@ class Game < ApplicationRecord
       .sort_by { |entry| [ entry.created_at, SEAT_HISTORY_ORDER.fetch(entry.kind), entry.id ] }
   end
 
-  # The host page's one history (spec 026 D11): the seat history and the reveals, oldest first. At one instant the rows of an earlier
-  # phase come first, then within a phase a reissue, a step-in, a position edit and the reveal, then the id (compared within one kind).
+  # The host page's one history (spec 026 D11, spec 047 D12): the seat history, the reveals and the reopenings, oldest first. At one instant the rows of an earlier
+  # phase come first, then within a phase a reissue, a step-in, a position edit, the reveal and a reopening, then the id (compared within one kind).
   def host_history
     (seat_history + history.map { |revealed| RevealEntry.new(phase: revealed) } + reopening_history.to_a)
       .sort_by { |entry| [ entry.created_at, entry.phase.number, SEAT_HISTORY_ORDER.fetch(entry.kind), entry.id ] }

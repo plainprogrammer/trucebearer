@@ -59,7 +59,8 @@ RSpec.describe "Reopening a revealed phase", type: :request do
       expect(page.at_css("h1").text).to eq("Reopen Spring 1901 · Movement")
       expect(page.at_css(".confirm .button--danger").text).to eq("Reopen Spring 1901 · Movement")
       expect(page.text).to include("It holds 3 saved orders, 1 step-in and 1 board change.")
-      expect(page.text).to include("Edit the board")
+      expect(page.text).to include("The results come off every phone").and include("Fall 1902 · Movement will be removed.")
+      expect(page.text).to include("Every phone is told").and include("To fix only the board, use Edit the board on the open phase instead")
       expect(page.css(".confirm a").map(&:text)).to include("Back")
       expect(host.response.headers["Cache-Control"]).to include("no-store")
       expect(host.response.headers["Set-Cookie"].to_s).not_to include("step_in")
@@ -83,6 +84,10 @@ RSpec.describe "Reopening a revealed phase", type: :request do
       england.save_orders!(phase2, { "lon" => hold(:england, :lon) })
       host.get reopen_path
       expect(page.text).to include("It holds 1 saved order.")
+
+      game.reissue_seat!(france)
+      host.get reopen_path
+      expect(page.text).to include("It holds 1 saved order and 1 reissue.")
     end
   end
 
@@ -216,7 +221,7 @@ RSpec.describe "Reopening a revealed phase", type: :request do
         expect(page(france_phone).at_css(".banner--warning time")["datetime"]).to eq("2026-12-01T20:47:00Z") if path.end_with?(id)
       end
       host.get "/games/#{id}/host"
-      expect(banners).to include("Warning: The host reopened Spring 1901 · Movement at 8:47 PM UTC. Orders for it are still saved, and you can change them until you reveal it again.")
+      expect(banners).to include("Warning: The host reopened Spring 1901 · Movement at 8:47 PM UTC. Orders are still saved, and you can change them until the host reveals it again.")
       stranger = open_session
       stranger.get "/games/#{id}"
       expect(stranger_page?(stranger.response)).to be(true)
@@ -245,13 +250,16 @@ RSpec.describe "Reopening a revealed phase", type: :request do
       expect([ raw("results").size, raw("seat_status").size ]).to eq(before)
     end
 
-    it "stores the reopening and logs one warning when the cable fails (AC-3.5)" do
-      allow(Turbo::StreamsChannel).to receive(:broadcast_stream_to).and_raise(StandardError)
+    it "stores the reopening and the usual redirect when the cable fails, and logs a warning with the class only for each message (AC-3.5)" do
+      allow(Turbo::StreamsChannel).to receive(:broadcast_stream_to).and_raise(StandardError, "secret detail")
+      warnings = []
+      allow(Rails.logger).to receive(:warn) { |message| warnings << message }
 
       host.post reopen_path
 
       expect(host.response).to have_http_status(:see_other)
       expect(game.open_phase).to eq(phase1)
+      expect(warnings).to match_array([ "seat status broadcast failed: StandardError", "results broadcast failed: StandardError" ])
     end
   end
 
@@ -394,6 +402,61 @@ RSpec.describe "Reopening a revealed phase", type: :request do
     host.follow_redirect!
     expect(banners).to include(a_string_matching(/That phase was taken back/))
     expect(StepIn.where(phase_id: phase1.id).count).to eq(0)
+  end
+
+  it "keeps the old token of a reissued seat dead after the reopening: a reissue is recorded, not undone (AC-2.5)" do
+    reveal_first!
+    new_token = game.reissue_seat!(france)
+    host.post reopen_path
+
+    old = open_session
+    old.get "/games/#{id}/seat-link", params: { token: france_and_token.last }
+    expect(stranger_page?(old.response)).to be(true)
+    fresh = open_session
+    fresh.get "/games/#{id}/seat-link", params: { token: new_token }
+    expect(fresh.response).to have_http_status(:found).or have_http_status(:see_other)
+  end
+
+  it "sends exactly one status message and one refresh, with no count, number or title in either (AC-3.5)" do
+    reveal_first!
+    fill_second!
+    before = [ raw("results").size, raw("seat_status").size ]
+    host.post reopen_path
+
+    expect([ raw("results").size, raw("seat_status").size ]).to eq([ before.first + 1, before.last + 1 ])
+    expect(JSON.parse(raw("results").last)).to eq(%(<turbo-stream action="refresh"></turbo-stream>)) # nothing in it at all
+    expect(raw("seat_status").last).not_to match(/Fall|Spring|saved order|removed|Movement/) # the seven states, as always
+  end
+
+  it "shows the host page no reopen entry while the open phase is itself reopened (AC-1.3a)" do
+    reveal_first!
+    game.phases.find_by(number: 2).reveal!
+    host.post "/games/#{id}/host/phases/2/reopen"
+    host.get "/games/#{id}/host"
+
+    expect(page.css("a").map { |a| a["href"].to_s }.grep(/reopen/)).to be_empty
+  end
+
+  it "ends a stale board edit of the removed phase with the taken-back banner (AC-3.8)" do
+    reveal_first!
+    stale = game.open_phase
+    host.post reopen_path
+    allow_any_instance_of(PositionDatesController).to receive(:find_open_phase) { |controller| controller.instance_variable_set(:@phase, stale) }
+
+    host.put "/games/#{id}/host/phases/2/position/date", params: { date: { season: "fall", year: "1903" } }
+
+    expect(host.response).to have_http_status(:see_other)
+    host.follow_redirect!
+    expect(banners).to include("That phase was taken back.")
+  end
+
+  it "shows a stepped-in host no bar after the reopening until it confirms again (AC-4.2a)" do
+    host.post "/games/#{id}/host/seats/france/phases/1/step-in"
+    phase1.reveal!
+    host.post reopen_path
+    host.get "/games/#{id}/host"
+
+    expect(banners.grep(/Still stepped into/)).to be_empty
   end
 
   it "ignores a step-in cookie that names a row removed with the phase (AC-2.6)" do

@@ -3,6 +3,6 @@
 <% reopening = phase.open? ? phase.reopenings.last : nil %>
 <% if reopening %>
   <%# The wrapper lets a .stack space the banner: .banner sets its own margin to 0, which would beat the stack's rule. %>
-  <% orders = local_assigns[:host] ? "Orders for it are still saved, and you can change them until you reveal it again." : "Your orders for it are still saved, and you can change them until the host reveals it again." %>
+  <% orders = local_assigns[:host] ? "Orders are still saved, and you can change them until the host reveals it again." : "Your orders for it are still saved, and you can change them until the host reveals it again." %>
   <div><%= render "shared/banner", kind: "warning", text: safe_join([ "The host reopened #{phase.title} at ", table_time(reopening.created_at), ". #{orders}" ]) %></div>
 <% end %>

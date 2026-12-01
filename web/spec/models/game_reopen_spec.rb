@@ -261,6 +261,16 @@ RSpec.describe Game, "#reopen_latest!" do
     end
   end
 
+  it "never sorts a later phase's reopening before an earlier phase's rows at one instant (AC-5.4)" do
+    travel_to(Time.zone.local(2026, 12, 1, 12, 0, 0)) do
+      reveal_first!
+      second_phase.reveal!
+      game.reopen_latest!(2)
+    end
+
+    expect(game.host_history.map { |entry| [ entry.kind, entry.phase.number ] }).to eq([ [ :reveal, 1 ], [ :reopening, 2 ] ])
+  end
+
   describe "a phase that ended the game (D9, AC-7.2)" do
     let(:centers) { RulesEngine.supply_centers.first(RulesEngine.victory_centers).map(&:to_sym) }
 

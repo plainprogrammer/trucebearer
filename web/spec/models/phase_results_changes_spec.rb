@@ -66,7 +66,7 @@ RSpec.describe PhaseResults, "after a reopening" do
     expect([ results.changed_count, changed_rows(results) ]).to eq([ 0, [] ])
   end
 
-  it "counts an order taken out when the new results hold no outcome for it, and a retreat given up is a changed row (AC-6.1a, AC-6.4)" do
+  it "counts a withdrawn build as an order taken out, not as changed (AC-6.1a)" do
     game2 = Game.start!(power: "germany").game
     germany = game2.seats.find_by(power: "germany")
     adjustment = game2.phases.find_by(number: 1)
@@ -85,6 +85,58 @@ RSpec.describe PhaseResults, "after a reopening" do
     results = described_class.new(adjustment.reload)
     expect(results.taken_out_count).to eq(1)
     expect(results.changed_count).to eq(0)
+  end
+
+  def adjustment_game
+    game2 = Game.start!(power: "germany").game
+    germany = game2.seats.find_by(power: "germany")
+    first = game2.phases.find_by(number: 1)
+    first.update_columns(position: RulesEngine.load_position(
+      "format" => 1, "map" => "classic", "season" => "fall", "year" => 1901, "phase" => "adjustment",
+      "units" => [ { "power" => "germany", "type" => "army", "location" => { "province" => "pru", "coast" => nil } } ],
+      "ownership" => { "kie" => "germany", "mun" => "germany", "ber" => "germany" }, "standoffs" => [], "dislodged_units" => []
+    ))
+    [ game2, germany, first.reload ]
+  end
+
+  def build_text(at) = JSON.generate(RulesEngine.load_order("format" => 1, "type" => "build", "power" => "germany", "at" => at, "unit_type" => "army", "coast" => nil).to_h)
+
+  it "marks a changed build and leaves an equal one unmarked, with the build that moved counted as taken out (AC-6.4)" do
+    game2, germany, adjustment = adjustment_game
+    germany.save_orders!(adjustment, { "kie" => build_text("kie"), "mun" => build_text("mun") }, submit: true)
+    adjustment.reload.reveal!
+    game2.reopen_latest!(1)
+    germany.save_orders!(adjustment.reload, { "mun" => "", "ber" => build_text("ber") }, submit: true)
+    adjustment.reload.reveal!
+
+    results = described_class.new(adjustment.reload)
+    expect(changed_rows(results)).to eq([ [ "germany", "ber" ] ]) # kie is an equal build and stays unmarked
+    expect(results.groups.flat_map(&:rows).map(&:province)).to include("kie", "ber")
+    expect(results.taken_out_count).to eq(1) # the build in mun has no outcome now
+  end
+
+  it "marks a retreat given up as a changed row, because the gem gives that unit an implied disband, and reports nothing taken out (AC-6.1a, AC-6.4)" do
+    game2 = Game.start!(power: "germany").game
+    germany = game2.seats.find_by(power: "germany")
+    retreat = game2.phases.find_by(number: 1)
+    retreat.update_columns(position: RulesEngine.load_position(
+      "format" => 1, "map" => "classic", "season" => "spring", "year" => 1901, "phase" => "retreat",
+      "units" => [ { "power" => "austria", "type" => "army", "location" => { "province" => "vie", "coast" => nil } },
+                   { "power" => "germany", "type" => "army", "location" => { "province" => "mun", "coast" => nil } } ],
+      "ownership" => {}, "standoffs" => [],
+      "dislodged_units" => [ { "unit" => { "power" => "germany", "type" => "army", "location" => { "province" => "bur", "coast" => nil } }, "attacker_from" => "par", "by_convoy" => false } ]
+    ))
+    move_text = JSON.generate(RulesEngine.load_order("format" => 1, "type" => "retreat", "power" => "germany", "at" => "bur", "destination" => { "province" => "gas", "coast" => nil }).to_h)
+    germany.save_orders!(retreat.reload, { "bur" => move_text }, submit: true)
+    retreat.reload.reveal!
+    game2.reopen_latest!(1)
+    germany.save_orders!(retreat.reload, { "bur" => "" }, submit: true)
+    retreat.reload.reveal!
+
+    results = described_class.new(retreat.reload)
+    expect(changed_rows(results)).to eq([ [ "germany", "bur" ] ])
+    expect(results.groups.flat_map(&:rows).first.order["type"]).to eq("disband") # the implied disband
+    expect(results.taken_out_count).to eq(0)
   end
 
   it "matches equal outcomes one to one: two equal new rows against one old one leave one changed" do
