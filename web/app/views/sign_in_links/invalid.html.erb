@@ -1,0 +1,8 @@
+<% content_for :title, "That link didn't work" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<div class="stack">
+  <h1>That link didn't work</h1>
+  <p>It may be too old, already used, or not complete. Links last 15 minutes and work once.</p>
+  <p><%= link_to "Ask for a new one", sign_in_path, class: "button" %></p>
+</div>

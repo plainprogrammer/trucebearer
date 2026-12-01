@@ -92,6 +92,14 @@ RSpec.describe "The design-system document (AC-9.1, 9.2)" do
     expect(line).to include("shared/_segmented")
   end
 
+  it "lists the notice page as built by #42, names the account link in the header, and answers the manifest's revisit note (spec 042 AC-11.2)" do
+    row = doc.lines.find { |line| line.start_with?('| "Check your email" page |') }
+    expect(row).to include("#42").and include("(built)")
+    expect(doc).to include("`.app-header__link`")
+    expect(doc).to match(/revisited when sign-in \(#42\) landed/)
+    expect(doc).not_to include("Revisit it when sign-in (#42) lands")
+  end
+
   it "lists the adjustment counter of Issue 46 as built, and the parts it shares as used by retreats, builds and disbands (spec 046 AC-8.2)" do
     line = doc.lines.find { |l| l.include?("`.adjust-count`") && l.include?("#46") && l.match?(/built/i) }
 

@@ -1,0 +1,38 @@
+<% content_for :title, "Your account" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<div class="stack">
+  <h1>Your account</h1>
+  <p>Signed in as <%= Current.account.name ? "#{Current.account.name} (#{Current.account.email})" : Current.account.email %>.</p>
+
+  <%= form_with url: account_path, method: :patch, class: "stack" do %>
+    <div class="field">
+      <label class="field__label" for="account-name">Your name (optional)</label>
+      <%= text_field_tag :name, @name, id: "account-name", class: "control", maxlength: CleanName::LIMIT, autocomplete: "name", "aria-describedby": "account-name-hint" %>
+      <span class="field__hint" id="account-name-hint">Up to <%= CleanName::LIMIT %> characters. Only you see it. Leave it empty to have none.</span>
+    </div>
+    <% if @name_error %>
+      <p role="alert"><%= @name_error %></p>
+    <% end %>
+    <button type="submit" class="button">Save name</button>
+  <% end %>
+
+  <section class="stack" aria-labelledby="passkeys-heading">
+    <h2 id="passkeys-heading">Passkeys</h2>
+    <% if @passkeys.any? %>
+      <% @passkeys.each do |passkey| %>
+        <div class="stack">
+          <p><%= passkey.label %>.
+            <%= passkey.last_used_at ? "Last used #{passkey.last_used_at.in_time_zone(table_zone).strftime('%-d %b %Y')}" : "Not used yet" %>.</p>
+          <%= link_to "Remove", remove_account_passkey_path(passkey), class: "button button--secondary", "aria-label": "Remove the passkey: #{passkey.label}" %>
+        </div>
+      <% end %>
+    <% else %>
+      <p>No passkey yet. You can always sign in with an emailed link.</p>
+    <% end %>
+    <%= link_to "Add a passkey", new_account_passkey_path, class: "button button--secondary" %>
+  </section>
+
+  <%= button_to "Sign out", session_path, method: :delete, class: "button button--secondary" %>
+  <%= button_to "Sign out of other devices", other_sessions_path, method: :delete, class: "button button--secondary" %>
+</div>

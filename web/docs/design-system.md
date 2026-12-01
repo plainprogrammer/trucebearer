@@ -127,6 +127,8 @@ Class names follow the pattern of the base stylesheet: block, `__element`, `--va
 
 **Built with the re-theme:** `unit_icon`, `supply_center_icon`, `.mono`.
 
+**Account link (#42):** `.app-header__link` is the one link at the end of the header, 44 pixels tall: "Sign in", or "Account" once someone is signed in. `.notice-page` is a short message page with one form: the "Check your email" page and the page that confirms a sign-in link use it. The sign-in, account, add-a-passkey and removal pages are built from `.stack`, `.field`, `.control` and `.button`. A hidden element stays hidden: `[hidden]` sits outside every layer, so a component's `display` cannot undo it.
+
 ### Playtest screens
 
 | Component | Class | Built by | Notes |
@@ -155,7 +157,7 @@ Class names follow the pattern of the base stylesheet: block, `__element`, `--va
 
 | Component | Class | Built by |
 |---|---|---|
-| "Check your email" page | `.notice-page` (forms use `.field` and `.button`) | #42 |
+| "Check your email" page | `.notice-page` (forms use `.field` and `.button`) | #42 (built) |
 | Empty state | `.empty-state` | #43 |
 | Callout | `.callout` (claim your seat) | #44 |
 | Changed marker | `.changed-marker` (changed after the reveal) | #47 |
@@ -209,4 +211,4 @@ Home-center marker, dislodged and stand-off markers, move, support and convoy ar
 
 The favicon, the app icons and the apple-touch icon in `web/public/` are byte-for-byte copies of the files in `assets/brand/rails/public/` (CC BY-SA 4.0, `assets/LICENSE`). They are never edited here: change the master in `assets/brand/masters/`, render it again, copy the file over, and `spec/assets/brand_icons_spec.rb` fails until the copy matches. The manifest (`app/views/pwa/manifest.json.erb`) restates `assets/brand/rails/manifest-icons.json`, and `spec/requests/manifest_spec.rb` compares them.
 
-The manifest's `theme_color` and `background_color`, and the layout's `theme-color` meta, are Iron `#22262B`, the brand package's value (`--tb-iron`). It is the same Iron as `--color-text`, used here as the tint of the browser's toolbar, not as part of a page. `display` is `minimal-ui`, not `standalone`: a seat is held by a cookie, and an iOS home-screen app keeps its cookies apart from Safari, so the home-screen icon must open an ordinary Safari tab. Revisit it when sign-in (#42) lands. The layout has no `apple-mobile-web-app-capable` meta for the same reason. There is no service worker.
+The manifest's `theme_color` and `background_color`, and the layout's `theme-color` meta, are Iron `#22262B`, the brand package's value (`--tb-iron`). It is the same Iron as `--color-text`, used here as the tint of the browser's toolbar, not as part of a page. `display` is `minimal-ui`, not `standalone`: a seat is held by a cookie, and an iOS home-screen app keeps its cookies apart from Safari, so the home-screen icon must open an ordinary Safari tab. It was revisited when sign-in (#42) landed and is unchanged: guests keep playing without an account, and the account's session cookie lives in the Safari tab the icon opens. The layout has no `apple-mobile-web-app-capable` meta for the same reason. There is no service worker.

@@ -79,10 +79,20 @@ RSpec.describe "Stylesheet rules" do
     end
   end
 
-  # The limits were 24 KB and 4 KB until spec 022 (changelog 1.2.0) raised them for the screen components the catalog plans.
-  it "keeps total weight within 32 KB and the style guide within 6 KB (FR-1)" do
-    expect(files.sum { |f| File.size(f) }).to be <= 32 * 1024
+  # The limits were 24 KB and 4 KB until spec 022 (changelog 1.2.0) raised them for the screen components the catalog plans, and the
+  # total went from 32 KB to 34 KB with spec 042 (changelog 2.2.0), for the sign-in screens.
+  it "keeps total weight within 34 KB and the style guide within 6 KB (FR-1)" do
+    expect(files.sum { |f| File.size(f) }).to be <= 34 * 1024
     expect(File.size?(File.join(Stylesheets::DIR, "styleguide.css")).to_i).to be <= 6 * 1024
+  end
+
+  it "keeps the sign-in rules (the notice page, the header link and the hidden attribute) within 1,000 bytes (spec 042 AC-9.5)" do
+    notice = File.read(File.join(Stylesheets::DIR, "components.css"))[/\/\* ---- Notice page \(#42\).*?(?=\/\* ---- Prose)/m]
+    link = File.read(File.join(Stylesheets::DIR, "layout.css"))[/\/\* ---- Account link in the header \(#42\).*?(?=\/\* ---- App footer)/m]
+    hidden = File.read(File.join(Stylesheets::DIR, "base.css"))[/\/\* Outside every layer.*\z/m]
+
+    expect([ notice, link, hidden ]).to all(be_present)
+    expect([ notice, link, hidden ].sum(&:bytesize)).to be <= 1000
   end
 
   it "keeps the three #51 components within 1,500 bytes together, each under its own comment (spec 051 AC-6.4)" do

@@ -132,3 +132,8 @@
     outline-offset: var(--focus-offset);
   }
 }
+
+/* Outside every layer, so it beats a component's display: a hidden element stays hidden (spec 042, the passkey controller). */
+[hidden] {
+  display: none;
+}

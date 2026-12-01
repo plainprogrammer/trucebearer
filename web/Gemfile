@@ -19,6 +19,10 @@ gem "jbuilder"
 # Draws the join and seat QR codes on the server as inline SVG, no JavaScript (spec 021 FR-11)
 gem "rqrcode", "~> 3.2"
 
+# Passkeys: verifies registration and sign-in (spec 042 D13). The one gem sign-in adds; Rails has no passkeys of its own yet.
+# Only app/models/passkey.rb and app/controllers/concerns/passkey_ceremonies.rb name it.
+gem "webauthn", "~> 3.5"
+
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
 # gem "bcrypt", "~> 3.1.7"
 

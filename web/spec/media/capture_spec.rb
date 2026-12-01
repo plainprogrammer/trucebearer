@@ -33,6 +33,14 @@ RSpec.describe Media do
     end
   end
 
+  describe ".chrome_arguments" do
+    it "hides the scrollbar only while capturing, so screenshots show none and a normal run is unchanged" do
+      expect(Media.chrome_arguments({ "MEDIA" => "1" })).to eq([ "--hide-scrollbars" ])
+      expect(Media.chrome_arguments({ "MEDIA" => "0" })).to eq([])
+      expect(Media.chrome_arguments({})).to eq([])
+    end
+  end
+
   context "when capture is off" do
     it "does nothing: no browser call, no folder, no ffmpeg" do
       media = capture(enabled: false)

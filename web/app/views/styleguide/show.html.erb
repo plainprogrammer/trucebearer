@@ -257,6 +257,22 @@
     <div class="app-footer"><a href="#sg-app-footer">About this instance</a></div>
   </section>
 
+  <section data-component="notice-page" class="stack" aria-labelledby="sg-notice-page">
+    <h2 id="sg-notice-page">Notice page</h2>
+    <div class="notice-page stack">
+      <h3>Check your email</h3>
+      <p>If <strong>you@example.org</strong> can sign in here, a link is on its way. It works once and lasts 15 minutes.</p>
+      <form class="stack">
+        <div class="field">
+          <label class="field__label" for="sg-notice-code">Code from the email</label>
+          <input class="control" id="sg-notice-code" type="text" inputmode="numeric" autocomplete="one-time-code" aria-describedby="sg-notice-code-hint">
+          <span class="field__hint" id="sg-notice-code-hint">Eight digits.</span>
+        </div>
+        <button type="button" class="button">Sign in</button>
+      </form>
+    </div>
+  </section>
+
   <section data-component="banner" class="stack" aria-labelledby="sg-banner">
     <h2 id="sg-banner">Banner</h2>
     <p>One sentence. Warnings and errors start with a word, so the kind never rests on colour.</p>
