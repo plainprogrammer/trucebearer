@@ -5,7 +5,11 @@
 <div class="stack picker">
   <h1><%= @step.title %></h1>
   <%= render "phases/header", phase: @phase, power: @seat.power %>
-  <%= render "order_pickers/draft", unit: @unit, trail: @step.trail %>
+  <% if @build_province %>
+    <%= render "order_pickers/build_draft", province: @build_province %>
+  <% else %>
+    <%= render "order_pickers/draft", unit: @unit, trail: @step.trail %>
+  <% end %>
   <ul class="list">
     <% @step.choices.each do |choice| %>
       <li>

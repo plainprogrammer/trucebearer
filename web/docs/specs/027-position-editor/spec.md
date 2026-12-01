@@ -1,9 +1,9 @@
 # Feature 027: The host's position editor
 
 **Status:** Approved
-**Version:** 1.0.6
+**Version:** 1.1.0
 **Created:** 2026-11-26
-**Last Updated:** 2026-11-26
+**Last Updated:** 2026-11-30
 **Issue:** #27
 **Branch:** `web/27-position-editor`
 
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.1.0 | 2026-11-30 | Amended by spec 046 (retreats and adjustments, #46).<br>• **D3, AC-5.2 and AC-5.5:** in an adjustment phase an edit of a supply center's owner also clears every seat's saved orders and submissions, because it changes the builds and disbands due and a saved order could exceed them; the host's banner and each seat's notice say so. In a movement phase an owner edit still clears nothing.<br>• **AC-5.5:** in a retreat or an adjustment phase every edit tells the status list after it commits, even when no submission was withdrawn, because a seat can change between "Nothing to do" and "Not submitted". The editor still edits units, owners and the date only, not dislodged units or standoffs. |
 | 1.0.6 | 2026-11-26 | Amended by #112 (one history on the host page). **PATCH**: no new behavior of this spec; the list that holds the position edits is renamed and folded.<br>• **D4's "row on the host page"** and **AC-6.4**: the list is now the host page's one "History" list (spec 026 D11), still with the hook `data-seat-history`; its heading is "History" and it opens with "No phase has been revealed yet." while no phase has been revealed. The board-change row is unchanged. Where this spec says "Seat history" (Goals, D4's title, the screen list) it means that list.<br>• **AC-6.2:** the list also holds the revealed phases; at one instant the order is reissue, step-in, position edit, then the reveal of that phase. **AC-9.1** reads "History".<br>• **Open Question 2** is answered: the list is renamed "History" by #112 |
 | 1.0.5 | 2026-11-26 | Found at the implementation review: spec 029 (#29) took spec 022's 1.6.0 first, so spec 022 is amended as 1.7.0 and AC-10.1 reads so; the amended specs' version lines are checked as "at least the row's version" in `spec_amendments_spec.rb`, because later amendments move them on (AC-10.5); spec 023's row says the order screen gains the notice. |
 | 1.0.4 | 2026-11-26 | Approved at Gate B (the maintainer's delegate): the app's coast labels are the existing `OrderLabelHelper::COASTS` ("north coast", ...), so `RulesEngine.coast_name` is not built and D5's `coast_name` is struck; `RulesEngine.coasts` returns the three identifiers. Fewer moving parts: one coast-label table in the app, not two. |

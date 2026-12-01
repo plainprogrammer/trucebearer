@@ -47,6 +47,17 @@ RSpec.describe PositionEdit do
       expect(cleared).to eq(%w[unit_added unit_moved unit_removed])
     end
 
+    it "clears orders for an owner edit in an adjustment phase only, because it changes the builds and disbands due (spec 046 D16)" do
+      owner = described_class.new(phase: phase, detail: SHAPES["owner_set"])
+      date = described_class.new(phase: phase, detail: SHAPES["date_set"])
+      added = described_class.new(phase: phase, detail: SHAPES["unit_added"])
+
+      expect([ nil, :movement, :retreat ].map { |kind| owner.clears_orders?(kind) }).to eq([ false, false, false ])
+      expect(owner.clears_orders?(:adjustment)).to be(true)
+      expect(date.clears_orders?(:adjustment)).to be(false)
+      expect([ nil, :movement, :retreat, :adjustment ].map { |kind| added.clears_orders?(kind) }).to eq([ true ] * 4)
+    end
+
     it "has no column that could hold an order (AC-6.7)" do
       expect(described_class.column_names).to match_array(%w[id phase_id detail created_at])
     end

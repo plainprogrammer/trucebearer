@@ -8,16 +8,33 @@
   <%= render "phases/header", phase: @phase, power: @seat.power %>
   <%= render "step_ins/notices", seat: @seat, phase: @phase unless @stepped_in_page %>
   <%= render "positions/notice", game: @game, phase: @phase unless @stepped_in_page %>
+  <%= render "phases/skipped_note", game: @game unless @stepped_in_page %>
   <% if @refusal %><%= render "shared/banner", kind: "danger", text: @refusal %><% end %>
-  <p>Tap a unit to give it an order. A unit with no order holds.</p>
-  <ul class="list">
-    <% @units.each do |unit| %>
-      <%= render "seat_orders/unit_row", unit: unit, order: @stored[unit.location.province.to_s], game: @game, phase: @phase %>
-    <% end %>
-  </ul>
+  <% if @duties.idle? %>
+    <% @duties.reasons.each do |reason| %><p><%= reason %></p><% end %>
+  <% else %>
+    <p><%= order_lead(@duties.order_kind) %></p>
+    <%= adjust_count(@duties, @ordered) %>
+    <% if @duties.order_kind == :disband %><p><%= disband_default_words %></p><% end %>
+    <ul class="list">
+      <% @duties.build_provinces.each do |province| %>
+        <%= render "seat_orders/build_row", province: province, order: @stored[province], game: @game, phase: @phase %>
+      <% end %>
+      <% @units.each do |unit| %>
+        <%= render "seat_orders/unit_row", unit: unit, order: @stored[unit.location.province.to_s], game: @game, phase: @phase,
+                                           none: no_order_words(@duties.order_kind) %>
+      <% end %>
+    </ul>
+    <% @duties.disband_notes.each do |note| %><p class="text-muted"><%= note %></p><% end %>
+  <% end %>
 </div>
 
 <% content_for :actions do %>
-  <%= render "seat_orders/submit_bar", game: @game, phase: @phase, submitted: @submitted, ordered: @stored.size, total: @units.size,
-                                       state: @refusal ? :not_saved : :saved %>
+  <% if @duties.idle? %>
+    <%= link_to(@stepped_in_page ? "Your own seat" : "Back to your seat", @stepped_in_page ? own_seat_target(@game) : game_path(@game.public_id),
+                class: "button button--secondary") %>
+  <% else %>
+    <%= render "seat_orders/submit_bar", game: @game, phase: @phase, submitted: @submitted, ordered: @ordered, total: @duties.total,
+                                         shortfall: @duties.shortfall(@ordered), state: @refusal ? :not_saved : :saved %>
+  <% end %>
 <% end %>

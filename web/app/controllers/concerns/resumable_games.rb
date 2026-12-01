@@ -21,10 +21,13 @@ module ResumableGames
     end
     return [] if held.empty?
 
-    phases = Phase.where(game_id: held.map { |game, *| game.id }, revealed_at: nil).index_by(&:game_id)
+    # Each game's latest phase in one query: the open phase, or, for a game that is over, the last one revealed. A reveal always opens the
+    # phase after it, so the latest phase is the one with the highest number (spec 046 D11).
+    phases = Phase.where(game_id: held.map { |game, *| game.id })
+                  .where("phases.number = (SELECT MAX(latest.number) FROM phases latest WHERE latest.game_id = phases.game_id)").index_by(&:game_id)
     held.sort_by { |game, *| [ -game.created_at.to_f, -game.id ] }.filter_map do |game, host, seat|
       phase = phases[game.id]
-      next unless phase # a game with no open phase is dropped, never an error
+      next unless phase # a game with no phase at all is dropped, never an error; an over game is listed with its last phase
 
       own = host ? (seat if seat == game.host_seat) : seat
       Entry.new(game: game, phase: phase, power: own&.power, host: host,

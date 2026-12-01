@@ -27,4 +27,23 @@ RSpec.describe OutcomeHelper, type: :helper do
     expect(helper.outcome_tags(row.new("disrupted", true))).to eq(%w[dislodged disrupted])
     expect(helper.outcome_tags(row.new("succeeded", false))).to eq(%w[succeeded])
   end
+
+  describe "a row's heading and icon (spec 046 D12, AC-6.3)" do
+    let(:row) { Struct.new(:order, :unit) }
+    let(:army) { PhaseResults::UnitRef.new(type: :army) }
+
+    it "heads a build 'Build in', with the icon of the type ordered and no unit" do
+      build = row.new({ "type" => "build", "unit_type" => "fleet", "coast" => "sc" }, nil)
+
+      expect(helper.result_heading(build)).to eq("Build in ")
+      expect(helper.result_icon_type(build)).to eq("fleet")
+    end
+
+    it "heads any other row by its unit, or 'Order for' when no unit of the power stood there, with no icon then" do
+      expect(helper.result_heading(row.new({ "type" => "disband" }, army))).to eq("Army in ")
+      expect(helper.result_icon_type(row.new({ "type" => "disband" }, army))).to eq(:army)
+      expect(helper.result_heading(row.new({ "type" => "move" }, nil))).to eq("Order for ")
+      expect(helper.result_icon_type(row.new({ "type" => "move" }, nil))).to be_nil
+    end
+  end
 end

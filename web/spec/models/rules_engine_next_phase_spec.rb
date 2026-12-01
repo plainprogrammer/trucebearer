@@ -1,68 +1,60 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 022 D3, FR-8: the app's own rule for the phase that follows a reveal. It is the playtest's own rule, not the gem's.
-RSpec.describe RulesEngine, ".next_movement_position" do
+# Spec 046 D3, AC-8.4: the phase that follows a reveal is the gem's next-phase step, read through the one door.
+RSpec.describe RulesEngine, ".next_phase" do
   include RulesHelpers
 
-  # A retreat position as the gem returns one: a Turkish army in SER that dislodged an Austrian army, and GAL left empty by a standoff.
-  def retreat_hash(season:, year: 1901)
-    {
-      "format" => 1, "map" => "classic", "season" => season, "year" => year, "phase" => "retreat",
-      "units" => [ unit_hash(:turkey, :army, :ser), unit_hash(:russia, :army, :war) ],
-      "ownership" => { "ser" => "austria", "war" => "russia" },
-      "dislodged_units" => [ { "unit" => unit_hash(:austria, :army, :ser), "attacker_from" => "bul", "by_convoy" => false } ],
-      "standoffs" => [ "gal" ]
-    }
+  it "opens the fall after a spring result with no dislodged unit" do
+    result = RulesEngine.adjudicate(RulesEngine.starting_position, [ move(:england, :lon, :nth) ])
+    step = RulesEngine.next_phase(result.position)
+
+    expect([ step.position.season, step.position.phase, step.winner, step.skipped ]).to eq([ :fall, :movement, nil, nil ])
+    expect(step.position.units.map { |unit| unit.location.province }).to include(:nth)
   end
 
-  def next_from(hash) = RulesEngine.next_movement_position(RulesEngine.load_position(hash))
+  it "keeps a retreat position that holds a dislodged unit as it is" do
+    retreat = rules_position(units: [ [ :germany, :army, :vie ] ], phase: "retreat",
+                             dislodged: [ [ :austria, :army, :vie, :boh ] ])
 
-  it "turns spring into fall of the same year (AC-5.1)" do
-    after = next_from(retreat_hash(season: "spring", year: 1901))
-
-    expect([ after.season, after.year, after.phase ]).to eq([ :fall, 1901, :movement ])
+    expect(RulesEngine.next_phase(retreat).position).to eq(retreat)
   end
 
-  it "turns fall into spring of the following year (AC-5.1)" do
-    after = next_from(retreat_hash(season: "fall", year: 1901))
+  it "goes from a fall retreat phase to the adjustment phase when a power has a build and a free home center" do
+    over = rules_position(units: [ [ :germany, :army, :pru ] ], ownership: { kie: :germany, mun: :germany, war: :germany },
+                          season: "fall", phase: "retreat")
 
-    expect([ after.season, after.year, after.phase ]).to eq([ :spring, 1902, :movement ])
+    expect(RulesEngine.next_phase(over).position.phase).to eq(:adjustment)
   end
 
-  it "keeps the units and the ownership, and drops the dislodged units and the standoffs (AC-5.3)" do
-    before = RulesEngine.load_position(retreat_hash(season: "spring"))
-    after = RulesEngine.next_movement_position(before)
+  it "reports the skipped adjustment phase" do
+    balanced = rules_position(units: [ [ :france, :army, :par ] ], ownership: { par: :france }, season: "fall", phase: "retreat")
+    step = RulesEngine.next_phase(balanced)
 
-    expect(after.units).to eq(before.units)
-    expect(after.ownership).to eq(before.ownership)
-    expect(after.dislodged_units).to be_empty
-    expect(after.standoffs).to be_empty
-    expect(before.dislodged_units.size).to eq(1) # the input is not changed
+    expect([ step.position.season, step.position.year, step.position.phase, step.skipped ]).to eq([ :spring, 1902, :movement, :adjustment ])
   end
 
-  it "builds a movement position the gem accepts back, through its hash form" do
-    after = next_from(retreat_hash(season: "spring"))
+  it "names a winner and leaves the final fall retreat position" do
+    owned = RulesEngine.supply_centers.first(RulesEngine.victory_centers).to_h { |center| [ center.to_sym, :germany ] }
+    over = rules_position(units: [], ownership: owned, season: "fall", phase: "retreat")
+    step = RulesEngine.next_phase(over)
 
-    expect(RulesEngine.load_position(after.to_h)).to eq(after)
+    expect([ step.winner, step.position.phase ]).to eq([ :germany, :retreat ])
   end
 
-  it "follows the engine's result for a real spring phase (AC-5.2)" do
-    start = RulesEngine.starting_position
-    result = RulesEngine.adjudicate(start, [ move(:england, :lon, :nth) ])
+  it "gives the same answer when asked again of the same position" do
+    owned = RulesEngine.supply_centers.first(RulesEngine.victory_centers).to_h { |center| [ center.to_sym, :germany ] }
+    over = rules_position(units: [], ownership: owned, season: "fall", phase: "retreat")
 
-    after = RulesEngine.next_movement_position(result.position)
-
-    expect([ after.season, after.year, after.phase ]).to eq([ :fall, 1901, :movement ])
-    expect(after.units.map { |unit| unit.location.province }).to include(:nth)
-    expect(after.units.map { |unit| unit.location.province }).not_to include(:lon)
-    expect(after.ownership).to eq(start.ownership)
-    expect(after.standoffs).to be_empty
+    expect(RulesEngine.next_phase(over)).to eq(RulesEngine.next_phase(over))
   end
 
-  it "refuses a position that is not a retreat position, without naming any order (AC-5.6)" do
-    expect { RulesEngine.next_movement_position(RulesEngine.starting_position) }
-      .to raise_error(RulesEngine::InvalidInput, /retreat position, got .*movement/)
-    expect { RulesEngine.next_movement_position(nil) }.to raise_error(RulesEngine::InvalidInput)
+  it "raises InvalidInput for a movement position or for nil" do
+    expect { RulesEngine.next_phase(RulesEngine.starting_position) }.to raise_error(RulesEngine::InvalidInput)
+    expect { RulesEngine.next_phase(nil) }.to raise_error(RulesEngine::InvalidInput)
+  end
+
+  it "no longer has the playtest's own rule (AC-8.4)" do
+    expect(RulesEngine).not_to respond_to(:next_movement_position)
   end
 end

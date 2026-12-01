@@ -40,7 +40,7 @@ module SecrecyRoutes
     "POST /join" => { shows: :none, revealed: :none, why: "looks a code up" },
     "GET /join/:code" => { shows: :none, revealed: :none, sweep: ->(c) { "/join/#{c.code}" }, why: "open powers only" },
     "POST /join/:code/seat" => { shows: :none, revealed: :none, why: "takes a power" },
-    "GET /games/:public_id" => { shows: :own, revealed: :all, sweep: ->(c) { "/games/#{c.id}" }, why: "the seat's own count, never an order of the open phase; the status list of the seven powers (spec 024); every power's orders of the latest revealed phase (spec 025); the notice that the host changed the board, a time only (spec 027 D3)" },
+    "GET /games/:public_id" => { shows: :own, revealed: :all, sweep: ->(c) { "/games/#{c.id}" }, why: "the seat's own count, never an order of the open phase (a move, a retreat, a build or a disband is an order); the status list of the seven powers, each Submitted, Not submitted or, from the position alone, Nothing to do (spec 024, spec 046); \"Game over\" and the winner when the game has no open phase, in place of any order link (spec 046 D11); every power's orders of the latest revealed phase (spec 025); the notice that the host changed the board, a time only (spec 027 D3)" },
     "GET /games/:public_id/host" => { shows: :none, revealed: :all, sweep: ->(c) { "/games/#{c.id}/host" }, why: "the game's name or start date (spec 121; the page needs the host cookie), phase header, the one History of reveals (a title, a time and a link to the results page), step-ins, reissues and board edits (spec 026 D10, D11, spec 027 D4), the reading view of the latest revealed phase with its dislodged units (spec 025), the status list of the seven powers (spec 024)" },
     "GET /games/:public_id/host-link" => { shows: :none, revealed: :none, fresh: true, sweep: ->(c) { "/games/#{c.id}/host-link?token=#{c.host_token}" }, why: "sets a cookie and redirects" },
     "GET /games/:public_id/seat-link" => { shows: :none, revealed: :none, fresh: true, sweep: ->(c) { "/games/#{c.id}/seat-link?token=#{c.france_token}" }, why: "sets a cookie and redirects; a host browser is redirected to the step-in confirmation instead and stores nothing (spec 026 D5)" },
@@ -52,42 +52,42 @@ module SecrecyRoutes
     "GET /games/:public_id/host/seats/:power/phases/:number/step-in" => { shows: :none, revealed: :none, sweep: ->(c) { "/games/#{c.id}/host/seats/england/phases/#{c.open}/step-in" }, why: "a confirmation page; it shows no order and writes nothing (spec 026)" },
     "POST /games/:public_id/host/seats/:power/phases/:number/step-in" => { shows: :none, revealed: :none, why: "records the step-in, sets a cookie that names the row, redirects" },
     "DELETE /games/:public_id/host/seats/:power/step-in" => { shows: :none, revealed: :none, why: "deletes the cookie and redirects" },
-    "GET /games/:public_id/phases/:number/orders" => { shows: :own, revealed: :none, numbered: true, sweep: ->(c) { "/games/#{c.id}/phases/#{c.open}/orders" }, why: "the seat's own orders; the notice that the host changed the board, a time only (spec 027 D3)" },
+    "GET /games/:public_id/phases/:number/orders" => { shows: :own, revealed: :none, numbered: true, sweep: ->(c) { "/games/#{c.id}/phases/#{c.open}/orders" }, why: "the seat's own orders, whether moves, retreats, builds or disbands, and the count of builds or disbands due (a number from the position, not an order); an over game is sent to the results (spec 046); the notice that the host changed the board, a time only (spec 027 D3)" },
     "GET /games/:public_id/phases/:number/orders/:province" => {
       shows: :own, revealed: :none, numbered: true,
       sweep: ->(c) { { "lon" => "/games/#{c.id}/phases/#{c.open}/orders/lon?draft%5Bkind%5D=support&draft%5Btarget%5D=edi",
                        "par" => "/games/#{c.id}/phases/#{c.open}/orders/par?draft%5Bkind%5D=support&draft%5Btarget%5D=bre" } },
-      why: "the seat's own picker steps; a province that is not the viewer's unit is the stranger page"
+      why: "the seat's own picker steps for a move, a retreat, a disband or a build; a province that is not the viewer's unit, dislodged unit or free home center is the stranger page"
     },
-    "PUT /games/:public_id/phases/:number/orders" => { shows: :own, revealed: :none, why: "saves the seat's own orders; the reply and the redirect show only its own" },
+    "PUT /games/:public_id/phases/:number/orders" => { shows: :own, revealed: :none, why: "saves the seat's own orders (a retreat, a build or a disband is an order like a move); the reply and the redirect show only its own, and a seat with nothing to order is refused in words" },
     "GET /games/:public_id/host/seats/:power/phases/:number/orders" => {
       shows: :stepped_in, revealed: :none, numbered: true,
       sweep: ->(c) { { "england" => "/games/#{c.id}/host/seats/england/phases/#{c.open}/orders", "france" => "/games/#{c.id}/host/seats/france/phases/#{c.open}/orders" } },
-      why: "one seat's own orders, to the host, only inside a recorded step-in into that seat (spec 026)"
+      why: "one seat's own orders (moves, retreats, builds, disbands), to the host, only inside a recorded step-in into that seat (spec 026)"
     },
-    "PUT /games/:public_id/host/seats/:power/phases/:number/orders" => { shows: :stepped_in, revealed: :none, why: "saves one seat's orders for the host inside a step-in; the reply shows only that seat" },
+    "PUT /games/:public_id/host/seats/:power/phases/:number/orders" => { shows: :stepped_in, revealed: :none, why: "saves one seat's orders (moves, retreats, builds, disbands) for the host inside a step-in; the reply shows only that seat" },
     "GET /games/:public_id/host/seats/:power/phases/:number/orders/:province" => {
       shows: :stepped_in, revealed: :none, numbered: true,
       sweep: ->(c) { { "england lon" => "/games/#{c.id}/host/seats/england/phases/#{c.open}/orders/lon?draft%5Bkind%5D=support&draft%5Btarget%5D=edi",
                        "france par" => "/games/#{c.id}/host/seats/france/phases/#{c.open}/orders/par?draft%5Bkind%5D=support&draft%5Btarget%5D=bre" } },
-      why: "one seat's picker steps for the host inside a step-in into that seat"
+      why: "one seat's picker steps (move, retreat, disband, build) for the host inside a step-in into that seat"
     },
     "GET /games/:public_id/phases/:number/results" => { shows: :none, revealed: :all, numbered: true, sweep: ->(c) { "/games/#{c.id}/phases/#{c.open}/results" }, why: "every power's orders of a revealed phase, to a seat; the open phase is the stranger page (spec 025)" },
     "GET /games/:public_id/host/phases/:number/results" => { shows: :none, revealed: :all, numbered: true, sweep: ->(c) { "/games/#{c.id}/host/phases/#{c.open}/results" }, why: "the reading view of a revealed phase, to the host; the open phase is the stranger page (spec 025)" },
-    "GET /games/:public_id/host/phases/:number/reveal" => { shows: :none, revealed: :none, sweep: ->(c) { "/games/#{c.id}/host/phases/#{c.open}/reveal" }, why: "names the powers that have not submitted" },
-    "POST /games/:public_id/host/phases/:number/reveal" => { shows: :none, revealed: :none, why: "reveals; redirects to the host page" },
+    "GET /games/:public_id/host/phases/:number/reveal" => { shows: :none, revealed: :none, sweep: ->(c) { "/games/#{c.id}/host/phases/#{c.open}/reveal" }, why: "names the powers that have something to order and have not submitted, or says no power has anything to order (read from the position, spec 046); an over game is sent to the host page" },
+    "POST /games/:public_id/host/phases/:number/reveal" => { shows: :none, revealed: :none, why: "reveals a movement, retreat or adjustment phase and opens what the rules engine names next, or none when a power has won; redirects to the host page; an over game is refused (spec 046)" },
     # The host's position editor (spec 027). None is `numbered`: for a revealed number each answers a redirect with a flash that a sweep can't compare.
     "GET /games/:public_id/host/phases/:number/position" => { shows: :none, revealed: :none, sweep: ->(c) { "/games/#{c.id}/host/phases/#{c.open}/position" }, why: "the board: the units and supply-center owners of the open phase, never an order (spec 027)" },
     "GET /games/:public_id/host/phases/:number/position/units/new" => { shows: :none, revealed: :none, sweep: ->(c) { "/games/#{c.id}/host/phases/#{c.open}/position/units/new" }, why: "a form (spec 027)" },
-    "POST /games/:public_id/host/phases/:number/position/units" => { shows: :none, revealed: :none, why: "adds a unit; clears every seat's saved orders without showing any (spec 027 D3)" },
+    "POST /games/:public_id/host/phases/:number/position/units" => { shows: :none, revealed: :none, why: "adds a unit; clears every seat's saved orders without showing any, and tells the status list in a retreat or adjustment phase (spec 027 D3, spec 046 D16)" },
     "GET /games/:public_id/host/phases/:number/position/units/:province" => { shows: :none, revealed: :none, sweep: ->(c) { "/games/#{c.id}/host/phases/#{c.open}/position/units/ber" }, why: "a unit's page (the sweep's host plays Germany, which holds Berlin); never an order (spec 027)" },
     "PATCH /games/:public_id/host/phases/:number/position/units/:province" => { shows: :none, revealed: :none, why: "moves a unit; clears every seat's saved orders without showing any (spec 027 D3)" },
     "DELETE /games/:public_id/host/phases/:number/position/units/:province" => { shows: :none, revealed: :none, why: "removes a unit; clears every seat's saved orders without showing any (spec 027 D3)" },
     "GET /games/:public_id/host/phases/:number/position/owners" => { shows: :none, revealed: :none, sweep: ->(c) { "/games/#{c.id}/host/phases/#{c.open}/position/owners" }, why: "a form (spec 027)" },
-    "PUT /games/:public_id/host/phases/:number/position/owners" => { shows: :none, revealed: :none, why: "sets a supply center's owner; keeps every saved order (spec 027 D3)" },
+    "PUT /games/:public_id/host/phases/:number/position/owners" => { shows: :none, revealed: :none, why: "sets a supply center's owner; keeps every saved order in a movement phase and clears every seat's in an adjustment phase, without showing any (spec 027 D3, spec 046 D16)" },
     "GET /games/:public_id/host/phases/:number/position/date" => { shows: :none, revealed: :none, sweep: ->(c) { "/games/#{c.id}/host/phases/#{c.open}/position/date" }, why: "a form (spec 027)" },
     "PUT /games/:public_id/host/phases/:number/position/date" => { shows: :none, revealed: :none, why: "sets the season and year; keeps every saved order (spec 027 D3)" },
-    "MOUNT /cable" => { shows: :none, revealed: :none, why: "two streams, each behind a signed name that only pages behind a seat or the host cookie carry: the seven submitted states (spec 024), and a contentless refresh when a phase is revealed (spec 025)" }
+    "MOUNT /cable" => { shows: :none, revealed: :none, why: "two streams, each behind a signed name that only pages behind a seat or the host cookie carry: the seven states, each Submitted, Not submitted or Nothing to do, read from seats, submissions and the position and never from an order (spec 024, spec 046), and a contentless refresh when a phase is revealed (spec 025); an over game sends the first stream nothing and its pages carry neither" }
   }.freeze
 
   # Routes the framework engines add. They hold no game data and no model attaches to a game.

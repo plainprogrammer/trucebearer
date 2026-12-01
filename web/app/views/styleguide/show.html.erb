@@ -277,7 +277,7 @@
     <h2 id="sg-banner">Banner</h2>
     <p>One sentence. Warnings and errors start with a word, so the kind never rests on colour.</p>
     <%= render "shared/banner", kind: "info", text: "Submitted." %>
-    <%= render "shared/banner", kind: "warning", text: "Austria's army in SER was dislodged. Settle it by hand." %>
+    <%= render "shared/banner", kind: "warning", text: "Austria's army in SER was dislodged. It retreats or disbands in the next phase." %>
     <%= render "shared/banner", kind: "danger", text: "The host has already revealed this phase. Your orders were not saved." %>
   </section>
 
@@ -302,24 +302,54 @@
   <% sample_phase = StyleguideHelper::SAMPLE_PHASE %>
   <% sample_step = OrderChoices.new(sample_position, sample_unit, ordered: true).step("kind" => "move") %>
 
+  <section data-component="adjust-count" class="stack" aria-labelledby="sg-adjustment">
+    <h2 id="sg-adjustment">Adjustment count</h2>
+    <p>At the top of an adjustment order screen: how many builds or disbands are due, and how many are chosen so far. Nothing is drawn when none is due.</p>
+    <%= render "seat_orders/adjust_count", kind: "build", due: 2, chosen: 1 %>
+    <%= render "seat_orders/adjust_count", kind: "disband", due: 1, chosen: 0 %>
+  </section>
+
+  <% sample_adjustment = sample_adjustment_position %>
+  <% sample_moscow = sample_adjustment.units.find { |u| u.location.province == :mos } %>
+  <% sample_build = RulesEngine.load_order("format" => 1, "type" => "build", "power" => "russia", "at" => "stp", "unit_type" => "fleet", "coast" => "sc") %>
+  <% sample_disband = RulesEngine.load_order("format" => 1, "type" => "disband", "power" => "russia", "at" => "mos") %>
+
   <section data-component="unit-row" class="stack" aria-labelledby="sg-unit-row">
     <h2 id="sg-unit-row">Unit row</h2>
-    <p>One of a player's units: the icon, its place in full with the abbreviation, and its order. A unit with no order says "holds".</p>
+    <p>One of a player's units: the icon, its place in full with the abbreviation, and its order. A unit with no order says "holds"; in a retreat phase it "disbands", and in an adjustment phase a build row names the home center and a disband row says "Disband".</p>
     <ul class="list">
       <%= render "seat_orders/unit_row", unit: sample_unit, order: sample_order, game: sample_game, phase: sample_phase %>
       <%= render "seat_orders/unit_row", unit: sample_position.units.find { |u| u.location.province == :ber }, order: nil, game: sample_game, phase: sample_phase %>
+      <%= render "seat_orders/unit_row", unit: sample_retreat_unit, order: nil, game: sample_game, phase: sample_phase, none: no_order_words(:retreat) %>
+      <%= render "seat_orders/build_row", province: "stp", order: sample_build, game: sample_game, phase: sample_phase %>
+      <%= render "seat_orders/build_row", province: "war", order: nil, game: sample_game, phase: sample_phase %>
+      <%= render "seat_orders/unit_row", unit: sample_moscow, order: sample_disband, game: sample_game, phase: sample_phase, none: no_order_words(:disband) %>
     </ul>
   </section>
 
   <section data-component="picker" class="stack picker" aria-labelledby="sg-picker">
     <h2 id="sg-picker">Picker step</h2>
-    <p>The order so far, then the choices. Each step is a page; a choice is a link, and the last pick saves.</p>
+    <p>The order so far, then the choices. Each step is a page; a choice is a link, and the last pick saves. A retreat lists where the dislodged unit can go, and a build lists what can be raised on a home center.</p>
     <%= render "order_pickers/draft", unit: sample_unit, trail: sample_step.trail %>
     <ul class="list">
       <% sample_step.choices.each do |choice| %>
         <li><%= link_to "#sg-picker", class: "list__row" do %><%= render "order_pickers/choice", choice: choice %><% end %></li>
       <% end %>
       <li><%= link_to "#sg-picker", class: "list__row" do %><%= render "order_pickers/choice", choice: OrderChoices::Choice.new(nil, "nwy", "needs a convoy", nil, nil) %><% end %></li>
+    </ul>
+    <% retreat_step = sample_retreat_step %>
+    <%= render "order_pickers/draft", unit: sample_retreat_unit, trail: retreat_step.trail %>
+    <ul class="list">
+      <% retreat_step.choices.each do |choice| %>
+        <li><%= link_to "#sg-picker", class: "list__row" do %><%= render "order_pickers/choice", choice: choice %><% end %></li>
+      <% end %>
+    </ul>
+    <% build_step = sample_build_step %>
+    <%= render "order_pickers/build_draft", province: "stp" %>
+    <ul class="list">
+      <% build_step.choices.each do |choice| %>
+        <li><%= link_to "#sg-picker", class: "list__row" do %><%= render "order_pickers/choice", choice: choice %><% end %></li>
+      <% end %>
     </ul>
   </section>
 
@@ -340,6 +370,8 @@
     <%= seat_status(sample_powers.map { |power| Phase::Status.new(power: power, submitted: true) }, id: "sg-seat-status-all") %>
     <%= seat_status(sample_powers.map { |power| Phase::Status.new(power: power, submitted: false) }, id: "sg-seat-status-none") %>
     <%= seat_status(sample_powers.map { |power| Phase::Status.new(power: power, submitted: %w[england france].include?(power)) }, id: "sg-seat-status-mix") %>
+    <p>In a retreat or an adjustment phase a power with nothing it could order says "Nothing to do", a word with no glyph.</p>
+    <%= seat_status(sample_powers.map { |power| Phase::Status.new(power: power, submitted: %w[england france].include?(power), idle: %w[russia turkey].include?(power)) }, id: "sg-seat-status-idle") %>
   </section>
 
   <section data-component="segmented" class="stack" aria-labelledby="sg-segmented">
@@ -349,12 +381,14 @@
     <%= render "shared/segmented", legend: "Unit, fleet selected", name: "sg-unit-fleet", options: [ %w[army Army], %w[fleet Fleet] ], selected: "fleet" %>
   </section>
 
-  <% player_group, reading_group = sample_result_groups %>
+  <% player_group, reading_group, outcomes_group = sample_result_groups %>
   <section data-component="results" class="stack" aria-labelledby="sg-results">
     <h2 id="sg-results">Results</h2>
     <p>One power's orders and what became of each, after the reveal. Every outcome is words in a tag, and a dislodged unit comes first. The host's reading variant is larger.</p>
     <%= render "results/group", group: player_group, reading: false %>
     <%= render "results/group", group: reading_group, reading: true %>
+    <p>After a retreat or an adjustment phase a row says what the order did: a retreat that bounced was disbanded, a build adds a unit, and a disband nobody ordered is noted.</p>
+    <%= render "results/group", group: outcomes_group, reading: false %>
   </section>
 
   <section class="stack" aria-labelledby="sg-colors">

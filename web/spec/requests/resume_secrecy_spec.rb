@@ -1,7 +1,10 @@
 require "rails_helper"
+require_relative "../support/results_fixtures"
 
 # Spec 028 Story 3: a browser's home page names its own games and nothing about any other (D2, D8).
 RSpec.describe "What the home page shows each browser", type: :request do
+  include ResultsFixtures
+
   # Three games, each with its own powers, its own start day and its own phase title, so a leak of any one of them can be seen.
   # Spec 121: each game has a name of its own, so a name that leaks can be told from the others.
   let!(:a) { Game.start!(power: "england", name: "Alder table") }
@@ -163,7 +166,11 @@ RSpec.describe "What the home page shows each browser", type: :request do
   it "makes at most three queries on games, seats and phases, whatever the cookies (AC-3.7)" do
     mine = [ a, b, c ].map { |started| header_pair("seat_#{started.game.public_id}", phone([ started.game, "seat", started.seat_token ])) }
     filler = Array.new(57) { |i| "seat_#{format('%012d', i)}=junk" }
-    [ [], mine.first(1), mine + filler ].each do |cookies|
+    over = Game.start!(power: "turkey", name: "Dune table") # a game that is over holds the same limit (spec 046 AC-7.6)
+    reveal_position!(over.game, units: [], orders: [], season: "fall", phase: "retreat",
+                                ownership: RulesEngine.supply_centers.first(RulesEngine.victory_centers).to_h { |center| [ center.to_sym, :turkey ] })
+    mine << header_pair("seat_#{over.game.public_id}", phone([ over.game, "seat", over.seat_token ]))
+    [ [], mine.first(1), mine + filler, [ mine.last ] ].each do |cookies|
       session = open_session
       queries = game_queries { session.get "/", headers: { "HTTP_COOKIE" => cookies.join("; ") } }
 

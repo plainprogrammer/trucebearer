@@ -138,4 +138,49 @@ RSpec.describe RulesEngine do
       expect(RulesEngine.army_adjacent?("lon", "nwy")).to be(false)
     end
   end
+
+  describe ".legal_builds (spec 046 D4)" do
+    it "lists the seven builds Russia may make on an empty board, as the gem's hash forms" do
+      board = rules_position(units: [], ownership: { mos: :russia, sev: :russia, stp: :russia, war: :russia }, season: "fall", phase: "adjustment")
+
+      builds = RulesEngine.legal_builds(board, "russia").map(&:to_h).map { |h| h.values_at("at", "unit_type", "coast") }
+
+      expect(builds).to eq([ [ "mos", "army", nil ], [ "sev", "army", nil ], [ "sev", "fleet", nil ], [ "stp", "army", nil ],
+                             [ "stp", "fleet", "nc" ], [ "stp", "fleet", "sc" ], [ "war", "army", nil ] ])
+    end
+
+    it "lists nothing for a power with no build due" do
+      board = rules_position(units: [ [ :france, :army, :par ] ], ownership: { par: :france }, season: "fall", phase: "adjustment")
+
+      expect(RulesEngine.legal_builds(board, :france)).to eq([])
+    end
+  end
+
+  describe ".adjustment_counts (spec 046 D4)" do
+    let(:board) do
+      rules_position(units: [ [ :france, :army, :par ], [ :france, :army, :mar ], [ :germany, :army, :pru ] ],
+                     ownership: { par: :france, kie: :germany, mun: :germany }, season: "fall", phase: "adjustment")
+    end
+    let(:counts) { RulesEngine.adjustment_counts(board) }
+
+    it "gives seven plain values, one for each power, sorted by power" do
+      expect(counts.size).to eq(7)
+      expect(counts).to all(be_a(RulesEngine::Count))
+      expect(counts.map(&:power)).to eq(%w[austria england france germany italy russia turkey])
+    end
+
+    it "carries the builds and disbands of each power" do
+      france = counts.find { |count| count.power == "france" }
+      germany = counts.find { |count| count.power == "germany" }
+
+      expect([ france.centers, france.units, france.builds, france.disbands ]).to eq([ 1, 2, 0, 1 ])
+      expect([ germany.centers, germany.units, germany.builds, germany.disbands ]).to eq([ 2, 1, 1, 0 ])
+    end
+  end
+
+  describe ".victory_centers (spec 046 D11)" do
+    it "is the map's threshold" do
+      expect(RulesEngine.victory_centers).to eq(18)
+    end
+  end
 end

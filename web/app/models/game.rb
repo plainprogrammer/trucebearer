@@ -9,6 +9,7 @@ class Game < ApplicationRecord
 
   class SeatTaken < StandardError; end
   class NotOpen < StandardError; end
+  class Over < StandardError; end # the game has no open phase (spec 046 D11)
 
   Started = Data.define(:game, :host_token, :seat_token)
 
@@ -52,8 +53,43 @@ class Game < ApplicationRecord
 
   def open? = joining_closed_at.nil?
 
-  # The one phase that has not been revealed. Every game has one from the moment it is created (spec 022 FR-1).
-  def current_phase = phases.find_by(revealed_at: nil)
+  # The phase players are playing, or nil once the game is over (spec 046 D11). Every writer (the reveal, a save, a reissue, a position
+  # edit, a step-in) uses this one, so none of them can touch a revealed phase. A new game has one from the moment it is created
+  # (spec 022 FR-1).
+  def open_phase = phases.find_by(revealed_at: nil)
+
+  # A game with no open phase is over: every reveal opens the next phase in its own transaction except the one that ends the game
+  # (spec 046 D11), so "over" needs no column.
+  def over? = !phases.exists?(revealed_at: nil)
+
+  # The phase a page draws its header from: the open phase, or the last revealed one when the game is over, so a page never meets nil.
+  def current_phase = open_phase || phases.last
+
+  Victory = Data.define(:power, :centers) # the winner's power id and the centers it holds after the fall
+
+  # Who won and with how many centers, or nil (spec 046 D11). It asks the gem's next-phase step about the last revealed phase's stored
+  # result, which is a pure function and so the same on every request. The centers are counted in the step's position, because the
+  # change of ownership at the end of a fall happens inside the step and the stored result still shows the old owners.
+  def victory
+    return nil unless over?
+
+    result = phases.last&.adjudication
+    step = result && RulesEngine.next_phase(result.position)
+    return nil unless step&.winner
+
+    Victory.new(power: step.winner.to_s, centers: step.position.ownership.count { |_, owner| owner == step.winner })
+  end
+
+  # True on the pages of a spring phase opened after a fall whose adjustment phase the gem skipped (spec 046 D8). It is read from the
+  # gem again, from the previous phase's stored result, and not stored; it compares no position, so a host's edit of the open phase
+  # does not hide it.
+  def adjustment_skipped?
+    open = open_phase
+    return false unless open&.position&.phase == :movement
+
+    result = history.last&.adjudication
+    !result.nil? && RulesEngine.next_phase(result.position).skipped == :adjustment
+  end
 
   # The phases already revealed, oldest first.
   def history = phases.where.not(revealed_at: nil)
@@ -66,6 +102,8 @@ class Game < ApplicationRecord
   # template raises everywhere; the cable call is inside it so a stored save is never answered with an error (D7).
   def broadcast_seat_status
     message = seat_status_message
+    return unless message # an over game has no open phase and no list to update (spec 046 D11)
+
     begin
       Turbo::StreamsChannel.broadcast_stream_to(:seat_status, public_id, content: message)
     rescue StandardError => error
@@ -73,9 +111,12 @@ class Game < ApplicationRecord
     end
   end
 
-  # The one status message: a single morph of the seven rows into the page's live list (spec 024 D2, D10).
+  # The one status message: a single morph of the seven rows into the page's live list (spec 024 D2, D10), or nil when the game is over.
   def seat_status_message
-    html = ApplicationController.render(partial: "shared/seat_status", locals: { statuses: current_phase.seat_statuses })
+    open = open_phase
+    return nil unless open # an over game has no list of who has submitted (spec 046 D11)
+
+    html = ApplicationController.render(partial: "shared/seat_status", locals: { statuses: open.seat_statuses })
     Turbo::StreamsChannel.turbo_stream_action_tag(:update, target: "seat-status", template: html, method: :morph)
   end
 
@@ -133,7 +174,10 @@ class Game < ApplicationRecord
   end
 
   # When the latest edit that moved units was made in this phase, or nil: what a seat's notice says (spec 027 D3).
-  def board_cleared_at(phase) = PositionEdit.where(phase_id: phase.id).select(&:clears_orders?).map(&:created_at).max
+  def board_cleared_at(phase)
+    kind = phase.position.phase
+    PositionEdit.where(phase_id: phase.id).select { |edit| edit.clears_orders?(kind) }.map(&:created_at).max
+  end
 
   def close_joining!
     update!(joining_closed_at: Time.current) if open?
@@ -165,7 +209,7 @@ class Game < ApplicationRecord
   def reissue_seat!(seat)
     token = Token.generate
     withdrew = transaction do
-      phase = phases.lock.find_by!(revealed_at: nil) # read under the lock, so a reveal can't slip in between
+      phase = phases.lock.find_by(revealed_at: nil) || raise(Over) # read under the lock, so a reveal can't slip in between; an over game has no phase to reissue in (spec 046 D11)
       seat.update!(token_digest: Token.digest(token))
       withdrawn = seat.clear_orders!(phase)
       Reissue.record!(phase: phase, seat: seat) # spec 026 D10: the reissue and its record stand or fall together
@@ -176,24 +220,28 @@ class Game < ApplicationRecord
   end
 
   # One hand edit of the open phase's position by the host (spec 027 D1, D3, D4, D7). It runs under the phase lock, builds the new
-  # position through RulesEngine, refuses a change that changes nothing, stores the position, clears every seat's orders when units
-  # moved, and writes the record, all in one transaction. Returns the new PositionEdit row. The status stream hears of it after the
-  # commit when a submitted state was withdrawn, as for a reissue (spec 024 D3).
+  # position through RulesEngine, refuses a change that changes nothing, stores the position, clears every seat's orders when the edit
+  # clears them (units moved; in an adjustment phase an owner edit too, spec 046 D16), and writes the record, all in one transaction.
+  # Returns the new PositionEdit row. The status stream hears of it after the commit when a submitted state was withdrawn, as for a
+  # reissue (spec 024 D3), and after every edit of a retreat or adjustment phase, whose duties are read from the position (D16).
   def edit_position!(number, intent)
     withdrew = false
+    duties_move = false
     row = transaction do
-      phase = phases.lock.find_by!(revealed_at: nil) # read under the lock, so a reveal can't slip in between
+      phase = phases.lock.find_by(revealed_at: nil) || raise(Over) # read under the lock, so a reveal can't slip in between
       raise Phase::Revealed unless phase.number == number
 
       result = PositionEdit.apply(phase.position, intent)
       raise RulesEngine::EditRefused.new(:no_change) if result.position == phase.position
 
+      kind = phase.position.phase
       phase.update!(position: result.position)
       entry = PositionEdit.create!(phase: phase, detail: result.detail)
-      withdrew = seats.map { |seat| seat.clear_orders!(phase) }.any? if entry.clears_orders?
+      withdrew = seats.map { |seat| seat.clear_orders!(phase) }.any? if entry.clears_orders?(kind)
+      duties_move = kind != :movement
       entry
     end
-    broadcast_seat_status if withdrew
+    broadcast_seat_status if withdrew || duties_move
     row
   end
 end

@@ -12,7 +12,11 @@ class Phase < ApplicationRecord
   validate { errors.add(:position, "can't change after the reveal") if revealed_at_in_database && position_changed? }
 
   Pending = Data.define(:power, :seated)
-  Status = Data.define(:power, :submitted) # one power's row in the status list (spec 024 FR-1)
+  # One power's row in the status list (spec 024 FR-1). idle is the third state, "Nothing to do" (spec 046 D7): it is read from the
+  # position alone and is false unless a retreat or adjustment phase leaves the power nothing to order.
+  Status = Data.define(:power, :submitted, :idle) do
+    def initialize(power:, submitted:, idle: false) = super
+  end
 
   class Revealed < StandardError; end # the phase is no longer open
   class Conflict < StandardError; end # the reveal's conditional write changed no row (spec 022 D8, a backstop)
@@ -25,27 +29,28 @@ class Phase < ApplicationRecord
   Reveal = Data.define(:status) # :revealed, or :already when an earlier request did it
 
   # The reveal (spec 022 FR-7, D8). The transaction's first statement is the lock; whoever gets it second finds the phase
-  # revealed and changes nothing. In one step: adjudicate the stored orders of every seat through RulesEngine, store the
-  # outcomes with the revealed time, and open the next phase. Any error rolls all of it back. Callers rescue
-  # RulesEngine::InvalidInput.
+  # revealed and changes nothing. In one step, for a phase of any type: adjudicate the stored orders of every seat through
+  # RulesEngine, ask the gem's next-phase step what follows, store the outcomes with the revealed time, and open the phase the
+  # step names, unless it names a winner, in which case no phase is opened and the game is over (spec 046 D3, D11). Any error
+  # rolls all of it back. Callers rescue RulesEngine::InvalidInput.
   def reveal!
     status = transaction do
       lock!
       next :already unless open?
 
       orders = SavedOrder.joins(:seat).where(phase_id: id).order("seats.power", :province).map(&:content)
-      result = RulesEngine.adjudicate(position, orders)
-      upcoming = RulesEngine.next_movement_position(result.position)
+      result = RulesEngine.adjudicate(position, orders) # an adjustment phase nobody entered still runs: that applies civil disorder
+      step = RulesEngine.next_phase(result.position) # the winner is read before the phase of the position (spec 046 D3)
       # A backstop: with the lock held this changes exactly one row. If it ever does not, the lock failed, so it is loud.
       changed = Phase.where(id: id, revealed_at: nil).update_all(adjudication: result, revealed_at: Time.current, updated_at: Time.current)
       raise Conflict unless changed == 1
 
-      game.phases.create!(number: number + 1, position: upcoming)
+      game.phases.create!(number: number + 1, position: step.position) unless step.winner
       :revealed
     end
     reload
     if status == :revealed
-      game.broadcast_seat_status # the new phase has no submissions (spec 024 D3)
+      game.broadcast_seat_status # the new phase has no submissions (spec 024 D3); an over game has no new phase and sends nothing
       game.broadcast_results_refresh # and every phone reloads (spec 025 D3)
     end
     Reveal.new(status: status)
@@ -54,23 +59,29 @@ class Phase < ApplicationRecord
   # "Spring 1901 · Movement". Capitals are drawn by the stylesheet.
   def title = "#{position.season.to_s.capitalize} #{position.year} · #{position.phase.to_s.capitalize}"
 
-  # The seven powers in the gem's order, each with whether its seat has submitted. It reads seats and submissions only
-  # (spec 024 D2): the one input of the status partial, and so of every message the status stream carries.
+  # The seven powers in the gem's order, each with whether its seat has submitted and whether it has nothing to order. It reads seats,
+  # submissions and the position only (spec 024 D2, spec 046 D7): the one input of the status partial, and so of every message the
+  # status stream carries.
   def seat_statuses
     seats = game.seats.index_by(&:power)
     done = submissions.pluck(:seat_id).to_set
+    duties = Duties.for_all(position)
     RulesEngine.powers.map do |power|
       seat = seats[power.id.to_s]
-      Status.new(power: power.id.to_s, submitted: !seat.nil? && done.include?(seat.id))
+      Status.new(power: power.id.to_s, submitted: !seat.nil? && done.include?(seat.id), idle: duties.fetch(power.id.to_s).idle?)
     end
   end
 
-  # Every power that has not submitted, each with whether anyone holds its seat (spec AC-4.1, AC-4.13).
+  # Every power that has something to order and has not submitted, each with whether anyone holds its seat (spec AC-4.1, AC-4.13,
+  # spec 046 AC-5.1): a power with nothing to order is never waited for.
   def pending
     seats = game.seats.index_by(&:power)
     done = submissions.pluck(:seat_id).to_set
+    duties = Duties.for_all(position)
     RulesEngine.powers.filter_map do |power|
       seat = seats[power.id.to_s]
+      next if duties.fetch(power.id.to_s).idle?
+
       Pending.new(power: power.id.to_s, seated: !seat.nil?) unless seat && done.include?(seat.id)
     end
   end

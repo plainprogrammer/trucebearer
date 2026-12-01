@@ -1,9 +1,9 @@
 # Feature 028: Resume a game in a later session
 
 **Status:** Approved
-**Version:** 1.1.0
+**Version:** 1.2.0
 **Created:** 2026-11-26
-**Last Updated:** 2026-11-29
+**Last Updated:** 2026-11-30
 **Issue:** #28
 **Branch:** `web/28-resume-game`
 
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.2.0 | 2026-11-30 | Amended by spec 046 (retreats and adjustments, #46).<br>• **D1 (the card's link) and the list of games (AC-7.6 of spec 046):** a game that is over (a solo victory leaves no open phase) stays listed on the home page, and its card shows the last phase's header; its link leads to a page that says "Game over". Every page draws `Game#current_phase`, which is the open phase or, for an over game, the last phase. Everything else stands. |
 | 1.1.0 | 2026-11-29 | Amended by spec 121 (an optional game name, #121).<br>• **Goals, Non-Goals, D4, Out of Scope:** the name chosen by the host (D4's option (a)) is built by #121; the card's title is the name, or "Started <date>" when the game has none.<br>• **D3 and FR-2:** a named card also shows "Started <date>" as a note line, before "You host this game".<br>• **D9 and AC-8.2:** the card's catalog words are "Name or start date, phase header, your power"; the style guide holds four cards, the fourth named (AC-8.1).<br>• **AC-1.1:** the card's text holds the name when there is one.<br>• **AC-3.2:** the list of what another game's page must not hold gains the game's name. |
 | 1.0.4 | 2026-11-26 | Patch, from Issue #120 (a bug fix, no new spec): the host page's "Your own seat" link is drawn only for a browser that holds the host's own seat (D5's `own_seat_target` points at the seat page). A browser with the host cookie and no valid seat cookie for the host's own seat sees one fixed sentence in its place: "This phone doesn't hold your seat. To play here, reissue your own seat from the Seats list. That clears its saved orders for this phase." D5 and Out of Scope no longer call the dead link a known limit. No route, table or script. Covered by `spec/requests/host_own_seat_spec.rb`. |
 | 1.0.3 | 2026-11-26 | Approved at Gate A (the maintainer's delegate): D1 to D6, the amendments to specs 021 and 022. The optional game name is follow-up Issue #121 (D4); the host page's dead "Your own seat" link for a browser with no seat is Issue #120, a known limit this feature does not fix. |

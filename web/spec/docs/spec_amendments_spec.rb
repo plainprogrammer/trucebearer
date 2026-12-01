@@ -211,6 +211,70 @@ RSpec.describe "Spec amendments" do
     expect(section).to include("signed").and include("reissu").and include("TRUCEBEARER_TIME_ZONE")
   end
 
+  # The row that mentions spec 046 (retreats, builds and disbands, #46), and its version, which the spec's version line must have reached.
+  # The rows of that spec say "spec 046" and never name the older amendments by number, so the finders above keep finding their own rows.
+  def row_of_046(path)
+    spec = File.read(File.expand_path("../../docs/specs/#{path}/spec.md", __dir__))
+    row = spec.lines.find { |line| line.start_with?("| ") && line.include?("spec 046") }
+    expect(row).not_to be_nil
+    version = row[/\A\| (\d+\.\d+\.\d+) \|/, 1]
+    expect(version).not_to be_nil
+    expect(row).not_to include("spec 045") # the older finders pick the first row with those words, so these rows never carry them
+    expect(row).not_to include("spec 029")
+    expect(row).not_to include("Amended by spec 027")
+    expect(row).not_to include("spec 121")
+    expect(Gem::Version.new(spec[/\*\*Version:\*\* (\d+\.\d+\.\d+)/, 1])).to be >= Gem::Version.new(version)
+    [ spec, row, version ]
+  end
+
+  it "records spec 046's replacement of the playtest's next-phase rule in spec 022's changelog (spec 046 AC-8.3)" do
+    spec, row, version = row_of_046("022-phase-lifecycle")
+    expect(version).to eq("1.12.0")
+    expect(row).to include("D3").and include("FR-8").and include("AC-5.4").and include("next_movement_position").and include("RulesEngine.next_phase")
+    expect(row).to include("retreat").and include("adjustment").and include("winner").and include("Settle it by hand")
+    expect(spec).to include("Replaced by the gem's next-phase step (spec 046)")
+  end
+
+  it "records spec 046's picker for retreats, builds and disbands in spec 023's changelog (spec 046 AC-8.3)" do
+    _, row, version = row_of_046("023-order-pickers")
+    expect(version).to eq("1.4.0")
+    expect(row).to include("D1").and include("AC-1.2").and include("AC-1.4").and include("retreats").and include("builds").and include("disbands")
+    expect(row).to include("BuildChoices").and include("Duties")
+  end
+
+  it "records spec 046's third state in spec 024's changelog (spec 046 AC-8.3)" do
+    _, row, version = row_of_046("024-live-status")
+    expect(version).to eq("1.4.0")
+    expect(row).to include("Nothing to do").and include("D2").and include("AC-2.5").and include("AC-3.2").and include("seat_statuses")
+    expect(row).to include("position").and include("never an order")
+  end
+
+  it "records spec 046's row words and dislodged banner in spec 025's changelog (spec 046 AC-8.3)" do
+    _, row, version = row_of_046("025-reveal-results")
+    expect(version).to eq("1.5.0")
+    expect(row).to include("AC-2.2").and include("D8").and include("AC-1.3").and include("AC-1.6")
+    expect(row).to include("dislodged").and include("Settle it by hand").and include("Removed (no order given)")
+  end
+
+  it "records spec 046's two editor changes in spec 027's changelog (spec 046 AC-8.3)" do
+    _, row, version = row_of_046("027-position-editor")
+    expect(version).to eq("1.1.0")
+    expect(row).to include("D3").and include("AC-5.2").and include("AC-5.5").and include("adjustment phase").and include("retreat")
+    expect(row).to include("status list")
+  end
+
+  it "records spec 046's over game in spec 028's changelog (spec 046 AC-8.3)" do
+    _, row, version = row_of_046("028-resume-game")
+    expect(version).to eq("1.2.0")
+    expect(row).to include("D1").and include("AC-7.6").and include("over").and include("last phase")
+  end
+
+  it "records spec 046's state word with no glyph in spec 082 and the design system (spec 046 AC-8.3)" do
+    _, row, version = row_of_046("082-ui-glyphs")
+    expect(version).to eq("1.1.3")
+    expect(row).to include("Nothing to do").and include("no glyph").and include("fourteen")
+  end
+
   # The row that mentions spec 121 (an optional game name), its version, and the spec's version line, which a later amendment may have moved on.
   def name_row(path, at_least)
     spec = File.read(File.expand_path("../../docs/specs/#{path}/spec.md", __dir__))
@@ -273,7 +337,7 @@ RSpec.describe "Spec amendments" do
   end
 
   it "records spec 042's new routes in spec 022's route table and changelog (spec 042 AC-11.1)" do
-    spec, row = sign_in_row("022-phase-lifecycle", "1.12.0")
+    spec, row = sign_in_row("022-phase-lifecycle", "1.13.0")
 
     expect(row).to include("FR-9").and include("/sign-in").and include("/account")
     expect(spec).to match(%r{`GET /sign-in`, `GET /account`.*\| No game data})

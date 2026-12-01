@@ -155,6 +155,109 @@ RSpec.describe "Saving orders", type: :request do
     end
   end
 
+  # Spec 046: the endpoint carries a retreat. England's army in LON was dislodged by an attack from YOR; WAL is its one way out.
+  describe "in a retreat phase (spec 046 AC-2.4 to AC-2.6, AC-4.7)" do
+    let(:dislodged) { [ [ :england, :army, :lon, :yor ], [ :austria, :army, :vie, :boh ] ] }
+    let(:retreat_to_wal) { rules_order(:retreat, :england, :lon, destination: { "province" => "wal", "coast" => nil }) }
+
+    before do
+      phase.update_columns(position: rules_position(units: [ [ :germany, :army, :lon ], [ :germany, :army, :bud ] ], phase: "retreat", dislodged: dislodged))
+    end
+
+    it "saves a retreat under the dislodged unit's province and goes back to the order screen" do
+      phone.put path, params: { orders: { "lon" => json_of(retreat_to_wal) } }
+
+      expect(phone.response.location).to eq("http://www.example.com#{path}")
+      expect(england.orders_for(phase.reload)).to eq({ "lon" => retreat_to_wal })
+    end
+
+    it "gives 422 and the sentence for a retreat to the attacker's province, storing nothing" do
+      order = rules_order(:retreat, :england, :lon, destination: { "province" => "yor", "coast" => nil })
+      phone.put path, params: { orders: { "lon" => json_of(order) } }
+
+      expect(phone.response).to have_http_status(:unprocessable_content)
+      expect(page.css(".banner--danger").map(&:text)).to eq([ "Error: The dislodged army in LON can't retreat to the province its attacker came from." ])
+      expect(SavedOrder.count).to eq(0)
+    end
+
+    it "gives 422 for another power's dislodged unit and for a province nothing was dislodged from" do
+      phone.put path, params: { orders: { "vie" => json_of(rules_order(:disband, :england, :vie)) } }
+      expect(page.css(".banner--danger").map(&:text)).to eq([ "Error: No unit of yours is waiting to retreat from VIE." ])
+
+      phone.put path, params: { orders: { "bud" => json_of(rules_order(:hold, :england, :bud)) } }
+      expect(phone.response).to have_http_status(:unprocessable_content)
+      expect(page.css(".banner--danger").map(&:text)).to eq([ "Error: No unit of yours is waiting to retreat from BUD." ])
+      expect(SavedOrder.count).to eq(0)
+    end
+
+    it "gives 422 for a Submit from a seat with nothing to order, and records no submission" do
+      phase.update_columns(position: rules_position(units: [ [ :germany, :army, :bud ] ], phase: "retreat", dislodged: [ [ :austria, :army, :vie, :boh ] ]))
+      phone.put path, params: { submit: "1" }
+
+      expect(phone.response).to have_http_status(:unprocessable_content)
+      expect(page.css(".banner--danger").map(&:text)).to eq([ "Error: You have nothing to order in this phase." ])
+      expect(Submission.count).to eq(0)
+      expect(phase.reload.seat_statuses.find { |status| status.power == "england" }).to have_attributes(idle: true, submitted: false)
+    end
+
+    it "submits a seat that has a retreat to give" do
+      phone.put path, params: { orders: { "lon" => json_of(retreat_to_wal) }, submit: "1" }
+
+      expect(phone.response.location).to eq("http://www.example.com#{path}")
+      expect(england.submitted?(phase)).to be(true)
+    end
+  end
+
+  # Spec 046: builds and disbands. England owns LON, EDI, LVP and NWY and has three units away from home, so it is owed one build and may
+  # build in any of its three home centers.
+  describe "in an adjustment phase (spec 046 AC-3.5, AC-3.7, AC-3.8)" do
+    let(:away) { [ [ :england, :army, :yor ], [ :england, :army, :wal ], [ :england, :fleet, :nth ] ] }
+    let(:owned) { { lon: :england, edi: :england, lvp: :england, nwy: :england } }
+    let(:build_lon) { rules_order(:build, :england, :lon, unit_type: "army", coast: nil) }
+
+    before { phase.update_columns(position: rules_position(units: away, ownership: owned, phase: "adjustment", season: "fall")) }
+
+    it "saves a build under its home center, which needs no unit, and goes back to the order screen" do
+      phone.put path, params: { orders: { "lon" => json_of(build_lon) } }
+
+      expect(phone.response.location).to eq("http://www.example.com#{path}")
+      expect(england.orders_for(phase.reload)).to eq({ "lon" => build_lon })
+    end
+
+    it "gives 422 and the too-many sentence for a second build, and the request stores nothing (AC-3.5)" do
+      phone.put path, params: { orders: { "lon" => json_of(build_lon), "edi" => json_of(rules_order(:build, :england, :edi, unit_type: "army", coast: nil)) } }
+
+      expect(phone.response).to have_http_status(:unprocessable_content)
+      expect(page.css(".banner--danger").map(&:text)).to eq([ "Error: You have only 1 build due." ])
+      expect(SavedOrder.count).to eq(0)
+    end
+
+    it "gives 422 and the gem's sentence for a build that is not on a home center" do
+      phone.put path, params: { orders: { "nwy" => json_of(rules_order(:build, :england, :nwy, unit_type: "army", coast: nil)) } }
+
+      expect(page.css(".banner--danger").map(&:text)).to eq([ "Error: A build must be in one of the power's own home centers." ])
+    end
+
+    it "gives 422 and the too-many sentence for a third disband when two are due (AC-3.7)" do
+      phase.update_columns(position: rules_position(units: away, ownership: { lon: :england }, phase: "adjustment", season: "fall"))
+      disbands = %w[yor wal nth].to_h { |province| [ province, json_of(rules_order(:disband, :england, province)) ] }
+      phone.put path, params: { orders: disbands }
+
+      expect(phone.response).to have_http_status(:unprocessable_content)
+      expect(page.css(".banner--danger").map(&:text)).to eq([ "Error: You have only 2 disbands due." ])
+      expect(SavedOrder.count).to eq(0)
+    end
+
+    it "saves a disband for a unit of the seat's, and a blank clears it" do
+      phase.update_columns(position: rules_position(units: away, ownership: { lon: :england }, phase: "adjustment", season: "fall"))
+      phone.put path, params: { orders: { "yor" => json_of(rules_order(:disband, :england, :yor)) } }
+      expect(england.orders_for(phase.reload).keys).to eq([ "yor" ])
+
+      phone.put path, params: { orders: { "yor" => "" } }
+      expect(england.orders_for(phase.reload)).to be_empty
+    end
+  end
+
   describe "who may use it (AC-2.12)" do
     let(:order) { json_of(rules_order(:hold, :england, :lon)) }
 

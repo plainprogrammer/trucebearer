@@ -1,5 +1,6 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
+require_relative "../support/results_fixtures"
 
 # Spec 022 Story 7, FR-9, D6: nobody but a seat sees its orders before the reveal, the host included.
 #
@@ -636,6 +637,170 @@ RSpec.describe "Order secrecy", type: :request do
         sources = shot.values.flat_map(&:values).flat_map { |_status, body| Nokogiri::HTML5(body).css("turbo-cable-stream-source").to_a }
         expect(sources.map { |source| [ Turbo.signed_stream_verifier.verified(source["signed-stream-name"]).split(":").first, source["channel"] ] }.uniq)
           .to contain_exactly([ "results", "ResultsChannel" ], [ "seat_status", "SeatStatusChannel" ])
+      end
+    end
+
+    # Spec 046 AC-6.6 and FR-3: a retreat phase and an adjustment phase are as secret as a movement phase. The open phase of the sweep's game
+    # is made a retreat position or an adjustment position; England and France have saved orders; the same sweep runs over each.
+    shared_examples "an open phase as secret as a movement phase" do
+      # Needs: position, variants ({ name => { province => England's order } }), france_orders ({ province => order }), england_words (what
+      # England's rows read for variants[:all]), and result_words (what the results read for the same orders once revealed).
+      before do
+        phase.update_columns(position: position)
+        game.seats.find_by(power: "france").save_orders!(phase, france_orders.transform_values { |order| json_of(order) }, submit: true)
+      end
+
+      def set_variant(name, submit: false)
+        provinces = variants.values.flat_map(&:keys).uniq
+        england_seat.save_orders!(phase, provinces.to_h { |province| [ province, variants[name][province] ? json_of(variants[name][province]) : "" ] })
+        england_seat.save_orders!(phase, {}, submit: true) if submit
+      end
+
+      it "answers every viewer but England the same whatever England has ordered" do
+        set_variant(:none)
+        baseline = snapshot
+        expect(baseline.values.flat_map(&:keys).uniq.size).to eq(SecrecyRoutes.sweeps(context).size)
+        status = ->(viewer, key) { baseline.fetch(viewer).fetch(key).first }
+        # Real pages are compared, not four copies of the stranger page.
+        expect(status.call("another seat", "GET /games/:public_id/phases/:number/orders")).to eq(200)
+        expect(status.call("another seat", "GET /games/:public_id")).to eq(200)
+        expect(status.call("a stranger", "GET /games/:public_id/phases/:number/orders")).to eq(404)
+        expect(status.call("the host, with no seat", "GET /games/:public_id/host")).to eq(200)
+        expect(status.call("the host, stepped into France", "GET /games/:public_id/host/seats/:power/phases/:number/orders [france]")).to eq(200)
+        expect(status.call("the host, stepped into France", "GET /games/:public_id/host/seats/:power/phases/:number/orders [england]")).to eq(404)
+
+        %i[one all other none].each do |name|
+          set_variant(name)
+          changed = differences(baseline, snapshot)
+          expect(changed).to be_empty, "the pages changed when England's orders became #{name}: #{changed.join('; ')}"
+        end
+      end
+
+      it "shows England's orders to England alone, and to no other viewer in any page or word" do
+        set_variant(:all)
+        england_phone.get "/games/#{id}/phases/1/orders"
+        expect(england_phone.response).to have_http_status(:ok)
+        own = Nokogiri::HTML5(england_phone.response.body).css(".unit-row__order").map { |row| row.text.squish }
+        expect(own & england_words).to match_array(england_words) # the positive control: England's own rows read its orders
+
+        json = variants[:all].values.map { |order| ERB::Util.html_escape(json_of(order)) }
+        snapshot.each do |viewer, routes|
+          routes.each do |label, (_status, body)|
+            next if label == "GET /styleguide"
+
+            page = Nokogiri::HTML5(body)
+            expect(page.css(".unit-row__order, .result-row").map { |node| node.text.squish } & england_words).to be_empty, "#{viewer} on #{label}"
+            json.each { |text| expect(body).not_to include(text), "#{viewer} on #{label}" }
+          end
+        end
+      end
+
+      it "shows the host stepped into England England's orders, and the host's own pages none (spec 026 holds for the new phases)" do
+        set_variant(:all)
+        stepped = open_session.tap do |session|
+          session.get "/games/#{id}/host-link", params: { token: created.host_token }
+          session.post "/games/#{id}/host/seats/england/phases/1/step-in"
+        end
+        stepped.get "/games/#{id}/host/seats/england/phases/1/orders"
+        expect(Nokogiri::HTML5(stepped.response.body).css(".unit-row__order").map { |row| row.text.squish } & england_words).to match_array(england_words)
+
+        [ "/games/#{id}/host", "/games/#{id}/host/phases/1/reveal" ].each do |path|
+          stepped.get path
+          page = Nokogiri::HTML5(stepped.response.body)
+          expect(page.css(".unit-row__order, .result-row, select, option")).to be_empty, path
+          expect(page.text.squish).not_to match(/\d of \d/), path
+        end
+      end
+
+      it "shows a revealed phase's orders only to the viewers with a right to them, and no order of the open phase (AC-6.6)" do
+        set_variant(:all)
+        created.session.post "/games/#{id}/host/phases/1/reveal"
+        expect(game.reload.open_phase&.number).to eq(2)
+
+        seats = [ "another seat", "the host, with a seat of its own" ]
+        hosts = [ "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ]
+        entitled = { "GET /games/:public_id" => seats, "GET /games/:public_id/phases/:number/results" => seats,
+                     "GET /games/:public_id/host" => hosts, "GET /games/:public_id/host/phases/:number/results" => hosts }
+        shot = snapshot
+        shot.each do |viewer, routes|
+          routes.each do |key, (_status, body)|
+            next if key == "GET /styleguide"
+
+            page = Nokogiri::HTML5(body)
+            expect(page.css(".unit-row__order")).to be_empty, "#{viewer} on #{key}"
+            expect(page.css(".result-row").any?).to eq(entitled.fetch(key, []).include?(viewer)), "#{viewer} on #{key}"
+          end
+        end
+        results = Nokogiri::HTML5(shot.fetch("another seat").fetch("GET /games/:public_id")[1]).css(".result-group[data-power=england] .result-row")
+        expect(results.map { |row| row.at_css(".result-row__order").text.squish } & result_words).to match_array(result_words) # the positive control
+        expect(results.map { |row| row.at_css(".outcome-tag").text }).to all(eq("Succeeded"))
+      end
+    end
+
+    describe "a retreat phase (spec 046 AC-6.6)" do
+      # England's fleet in LON and army in LVP and France's army in PAR were dislodged; Germany stands where each was.
+      let(:position) do
+        rules_position(units: [ [ :germany, :fleet, :lon ], [ :germany, :army, :lvp ], [ :germany, :army, :par ], [ :germany, :army, :ber ] ],
+                       phase: "retreat", dislodged: [ [ :england, :fleet, :lon, :nth ], [ :england, :army, :lvp, :wal ], [ :france, :army, :par, :bur ] ])
+      end
+      let(:retreat) { ->(at, to) { rules_order(:retreat, :england, at, destination: { "province" => to, "coast" => nil }) } }
+      let(:variants) do
+        { none: {}, one: { "lon" => retreat.call(:lon, "wal") },
+          all: { "lon" => retreat.call(:lon, "wal"), "lvp" => retreat.call(:lvp, "edi") },
+          other: { "lon" => retreat.call(:lon, "yor"), "lvp" => rules_order(:disband, :england, :lvp) } }
+      end
+      let(:france_orders) { { "par" => rules_order(:retreat, :france, :par, destination: { "province" => "pic", "coast" => nil }) } }
+      let(:england_words) { [ "Retreat to Wales (WAL)", "Retreat to Edinburgh (EDI)" ] }
+      let(:result_words) { england_words }
+
+      include_examples "an open phase as secret as a movement phase"
+    end
+
+    describe "an adjustment phase (spec 046 AC-6.6)" do
+      # England owns four centers and has two units, so it is owed two builds; France has three units and two centers, so it owes one disband.
+      let(:position) do
+        rules_position(units: [ [ :england, :army, :yor ], [ :england, :fleet, :nth ], [ :france, :army, :par ], [ :france, :fleet, :bre ], [ :france, :army, :gas ],
+                                [ :germany, :army, :ber ], [ :germany, :fleet, :kie ], [ :germany, :army, :mun ] ],
+                       ownership: { lon: :england, edi: :england, lvp: :england, nwy: :england, par: :france, bre: :france,
+                                    ber: :germany, kie: :germany, mun: :germany },
+                       season: "fall", phase: "adjustment")
+      end
+      let(:build) { ->(at, type) { rules_order(:build, :england, at, unit_type: type, coast: nil) } }
+      let(:variants) do
+        { none: {}, one: { "lon" => build.call(:lon, "army") },
+          all: { "lon" => build.call(:lon, "army"), "edi" => build.call(:edi, "fleet") },
+          other: { "lon" => build.call(:lon, "fleet"), "lvp" => build.call(:lvp, "army") } }
+      end
+      let(:france_orders) { { "gas" => rules_order(:disband, :france, :gas) } }
+      let(:england_words) { [ "Build an army", "Build a fleet" ] }
+      let(:result_words) { [ "Build an army", "Build a fleet" ] }
+
+      include_examples "an open phase as secret as a movement phase"
+    end
+
+    # Spec 046 D11, AC-7.5: a game that is over has no open phase, and the sweep still answers every page for every viewer without an error.
+    describe "a game that is over (spec 046 AC-7.5)" do
+      include ResultsFixtures
+
+      before do
+        centers = RulesEngine.supply_centers.first(RulesEngine.victory_centers).map(&:to_sym)
+        reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: centers.to_h { |center| [ center, :germany ] })
+      end
+
+      it "answers every swept page for every viewer, shows no order control, no status list and no stream, and says who won to those entitled" do
+        expect(game.reload).to be_over
+        shot = snapshot
+        shot.each do |viewer, routes|
+          routes.each do |label, (status, body)|
+            expect(status).to be < 500, "#{viewer} on #{label}"
+            next if label == "GET /styleguide"
+
+            page = Nokogiri::HTML5(body)
+            expect(page.css(".unit-row__order, .submit-bar, #seat-status, turbo-cable-stream-source")).to be_empty, "#{viewer} on #{label}"
+          end
+        end
+        expect(shot.fetch("another seat").fetch("GET /games/:public_id")[1]).to include("Game over: Germany won with 18 supply centers")
+        expect(shot.fetch("the host, with no seat").fetch("GET /games/:public_id/host")[1]).to include("Game over: Germany won with 18 supply centers")
       end
     end
 

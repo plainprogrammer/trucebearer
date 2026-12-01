@@ -326,6 +326,55 @@ RSpec.describe "The position editor", type: :request do
     end
   end
 
+  # ---- Spec 046 D16, AC-5.3, AC-5.5: the editor in an adjustment phase ----
+  describe "in an adjustment phase (spec 046 AC-5.3, AC-5.5)" do
+    let(:england) { game.seats.find_by(power: "england") }
+    let(:phase) { game.current_phase }
+    let(:orders) { "/games/#{id}/phases/1/orders" }
+    let(:build) { ->(at) { json_of(rules_order(:build, :england, at, unit_type: "army", coast: nil)) } }
+
+    before do
+      phase.update_columns(position: rules_position(units: [ [ :england, :army, :yor ], [ :england, :fleet, :nth ] ],
+                                                     ownership: { lon: :england, edi: :england, lvp: :england, nwy: :england },
+                                                     phase: "adjustment", season: "fall"))
+      england.save_orders!(phase, { "lon" => build.call("lon"), "edi" => build.call("edi") })
+    end
+
+    def rows = page.css("a.unit-row").map { |a| a["href"].split("/").last }
+
+    it "clears every seat's orders after an owner edit that leaves one build due, says so, and tells the seat (AC-5.5)" do
+      host.put "#{base}/owners", params: { owner: { center: "nwy", power: "germany" } }
+      host.follow_redirect!
+
+      expect(banner(:info)).to include("NWY given to Germany").and include("Saved orders for this phase were cleared.")
+      expect(banner(:info)).not_to include("Orders are kept.")
+      expect(england.orders_for(phase.reload)).to be_empty
+
+      host.get orders
+      expect(page.at_css(".adjust-count").text.squish).to eq("Build 1 0 chosen")
+      expect(banner(:warning)).to include("The host changed the board at").and include("Orders saved before then were cleared, so check yours.")
+    end
+
+    it "keeps orders after a date edit, as before" do
+      host.put "#{base}/date", params: { date: { season: "fall", year: "1902" } }
+      host.follow_redirect!
+
+      expect(banner(:info)).to include("Orders are kept.")
+      expect(england.orders_for(phase.reload).keys).to match_array(%w[lon edi])
+    end
+
+    it "reads the builds again from the new position after a unit fills a home center (AC-5.3)" do
+      host.get orders
+      expect(rows).to eq(%w[edi lon lvp])
+
+      add(power: "france", province: "lon")
+      host.get orders
+
+      expect(rows).to eq(%w[edi lvp])
+      expect(england.orders_for(phase.reload)).to be_empty
+    end
+  end
+
   # ---- Story 7: host only ----
   describe "who may use it (AC-7.1)" do
     let(:routes) do

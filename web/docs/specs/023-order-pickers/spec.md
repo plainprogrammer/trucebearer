@@ -1,7 +1,7 @@
 # Feature 023: Enter movement orders with pickers
 
 **Status:** Approved
-**Version:** 1.3.0
+**Version:** 1.4.0
 **Created:** 2026-11-26
 **Last Updated:** 2026-11-30
 **Issue:** #23
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.4.0 | 2026-11-30 | Amended by spec 046 (retreats and adjustments, #46).<br>• **D1, AC-1.2 and AC-1.4:** the order screen and the picker serve retreats, builds and disbands as well as moves. The screen lists what a seat's `Duties` say it can order (a dislodged unit with an option, a free home center, a unit when disbands are due); a dislodged unit with no option is a line, not a row. A retreat gets "Retreat", "Disband" and "No order (disbands)"; a disband "Disband" and "No disband (keeps it)"; a build, through `BuildChoices`, the builds the engine lists and "No build here".<br>• **D3:** a fleet's retreat to a split coast gets the same "Which coast?" step as a move.<br>• **D8:** the saving path is the same, plus the caps on builds and disbands. Everything else stands. |
 | 1.3.0 | 2026-11-30 | Amended by spec 045 (gem 0.3.0, #45): "The six order shapes of the gem … are all there is" means the six of the movement phase. The gem has nine order classes from 0.3.0 (retreat, disband and build join them); the movement picker still covers the six, and the pickers for the other three are #46's. No behavior changes. |
 | 1.2.0 | 2026-11-26 | Amended by spec 027 (the position editor, #27).<br>• The note about #27 is decided (spec 027 D3, AC-5.1): an edit that moves units clears every seat's saved orders and submission, so a phone that still shows the old board is refused by the existing save check (spec 022 D4). The order screen gains one banner, spec 027's notice that the host moved units (`positions/_notice`, drawn only on a seat's own screen); no picker, endpoint or other screen changes. |
 | 1.1.0 | 2026-11-26 | Amended by spec 025 (reveal results to every phone, #25): AC-2.13 is read as "given a revealed phase, a `GET` of any step URL on a seat's own address is a 303 to that phase's results page, before the province is looked at" (it was the 409 page). A `PUT` keeps its 409, a stepped-in step URL keeps the 409 page, and a phase number later than the open one or unknown is still the stranger response. The order screen and the picker also subscribe to the results stream (spec 025 D2). Every other criterion holds unchanged |

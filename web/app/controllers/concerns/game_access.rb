@@ -72,13 +72,25 @@ module GameAccess
     load_step_in(@game)
   end
 
+  # The one answer to a request for something an over game no longer has (an order, a reveal, a step-in, an edit, a reissue): the host
+  # page, which is never a page that redirects back (spec 046 D11, AC-7.5). The page draws the game-over line itself, with the winner or
+  # without one, so no flash is added: the table would read the same news twice.
+  def game_over!(game = @game)
+    redirect_to game_host_path(game.public_id), status: :see_other
+  end
+
   # A browser that holds the host cookie and a seat other than the host's own is not that seat: it is sent to that seat's step-in
   # confirmation for the open phase, and the foreign seat cookie goes (spec 026 D5). True when it redirected.
   def send_to_step_in(game, seat)
     return false unless host?(game) && seat != game.host_seat
 
     cookies.delete(cookie_name(:seat, game.public_id))
-    redirect_to game_step_in_path(game.public_id, seat.power, game.current_phase.number), status: :see_other
+    open = game.open_phase
+    if open
+      redirect_to game_step_in_path(game.public_id, seat.power, open.number), status: :see_other
+    else
+      game_over!(game) # an over game has no step-in to confirm (spec 046 AC-7.5)
+    end
     true
   end
 

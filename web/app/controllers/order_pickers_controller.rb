@@ -11,15 +11,27 @@ class OrderPickersController < ApplicationController
     return revealed_get unless @phase.open?
 
     @province = params[:province].to_s
-    @unit = @phase.position.units.find { |u| u.power.to_s == @seat.power && u.location.province.to_s == @province }
-    return stranger!(@game) unless @unit
+    # The unit comes from the seat's duties, so a dislodged unit with a way out is found in a retreat phase and a unit that was not
+    # dislodged, or one with only a disband, is a stranger (spec 046 D4). In an adjustment phase the subject is a unit (a disband is
+    # due) or a free home center the power is owed a build for; anything else is a stranger too (spec 046 D9, D10).
+    @duties = Duties.for(@phase.position, @seat.power)
+    @unit = @duties.orderable_units.find { |u| u.location.province.to_s == @province }
+    @build_province = @duties.build_provinces.find { |province| province == @province } unless @unit
+    return stranger!(@game) unless @unit || @build_province
 
     draft = draft_param
-    @step = draft && OrderChoices.new(@phase.position, @unit, ordered: @seat.orders_for(@phase).key?(@province)).step(draft)
+    @step = draft && choices_for(@seat.orders_for(@phase).key?(@province))&.step(draft)
     redirect_to picker_path_for(@phase.number, @province), status: :see_other unless @step
   end
 
   private
+
+  # The steps of the subject found: a build's one step, or the walk of a unit's order.
+  def choices_for(ordered)
+    return BuildChoices.new(@phase.position, @seat.power, @build_province, ordered: ordered) if @build_province
+
+    OrderChoices.new(@phase.position, @unit, ordered: ordered)
+  end
 
   # {} when absent, the String-keyed hash when it is one, nil when it is anything else (a string, an array).
   def draft_param

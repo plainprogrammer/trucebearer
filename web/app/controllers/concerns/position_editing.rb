@@ -22,6 +22,7 @@ module PositionEditing
   def find_open_phase
     @phase = find_phase(@game)
     return stranger!(@game) unless @phase && @phase.number <= @game.current_phase.number
+    return game_over! if @game.over?
     return if @phase.open?
 
     revealed
@@ -60,11 +61,13 @@ module PositionEditing
   # draw again. A vanished unit is the stranger response (spec 027 D7).
   def edit!(form)
     row = @game.edit_position!(@phase.number, yield)
-    cleared = row.clears_orders? ? "Saved orders for this phase were cleared." : "Orders are kept."
+    cleared = row.clears_orders?(@phase.position.phase) ? "Saved orders for this phase were cleared." : "Orders are kept."
     flash[:banner] = { "kind" => "info", "text" => "Saved. #{helpers.position_edit_text(row.detail)}. #{cleared}" }
     redirect_to editor_path, status: :see_other
   rescue Phase::Revealed
     revealed
+  rescue Game::Over # a reveal that ended the game landed after the check above (spec 046 AC-7.5)
+    game_over!
   rescue Choose => error
     refuse(form, error.message)
   rescue RulesEngine::EditRefused => error
