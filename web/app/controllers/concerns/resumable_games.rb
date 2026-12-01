@@ -1,6 +1,6 @@
-# The games this browser can resume (spec 028 D2, D3; spec 043 D6). A cookie is only a claim: a game is listed from a cookie only when
-# the same signed-cookie and digest checks every game page uses accept it, and nothing is read about a game before that. The signed-in
-# account's own games are one more source.
+# The games this browser can resume (spec 028 D2, D3; spec 043 D6; spec 181 D1). A cookie is only a claim: a game is listed from a cookie
+# only when the same signed-cookie and digest checks every game page uses accept it, and nothing is read about a game before that. The
+# signed-in account's own games and the games it holds a claimed seat in are two more sources.
 module ResumableGames
   extend ActiveSupport::Concern
 
@@ -9,7 +9,7 @@ module ResumableGames
   Entry = Data.define(:game, :phase, :power, :host, :href, :claim) do
     def initialize(claim: false, **rest) = super(claim: claim, **rest) # the style guide's samples build entries without it
   end
-  SOURCES = %i[cookie_games account_games].freeze # a later source (#44's claimed seats) is one more name here
+  SOURCES = %i[cookie_games account_games claimed_games].freeze # a later source is one more name here
 
   private
 
@@ -22,7 +22,10 @@ module ResumableGames
   end
 
   # The games a valid host_ cookie could claim (spec 043 D5), as cards that open the claim page.
-  def claimable_games = entries_for(cookie_loaded.select { |game| cookie_proof(game) }.map { |game| [ game, false, nil ] }, claim: true)
+  def claimable_games = entries_for(claim_proof_games.map { |game| [ game, false, nil ] }, claim: true)
+
+  # The loaded games whose host_ cookie is still a valid claim proof (spec 043 D5): no query beyond the loading of the cookies' games.
+  def claim_proof_games = (@claim_proof_games ||= cookie_loaded.select { |game| cookie_proof(game) })
 
   # The distinct games named by host_ and seat_ cookies, at most LIMIT in all (spec 028 D2), loaded once for both lists.
   def cookie_loaded
@@ -47,6 +50,18 @@ module ResumableGames
     return [] unless Current.account
 
     Current.account.hosted_games.includes(:seats).order(created_at: :desc, id: :desc).limit(LIMIT).map { |game| [ game, true, seat_of(game) ] }
+  end
+
+  # The games the signed-in account holds a claimed seat in (spec 181 D1), newest first, at most LIMIT, read as the claim is now, so a
+  # released or reissued seat is not here (D3). A game the claim list holds is left out, so it is on one list or the other (D7). Two
+  # queries: the games, with the account's claimed game ids as a subquery, and their seats, which host_seat and seat_of read.
+  def claimed_games
+    return [] unless Current.account
+
+    account_id = Current.account.id
+    Game.where(id: Current.account.claimed_seats.select(:game_id)).where.not(id: claim_proof_games.map(&:id))
+        .includes(:seats).order(created_at: :desc, id: :desc).limit(LIMIT)
+        .map { |game| [ game, false, game.seats.find { |seat| seat.account_id == account_id } ] }
   end
 
   # Each game's latest phase in one query: the open phase, or, for a game that is over, the last one revealed. A reveal always opens the

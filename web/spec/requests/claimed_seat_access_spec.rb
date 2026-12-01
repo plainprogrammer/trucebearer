@@ -159,12 +159,18 @@ RSpec.describe "Opening a claimed seat by its account", type: :request do
     end
   end
 
-  describe "the home page (AC-8.1, AC-8.2)" do
-    it "lists no game the browser has no cookie of" do
+  describe "the home page (AC-8.1 as spec 181 D1 reverses it, AC-8.2)" do
+    it "lists a claimed game on a browser with no cookie of it, as the account's seat, and only when signed in" do
       phone = other_phone
       phone.get "/"
 
-      expect(page(phone).css(".game-card")).to be_empty
+      expect(page(phone).css(".game-card").size).to eq(1)
+      expect(page(phone).at_css(".game-card").text).to include("France")
+      expect(page(phone).at_css(".game-card")["href"]).to eq("/games/#{id}")
+
+      signed_out = open_session
+      signed_out.get "/"
+      expect(page(signed_out).css(".game-card")).to be_empty
     end
 
     it "lists a game a stale seat cookie names as the account's seat, and only when signed in" do
