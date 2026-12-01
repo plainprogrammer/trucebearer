@@ -1,6 +1,7 @@
 # What one unit can be told to do, as the picker's steps (spec 023 D1, D3, FR-2). Every choice is made from RulesEngine.legal_orders;
 # the model reads each order's hash form and names no gem class. step(draft) says which page the draft leads to, or nil when it names
-# no legal choice (the caller sends the player back to step 1).
+# no legal choice (the caller sends the player back to step 1). A movement unit, a dislodged unit (spec 046) and a unit of an
+# adjustment phase are read the same way: the position's phase says which steps there are.
 class OrderChoices
   DRAFT_KEYS = %w[kind target to].freeze
   COAST_WORDS = { "nc" => "North coast", "sc" => "South coast", "ec" => "East coast" }.freeze
@@ -8,6 +9,12 @@ class OrderChoices
   Trail = Data.define(:words, :province)
   Choice = Data.define(:words, :province, :note, :draft, :save)
   Step = Data.define(:title, :trail, :choices, :back)
+
+  # What a walk to a destination shares between a move and a retreat: the draft's kind (and the back link), the order types whose
+  # destination is listed, the step's title and the word of its trail.
+  Flow = Data.define(:kind, :types, :title, :label)
+  MOVE = Flow.new("move", %w[move move_via_convoy], "Move where?", "Move")
+  RETREAT = Flow.new("retreat", %w[retreat], "Retreat where?", "Retreat")
 
   # ordered: whether the seat has a saved order for this unit (it decides whether "No order (holds)" is offered).
   def initialize(position, unit, ordered:)
@@ -22,6 +29,7 @@ class OrderChoices
   def step(draft)
     return action_step if draft.empty?
     return nil unless draft.keys.all? { |key| DRAFT_KEYS.include?(key) } && draft.values.all?(String)
+    return retreat_step(draft) if @position.phase == :retreat
 
     case draft["kind"]
     when "move" then move_step(draft)
@@ -40,6 +48,8 @@ class OrderChoices
   def build(title, trail, choices, back) = (Step.new(title, trail, choices, back) if choices.any?)
 
   def action_step
+    return retreat_action_step if @position.phase == :retreat
+
     hold = @orders.find { |_, h| h["type"] == "hold" }.first
     choices = [ Choice.new("Hold", nil, nil, nil, save_of(hold)) ]
     { "move" => %w[move move_via_convoy], "support" => %w[support_hold support_move], "convoy" => %w[convoy] }.each do |kind, types|
@@ -49,37 +59,56 @@ class OrderChoices
     Step.new("What should it do?", [], choices, nil)
   end
 
-  # ---- Move: moves grouped by destination province, in the order the gem lists them (D3)
-  def destinations = of_type("move", "move_via_convoy").group_by { |_, h| h["type"] == "move" ? h["destination"]["province"] : h["to"] }
+  # ---- Retreat: a dislodged unit's Disband (the gem lists it first), then "Retreat" and its destinations (spec 046 D4, D10)
+  def retreat_action_step
+    disband = @orders.find { |_, h| h["type"] == "disband" }.first
+    choices = []
+    choices << Choice.new("Retreat", nil, nil, { "kind" => "retreat" }, nil) if of_type("retreat").any?
+    choices << Choice.new("Disband", nil, nil, nil, save_of(disband))
+    choices << Choice.new("No order (disbands)", nil, nil, nil, "") if @ordered
+    Step.new("What should it do?", [], choices, nil)
+  end
 
-  def move_step(draft)
+  def retreat_step(draft)
+    return nil unless draft["kind"] == "retreat"
+
     case draft.keys.sort
-    when %w[kind] then destinations_step
-    when %w[kind to] then which_way_step(draft["to"])
+    when %w[kind] then destinations_step(RETREAT)
+    when %w[kind to] then which_way_step(RETREAT, draft["to"])
     end
   end
 
-  def destinations_step
-    choices = destinations.map do |province, entries|
+  # ---- Move and retreat: orders grouped by destination province, in the order the gem lists them (D3)
+  def destinations(flow) = of_type(*flow.types).group_by { |_, h| h["type"] == "move_via_convoy" ? h["to"] : h["destination"]["province"] }
+
+  def move_step(draft)
+    case draft.keys.sort
+    when %w[kind] then destinations_step(MOVE)
+    when %w[kind to] then which_way_step(MOVE, draft["to"])
+    end
+  end
+
+  def destinations_step(flow)
+    choices = destinations(flow).map do |province, entries|
       if entries.one?
         order, h = entries.first
         Choice.new(nil, province, move_note(province, h), nil, save_of(order))
       else
-        Choice.new(nil, province, nil, { "kind" => "move", "to" => province }, nil)
+        Choice.new(nil, province, nil, { "kind" => flow.kind, "to" => province }, nil)
       end
     end
-    build("Move where?", [ Trail.new("Move", nil) ], choices, {})
+    build(flow.title, [ Trail.new(flow.label, nil) ], choices, {})
   end
 
-  # "needs a convoy" for an army's plain move to a province it cannot walk to; the coast for a fleet's single-coast move.
+  # "needs a convoy" for an army's plain move to a province it cannot walk to; the coast for a fleet's single-coast move or retreat.
   def move_note(province, hash)
-    return COAST_WORDS.fetch(hash["destination"]["coast"]).downcase if hash["type"] == "move" && hash["destination"]["coast"]
+    return COAST_WORDS.fetch(hash["destination"]["coast"]).downcase if %w[move retreat].include?(hash["type"]) && hash["destination"]["coast"]
 
     "needs a convoy" if @unit.type == :army && hash["type"] == "move" && !RulesEngine.army_adjacent?(@province, province)
   end
 
-  def which_way_step(province)
-    entries = destinations[province]
+  def which_way_step(flow, province)
+    entries = destinations(flow)[province]
     return nil unless entries && entries.size > 1
 
     choices = entries.map do |order, h|
@@ -90,7 +119,7 @@ class OrderChoices
       Choice.new(words, nil, nil, nil, save_of(order))
     end
     title = entries.any? { |_, h| h["type"] == "move_via_convoy" } ? "How does it get there?" : "Which coast?"
-    build(title, [ Trail.new("Move to", province) ], choices, { "kind" => "move" })
+    build(title, [ Trail.new("#{flow.label} to", province) ], choices, { "kind" => flow.kind })
   end
 
   # ---- Support: the supported unit, then "Hold in place" or a destination

@@ -11,7 +11,10 @@ class OrderPickersController < ApplicationController
     return revealed_get unless @phase.open?
 
     @province = params[:province].to_s
-    @unit = @phase.position.units.find { |u| u.power.to_s == @seat.power && u.location.province.to_s == @province }
+    # The unit comes from the seat's duties, so a dislodged unit with a way out is found in a retreat phase and a unit that was not
+    # dislodged, or one with only a disband, is a stranger (spec 046 D4).
+    @duties = Duties.for(@phase.position, @seat.power)
+    @unit = @duties.orderable_units.find { |u| u.location.province.to_s == @province }
     return stranger!(@game) unless @unit
 
     draft = draft_param

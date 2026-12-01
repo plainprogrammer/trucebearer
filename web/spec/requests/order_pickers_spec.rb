@@ -121,4 +121,76 @@ RSpec.describe "The picker steps", type: :request do
     expect(request.filtered_path).not_to include("bel")
     expect(request.filtered_path).not_to include("move")
   end
+
+  # Spec 046 Story 2: the picker of a dislodged unit. England's army in LON was dislodged from YOR (WAL is its one way out), its
+  # fleet in NTH was dislodged from NWG (it has several ways), and its army in EDI has no way out at all.
+  describe "in a retreat phase (spec 046 AC-2.1 to AC-2.4, AC-5.2)" do
+    let(:phase) { created.game.current_phase }
+    let(:england) { created.game.seats.find_by(power: "england") }
+
+    before do
+      phase.update_columns(position: rules_position(
+        units: [ [ :germany, :army, :yor ], [ :germany, :army, :cly ], [ :germany, :army, :lvp ], [ :germany, :army, :tyr ] ],
+        phase: "retreat",
+        dislodged: [ [ :england, :army, :lon, :yor ], [ :england, :fleet, :nth, :nwg ], [ :england, :army, :edi, :cly ], [ :austria, :army, :vie, :boh ] ]
+      ))
+    end
+
+    it "offers Retreat and Disband to a unit with an option, and the unit's own words in the draft" do
+      phone.get "#{base}/lon"
+      expect(phone.response).to have_http_status(:ok)
+      expect(choices.map { |li| li.text.squish }).to eq(%w[Retreat Disband])
+      expect(page.at_css(".picker__draft").text.squish).to include("Army in London (LON)")
+      expect(choices.last.at_css("form input[name='orders[lon]']")["value"]).to eq(json_of(rules_order(:disband, :england, :lon)))
+    end
+
+    it "lists exactly the destinations the engine gives, and saves a retreat from the row" do
+      phone.get "#{base}/lon?draft%5Bkind%5D=retreat"
+      expect(choices.map { |li| li.text.squish }).to eq([ "Wales (WAL)" ])
+      form = choices.first.at_css("form")
+      phone.put form["action"], params: { orders: { "lon" => form.at_css("input[name='orders[lon]']")["value"] } }
+      expect(phone.response).to have_http_status(:see_other)
+      expect(england.orders_for(phase.reload)["lon"].to_h).to include("type" => "retreat", "destination" => { "province" => "wal", "coast" => nil })
+    end
+
+    it "offers No order (disbands) once an order is saved, and the button clears it" do
+      england.save_orders!(phase, { "lon" => json_of(rules_order(:disband, :england, :lon)) })
+      phone.get "#{base}/lon"
+      expect(choices.map { |li| li.text.squish }).to eq([ "Retreat", "Disband", "No order (disbands)" ])
+      expect(choices.last.at_css("input[name='orders[lon]']")["value"]).to eq("")
+    end
+
+    it "reaches exactly the legal orders of each dislodged unit that has an option through the page's own links and forms" do
+      position = phase.position
+      %w[lon nth].each do |province|
+        unit = position.dislodged_units.map(&:unit).find { |u| u.location.province.to_s == province }
+        legal = RulesEngine.legal_orders(position, unit).map { |order| JSON.generate(order.to_h) }
+        expect(crawl("#{base}/#{province}", province).reject(&:empty?)).to match_array(legal), province
+      end
+    end
+
+    it "gives the stranger response for a unit with only a disband, another power's dislodged unit and a province nothing was dislodged from" do
+      %w[edi vie yor xyz].each do |province|
+        phone.get "#{base}/#{province}"
+        expect(phone.response).to have_http_status(:not_found), province
+      end
+    end
+
+    it "sends a draft that is not a retreat step back to step 1" do
+      [ "draft%5Bkind%5D=move", "draft%5Bkind%5D=retreat&draft%5Bto%5D=xyz" ].each do |query|
+        phone.get "#{base}/lon?#{query}"
+        expect(phone.response).to have_http_status(:see_other), query
+        expect(phone.response.location).to end_with("#{base}/lon")
+      end
+    end
+
+    it "gives the Which coast? step of a fleet whose destination has two coasts" do
+      phase.update_columns(position: rules_position(units: [ [ :germany, :fleet, :bre ] ], phase: "retreat", dislodged: [ [ :england, :fleet, :mao, :bre ] ]))
+      phone.get "#{base}/mao?draft%5Bkind%5D=retreat&draft%5Bto%5D=spa"
+      expect(phone.response).to have_http_status(:ok)
+      expect(page.at_css("h1").text).to eq("Which coast?")
+      expect(choices.map { |li| li.text.squish }).to eq([ "North coast (NC)", "South coast (SC)" ])
+      expect(page.at_css(".app-actions a")["href"]).to eq("#{base}/mao?draft%5Bkind%5D=retreat")
+    end
+  end
 end
