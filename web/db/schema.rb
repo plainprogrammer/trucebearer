@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_150000) do
   create_table "accounts", force: :cascade do |t|
     t.string "email", null: false
     t.string "name"
@@ -21,6 +21,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.index ["webauthn_id"], name: "index_accounts_on_webauthn_id", unique: true
     t.check_constraint "email = lower(email) AND email NOT GLOB '*[^ -~]*'", name: "accounts_email_is_lowercase"
     t.check_constraint "name IS NULL OR length(name) BETWEEN 1 AND 40", name: "accounts_name_is_none_or_1_to_40"
+  end
+
+  create_table "draws", force: :cascade do |t|
+    t.integer "phase_id", null: false
+    t.integer "reopenings_before", null: false
+    t.json "discarded", null: false
+    t.text "position", null: false
+    t.datetime "created_at", null: false
+    t.index ["phase_id"], name: "index_draws_on_phase_id"
   end
 
   create_table "games", force: :cascade do |t|
@@ -159,6 +168,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.index ["seat_id"], name: "index_submissions_on_seat_id"
   end
 
+  add_foreign_key "draws", "phases"
   add_foreign_key "passkeys", "accounts", on_delete: :cascade
   add_foreign_key "phases", "games"
   add_foreign_key "position_edits", "phases"
