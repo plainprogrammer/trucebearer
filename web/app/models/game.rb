@@ -112,14 +112,15 @@ class Game < ApplicationRecord
   Standing = Data.define(:power, :centers, :units) # one power's row of the final standings (spec 050 D7): its id and what it holds
 
   # The final standings of a game that has ended, or nil (spec 050 D7): one row for each of the seven powers, most centers first and then in the gem's
-  # order. A draw's are read from the position the removed phase held, which keeps a host's correction of the board; otherwise from the position the gem's
+  # order. A draw's are read from the position the removed phase held, which keeps a host's correction of the board, except that a retreat phase's is
+  # first given the change of ownership its fall ends with, which the gem makes only in the step after it; otherwise from the position the gem's
   # next-phase step gives for the last revealed phase, as `victory` reads it, so a center captured in the last fall is counted. Both are read as hash forms
   # (spec 050 AC-7.4), whose `units` leave out a retreat position's dislodged units: they are held apart and are not counted.
   def standings
     return nil unless over?
 
     result = phases.last&.adjudication
-    position = draw&.position || (result && RulesEngine.next_phase(result.position).position)
+    position = draw ? position_of_draw : (result && RulesEngine.next_phase(result.position).position)
     return nil unless position
 
     hash = position.to_h
@@ -500,6 +501,15 @@ class Game < ApplicationRecord
   end
 
   private
+
+  # The position a draw's standings are counted in (spec 050 D7). A draw declared in a retreat phase leaves the phase's orders unplayed, so the position is
+  # the phase as it stands, and the gem's change of ownership is made on it as it would be after the retreats: a dislodged unit captures nothing, and a
+  # retreat that was never played is not counted. A spring retreat position comes back unchanged. Every other phase is read as stored, an adjustment
+  # phase having been given its ownership when it opened.
+  def position_of_draw
+    position = draw.position
+    position.phase == :retreat ? RulesEngine.capture_centers(position) : position
+  end
 
   # Removes the open phase with everything in it and returns the snapshot of its append-only records (spec 047 D2). The rows of those
   # records are removed with a class-level delete on purpose: they are moved into the reopening, not lost.
