@@ -15,7 +15,7 @@ class PositionEdit < ApplicationRecord
 
   validate :detail_has_a_known_shape
 
-  # A written row can't be changed or removed: update and destroy raise ActiveRecord::ReadOnlyRecord (a reopening moves the rows of a removed phase into its own record, spec 047 D2).
+  # A written row can't be changed or removed: update and destroy raise ActiveRecord::ReadOnlyRecord (a reopening or a draw moves the rows of a removed phase into its own record, spec 047 D2, spec 050 D5).
   def readonly? = persisted? || super
 
   def kind = :position_edit
