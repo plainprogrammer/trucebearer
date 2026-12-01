@@ -1,7 +1,7 @@
 # Feature 049: Notice and fix board drift
 
 **Status:** Draft
-**Version:** 0.1.0
+**Version:** 0.2.1
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #49 (decision #35, recorded in `docs/architecture.md`, "Board drift")
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 0.2.1 | 2026-12-01 | Minor fixes from the second Fable review (approved with minor fixes): the error table, the security wording and the two-endings wording match D3 to D5; a dismissal in an over game follows `game_over!`; the snapshot rule for old rows is plain; two false asides struck |
 | 0.2.0 | 2026-12-01 | Changed after the first Fable review (verdict: changes required, 4 blocking, 11 non-blocking, all taken).<br>• **B1, B2:** the answers to a flag for a revealed, removed or over phase are written out as a 303 to the seat page with a banner of their own, not the order save's 409 page (D3, D14, AC-2.5).<br>• **B3:** a dismissal is addressed by the flag's id, so a stale banner cannot dismiss a newer flag (D9, URLs, AC-3.6, AC-3.8).<br>• **B4:** the note's parameter is filtered from the log (D2, D9, AC-2.10, AC-7.4).<br>• **Non-blocking:** two endings and a derived "not open" (D5, D10); the reopening snapshot's key, shape and touch points (D10); the unique index's answer and the stale-phone case (D7); the long-note refusal (D2); the dislodged-unit limit (D1, Known limits); the record is stored for #50 and shown nowhere before it (D4, D11); the citations and acceptance criteria corrected |
 | 0.1.0 | 2026-12-01 | First draft, for review and Gate A |
 
@@ -59,7 +60,7 @@ Gate A asks about D5, D6, D7, D8, D10 and D11, each with a recommendation. D11 a
 **D1. What the seat page lists.** A section headed "Check the board" on the seat page of an open phase (not in an over game, not on a stepped-in page, which is the host's view of another seat).
 
 - It is read from the open phase's `position` and nothing else, when the page is drawn, so it is always the board as the app holds it now. It reads no saved order, no submission and no flag, and the page's secrecy is unchanged: the board is public (decision #35).
-- **What it holds, for the seat's power only:** a sentence with the counts ("5 units and 4 supply centers."); the power's units, each a `.unit-row` with `unit_icon` showing the type, the province's full name with its abbreviation and the coast when the unit is on one ("Fleet in Spain (SPA), south coast"); and its supply centers, as the board page of spec 027 draws them (`supply_center_icon`, then the centers by full name with the abbreviation, "Brest (BRE), Marseilles (MAR), Paris (PAR)", because players read this list). The rows are not links: nothing opens from them.
+- **What it holds, for the seat's power only:** a sentence with the counts ("5 units and 4 supply centers."); the power's units, each a `.unit-row` with `unit_icon` showing the type, the province's full name with its abbreviation and the coast when the unit is on one ("Fleet in Spain (SPA), south coast"); and its supply centers (`supply_center_icon`, then the centers by full name with the abbreviation, "Brest (BRE), Marseilles (MAR), Paris (PAR)", because players read this list). The rows are not links: nothing opens from them.
 - **By phase type.** A movement phase lists units and centers. A retreat phase also lists the power's dislodged units, each marked "dislodged", because the table's board has those pieces too; they are read from the position's dislodged units, through the reader `Duties` already has (its `dislodged` list, made public; the plan says so). An adjustment phase lists units and centers (the counts sentence is the useful line there). A power with nothing says so: "You have no units." and "You own no supply centers."
 - **Placement.** Below the status list and above the host section, so the flag form is the last thing a player reads.
 - **Reuse.** `.unit-row` (its body, icon and unit line), `.list`, `unit_icon`, `supply_center_icon` and the existing helpers `units_of` and `centers_of` (spec 027), which read the position's units and owners only. The plan says in its component table whether `.unit-row` needs a modifier for a row that is not a link; the budget in D13 binds.
@@ -112,7 +113,7 @@ The app does **not** record or show that the host has merely looked at the page.
 - **Not chosen:** a per-seat count for the phase, or a cool-down. They need a number nobody has asked for and a sentence to explain it; the structural rule already bounds the cost to one banner for a seat.
 - **A reissue (spec 026 D10)** deletes a seat's saved orders and submission and nothing else. Its flag stays: a flag is a fact about the board, not about the person holding the phone.
 
-**D8. The host's own seat can flag. (Gate A)** A host who is also a player (the game's first seat) flags from its own seat page exactly as any seat does, and sees the banner on its own host page. It is not special-cased. The host could simply fix the board without flagging, but forbidding the flag would need a rule, a sentence and a test, and would stop a host who is a player from leaving a record that the table disagreed with the app, which the history (D11) then lists. It can dismiss its own flag like any.
+**D8. The host's own seat can flag. (Gate A)** A host who is also a player (the game's first seat) flags from its own seat page exactly as any seat does, and sees the banner on its own host page. It is not special-cased. The host could simply fix the board without flagging, but forbidding the flag would need a rule, a sentence and a test, and would stop a host who is a player from leaving a record that the table disagreed with the app, which is stored for #50 (D11). It can dismiss its own flag like any.
 
 **D9. The record: a `board_flags` table.**
 
@@ -124,12 +125,12 @@ The app does **not** record or show that the host has merely looked at the page.
 - **What it holds.** The seat (and so the power), the phase, the time, the note the player typed, and how and when it ended. No order, no count of orders, nobody's submitted state.
 - **The note's reach.** The note is the player's own words, read on exactly two pages: the host page's banner and the flagging seat's own page. It is not in the history reader (D11), not in the reopening's snapshot (D10), not over the cable, not in the log (D2) and not in any other seat's page. The hint tells the player not to write orders in it; it cannot stop a player who does, which is why its reach is that narrow.
 - **Why a table of its own and not a new `kind` on an existing table.** A flag has a lifecycle (open, ended) that a step-in, a reissue and a position edit lack, and specs 026 D10 and 027 D4 give the reasons against folding unlike things into one table (spec 047 D5 does the same for the reopening).
-- **Written in the transaction that causes it.** A flag is written by `flag_board!` (D3). An ending by an edit is written by `edit_position!` in its own transaction (D5). An ending by a dismissal is written by `Game#dismiss_board_flag!(number, id)`, which takes the phase lock, reads the open phase under it and compares the number as D3 does (a revealed or over phase: "That phase was already revealed."; a removed one: "That phase was taken back."; both as a banner on a 303 to the host page, as the position editor gives them), then ends the flag **only if** that row, by its id, belongs to the locked open phase and has no ending. Otherwise it writes nothing and the host page says "That flag was already cleared." A flag is dismissed by its id and not by its power, so a stale banner can never end a newer flag of the same seat that the host has not seen (AC-3.8).
+- **Written in the transaction that causes it.** A flag is written by `flag_board!` (D3). An ending by an edit is written by `edit_position!` in its own transaction (D5). An ending by a dismissal is written by `Game#dismiss_board_flag!(number, id)`, which takes the phase lock, reads the open phase under it and compares the number as D3 does (a revealed phase: "That phase was already revealed."; a removed one: "That phase was taken back."; both as a banner on a 303 to the host page, as the position editor gives them; an over game is `game_over!`, a 303 to the host page with no banner, as the editor and the reveal give it, spec 046 AC-7.5), then ends the flag **only if** that row, by its id, belongs to the locked open phase and has no ending. Otherwise it writes nothing and the host page says "That flag was already cleared." A flag is dismissed by its id and not by its power, so a stale banner can never end a newer flag of the same seat that the host has not seen (AC-3.8).
 
 **D10. What a reopening (#47) does to flags. (Gate A)** Reopening phase N undoes the reveal of N and removes N + 1 (spec 047 D1, D2). Flags follow the same two rules those decisions give the other records.
 
 - **A flag on the phase that is reopened (N) is left as it is.** Spec 047 D1 says reopening "undoes the reveal and nothing the players did before it". A flag raised in N, and its ending if it had one, are things the table did, so neither changes. A flag that was open when N was revealed is open again when N is reopened, because its phase is the open phase again: it shows again on the host page and on its seat's page, and the host deals with it as before. A flag that had ended stays ended. Nothing is written by the reopening for this, because "open" is read from the phase (D5): the reveal never set an ending, so there is none to undo.
-- **A flag on the phase that is removed (N + 1) is moved into the reopening's record and its rows removed,** as step-ins, reissues and position edits are (spec 047 D2): the row cannot point at a phase that no longer exists. The snapshot gains a fifth key, `drift_flags` (a name that is not the table's, as the other keys are not, `reopening.rb`), in `reopenings.discarded`: for each flag, the power, the time it was raised, and when and how it ended (or null for both), and **never the note**. Spec 047 D2's rule that the snapshot holds no order and no count is kept. This touches three places the plan lists: `Reopening#discarded_has_its_shape` (which now requires the key only when it is present, because rows already written lack it, and any reader tolerates a missing key), the over-game snapshot literal in `Game#reopen_latest!`, and `Game#discard_phase!`. It amends spec 047's D2 and D5 (the shape of `discarded`) and D12 (the sentence that says what the History's reopening row lists: the snapshot's flags are kept, and the row does not draw them until #50 does, D11).
+- **A flag on the phase that is removed (N + 1) is moved into the reopening's record and its rows removed,** as step-ins, reissues and position edits are (spec 047 D2): the row cannot point at a phase that no longer exists. The snapshot gains a fifth key, `drift_flags` (not the table's name, which the boundary scans read for, `reopening.rb`), in `reopenings.discarded`: for each flag, the power, the time it was raised, and when and how it ended (or null for both), and **never the note**. Spec 047 D2's rule that the snapshot holds no order and no count is kept. This touches three places the plan lists: `Reopening#discarded_has_its_shape` (every new row must carry `drift_flags` as an array; rows already written lack it, so a reader treats a missing key as empty), the over-game snapshot literal in `Game#reopen_latest!`, and `Game#discard_phase!`. It amends spec 047's D2 and D5 (the shape of `discarded`) and D12 (the sentence that says what the History's reopening row lists: the snapshot's flags are kept, and the row does not draw them until #50 does, D11).
 - **The reopening's warning does not count flags.** Spec 047 D4's sentence ("It holds 3 saved orders, 1 step-in and 2 board changes.") is unchanged. A flag is a complaint, not work a host would hate to lose, and keeping the sentence unchanged keeps its tests and its meaning. The record is lossless without it.
 - **A flag raised from a page the reopening removed** (a phone on the seat page of N + 1 that sends its form after the reopening) names a number above the game's latest phase once the reopening has committed: the stranger response, saving nothing, as spec 047 D7 gives for a PUT. A form that was already past that check is the "taken back" answer of D3.
 - **A reopening gives no flag an ending.** A seat's flag on N is seen again after the host reopens, whatever the reason for the reopening. The host can dismiss it.
@@ -139,7 +140,7 @@ The app does **not** record or show that the host has merely looked at the page.
 - `Game#board_flag_history` reads every flag of the game, oldest first, through the phases and with no `through:` association, as the other histories do. Each entry answers `phase`, `power` (the seat's), `created_at` and `id`, `cleared_at` and `cleared_by`, and `kind` (`:board_flag`); it reads every column but the note. It reports whether the flag was "left open" (no ending and a revealed phase) so #50 does not derive it again.
 - **It is not merged into `seat_history` or `host_history` here.** Those lists are drawn by `step_ins/_history`, which #50 is rebuilding. A new `kind` in the merge without a branch in that partial would draw the wrong row, so this spec adds the reader and leaves the History list unchanged. Open Question 3 asks whether the maintainer wants it otherwise.
 - **Why a reader at all.** Nothing in this feature needs it; it is the one small piece that makes the table usable by #50 without #50 touching this feature's model. If the maintainer prefers fewest parts, the reader is struck and #50 writes it.
-- **The raising and the ending are two facts** (a flag raised at one time, ended at another, by an edit or a dismissal or the reveal), so #50 can list both from the one row.
+- **The raising and the ending are two facts** (a flag raised at one time, ended at another by an edit or a dismissal, or never ended and so not open once its phase is revealed), so #50 can list both from the one row.
 
 **D12. Secrecy.**
 
@@ -234,7 +235,7 @@ No page is new. The section is on the seat page, the banners on the host page, a
 - [ ] **AC-3.4** Given a flag When any other seat's page, any results page, the reveal page or any status message is drawn Then none contains the power's flag or its note. (A seat sees only its own flag, D6.)
 - [ ] **AC-3.5** Given an open flag When the host POSTs "Dismiss" Then the flag ends as `dismissed` at that time, the host page says "Dismissed France's flag. The board is unchanged.", the banner is gone, the board and every saved order are unchanged, and France's page says the host "looked at your flag … and left the board as it is." with the form back.
 - [ ] **AC-3.6** Given a flag an edit already ended When "Dismiss" is posted from a stale page Then nothing is written and the host page says "That flag was already cleared."; and given an id that names no flag of this game Then the same answer.
-- [ ] **AC-3.7** Given a seat, a stranger or another game's host When each POSTs a dismissal Then each gets the stranger response and nothing is written; likewise a number or an id that is not digits. Given a phase revealed in the meantime Then "That phase was already revealed.", and given a phase a reopening removed Then "That phase was taken back.", each a 303 to the host page with nothing written.
+- [ ] **AC-3.7** Given a seat, a stranger or another game's host When each POSTs a dismissal Then each gets the stranger response and nothing is written; likewise a number or an id that is not digits. Given an over game Then a 303 to the host page with no banner and nothing written. Given a phase revealed in the meantime Then "That phase was already revealed.", and given a phase a reopening removed Then "That phase was taken back.", each a 303 to the host page with nothing written.
 - [ ] **AC-3.8** *(the stale banner)* Given France's flag A on the host's page, an edit that ends A, and France's new flag B When the host posts "Dismiss" for A's id Then B is still open, A is unchanged, nothing is written, and the host page says "That flag was already cleared."
 
 ### Story 4: Fixing the board ends the flag
@@ -296,7 +297,7 @@ No page is new. The section is on the seat page, the banners on the host page, a
 The section is drawn from the open phase's position alone and is the same for a seat whatever it has ordered (D1, AC-1.7).
 
 ### FR-2: Raising and ending a flag
-A flag is raised by `Game#flag_board!`, ended by `edit_position!` (an edit that touches the power), by `Game#dismiss_board_flag!`, or by the phase being revealed, each under the phase lock (D3, D5, D9).
+A flag is raised by `Game#flag_board!`, ended by `edit_position!` (an edit that touches the power) or by `Game#dismiss_board_flag!`, each under the phase lock, and no longer open once its phase is revealed (D3, D5, D9).
 
 ### FR-3: The pages
 A section on the seat page, a banner for each open flag on the host page, and nothing else is drawn (D1, D4, D6).
@@ -313,7 +314,7 @@ Nothing here reads an order or sends anything over the cable (D12).
 ## Non-Functional Requirements
 
 ### Security
-- Both routes check the cookie first and give the stranger response to anyone else (spec 021 D4). A flag is addressed by the cookie's seat, never by a seat or power in the request, so a seat cannot flag for another. A dismissal names a power but acts only for the host cookie of that game.
+- Both routes check the cookie first and give the stranger response to anyone else (spec 021 D4). A flag is addressed by the cookie's seat, never by a seat or power in the request, so a seat cannot flag for another. A dismissal names a flag id and acts only for the host cookie of that game, and only on a flag of that game's open phase.
 - The note is escaped by the framework everywhere it is drawn, is at most 140 characters, and has no markup path.
 - Every page carries what the pages around them carry: `Cache-Control: no-store`, the Turbo no-cache meta and `Referrer-Policy: no-referrer` for the seat page and the host page.
 
@@ -331,11 +332,13 @@ Nothing here reads an order or sends anything over the cable (D12).
 |---|---|
 | A note over 140 characters | "Keep the note to 140 characters.", nothing written |
 | A second flag while one is open | "You already told the host at {time}.", nothing written |
-| A flag for a revealed phase | the order save's stale-phase answer, nothing written |
-| A flag for a later, unknown or malformed number | the stranger response |
-| A flag in an over game | 303 to the host page |
-| A dismissal of a flag already ended | "That flag was already cleared.", nothing written |
-| A dismissal by a non-host | the stranger response |
+| A flag for a revealed phase, or in an over game | 303 to the seat page, "That phase was already revealed. Nothing was sent to the host.", nothing written |
+| A flag for a phase a reopening removed after the check | 303 to the seat page, "That phase was taken back. Nothing was sent to the host.", nothing written |
+| A flag for a number above the latest phase, an unknown or a malformed one | the stranger response |
+| A dismissal of a flag already ended, or an id that names no flag of the game | "That flag was already cleared.", nothing written |
+| A dismissal for a revealed phase, or a removed one | 303 to the host page, "That phase was already revealed." / "That phase was taken back.", nothing written |
+| A dismissal in an over game | `game_over!`: 303 to the host page with no banner, as the editor and the reveal answer (spec 046 AC-7.5), nothing written |
+| A dismissal by a non-host, or with a number or id that is not digits | the stranger response |
 | An edit that is refused or changes nothing | no flag ends |
 | The edit's record cannot be written | the edit and the flag's ending roll back together |
 
