@@ -84,7 +84,7 @@ RSpec.describe "the packaged gem" do
       Dir.mktmpdir do |dir|
         path = File.join(dir, "built.gem")
         Gem::DefaultUserInteraction.use_ui(Gem::SilentUI.new) do
-          Dir.chdir(gem_root) { Gem::Package.build(gemspec.dup, true, false, path) }
+          Dir.chdir(gem_root) { Gem::Package.build(gemspec.dup, false, false, path) }
         end
         package = Gem::Package.new(path)
         { spec: package.spec, files: package.contents }
@@ -96,7 +96,8 @@ RSpec.describe "the packaged gem" do
     end
 
     it "carries the evaluated Ruby requirement, not the code that read it" do
-      expect(built[:spec].required_ruby_version).to eq(gemspec.required_ruby_version)
+      pinned = File.read(File.expand_path("../.ruby-version", gem_root)).strip
+      expect(built[:spec].required_ruby_version).to eq(Gem::Requirement.new(">= #{pinned}"))
     end
 
     it "carries the push host and the multi-factor setting" do
