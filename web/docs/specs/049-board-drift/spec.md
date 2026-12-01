@@ -1,7 +1,7 @@
 # Feature 049: Notice and fix board drift
 
 **Status:** Approved
-**Version:** 0.3.1
+**Version:** 0.3.2
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #49 (decision #35, recorded in `docs/architecture.md`, "Board drift")
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 0.3.2 | 2026-12-01 | The host banner's hint reads "Fixing a unit or supply center of {Power} clears this flag." (D4, D14, AC-3.1): the app has no adjective for a power, and "a France unit" reads wrongly. Approved by the coordinator with Gate B |
 | 0.3.1 | 2026-12-01 | D11 takes the entry shape #50 sent: `kind`, `created_at`, `phase`, `id`, `power`, `note` (always nil here), `host_only?` (false); the note stays out of the history reader. No other change |
 | 0.3.0 | 2026-12-01 | Approved at Gate A by the coordinator under the maintainer's delegation, with two adjustments, taken.<br>• **Live push:** no host-only stream exists (both cable streams are game-wide and their signed names are drawn on every seat page), so the push is deferred and named in Known limits (D15).<br>• **D11:** `Game#board_flag_history` stays, but its entry shape is #50's: the reader is matched to the shape the coordinator passes, and nothing is added to the History list. The reveal-screen warning is a follow-up Issue named in the pull request |
 | 0.2.1 | 2026-12-01 | Minor fixes from the second Fable review (approved with minor fixes): the error table, the security wording and the two-endings wording match D3 to D5; a dismissal in an over game follows `game_over!`; the snapshot rule for old rows is plain; two false asides struck |
@@ -85,7 +86,7 @@ Gate A asks about D5, D6, D7, D8, D10 and D11, each with a recommendation. D11 a
 
 The row is the only thing written. A phone whose seat was reissued between the cookie check and the lock can still flag: a flag is about the board and not the person (D7), so this is accepted and needs no `Stale` check.
 
-**D4. The host page: a banner for each open flag.** In power order, above the host section's controls and below the phase header and notices, one block for each flag that is open (D5): a `warning` banner built from `shared/banner` that names the power and the time ("France says the board doesn't match the table (flagged at 8:42 PM UTC)."), the note in quotation marks on its own line when there is one, a muted line saying what ends it ("Fixing a French unit or supply center clears this flag. Dismiss it if the board is right."), and two controls: "Edit the board" (a link to the position editor of the phase) and "Dismiss" (a button). The block is the new `.drift-flag` component; it is drawn by one partial, which is its only writer.
+**D4. The host page: a banner for each open flag.** In power order, above the host section's controls and below the phase header and notices, one block for each flag that is open (D5): a `warning` banner built from `shared/banner` that names the power and the time ("France says the board doesn't match the table (flagged at 8:42 PM UTC)."), the note in quotation marks on its own line when there is one, a muted line saying what ends it ("Fixing a unit or supply center of France clears this flag. Dismiss it if the board is right."), and two controls: "Edit the board" (a link to the position editor of the phase) and "Dismiss" (a button). The block is the new `.drift-flag` component; it is drawn by one partial, which is its only writer.
 
 - A flag that is not open draws nothing on the host page. Its record is stored for #50 (D11) and shown nowhere before it.
 - The host page of an over game shows no flag: an over game has no open phase.
@@ -181,7 +182,7 @@ The app does **not** record or show that the host has merely looked at the page.
 | Refusal, revealed phase | `That phase was already revealed. Nothing was sent to the host.` |
 | Refusal, removed phase | `That phase was taken back. Nothing was sent to the host.` |
 | Host banner | `{Power} says the board doesn't match the table (flagged at {time}).` then `Note: "{note}"` when there is one |
-| Host banner, hint | `Fixing a {Power} unit or supply center clears this flag. Dismiss it if the board is right.` |
+| Host banner, hint | `Fixing a unit or supply center of {Power} clears this flag. Dismiss it if the board is right.` |
 | Host banner, controls | `Edit the board` / `Dismiss` |
 | After a dismissal (info banner) | `Dismissed {Power}'s flag. The board is unchanged.` |
 | Dismissing a flag already ended | `That flag was already cleared.` |
@@ -233,7 +234,7 @@ No page is new. The section is on the seat page, the banners on the host page, a
 
 **As a** host **I want** a banner naming the power **So that** I know whose board to check.
 
-- [ ] **AC-3.1** *(a request spec)* Given France's open flag with a note When the host requests the host page Then a banner names France with the flag's time, shows the note, says that fixing a French piece clears it, and offers "Edit the board" (to the phase's position editor) and "Dismiss".
+- [ ] **AC-3.1** *(a request spec)* Given France's open flag with a note When the host requests the host page Then a banner names France with the flag's time, shows the note, says "Fixing a unit or supply center of France clears this flag. Dismiss it if the board is right.", and offers "Edit the board" (to the phase's position editor) and "Dismiss".
 - [ ] **AC-3.2** Given open flags for France and England When the host page is drawn Then there are two banners, in power order.
 - [ ] **AC-3.3** Given no flag, or only an ended one When the host page is drawn Then no banner is drawn.
 - [ ] **AC-3.4** Given a flag When any other seat's page, any results page, the reveal page or any status message is drawn Then none contains the power's flag or its note. (A seat sees only its own flag, D6.)
@@ -348,7 +349,7 @@ Nothing here reads an order or sends anything over the cable (D12).
 
 ## Known limits
 
-- **A dislodged unit can't be fixed in the editor.** Spec 046 D16 keeps dislodged units and standoffs out of the position editor. A retreat-phase flag about a dislodged unit is therefore ended by a dismissal, not by an edit, and the banner's hint ("Fixing a French unit or supply center clears this flag") does not apply to it. The seat page still lists the dislodged unit so the player can say what is wrong in the note.
+- **A dislodged unit can't be fixed in the editor.** Spec 046 D16 keeps dislodged units and standoffs out of the position editor. A retreat-phase flag about a dislodged unit is therefore ended by a dismissal, not by an edit, and the banner's hint ("Fixing a unit or supply center of France clears this flag") does not apply to it. The seat page still lists the dislodged unit so the player can say what is wrong in the note.
 - **A partial fix reads as a full one.** An edit that touches the power ends its flag even if the board still differs elsewhere. The seat is told to check again and the form comes back (D5, D6).
 - **The host learns of a flag at the next load** (D15), and until #50 nobody sees a dismissed or ended flag's record (D11).
 
