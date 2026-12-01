@@ -31,7 +31,8 @@ Neither target includes the phase clock, the shared display or backups. Also out
 
 ## Hosting
 
-- The instance runs on a VM in a home lab and is deployed with Kamal.
+- The instance runs on a VM in a home lab and is deployed with Kamal, from the published image `ghcr.io/plainprogrammer/trucebearer` by version (`bin/kamal deploy --skip-push --version=X.Y.Z`). Nothing is built on the deploy machine. `docs/repository-layout.md` describes the release and the image job.
+- The registry login, `KAMAL_REGISTRY_USERNAME` and `KAMAL_REGISTRY_PASSWORD`, is a deploy-machine setting that Kamal reads through `.kamal/secrets`. It is not an app setting, and the app never sees it.
 - A Cloudflare tunnel sits in front of it and terminates TLS. So Rails sets `config.assume_ssl = true`, and kamal-proxy runs with `ssl: false`.
 - The allowed Action Cable origins (`TRUCEBEARER_CABLE_ORIGINS`) and the passkey origin come from environment variables, not from code.
 - The app's own settings come from these environment variables, besides the standard Rails and Kamal ones. `web/README.md` has the details of each:
