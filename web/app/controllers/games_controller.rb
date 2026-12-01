@@ -30,9 +30,8 @@ class GamesController < ApplicationController
 
     load_step_in(@game)
     @host = host?(@game)
-    open = @game.open_phase
-    @over = open.nil? # an over game has no duties, no orders and no status to draw (spec 046 D11)
-    @phase = open || @game.phases.last
+    @over = @game.over? # an over game has no duties, no orders and no status to draw (spec 046 D11)
+    @phase = @game.current_phase
     unless @over
       @duties = Duties.for(@phase.position, @seat.power)
       @units = @duties.total

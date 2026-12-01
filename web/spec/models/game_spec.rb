@@ -258,7 +258,7 @@ RSpec.describe Game do
       it "names the winner and the centers the step's position gives (AC-7.3)" do
         victory = game.victory
 
-        expect([ victory.power, victory.centers, victory.threshold ]).to eq([ "germany", 18, 18 ])
+        expect([ victory.power, victory.centers ]).to eq([ "germany", 18 ])
       end
 
       it "gives the same answer every time it is asked (AC-7.3)" do

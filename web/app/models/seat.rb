@@ -67,14 +67,15 @@ class Seat < ApplicationRecord
 
       before = submitted?(phase) # inside the lock, before any change (spec 024 D3)
       # A seat with nothing to order is not waited for and never counts as submitted; its duties come from the position alone (spec 046 D7).
-      raise Refusal, NOTHING_TO_ORDER if submit && Duties.for(phase.position, power).idle?
+      duties = Duties.for(phase.position, power)
+      raise Refusal, NOTHING_TO_ORDER if submit && duties.idle?
 
       parsed = entries.to_h do |province, text|
         unit = subject_at(phase, province.to_s) # every key is checked, a blank value included
         [ province.to_s, clearing?(text) ? nil : read_order(phase, province.to_s, text.to_s, unit) ]
       end
       stored = orders_for(phase)
-      enforce_caps!(phase, stored, parsed)
+      enforce_caps!(duties, stored, parsed)
       changed = false
       parsed.each do |province, order|
         if order.nil?
@@ -131,11 +132,10 @@ class Seat < ApplicationRecord
   # A seat never stores more builds than it has builds due, or more disbands than disbands due: the gem would not carry out the extra
   # order, and which one is arbitrary (spec 046 D6). What counts is what would be saved when the call is done: what is stored, with
   # this call's orders put over it and its blanks taken out. The call is one transaction, so a refusal leaves nothing of it saved.
-  def enforce_caps!(phase, stored, parsed)
-    return unless phase.position.phase == :adjustment
+  def enforce_caps!(duties, stored, parsed)
+    return unless duties.kind == :adjustment
 
     projected = stored.merge(parsed.compact).except(*parsed.select { |_, order| order.nil? }.keys)
-    duties = Duties.for(phase.position, power)
     types = projected.values.map { |order| order.to_h["type"] }
     raise Refusal, format(REASONS[:too_many_builds], things: counted(duties.builds_due, "build")) if types.count("build") > duties.builds_due
     raise Refusal, format(REASONS[:too_many_disbands], things: counted(duties.disbands_due, "disband")) if types.count("disband") > duties.disbands_due
@@ -143,8 +143,9 @@ class Seat < ApplicationRecord
 
   def counted(count, word) = count == 1 ? "1 #{word}" : "#{count} #{word}s"
 
-  # The refusals in the order of FR-2: the key and unit (subject_at), then readable, then `at`, then power, then the check. A message never
-  # carries what was sent, only the province key once it has been checked to be a province.
+  # The refusals in the order of FR-2: the key and unit (subject_at), then readable, then `at`, then power, then the check. A message is shown
+  # only to the sender and echoes only what has been checked: the province key once it is known to be a province, and for a build the unit
+  # type the gem accepted ("a fleet in STP"). It never repeats the text that was sent.
   def read_order(phase, province, text, unit)
     order = begin
       RulesEngine.load_order(JSON.parse(text))

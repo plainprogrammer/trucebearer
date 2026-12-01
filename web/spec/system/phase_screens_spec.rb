@@ -209,7 +209,7 @@ RSpec.describe "Retreat and adjustment screens at phone width", type: :system do
       end
     end
 
-    it "lays out the page of a seat with nothing to order, in a retreat and an adjustment phase, at #{width} pixels wide (AC-4.5)" do
+    it "lays out the page of a seat with nothing to order, in a retreat and an adjustment phase, at #{width} pixels wide (AC-4.1, AC-4.2)" do
       with_viewport(width) do
         id = game_in("england", units: [ %i[germany army vie] ], dislodged: [ %i[austria army vie boh] ], season: "spring", phase: "retreat")
         visit "/games/#{id}/phases/1/orders"

@@ -75,7 +75,7 @@ class Game < ApplicationRecord
   # The phase a page draws its header from: the open phase, or the last revealed one when the game is over, so a page never meets nil.
   def current_phase = open_phase || phases.last
 
-  Victory = Data.define(:power, :centers, :threshold) # the winner's power id, the centers it holds after the fall, the map's threshold
+  Victory = Data.define(:power, :centers) # the winner's power id and the centers it holds after the fall
 
   # Who won and with how many centers, or nil (spec 046 D11). It asks the gem's next-phase step about the last revealed phase's stored
   # result, which is a pure function and so the same on every request. The centers are counted in the step's position, because the
@@ -87,8 +87,7 @@ class Game < ApplicationRecord
     step = result && RulesEngine.next_phase(result.position)
     return nil unless step&.winner
 
-    Victory.new(power: step.winner.to_s, centers: step.position.ownership.count { |_, owner| owner == step.winner },
-                threshold: RulesEngine.victory_centers)
+    Victory.new(power: step.winner.to_s, centers: step.position.ownership.count { |_, owner| owner == step.winner })
   end
 
   # True on the pages of a spring phase opened after a fall whose adjustment phase the gem skipped (spec 046 D8). It is read from the
