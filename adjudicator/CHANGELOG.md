@@ -10,9 +10,13 @@ Releases are git tags named `adjudicator-vX.Y.Z`. From 0.3.1 on, each release is
 
 ### Changed
 
-- The gem can be published to RubyGems: the gemspec now allows pushing to `https://rubygems.org` (it blocked every push before), requires multi-factor sign-in, and gains `bug_tracker_uri` and `documentation_uri`; the README has an install section with links that work off GitHub. Packaging only, no interface change. The packaged file list is unchanged (`lib/`, `data/`, `LICENSE`, `README.md`, `CHANGELOG.md`) and a spec now pins it. (#151)
-
 ### Fixed
+
+## 0.3.1 (2026-11-30)
+
+### Changed
+
+- The gem can be published to RubyGems: the gemspec now allows pushing to `https://rubygems.org` (it blocked every push before), requires multi-factor sign-in, and gains `bug_tracker_uri` and `documentation_uri`; the README has an install section with links that work off GitHub. Packaging only, no interface change. The packaged file list is unchanged (`lib/`, `data/`, `LICENSE`, `README.md`, `CHANGELOG.md`) and a spec now pins it. (#151)
 
 ## 0.3.0 (2026-11-30)
 
