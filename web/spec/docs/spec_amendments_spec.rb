@@ -662,8 +662,8 @@ RSpec.describe "Spec amendments" do
       expect(text.call(dir).lines.count { |l| l.start_with?("| ") && l.include?("spec 181") }).to eq(1), dir
       expect(Gem::Version.new(text.call(dir)[/\*\*Version:\*\* (\d+\.\d+\.\d+)/, 1])).to be >= Gem::Version.new(version), dir
     end
-    ["Then that game is not listed", "A game the browser has no cookie of is never listed by the account", "left to a later Issue", "`ResumableGames` is not edited",
-     "The home page lists a claimed seat only for a game a cookie", "Claimed seats on the home page (D12).", "on the home page or anywhere"].each do |old|
+    [ "Then that game is not listed", "A game the browser has no cookie of is never listed by the account", "left to a later Issue", "`ResumableGames` is not edited",
+     "The home page lists a claimed seat only for a game a cookie", "Claimed seats on the home page (D12).", "on the home page or anywhere" ].each do |old|
       expect(text.call("044-claim-seat")).not_to include(old), old
     end
     expect(text.call("028-resume-game")).not_to include("is never listed by the account")
