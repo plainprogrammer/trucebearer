@@ -23,6 +23,16 @@ RSpec.describe "The production configuration" do
     expect(live_lines).to match(%r{^\s*config\.host_authorization = \{ exclude: ->\(request\) \{ request\.path == "/up" \} \}\s*$})
   end
 
+  # Spec 042 D11, AC-7.6: nothing in the suite boots production, so the live lines are read, as for the settings above.
+  it "reads the sign-in settings: SMTP only when mail is on, no mailer log, no placeholder host" do
+    expect(live_lines).to include('require_relative "../../lib/sign_in_settings"')
+    expect(live_lines).to match(/^\s*if SignInSettings\.mail_on\?\s*$/)
+    expect(live_lines).to match(/^\s*config\.action_mailer\.delivery_method = :smtp\s*$/)
+    expect(live_lines).to match(/^\s*config\.action_mailer\.smtp_settings = SignInSettings\.smtp_settings\s*$/)
+    expect(live_lines).to match(/^\s*config\.action_mailer\.logger = nil\b/)
+    expect(live_lines).not_to include("example.com")
+  end
+
   # Rails writes the bind values of SQL to the log at the debug level, through a filter a model's filter_attributes does not
   # reach, so a saved order's text can appear in a debug log. The default of info keeps it out (spec 022 FR-9, known limit).
   it "logs at info unless told otherwise, so orders stay out of the SQL log" do

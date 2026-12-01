@@ -52,6 +52,8 @@ env:
   secret:
     - RAILS_MASTER_KEY
     - TRUCEBEARER_PASSPHRASE
+    # The mail server's password (spec 042 D11). Named in .kamal/secrets, which Kamal requires of every secret; blank when unset.
+    - TRUCEBEARER_SMTP_PASSWORD
   clear:
     # The public host name, the same value as proxy.host above. production.rb allows requests for this host only (and /up).
     TRUCEBEARER_HOST: "<%= host %>"
@@ -77,6 +79,15 @@ env:
     TRUCEBEARER_MODIFIED_ON: <%= ENV["TRUCEBEARER_MODIFIED_ON"].to_s.split.join(" ").to_json %>
     TRUCEBEARER_OPERATOR_CONTACT: <%= ENV["TRUCEBEARER_OPERATOR_CONTACT"].to_s.split.join(" ").to_json %>
     TRUCEBEARER_SOURCE_URL: <%= ENV["TRUCEBEARER_SOURCE_URL"].to_s.split.join(" ").to_json %>
+
+    # Sign-in mail (spec 042 D11). The app sends mail only when the server, the From address and TRUCEBEARER_HOST are all set;
+    # otherwise the sign-in link and code go to its log. The passkey origin is optional: unset it is https:// plus the host.
+    # Export them on the deploy machine; unset means "not given". web/README.md, "Signing in", has the rules.
+    TRUCEBEARER_SMTP_ADDRESS: <%= ENV["TRUCEBEARER_SMTP_ADDRESS"].to_s.split.join(" ").to_json %>
+    TRUCEBEARER_MAIL_FROM: <%= ENV["TRUCEBEARER_MAIL_FROM"].to_s.split.join(" ").to_json %>
+    TRUCEBEARER_SMTP_PORT: <%= ENV["TRUCEBEARER_SMTP_PORT"].to_s.split.join(" ").to_json %>
+    TRUCEBEARER_SMTP_USERNAME: <%= ENV["TRUCEBEARER_SMTP_USERNAME"].to_s.split.join(" ").to_json %>
+    TRUCEBEARER_PASSKEY_ORIGIN: <%= ENV["TRUCEBEARER_PASSKEY_ORIGIN"].to_s.split.join(" ").to_json %>
 
     # Set number of processes dedicated to Solid Queue (default: 1)
     # JOB_CONCURRENCY: 3
