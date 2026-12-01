@@ -286,6 +286,20 @@ class Game < ApplicationRecord
     raise AlreadyFlagged.new(BoardFlag.where(phase_id: phase_id, seat_id: seat.id, cleared_at: nil).order(:id).last)
   end
 
+  # The host dismisses an open flag (spec 049 D5, D9). Under the phase lock, with the number compared as flag_board! does. It ends the flag
+  # only if that row, by id, belongs to the locked open phase and has not ended; otherwise it writes nothing and returns nil. Returns the
+  # ended flag.
+  def dismiss_board_flag!(number, id)
+    transaction do
+      phase = phases.lock.find_by(revealed_at: nil) || raise(Over)
+      raise(number > phase.number ? Phase::Gone : Phase::Revealed) unless phase.number == number
+
+      flag = BoardFlag.where(phase_id: phase.id, cleared_at: nil).find_by(id: id)
+      flag&.end!("dismissed", Time.current)
+      flag
+    end
+  end
+
   Preview = Data.define(:orders, :step_ins, :reissued, :board_changes, :title) # the reopening's warning (spec 047 D4); built from the next phase
 
   # The latest revealed phase when it can be reopened now: not while the open phase is itself reopened (spec 047 D3). The host page's entry.
