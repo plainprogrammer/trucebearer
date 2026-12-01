@@ -26,6 +26,9 @@ Until the first release the list below is everything the app does, written as th
 
 ### Fixed
 
+- Reopening a phase could pass its checks from the query cache (#168). The checks under the lock (the phase to reopen, the chain and the latest revealed phase) now read from the database, as declaring a draw does, so a reveal that lands between the host's page and the tap, or a second tap, is refused instead of reopening an earlier phase and removing a later one.
+- The final standings of a draw declared during a fall retreat phase counted supply centers before that autumn's change of ownership (#175). They now count them after it, through the rules engine; a draw in any other phase reads as it did, and a center that a dislodged unit would have retreated onto is not counted for it.
+
 ## 0.1.0 (2026-11-30)
 
 ### Added
