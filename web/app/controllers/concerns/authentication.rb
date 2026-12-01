@@ -31,6 +31,7 @@ module Authentication
   def start_session_for(account)
     Current.session&.destroy
     reset_session
+    forget_sign_in_state
     row, token = Session.start(account)
     cookies.signed.permanent[COOKIE] = { value: token, httponly: true, same_site: :lax, secure: !!(Rails.configuration.force_ssl || Rails.env.production?) }
     Current.session = row
@@ -40,8 +41,15 @@ module Authentication
   def end_session
     Current.session&.destroy
     reset_session
+    forget_sign_in_state
     cookies.delete(COOKIE)
     Current.reset
+  end
+
+  # The pending-link and passkey-challenge cookies belong to a sign-in in progress. Whoever uses the browser next must not find them.
+  def forget_sign_in_state
+    cookies.delete(:sign_in_pending)
+    cookies.delete(:passkey_nonce)
   end
 
   # A page sends a signed-out browser to sign in, with no return address (so no open redirect); a JSON route says so in JSON.

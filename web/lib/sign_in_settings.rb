@@ -42,7 +42,9 @@ module SignInSettings
       nil
     end
     ok = uri.is_a?(URI::HTTP) && uri.host.present? && uri.path.empty? && uri.query.nil? && uri.fragment.nil? && !raw.to_s.end_with?("/")
-    raise ArgumentError, "#{PASSKEY_ORIGIN} must be an origin such as https://play.example.org, not #{raw.inspect}" unless ok
+    # The form a browser sends: lower-case host, no user info, no default port. Anything else would fail every ceremony quietly.
+    ok &&= uri.userinfo.nil? && raw.to_s == "#{uri.scheme}://#{uri.host.downcase}#{uri.port == uri.default_port ? '' : ":#{uri.port}"}"
+    raise ArgumentError, "#{PASSKEY_ORIGIN} must be an origin as a browser writes it, such as https://play.example.org (lower case, no default port, no path), not #{raw.inspect}" unless ok
 
     raw.to_s
   end

@@ -3,7 +3,7 @@
 **Status:** Approved (2.0.x approved at Gate A on 2026-11-26; 1.2.1 was approved and shipped by #20)
 **Version:** 2.2.0
 **Created:** 2026-11-25
-**Last Updated:** 2026-11-26
+**Last Updated:** 2026-11-30
 **Issue:** #20, amended by #81
 **Branch:** `web/20-base-stylesheet`, then `web/81-cold-war-theme`
 

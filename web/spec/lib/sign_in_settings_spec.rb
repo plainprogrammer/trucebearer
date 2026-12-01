@@ -79,6 +79,13 @@ RSpec.describe SignInSettings do
         expect { SignInSettings.parse_origin!(bad) }.to raise_error(ArgumentError, /TRUCEBEARER_PASSKEY_ORIGIN/), bad.inspect
       end
       expect(SignInSettings.parse_origin!("http://localhost:3000")).to eq("http://localhost:3000")
+      expect(SignInSettings.parse_origin!("https://play.example.org:8443")).to eq("https://play.example.org:8443")
+    end
+
+    it "refuses an origin a browser would never send, because every passkey ceremony would then fail without an error: capitals, a default port, user info" do
+      [ "https://Play.Example.org", "https://play.example.org:443", "http://play.example.org:80", "https://user@play.example.org" ].each do |odd|
+        expect { SignInSettings.parse_origin!(odd) }.to raise_error(ArgumentError, /TRUCEBEARER_PASSKEY_ORIGIN/), odd
+      end
     end
   end
 end

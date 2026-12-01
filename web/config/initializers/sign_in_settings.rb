@@ -3,7 +3,7 @@
 require_relative "../../lib/sign_in_settings"
 
 # A malformed passkey origin stops the app with a clear message rather than failing every sign-in later.
-SignInSettings.parse_origin!(ENV[SignInSettings::PASSKEY_ORIGIN]) if SignInSettings.value(SignInSettings::PASSKEY_ORIGIN)
+SignInSettings.parse_origin!(SignInSettings.value(SignInSettings::PASSKEY_ORIGIN)) if SignInSettings.value(SignInSettings::PASSKEY_ORIGIN)
 
 # A mail setting is given but mail is off: say so, so nobody believes mail is on while the link and code go to the log.
 Rails.application.config.after_initialize do

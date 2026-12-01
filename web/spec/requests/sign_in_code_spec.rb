@@ -84,6 +84,26 @@ RSpec.describe "Signing in with a typed code", type: :request do
       end
     end
 
+    it "refuses the right code of a fresh row too, once the address has used its ten tries, while the new link works (AC-2.3a)" do
+      with_mail_on do
+        ask
+        right = code_in(mail)
+        2.times do
+          5.times { type wrong(right) }
+          travel 4.minutes
+        end
+        post "/sign-in/again"
+        fresh = code_in(mail)
+        link = token_in(mail)
+        type fresh
+
+        expect(didnt_work?).to be(true)
+        other = open_session
+        other.post "/sign-in/link", params: { token: link }
+        expect(other.response).to have_http_status(:see_other)
+      end
+    end
+
     it "forgets the tries after 24 hours" do
       with_mail_on do
         ask
@@ -95,6 +115,17 @@ RSpec.describe "Signing in with a typed code", type: :request do
 
       expect(response).to have_http_status(:see_other)
     end
+  end
+
+  it "signs in a signed-in browser as the account just proved, replacing its old session (AC-1.10)" do
+    old, old_row, = sign_in_session(make_account(email: "bob@example.org"))
+    with_mail_on do
+      ask("ann@example.org", browser: old)
+      type code_in(mail), browser: old
+    end
+
+    expect(Session.exists?(old_row.id)).to be(false)
+    expect(Session.last.account.email).to eq("ann@example.org")
   end
 
   describe "the browser that did not ask (AC-2.3, AC-2.3b)" do

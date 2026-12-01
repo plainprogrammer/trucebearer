@@ -13,14 +13,19 @@ class SignInLinksController < ApplicationController
 
   # Consuming the row, making the account when there is none, and starting the session are one transaction.
   def create
+    return invalid unless SignInLink.find_by_token_for(:sign_in, params[:token].to_s) # a junk token never takes the write lock
+
     made = nil
-    SignInLink.transaction do
+    redeemed = SignInLink.transaction do
       row = SignInLink.redeem_token(params[:token])
-      return invalid unless row
+      next false unless row
 
       account, made = SignInLink.account_for(row.email)
       start_session_for(account)
+      true
     end
+    return invalid unless redeemed # rendered outside the transaction, so no page is drawn while the write lock is held
+
     redirect_to(made ? new_account_passkey_path : root_path, status: :see_other)
   end
 

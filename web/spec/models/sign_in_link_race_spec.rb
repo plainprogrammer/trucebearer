@@ -26,6 +26,15 @@ RSpec.describe SignInLink, "under concurrent requests" do
     expect(row.reload.consumed_at).to be_present
   end
 
+  it "lets exactly one of two simultaneous redemptions of one link win (AC-1.3)" do
+    _row, token, = SignInLink.issue!("ann@example.org")
+
+    results = Array.new(4) { in_thread { SignInLink.redeem_token(token) } }.map(&:value)
+
+    expect(results.grep(Exception)).to be_empty
+    expect(results.compact.size).to eq(1)
+  end
+
   it "never lets the address's wrong tries pass the cap of 10, with 4 threads guessing at once" do
     row, = SignInLink.issue!("ann@example.org")
 

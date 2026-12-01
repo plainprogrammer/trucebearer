@@ -29,7 +29,7 @@ RSpec.describe "The account name", type: :request do
 
   it "clears the name for a blank, whitespace-only or invisible-only value, and for what is not text (AC-4.10, AC-4.11)" do
     account.update!(name: "Ann")
-    [ "", "   ", "​", "‍", [ "x" ], { "a" => "b" } ].each do |blank|
+    [ "", "   ", "\u200B", "\u200D", [ "x" ], { "a" => "b" } ].each do |blank|
       account.update!(name: "Ann")
       browser.patch "/account", params: { name: blank }
 

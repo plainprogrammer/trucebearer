@@ -116,6 +116,21 @@ RSpec.describe "Asking for a sign-in link", type: :request do
     end
   end
 
+  it "sends no-store with the 422, 429 and 401 answers too (AC-6.5)" do
+    post "/sign-in/email", params: { email: "nope" }
+    expect([ response.status, response.headers["Cache-Control"] ]).to match([ 422, /no-store/ ])
+
+    post "/sign-in/code", params: { sign_in_code: "12345678" }
+    expect([ response.status, response.headers["Cache-Control"] ]).to match([ 422, /no-store/ ])
+
+    post "/account/passkeys/options", as: :json
+    expect([ response.status, response.headers["Cache-Control"] ]).to match([ 401, /no-store/ ])
+
+    10.times { post "/sign-in/email", params: { email: "person@example.org" } }
+    post "/sign-in/email", params: { email: "person@example.org" }
+    expect([ response.status, response.headers["Cache-Control"] ]).to match([ 429, /no-store/ ])
+  end
+
   it "sends no-store with the request, the check page and the confirmation page (AC-6.5)" do
     post "/sign-in/email", params: { email: "ann@example.org" }
     expect(response.headers["Cache-Control"]).to include("no-store")

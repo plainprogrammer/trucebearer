@@ -10,6 +10,7 @@ Until the first release the list below is everything the app does, written as th
 ### Added
 
 - Accounts and sign-in (#42). A person can make an account, with an email address and an optional name, and sign in with a passkey or with an emailed link and a typed code. No password is stored. The first emailed link or code makes the account; the account page adds or removes passkeys, sets the name, signs out and signs out of other devices; a lost passkey is recovered by email. Sessions last 30 days from last use. An instance with no mail server writes the link and code to its log, and `bin/rails sign_in:link EMAIL=...` prints a link. Mail and the passkey origin are set by `TRUCEBEARER_SMTP_ADDRESS`, `TRUCEBEARER_MAIL_FROM`, `TRUCEBEARER_SMTP_PORT`, `TRUCEBEARER_SMTP_USERNAME`, `TRUCEBEARER_SMTP_PASSWORD` and `TRUCEBEARER_PASSKEY_ORIGIN` (`web/README.md`, "Signing in"). Guest play and the host link are unchanged. Adds the `webauthn` gem.
+
 ### Changed
 
 ### Fixed

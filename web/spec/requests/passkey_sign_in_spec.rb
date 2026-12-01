@@ -111,6 +111,15 @@ RSpec.describe "Signing in with a passkey", type: :request do
       expect_refused browser, none
     end
 
+    it "refuses an assertion for the first browser's challenge presented with a second browser's own nonce" do
+      _o, first = sign_in_assertion(browser)
+      second = open_session
+      second.post "/sign-in/passkey/options", as: :json # the second browser holds a challenge of its own
+      post_assertion(second, first)
+
+      expect(refused?(second)).to be(true)
+    end
+
     it "refuses a valid assertion presented a second time with the same cookie, the original cookie replayed" do
       _options, assertion = sign_in_assertion(browser)
       cookie = browser.cookies["passkey_nonce"]

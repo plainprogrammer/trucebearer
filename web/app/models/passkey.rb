@@ -20,12 +20,17 @@ class Passkey < ApplicationRecord
 
   # The new Passkey, or nil. The account's cap, a duplicate credential and every verification failure are all nil.
   def self.register!(account:, response:, challenge:, relying_party:)
-    return unless account.can_add_passkey? && credential_shape?(response)
+    return unless credential_shape?(response)
 
     credential = relying_party.verify_registration(response, challenge, user_verification: true)
     return unless credential && !exists?(external_id: credential.id)
 
-    account.passkeys.create!(external_id: credential.id, public_key: credential.public_key, sign_count: credential.sign_count, label: new_label)
+    # The cap is checked in the transaction that inserts, so two registrations at once cannot both take the last place.
+    transaction do
+      next unless account.can_add_passkey?
+
+      account.passkeys.create!(external_id: credential.id, public_key: credential.public_key, sign_count: credential.sign_count, label: new_label)
+    end
   rescue ActiveRecord::RecordNotUnique
     nil
   rescue StandardError => error

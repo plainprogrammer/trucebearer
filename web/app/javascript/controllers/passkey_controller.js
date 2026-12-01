@@ -18,6 +18,9 @@ export default class extends Controller {
 
   async run(event) {
     event.preventDefault()
+    if (this.running) return // a second tap would start a second ceremony and overwrite the first one's challenge
+    this.running = true
+    this.buttonTargets.forEach((button) => { button.disabled = true })
     this.show("")
     try {
       const options = await this.post(this.optionsUrlValue)
@@ -31,6 +34,9 @@ export default class extends Controller {
       this.show(error.name === "NotAllowedError"
         ? "That was cancelled. You can try again, or use the email link."
         : "That didn't work. You can try again, or use the email link.")
+    } finally {
+      this.running = false
+      this.buttonTargets.forEach((button) => { button.disabled = false })
     }
   }
 

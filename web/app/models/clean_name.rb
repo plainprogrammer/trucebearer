@@ -4,8 +4,8 @@
 # model that holds the name, and by a database check.
 module CleanName
   LIMIT = 40 # characters, counted after cleaning
-  CONTROLS = /[\p{Cc}\p{Cf}&&[^[:space:]‌‍]]/ # control and format characters, except whitespace and the two joiners
-  SPACES = /[[:space:]ᅟᅠㅤﾠ⠀]+/ # whitespace and the blank-looking fillers
+  CONTROLS = /[\p{Cc}\p{Cf}&&[^[:space:]\u200C\u200D]]/ # control and format characters, except whitespace and the two joiners
+  SPACES = /[[:space:]\u115F\u1160\u3164\uFFA0\u2800]+/ # whitespace and the blank-looking fillers
   VISIBLE = /[\p{L}\p{N}\p{P}\p{S}]/
 
   def self.call(value)

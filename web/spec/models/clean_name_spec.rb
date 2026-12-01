@@ -7,14 +7,14 @@ RSpec.describe CleanName do
     "Friday group" => "Friday group",
     "Dad's table" => "Dad's table",
     "  Friday\t\nnight   group  " => "Friday night group",
-    "Fri‮day" => "Friday",
-    "Fri​day" => "Friday",
+    "Fri\u202Eday" => "Friday",
+    "Fri\u200Bday" => "Friday",
     "Fri\u0000day" => "Friday",
-    "Friday ​ group" => "Friday group",
+    "Friday \u200B group" => "Friday group",
     "a\u0085b" => "a b",
-    "\u{1F468}‍\u{1F469}‍\u{1F467}" => "\u{1F468}‍\u{1F469}‍\u{1F467}"
+    "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}" => "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}"
   }
-  none = [ "", "   ", "\t\n", "​", "‍", "́", "ㅤ", "⠀", nil ]
+  none = [ "", "   ", "\t\n", "\u200B", "\u200D", "\u0301", "ㅤ", "⠀", nil ]
   not_text = [ [ "x" ], { "a" => "b" }, 5 ] # Active Record turns these into text before the model runs, so the controller cleans the raw parameter first
 
   it "keeps the limit at 40, the number the database checks say" do

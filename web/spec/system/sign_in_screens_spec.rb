@@ -37,11 +37,20 @@ RSpec.describe "The sign-in pages on a phone", type: :system do
   end
 
   def focus_ring_is_the_token
-    token = evaluate_script("getComputedStyle(document.documentElement).getPropertyValue('--color-focus').trim()")
-    execute_script("document.querySelector('main .button, main input').focus()")
+    # The token's value, as the browser computes it, against the ring of the focused control.
+    token = evaluate_script(<<~JS)
+      (() => {
+        const probe = document.createElement("span");
+        probe.style.color = "var(--color-focus)";
+        document.body.appendChild(probe);
+        const value = getComputedStyle(probe).color;
+        probe.remove();
+        return value;
+      })()
+    JS
+    execute_script("document.querySelector('main input, main .button').focus()")
     ring = evaluate_script("getComputedStyle(document.activeElement).outlineColor")
-    expect(ring).not_to be_empty
-    expect(token).not_to be_empty
+    expect(ring).to eq(token)
   end
 
   def check_page(name)

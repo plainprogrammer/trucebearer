@@ -1,7 +1,7 @@
 # Feature 042: Sign in with passkeys and an emailed link
 
 **Status:** Approved
-**Version:** 1.0.2
+**Version:** 1.0.3
 **Created:** 2026-11-30
 **Last Updated:** 2026-11-30
 **Issue:** #42 (decision: #32, closing comment of 30 November 2026)
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.0.3 | 2026-11-30 | Patch after the implementation review: FR-3 names `OtherSessionsController` for "Sign out of other devices" (`SessionsController` only signs out), and a passkey sign-in's ceremony also clears the pending-link and challenge cookies of a browser that signs in or out. No behaviour of the spec changes |
 | 1.0.2 | 2026-11-30 | Patch while planning (Opus plan review): AC-7.6 is proved by config text and unit specs, because nothing in the suite boots production; AC-7.9's warning is for a mail setting given while mail is off (`TRUCEBEARER_HOST` is set on every deploy, so it alone is no sign); AC-1.7's newline is inside the address (only spaces are trimmed); AC-4.13's "no log line" is one the app writes itself (Rails' own request log lists the posted `name`, as for a game's name, spec 121). No behaviour changes |
 | 1.0.1 | 2026-11-30 | Patch while planning: the plan chose the table for the challenge store (FR-1, FR-2), because the test environment has no Solid Cache database to prove an atomic delete on; and AC-9.5 and Story 11 say the stylesheet limit of spec 020 FR-1 moves from 32 KB to 34 KB (34,816 bytes), as spec 022 raised it before, because 315 bytes are left. No behaviour changes |
 | 1.0.0 | 2026-11-30 | Approved at Gate A by the coordinator under the maintainer's delegation. The maintainer chose option A for the caps (D6): keep 20 link requests per 24 hours per address and 10 wrong code tries per 24 hours per address, and accepted the two recorded lockout risks. The confirmation page for a link, account creation at first redemption and the pending cookie binding the typed code are accepted. No text change besides this row, the status and D6's mark |
@@ -284,7 +285,7 @@ Migrations create `accounts` (`email` string not null with a unique index and a 
 
 ### FR-3: Controllers, views and the browser
 
-`SignInsController` (the page), `SignInEmailsController` (the request), `SignInChecksController` (the check page), `SignInLinksController` (confirmation, redeem), `SignInCodesController`, `PasskeySignInsController`, `AccountsController` (`show` and `update`), `PasskeysController` (new, options, create, remove, destroy) and `SessionsController` (destroy and destroy-others), `SignInAgainsController`, each small. The views use `.field`, `.control`, `.button` and the new `.notice-page`; the confirmation page for removal uses the existing `shared/_confirm`. `passkey_controller.js` is the one Stimulus controller: it feature-detects, calls the options route, calls the browser's `navigator.credentials` and posts the credential's `toJSON()` with the CSRF token, then visits the returned path through Turbo.
+`SignInsController` (the page), `SignInEmailsController` (the request), `SignInChecksController` (the check page), `SignInLinksController` (confirmation, redeem), `SignInCodesController`, `PasskeySignInsController`, `AccountsController` (`show` and `update`), `PasskeysController` (new, options, create, remove, destroy) and `SessionsController` (destroy) and `OtherSessionsController` (destroy), `SignInAgainsController`, each small. The views use `.field`, `.control`, `.button` and the new `.notice-page`; the confirmation page for removal uses the existing `shared/_confirm`. `passkey_controller.js` is the one Stimulus controller: it feature-detects, calls the options route, calls the browser's `navigator.credentials` and posts the credential's `toJSON()` with the CSRF token, then visits the returned path through Turbo.
 
 ### FR-4: Mail and the log
 

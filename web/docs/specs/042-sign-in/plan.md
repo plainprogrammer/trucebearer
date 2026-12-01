@@ -658,3 +658,14 @@ CSS: `.notice-page` reuses `.stack` and `.prose` and adds only what they lack (a
 - **Spec coverage:** D1 to D16 and FR-1 to FR-5 each sit in a phase above (D1 in 2 and 6, D2 and D5 in 3, D3 and D12 in 5, D4 in 3 and 4, D6 in 3 to 5, D7 in 2, D8 in 2 and 8, D9 in 5, D10 in 3, D11 in 1, 3 and 4, D13 in 5 and 7, D14 and D15 in 2, D16 in 1). Stories 1 to 11 map to their phases in the headers. AC-8.2 (signed-in and signed-out identical game pages) is written in Phase 2 against the secrecy sweep.
 - **Risks, in order:** (1) the stylesheet total (the limit moves by amendment); (2) the gem's `RelyingParty` methods, read from the 3.5.1 source and proved by the first Phase 5 spec; (3) Kamal and an unset secret (`.kamal/secrets` gets the blank-when-unset line and the deploy spec checks it, since `bin/kamal config` does not resolve secrets); (4) a system spec's reliance on Chrome on CI, which the existing system specs already take; (5) the 24-hour mail cap counts rows, which Phase 3's spec names (AC-6.1).
 - **Parts added, one reason each:** `webauthn` (security code that must not be hand-written; Rails has no passkeys yet; the maintainer chose it in #32), `passkey_challenges` (single-use challenges need an atomic delete, and the test environment's cache is a memory store), `sign_in_links` and `sessions` (single use and sign-out need rows). No other gem, no job, no JavaScript library.
+
+## As built
+
+Where the code differs from the plan above, and why:
+
+- **Cancelled ceremonies in the browser specs** use a virtual authenticator with `user_verified: false` (the browser raises `NotAllowedError` at once), not `user_consenting: false`, which stalls in headless Chrome.
+- **One system spec file** (`spec/system/passkey_sign_in_spec.rb`) holds the add and sign-in examples; there is no separate `passkey_add_spec.rb`.
+- **The `[hidden]` rule** (`base.css`, outside every layer) is new: `.button`'s `display` otherwise kept a hidden passkey button visible. It counts toward the 1,000 byte budget of AC-9.5.
+- **The link confirmation page** puts the address in its heading ("Sign in as <address>") and uses a plain "Sign in" button, so a very long address wraps at 360 pixels; the page uses `.notice-page`.
+- **Passkey rows on the account page** are plain blocks with a "Remove" button, not list rows, so each is a 44 pixel target.
+- **After the implementation review** (Opus, read-only, one round, no blocking findings): the pending-link and challenge cookies are deleted at sign-in and sign-out; the passkey origin must be written as a browser writes it (lower case, no default port); the passkey cap is checked in the inserting transaction; a junk link token never takes the write lock; the passkey button is disabled while a ceremony runs; `CleanName` holds `\u` escapes, not the characters; and tests were added for the ACs the reviewer found thinly covered.

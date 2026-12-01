@@ -127,7 +127,7 @@ Class names follow the pattern of the base stylesheet: block, `__element`, `--va
 
 **Built with the re-theme:** `unit_icon`, `supply_center_icon`, `.mono`.
 
-**Account link (#42):** `.app-header__link` is the one link at the end of the header, 44 pixels tall: "Sign in", or "Account" once someone is signed in. `.notice-page` is a short message page with one form, such as "Check your email"; the sign-in pages, the account page and the add-a-passkey page are built from it and from `.field`, `.control` and `.button`. A hidden element stays hidden: `[hidden]` sits outside every layer, so a component's `display` cannot undo it.
+**Account link (#42):** `.app-header__link` is the one link at the end of the header, 44 pixels tall: "Sign in", or "Account" once someone is signed in. `.notice-page` is a short message page with one form: the "Check your email" page and the page that confirms a sign-in link use it. The sign-in, account, add-a-passkey and removal pages are built from `.stack`, `.field`, `.control` and `.button`. A hidden element stays hidden: `[hidden]` sits outside every layer, so a component's `display` cannot undo it.
 
 ### Playtest screens
 

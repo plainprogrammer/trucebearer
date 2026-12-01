@@ -266,6 +266,32 @@ RSpec.describe "Signing in by emailed link", type: :request do
     end
   end
 
+  describe "what a browser keeps of the sign-in around it" do
+    it "forgets the pending cookie and the passkey challenge cookie when it signs in, and when it signs out" do
+      with_mail_on do
+        ask
+        ask
+        post "/sign-in/link", params: { token: token_in(mail) }
+        expect(cookie_line(response, "sign_in_pending")).to match(/sign_in_pending=;|max-age=0|expires=Thu, 01 Jan 1970/i)
+
+        post "/account/passkeys/options", as: :json
+        expect(cookies["passkey_nonce"]).to be_present
+        delete "/session"
+        expect(cookie_line(response, "passkey_nonce")).to match(/passkey_nonce=;|max-age=0|expires=Thu, 01 Jan 1970/i)
+        get "/sign-in/check"
+        expect(response).to redirect_to("/sign-in")
+      end
+    end
+  end
+
+  it "keeps the pending cookie Secure under force_ssl (AC-1.12)" do
+    allow(Rails.configuration).to receive(:force_ssl).and_return(true)
+    https!
+    with_mail_on { ask }
+
+    expect(cookie_line(response, "sign_in_pending")).to match(/secure/i)
+  end
+
   describe "the session cookie (AC-5.4, AC-5.5)" do
     it "is signed, permanent, httponly and lax, holds a token whose digest is the row's, and is secure under force_ssl" do
       allow(Rails.configuration).to receive(:force_ssl).and_return(true)
