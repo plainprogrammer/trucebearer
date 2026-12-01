@@ -71,7 +71,9 @@
 
   /* ---- List: <ul class="list"> of <li><a|button|div class="list__row"> ---- */
   .list,
-  .seat-status {
+  .seat-status,
+  .timeline,
+  .event-log {
     margin: 0;
     padding: 0;
     overflow: hidden;
@@ -82,7 +84,9 @@
   }
 
   .list > li + li,
-  .seat-status > li + li {
+  .seat-status > li + li,
+  .timeline > li + li,
+  .event-log > li + li {
     border-top: var(--border-width) solid var(--color-border);
   }
 
@@ -141,6 +145,32 @@
     background: var(--color-page);
     box-shadow: inset 0 0 0 var(--border-width) var(--color-border);
   }
+
+  /* ---- Timeline (#50): a list's box ---- */
+  .timeline .event-log {
+    border-width: var(--border-width) 0 0;
+    border-radius: 0;
+  }
+
+  /* ---- Event log (#50): wrapping rows ---- */
+  .event-log__row { flex-wrap: wrap; }
+  .event-log__row a { padding-block: var(--space-3); }
+  .event-log__row .list { width: 100%; }
+
+  /* ---- Supply-center table (#50) ---- */
+  .sc-table {
+    width: 100%;
+    border-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sc-table :is(caption, th, td) {
+    padding: var(--space-2);
+    border-bottom: var(--border-width) solid var(--color-border);
+    text-align: start;
+  }
+
+  .sc-table :is(th, td):last-child { text-align: end; }
 
   /* ---- Field: label above the control, optional hint and error ---- */
   .field {
