@@ -80,7 +80,7 @@ Each pull request touches one side only. Root files change in pull requests of t
 
 ## Pull request media
 
-- `pr-media` is an orphan branch: it shares no history with `main` and holds one `<PR number>/` folder of screenshots and GIFs for each pull request that shows a change on screen.
+- `pr-media` is an orphan branch: it shares no history with `main` and holds one `<PR number>/` folder of screenshots and GIFs (with an MP4 of each clip) for each pull request that shows a change on screen.
 - A pull request description links the files by raw URL, `https://github.com/plainprogrammer/trucebearer/raw/pr-media/<N>/<file>`, where `<N>` is the pull request number.
 - The branch is never merged into `main`, and no media is committed to `main` or a feature branch.
 - `web/bin/pr-media` writes it. `web/README.md`, "Pull request media", has the steps.

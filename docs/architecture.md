@@ -40,12 +40,12 @@ Neither target includes the phase clock, the shared display or backups. Also out
   - `TRUCEBEARER_CABLE_ORIGINS`: not a secret. When it is unset, Rails allows live-update sockets only from the app's own address.
   - `TRUCEBEARER_TIME_ZONE`: not a secret. When it is unset or unknown, step-in notices use UTC.
   - `TRUCEBEARER_HOST`: not a secret. Required for a Kamal deploy: Kamal reads it when it renders `web/config/deploy.yml`, and a deploy fails when it is unset or blank. When the app runs without it, Rails allows any host. It is also what the emailed sign-in link is built from, never the request. `web/README.md` has the details.
-  - `TRUCEBEARER_SMTP_ADDRESS`: not a secret, optional. The host name of the mail server. Mail is on only when this, `TRUCEBEARER_MAIL_FROM` and `TRUCEBEARER_HOST` are all set.
+  - `TRUCEBEARER_SMTP_ADDRESS`: not a secret, optional. The host name of the mail server. Mail is on only when this, `TRUCEBEARER_MAIL_FROM` and `TRUCEBEARER_HOST` are all set and not blank.
   - `TRUCEBEARER_MAIL_FROM`: not a secret, optional. The From address of the sign-in email.
   - `TRUCEBEARER_SMTP_PORT`: not a secret, optional. The mail server's port. It is 587 (STARTTLS) when unset, and 465 uses implicit TLS.
   - `TRUCEBEARER_SMTP_USERNAME`: not a secret, optional. Left out for a server that needs none.
   - `TRUCEBEARER_SMTP_PASSWORD`: a secret, optional. Left out for a server that needs none.
-  - `TRUCEBEARER_PASSKEY_ORIGIN`: not a secret, optional. The one origin passkeys are made and checked for, such as `https://play.example.org`. A scheme and a host, no path and no trailing slash, or the app stops at start. When it is unset, it is `https://` plus `TRUCEBEARER_HOST`, and with neither set it is the address the page was served from, so set it on an instance that strangers can reach. Choose it once: changing it makes every existing passkey unusable, and the emailed link still signs people in.
+  - `TRUCEBEARER_PASSKEY_ORIGIN`: not a secret, optional. The one origin passkeys are made and checked for, such as `https://play.example.org`. A scheme and a host, no path and no trailing slash, or the app stops at start. When it is unset, it is `https://` plus `TRUCEBEARER_HOST`, and with neither set it is the address the page was served from, which leaves the check to the browser alone. Choose it once: changing it makes every existing passkey unusable, but the emailed link still signs people in.
   - `TRUCEBEARER_MODIFICATIONS`: not a secret, optional. One line of plain text saying how this instance differs from the published program. Setting it makes the About page say the instance is modified.
   - `TRUCEBEARER_MODIFIED_ON`: not a secret, optional. The date of the most recent modification, `YYYY-MM-DD`.
   - `TRUCEBEARER_OPERATOR_CONTACT`: not a secret, optional. How to reach the operator, as plain text. The About page shows it whether or not the instance is modified.

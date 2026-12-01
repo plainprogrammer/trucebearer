@@ -12,7 +12,7 @@
 
 ## Screenshots
 
-<!-- Web pull requests that change a screen or an interaction: phone-width screenshots and a short GIF, published with `bin/pr-media <PR number>` (see `web/README.md`, "Pull request media"). Otherwise write "No visible change". -->
+<!-- Web pull requests that change a screen or an interaction: phone-width screenshots and, for an interaction, a short GIF, published with `bin/pr-media <PR number>` (see `web/README.md`, "Pull request media"). Otherwise write "No visible change". -->
 
 ## Checklist
 
