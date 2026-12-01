@@ -15,6 +15,10 @@ module RulesEngine
                     TA::Order::Convoy, TA::Order::Retreat, TA::Order::Disband, TA::Order::Build ].freeze
   private_constant :ORDER_CLASSES
 
+  # One power's adjustment numbers. The gem's AdjustmentCount has no hash form, so the app keeps these plain values and stores
+  # nothing (spec 046 D4).
+  Count = Data.define(:power, :centers, :units, :builds, :disbands)
+
   class << self
     def starting_position = TA::Map.classic.starting_position
 
@@ -36,20 +40,22 @@ module RulesEngine
 
     def adjudicate(position, orders) = TA.adjudicate(position, orders)
 
-    # The playtest's own rule for the phase that follows a reveal (spec 022 D3). It stays until #46 builds the phase
-    # sequence on the gem's next-phase step (spec 045 D1). Dislodged units leave the board, standoffs are cleared, and
-    # ownership is kept. Spring becomes fall of the same year, and fall becomes spring of the next. The position must be
-    # the retreat position an adjudication returns. The message names no order.
-    def next_movement_position(position)
-      unless position.is_a?(TA::Position) && position.phase == :retreat
-        phase = position.respond_to?(:phase) ? position.phase.inspect : "none"
-        raise InvalidInput, "the next phase is built from a retreat position, got #{position.class} with phase #{phase}"
-      end
+    # What the gem works out after each phase: the next position, a solo winner, and :adjustment when that phase was skipped
+    # (interface.md "The next phase"). Callers read position, winner and skipped from the result and name no gem class. It is a
+    # pure function of the position an adjudication returned, so it gives the same answer every time it is asked (spec 046 D3, D11).
+    def next_phase(position) = TA.next_phase(position)
 
-      season, year = position.season == :spring ? [ :fall, position.year ] : [ :spring, position.year + 1 ]
-      TA::Position.new(map: position.map, season: season, year: year, phase: :movement, units: position.units,
-                       ownership: position.ownership, dislodged_units: [], standoffs: [])
+    # The builds a power may legally give in an adjustment position, as the gem's order objects (spec 046 D4).
+    def legal_builds(position, power) = TA.legal_builds(position, power.to_sym)
+
+    def adjustment_counts(position)
+      TA.adjustment_counts(position).map do |count|
+        Count.new(power: count.power.to_s, centers: count.centers, units: count.units, builds: count.builds, disbands: count.disbands)
+      end
     end
+
+    # The supply centers that win a game alone: the map's own threshold, never a number of the app's (spec 046 D11).
+    def victory_centers = TA::Map.classic.victory_centers
 
     def legal_orders(position, unit) = TA.legal_orders(position, unit)
 

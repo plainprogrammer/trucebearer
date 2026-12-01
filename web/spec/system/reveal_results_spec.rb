@@ -160,3 +160,70 @@ RSpec.describe "Revealing results to every phone", type: :system do
     end
   end
 end
+
+# Spec 046 Stories 1 and 2 in a browser: a retreat phase played on a phone, from the picker to the next phase. The host's own phone is a
+# second session, as in the examples above, and the engine adjudicates for real, so nothing here is made up in the results.
+RSpec.describe "Playing a retreat phase on a phone", type: :system do
+  include ResultsFixtures
+
+  def measure(label) # nothing scrolls sideways, no control under 44 by 44, as the examples above
+    widths = evaluate_script("({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth })")
+    expect(widths["scroll"]).to be <= widths["client"], "#{label} scrolls sideways"
+    small = evaluate_script(<<~JS)
+      Array.from(document.querySelectorAll(":is(main, .app-actions) :is(a:not(p a), button, input:not([type=hidden]))")).filter((el) => {
+        const r = el.getBoundingClientRect(); return r.width < 43.5 || r.height < 43.5;
+      }).map((el) => el.className || el.tagName)
+    JS
+    expect(small).to be_empty, "#{label}: controls under 44 by 44: #{small.join(', ')}"
+  end
+
+  it "retreats a dislodged army, reveals, shows the retreat in the results and opens the next phase (AC-1.1, AC-2.1, AC-2.2, AC-6.1)" do
+    started = Game.start!(power: "england")
+    game = started.game
+    id = game.public_id
+    game.open_phase.update_columns(position: rules_position(units: [ %i[germany army vie] ], dislodged: [ %i[austria army vie boh] ],
+                                                            ownership: { vie: :germany }, phase: "retreat"))
+    austria = game.take_seat!("austria").last
+
+    with_viewport(390) do
+      visit "/games/#{id}/seat-link?token=#{austria}"
+      visit "/games/#{id}"
+      expect(page).to have_css(".phase-header__title", text: /spring 1901 · retreat/i)
+      click_link "Enter orders"
+      expect(page).to have_css(".unit-row__order", text: "disbands")
+      measure("the retreat order screen")
+
+      click_link "Army in Vienna"
+      click_link "Retreat"
+      expect(page).to have_css("h1", text: "Retreat where?")
+      measure("the retreat destinations")
+      click_button "Galicia"
+      expect(page).to have_css("h1", text: "Your orders")
+      expect(page).to have_css(".unit-row__order", text: "Retreat to Galicia (GAL)")
+      click_button "Submit orders"
+      expect(page).to have_css(".banner--info", text: "Submitted.")
+      measure("the submitted retreat order screen")
+    end
+
+    Capybara.using_session(:host) do
+      with_viewport(390) do
+        visit "/games/#{id}/host-link?token=#{started.host_token}"
+        click_on "Reveal orders"
+        click_button "Reveal orders"
+        expect(page).to have_css(".banner--info", text: "Spring 1901 · Retreat was revealed. It is now Fall 1901 · Movement.")
+      end
+    end
+
+    with_viewport(390) do
+      visit "/games/#{id}/phases/1/results"
+      expect(page).to have_css("section[data-results] .result-row__order", text: "Retreat to Galicia (GAL)")
+      expect(page).to have_css("section[data-results] .outcome-tag", text: "Succeeded")
+      measure("the retreat results page")
+
+      visit "/games/#{id}"
+      expect(page).to have_css(".phase-header__title", text: /fall 1901 · movement/i)
+      expect(page).to have_link("Enter orders")
+    end
+    expect(game.reload.open_phase.number).to eq(2)
+  end
+end

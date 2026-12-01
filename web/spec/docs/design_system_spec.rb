@@ -91,4 +91,25 @@ RSpec.describe "The design-system document (AC-9.1, 9.2)" do
     expect(line).not_to be_nil, "no catalog line names .segmented with #27 and built"
     expect(line).to include("shared/_segmented")
   end
+
+  it "lists the adjustment counter of Issue 46 as built, and the parts it shares as used by retreats, builds and disbands (spec 046 AC-8.2)" do
+    line = doc.lines.find { |l| l.include?("`.adjust-count`") && l.include?("#46") && l.match?(/built/i) }
+
+    expect(line).not_to be_nil, "no catalog line names .adjust-count with #46 and built"
+    expect(line).to include("seat_orders/_adjust_count").and include("Build 2").and include("Disband 1")
+    expect(doc.lines.find { |l| l.include?("`.adjust-count`") && l.match?(/\| #46\s*\|\s*$/) }).to be_nil # no longer a row of the 1.0 table
+
+    %w[.unit-row .picker].each do |klass|
+      row = doc.lines.find { |l| l.include?("`#{klass}`") && l.include?("#23") }
+      expect(row).to include("retreats, builds and disbands"), "the #{klass} row does not say retreats, builds and disbands use it"
+    end
+  end
+
+  it "says the seat state \"Nothing to do\" is a word with no glyph (spec 046 AC-8.2)" do
+    seat_status = doc.lines.find { |l| l.include?("`.seat-status`") && l.include?("#24") }
+    expect(seat_status).to include("Nothing to do").and include("no glyph")
+
+    glyphs = doc[/### Glyphs \(#82\).*?(?=\n### |\n## |\z)/m].to_s
+    expect(glyphs).to include("Nothing to do").and include("no glyph")
+  end
 end

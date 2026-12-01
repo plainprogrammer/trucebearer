@@ -1,0 +1,5 @@
+<%# The one line for a skipped adjustment phase (spec 046 D8). It is read from the gem again, never stored. locals: game %>
+<% if game.adjustment_skipped? %>
+  <%# The wrapper lets a .stack space the banner, as for the board notice. %>
+  <div><%= render "shared/banner", kind: "info", marker: "skipped-adjustment", text: "No adjustment phase this year: nobody has builds or disbands due." %></div>
+<% end %>

@@ -87,31 +87,39 @@ RSpec.describe Phase, "under concurrent requests" do
     holder.join
   end
 
-  it "adjudicates once when two reveals of the same phase arrive together (AC-4.9)" do
-    entered = Queue.new
-    gate = Queue.new
-    waited = Queue.new
-    calls = []
-    hold_adjudication(entered: entered, gate: gate, calls: calls)
-    id = phase_id
-    first = second = nil
+  # Spec 022 AC-4.9 for each phase type (spec 046 AC-1.8): one reveal wins, the other finds the phase revealed, one next phase exists.
+  {
+    "a movement phase" => nil,
+    "a retreat phase" => -> { rules_position(units: [ %i[germany army vie] ], phase: "retreat", dislodged: [ %i[austria army vie boh] ]) },
+    "an adjustment phase" => -> { rules_position(units: [ %i[germany army pru] ], ownership: { kie: :germany, mun: :germany, war: :germany }, season: "fall", phase: "adjustment") }
+  }.each do |kind, position|
+    it "adjudicates once when two reveals of #{kind} arrive together (AC-4.9, spec 046 AC-1.8)" do
+      Phase.find(phase_id).update_columns(position: instance_exec(&position)) if position
+      entered = Queue.new
+      gate = Queue.new
+      waited = Queue.new
+      calls = []
+      hold_adjudication(entered: entered, gate: gate, calls: calls)
+      id = phase_id
+      first = second = nil
 
-    first = in_thread { Phase.find(id).reveal! }
-    expect(entered.pop(timeout: 10)).to be(true) # the first reveal is inside the adjudication, holding the lock
-    second = in_waiting_thread(waited) { Phase.find(id).reveal! }
-    expect(waited.pop(timeout: 10)).to be(true) # the second had to wait for the lock
-    expect(second).to be_alive
+      first = in_thread { Phase.find(id).reveal! }
+      expect(entered.pop(timeout: 10)).to be(true) # the first reveal is inside the adjudication, holding the lock
+      second = in_waiting_thread(waited) { Phase.find(id).reveal! }
+      expect(waited.pop(timeout: 10)).to be(true) # the second had to wait for the lock
+      expect(second).to be_alive
 
-    gate << true
-    results = [ first.value, second.value ]
+      gate << true
+      results = [ first.value, second.value ]
 
-    expect(results).to eq([ Phase::Reveal.new(status: :revealed), Phase::Reveal.new(status: :already) ])
-    expect(calls.size).to eq(1)
-    expect(Phase.where(game_id: game.id).order(:number).pluck(:number, :revealed_at).map { |number, at| [ number, at.nil? ] })
-      .to eq([ [ 1, false ], [ 2, true ] ])
-  ensure
-    gate << true
-    [ first, second ].compact.each { |thread| thread.join(10) } # nothing may still be writing when the clean-up runs
+      expect(results).to eq([ Phase::Reveal.new(status: :revealed), Phase::Reveal.new(status: :already) ])
+      expect(calls.size).to eq(1)
+      expect(Phase.where(game_id: game.id).order(:number).pluck(:number, :revealed_at).map { |number, at| [ number, at.nil? ] })
+        .to eq([ [ 1, false ], [ 2, true ] ])
+    ensure
+      gate << true
+      [ first, second ].compact.each { |thread| thread.join(10) } # nothing may still be writing when the clean-up runs
+    end
   end
 
   it "refuses a save that was waiting for the lock when the reveal committed, and stores nothing (AC-6.4)" do

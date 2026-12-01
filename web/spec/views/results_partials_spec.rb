@@ -95,7 +95,7 @@ RSpec.describe "results partials", type: :view do
     phase = revealed_phase_with(game, dislodged: [ %w[england fleet lon] ], outcomes: [ [ order("hold", "england", "lon"), :held, true, true ] ])
 
     expect(draw(phase, kind: :host, banners: true).css("[data-dislodged]").size).to eq(draw(phase, kind: :host).css(".outcome-tag--dislodged").size)
-    expect(draw(phase, kind: :host, banners: true).at_css("[data-dislodged]").text).to eq("Warning: England's fleet in LON was dislodged. Settle it by hand.")
+    expect(draw(phase, kind: :host, banners: true).at_css("[data-dislodged]").text).to eq("Warning: England's fleet in LON was dislodged. It retreats or disbands in the next phase.")
     expect(draw(phase, kind: :host, banners: false).css("[data-dislodged]")).to be_empty
   end
 
@@ -117,5 +117,71 @@ RSpec.describe "results partials", type: :view do
     expect(draw(phase, skip: true).at_css("h2").text).to eq("Results: Spring 1901 · Movement")
     expect(draw(phase, skip: true).at_css("a[href='#enter-orders']").text).to eq("Skip to orders")
     expect(draw(phase).at_css("a[href='#enter-orders']")).to be_nil
+  end
+
+  # Spec 046 D12 over the real engine: a retreat phase's rows say who retreated, where, and what became of it.
+  describe "a retreat phase's rows (spec 046 AC-6.1, AC-6.2, AC-6.4, AC-6.7)" do
+    def retreat_rows(orders:, dislodged:, units:)
+      phase = reveal_position!(game, units: units, orders: orders, phase: "retreat", dislodged: dislodged)
+      rows_by_key(draw(phase))
+    end
+
+    def retreat(power, at, to, coast = nil) = [ :retreat, power, at, { destination: { "province" => to.to_s, "coast" => coast } } ]
+
+    it "heads a retreat with the dislodged unit, its order line and its tag, and notes nothing" do
+      rows = retreat_rows(units: [ %i[germany army vie] ], dislodged: [ %i[austria army vie boh] ], orders: [ retreat(:austria, :vie, :gal) ])
+      row = rows[%w[austria vie]]
+
+      expect(row.at_css(".result-row__unit").text.squish).to eq("Army in Vienna (VIE)")
+      expect(row.at_css(".result-row__order").text).to eq("Retreat to Galicia (GAL)")
+      expect(row.css(".outcome-tag").map(&:text)).to eq([ "Succeeded" ])
+      expect(row.at_css(".unit-icon")).to be_present
+      expect(row.at_css(".result-row__note")).to be_nil
+    end
+
+    it "names a fleet's coast in words, and draws the fleet that was dislodged and not the army that took its province" do
+      rows = retreat_rows(units: [ %i[germany army bre] ], dislodged: [ [ :france, :fleet, :mao, :bre ] ], orders: [ retreat(:france, :mao, :spa, "sc") ])
+      row = rows[%w[france mao]]
+
+      expect(row.at_css(".result-row__unit").text.squish).to eq("Fleet in Mid-Atlantic Ocean (MAO)")
+      expect(row.at_css(".result-row__order").text).to eq("Retreat to Spain (SPA), south coast")
+    end
+
+    it "tags a bounced retreat and says the unit was disbanded" do
+      rows = retreat_rows(units: [ %i[germany army vie], %i[germany army war] ], dislodged: [ %i[austria army vie boh], %i[russia army war pru] ],
+                          orders: [ retreat(:austria, :vie, :gal), retreat(:russia, :war, :gal) ])
+
+      %w[vie war].zip(%w[austria russia]).each do |province, power|
+        row = rows[[ power, province ]]
+        expect(row.css(".outcome-tag").map(&:text)).to eq([ "Bounced" ]), province
+        expect(row.at_css(".result-row__note").text).to eq("Bounced, so it was disbanded"), province
+      end
+    end
+
+    it "reads a disband as one, and an implied disband as removed because no order was given" do
+      rows = retreat_rows(units: [ %i[germany army vie], %i[germany army war] ], dislodged: [ %i[austria army vie boh], %i[russia army war pru] ],
+                          orders: [ [ :disband, :austria, :vie, {} ] ])
+      given, implied = rows[%w[austria vie]], rows[%w[russia war]]
+
+      expect(given.at_css(".result-row__order").text).to eq("Disband")
+      expect(given.css(".outcome-tag").map(&:text)).to eq([ "Disbanded" ])
+      expect(given.at_css(".result-row__note")).to be_nil
+      expect(implied.at_css(".result-row__order").text).to eq("Disband")
+      expect(implied.css(".outcome-tag").map(&:text)).to eq([ "Disbanded" ])
+      expect(implied.at_css(".result-row__note").text).to eq("Removed (no order given)")
+    end
+
+    it "keeps 'No valid order, so it held' for an implied hold in a movement phase" do
+      phase = revealed_phase_with(game, outcomes: [ [ order("hold", "england", "lon"), :held, false, false ] ])
+      expect(draw(phase).at_css(".result-row__note").text).to eq("No valid order, so it held")
+    end
+  end
+
+  it "words the banner of a dislodged unit as one that retreats or disbands in the next phase (spec 046 AC-6.5)" do
+    phase = revealed_phase_with(game, dislodged: [ %w[england fleet lon] ], outcomes: [ [ order("hold", "england", "lon"), :held, true, true ] ])
+    text = draw(phase, kind: :host, banners: true).at_css("[data-dislodged]").text
+
+    expect(text).to eq("Warning: England's fleet in LON was dislodged. It retreats or disbands in the next phase.")
+    expect(text).not_to include("by hand")
   end
 end

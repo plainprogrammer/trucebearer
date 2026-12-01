@@ -143,4 +143,118 @@ RSpec.describe OrderChoices do
     expect(how.back).to eq("kind" => "support")
     expect(how.trail.map { |t| [ t.words, t.province ] }).to eq([ [ "Support", nil ], [ "Fleet in", "edi" ] ])
   end
+  # Spec 046 Story 2: a dislodged unit's picker. The retreat orders are the gem's own legal orders; the disband comes first.
+  describe "for a dislodged unit (spec 046 AC-2.2, AC-2.3)" do
+    let(:retreat) do
+      rules_position(units: [ [ :germany, :army, :ser ], [ :germany, :army, :tyr ] ], phase: "retreat",
+                     dislodged: [ [ :austria, :army, :vie, :boh ], [ :italy, :fleet, :gol, :tys ], [ :france, :fleet, :mao, :bre ] ])
+    end
+
+    def dislodged_unit(position, province) = position.dislodged_units.map(&:unit).find { |u| u.location.province == province.to_sym }
+
+    def retreat_choices(province, ordered: false, position: retreat) = OrderChoices.new(position, dislodged_unit(position, province), ordered: ordered)
+
+    def retreat_legal(province) = RulesEngine.legal_orders(retreat, dislodged_unit(retreat, province)).map { |order| JSON.generate(order.to_h) }
+
+    it "reaches exactly the gem's legal orders of every dislodged unit, none missing, none extra, none twice" do
+      %w[vie gol mao].each do |province|
+        expect(saves_reachable(retreat_choices(province, ordered: true)).reject(&:empty?)).to match_array(retreat_legal(province)), province
+      end
+    end
+
+    it "offers Retreat when the unit has an option, Disband, and No order (disbands) only when an order is saved" do
+      step = retreat_choices("vie").step({})
+      expect(step.title).to eq("What should it do?")
+      expect(step.choices.map(&:words)).to eq([ "Retreat", "Disband" ])
+      expect(step.choices.first.draft).to eq("kind" => "retreat")
+      expect(JSON.parse(step.choices.last.save)).to include("type" => "disband", "at" => "vie")
+      expect(retreat_choices("vie", ordered: true).step({}).choices.map(&:words)).to eq([ "Retreat", "Disband", "No order (disbands)" ])
+      expect(retreat_choices("vie", ordered: true).step({}).choices.last.save).to eq("")
+    end
+
+    it "leaves Retreat out for a unit whose only legal order is the disband" do
+      boxed = rules_position(units: [ [ :germany, :army, :boh ], [ :germany, :army, :gal ], [ :germany, :army, :tyr ], [ :germany, :army, :tri ], [ :germany, :army, :bud ] ],
+                             phase: "retreat", dislodged: [ [ :austria, :army, :vie, :boh ] ])
+      expect(retreat_choices("vie", position: boxed).step({}).choices.map(&:words)).to eq([ "Disband" ])
+    end
+
+    it "lists the destinations the gem names for that unit and no others, each saving a retreat" do
+      step = retreat_choices("vie").step("kind" => "retreat")
+      expected = RulesEngine.legal_orders(retreat, dislodged_unit(retreat, :vie)).map(&:to_h).select { |h| h["type"] == "retreat" }.map { |h| h["destination"]["province"] }
+
+      expect(step.title).to eq("Retreat where?")
+      expect(step.trail.map(&:words)).to eq([ "Retreat" ])
+      expect(step.back).to eq({})
+      expect(step.choices.map(&:province)).to eq(expected)
+      expect(step.choices.map { |c| JSON.parse(c.save)["type"] }.uniq).to eq([ "retreat" ])
+    end
+
+    it "links a split-coast destination to a Which coast? step and names the coast of a single-coast one" do
+      mao = retreat_choices("mao").step("kind" => "retreat")
+      spain = mao.choices.find { |c| c.province == "spa" }
+      expect(spain.draft).to eq("kind" => "retreat", "to" => "spa")
+      expect(spain.save).to be_nil
+
+      coast = retreat_choices("mao").step(spain.draft)
+      expect(coast.title).to eq("Which coast?")
+      expect(coast.trail.map { |t| [ t.words, t.province ] }).to eq([ [ "Retreat to", "spa" ] ])
+      expect(coast.back).to eq("kind" => "retreat")
+      expect(coast.choices.map(&:words)).to eq([ "North coast (NC)", "South coast (SC)" ])
+
+      gol = retreat_choices("gol").step("kind" => "retreat").choices.find { |c| c.province == "spa" }
+      expect(gol.note).to eq("south coast")
+    end
+
+    it "gives nil for a draft that is not a legal choice of a retreat" do
+      choices = retreat_choices("vie")
+      [ { "kind" => "move" }, { "kind" => "retreat", "to" => "xyz" }, { "kind" => "retreat", "to" => "bud" }, { "kind" => "support" },
+        { "bad" => "1" }, { "kind" => 1 } ].each do |draft|
+        expect(choices.step(draft)).to be_nil, draft.inspect
+      end
+    end
+  end
+
+  # Spec 046 AC-3.6: a unit of a power with a disband due has one step, "Disband".
+  describe "a unit in an adjustment phase (spec 046 D10)" do
+    let(:adjustment) do
+      rules_position(units: [ [ :france, :army, :par ], [ :france, :fleet, :bre ] ], ownership: { par: :france }, phase: "adjustment", season: "fall")
+    end
+
+    def disband_choices(province, ordered: false)
+      OrderChoices.new(adjustment, adjustment.units.find { |u| u.location.province.to_s == province }, ordered: ordered)
+    end
+
+    it "offers Disband, saving the unit's disband, and nothing else" do
+      step = disband_choices("par").step({})
+
+      expect(step.choices.map(&:words)).to eq([ "Disband" ])
+      expect(step.choices.map(&:save)).to eq([ json_of(rules_order(:disband, :france, :par)) ])
+      expect(step.choices.map(&:draft)).to all(be_nil)
+      expect(step.back).to be_nil
+    end
+
+    it "offers No disband (keeps it) as well, saving a blank, only when a disband is saved" do
+      step = disband_choices("bre", ordered: true).step({})
+
+      expect(step.choices.map(&:words)).to eq([ "Disband", "No disband (keeps it)" ])
+      expect(step.choices.last.save).to eq("")
+    end
+
+    it "gives nil for any draft, in a unit of either type" do
+      %w[par bre].each do |province|
+        [ { "kind" => "move" }, { "kind" => "retreat" }, { "bad" => "1" } ].each do |draft|
+          expect(disband_choices(province).step(draft)).to be_nil, "#{province} #{draft.inspect}"
+        end
+      end
+    end
+
+    it "reaches exactly the unit's legal orders" do
+      %w[par bre].each do |province|
+        unit = adjustment.units.find { |u| u.location.province.to_s == province }
+        legal = RulesEngine.legal_orders(adjustment, unit).map { |order| JSON.generate(order.to_h) }
+
+        expect(saves_reachable(disband_choices(province, ordered: true)).reject(&:empty?)).to match_array(legal)
+      end
+    end
+  end
 end

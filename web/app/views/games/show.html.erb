@@ -3,14 +3,25 @@
 <div class="stack">
   <h1>You hold <%= power_name(@seat.power) %></h1>
   <%= render "phases/header", phase: @phase, power: @seat.power %>
-  <%= render "results/live", game: @game, phase: @phase %>
-  <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: @earlier, banners: false, skip: true if @results %>
-  <p><%= @ordered %> of <%= @units %> units ordered.</p>
-  <%= render "step_ins/notices", seat: @seat, phase: @phase %>
-  <%= render "positions/notice", game: @game, phase: @phase %>
-  <%= link_to "Enter orders", game_seat_orders_path(@game.public_id, @phase.number), class: "button", id: "enter-orders" %>
-  <p>Keep this page. The host reveals each phase when the table is ready.</p>
-  <%= render "phases/status", game: @game, phase: @phase, level: 2 %>
+  <% if @over %>
+    <%# No order, status or live results in an over game: the last results are the page's one thing to read (spec 046 D11, AC-7.5). %>
+    <%= render "shared/game_over", game: @game %>
+    <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: @earlier, banners: false, skip: false, game_over: false if @results %>
+  <% else %>
+    <%= render "results/live", game: @game, phase: @phase %>
+    <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: @earlier, banners: false, skip: true if @results %>
+    <% unless @duties.idle? %><p><%= @ordered %> of <%= @units %> <%= @duties.order_kind == :build || @duties.order_kind == :disband ? "#{@duties.order_kind}s chosen" : "units ordered" %>.</p><% end %>
+    <%= render "step_ins/notices", seat: @seat, phase: @phase %>
+    <%= render "positions/notice", game: @game, phase: @phase %>
+    <%= render "phases/skipped_note", game: @game %>
+    <% if @duties.idle? %>
+      <% @duties.reasons.each do |reason| %><p><%= reason %></p><% end %>
+    <% else %>
+      <%= link_to "Enter orders", game_seat_orders_path(@game.public_id, @phase.number), class: "button", id: "enter-orders" %>
+    <% end %>
+    <p>Keep this page. The host reveals each phase when the table is ready.</p>
+    <%= render "phases/status", game: @game, phase: @phase, level: 2 %>
+  <% end %>
   <% if @host %>
     <section class="host-section stack" aria-labelledby="host-link-heading">
       <h2 id="host-link-heading">Host</h2>

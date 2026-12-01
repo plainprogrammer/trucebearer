@@ -31,6 +31,7 @@ class StepInsController < ApplicationController
     @phase = find_phase(@game)
     current = @game.current_phase
     return stranger!(@game) unless @phase && @phase.number <= current.number
+    return game_over! if @game.over?
     return if @phase.open?
 
     flash[:banner] = { "kind" => "info", "text" => "That phase was already revealed. Check the new phase and confirm again." }

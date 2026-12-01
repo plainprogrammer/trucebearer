@@ -45,8 +45,10 @@ class SeatOrdersController < ApplicationController
   end
 
   def load_page
-    @units = @phase.position.units.select { |unit| unit.power.to_s == @seat.power }.sort_by { |unit| unit.location.province.to_s }
+    @duties = Duties.for(@phase.position, @seat.power)
+    @units = @duties.orderable_units.sort_by { |unit| unit.location.province.to_s }
     @stored = @seat.orders_for(@phase)
+    @ordered = @seat.ordered_count(@phase, among: @duties.order_provinces)
     @submitted = @seat.submitted?(@phase)
   end
 

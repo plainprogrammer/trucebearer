@@ -67,6 +67,8 @@ RSpec.describe "The status payload", type: :channel do
   let(:busy) { busy_run[:broadcasts] }
   let(:catch_ups) { (quiet_run[:catch_ups] + busy_run[:catch_ups]).map(&:first) }
 
+  NOTHING_TO_DO = "Nothing to do".freeze # the third state is a word with no glyph (spec 046 D7, spec 082)
+
   def power_ids = %w[austria england france germany italy russia turkey]
 
   # Spec 082 D10: the one thing a state span may hold besides its word is the glyph for that word, byte for byte as the helper draws it.
@@ -86,7 +88,7 @@ RSpec.describe "The status payload", type: :channel do
     inners = payload.scan(%r{<span class="seat-status__state">(.*?)</span>}m).flatten
     found << "state spans not all glyph-checked" unless inners.size == 7 # a span written another way would otherwise skip the check
     inners.each do |inner|
-      found << "state span is not a glyph and its word" unless glyph_by_word.any? { |word, svg| inner == "#{svg}#{word}" }
+      found << "state span is not a glyph and its word" unless glyph_by_word.any? { |word, svg| inner == "#{svg}#{word}" } || inner == NOTHING_TO_DO
     end
 
     stream = streams.first
@@ -110,7 +112,8 @@ RSpec.describe "The status payload", type: :channel do
       found << "badge" unless badge.name == "span" && badge["class"] == "power-badge power-badge--#{row['data-power']}" &&
                               badge.attributes.keys == [ "class" ] && badge.text == row["data-power"].capitalize && badge.element_children.empty?
       found << "state" unless state.name == "span" && state["class"] == "seat-status__state" && state.attributes.keys == [ "class" ] &&
-                              [ "Submitted", "Not submitted" ].include?(state.text) && state.element_children.map(&:name) == [ "svg" ]
+                              (([ "Submitted", "Not submitted" ].include?(state.text) && state.element_children.map(&:name) == [ "svg" ]) ||
+                               (state.text == NOTHING_TO_DO && state.element_children.empty?))
     end
     found
   end
@@ -149,6 +152,61 @@ RSpec.describe "The status payload", type: :channel do
       (provinces + words).each { |word| expect(text).not_to match(/\b#{Regexp.escape(word)}\b/i), word }
       # The two glyph drawings hold digits (a size, path data) and are the only place any may be (spec 082 D10).
       expect(glyph_by_word.values.reduce(payload) { |text, svg| text.gsub(svg, "") }).not_to match(/\d/)
+    end
+  end
+
+  # Spec 046 AC-4.5: two games, one retreat position, the same seats and submissions, and different saved orders. "Nothing to do" is read
+  # from the position alone, so the broadcast and the catch-up are the same in both. The orders are written straight to the table:
+  # what is saved is the one thing that must not matter.
+  describe "with a retreat phase (spec 046 AC-4.5)" do
+    let(:position) do
+      rules_position(units: [ [ :germany, :army, :par ], [ :russia, :army, :mos ] ], phase: "retreat",
+                     dislodged: [ [ :england, :army, :lon, :nth ], [ :france, :army, :bre, :eng ] ])
+    end
+
+    def retreat_game(orders:)
+      game = Game.start!(power: "england").game
+      @game_ids << game.public_id
+      france = game.take_seat!("france").first
+      phase = game.open_phase
+      phase.update_columns(position: position)
+      england = game.seats.find_by(power: "england")
+      orders.each do |seat_power, order|
+        seat = seat_power == "england" ? england : france
+        SavedOrder.create!(phase: phase, seat: seat, province: order.to_h["at"], content: order)
+      end
+      Submission.create!(phase: phase, seat: england)
+      game.broadcast_seat_status
+      stream = "seat_status:#{game.public_id}"
+      [ ActionCable.server.pubsub.broadcasts(stream).map { |raw| JSON.parse(raw) }.last, catch_up(game) ]
+    end
+
+    let(:plain) { retreat_game(orders: []) }
+    let(:busy_retreat) do
+      retreat_game(orders: [ [ "england", rules_order(:retreat, :england, :lon, destination: { "province" => "wal", "coast" => nil }) ],
+                             [ "france", rules_order(:disband, :france, :bre) ] ])
+    end
+
+    it "sends the same broadcast and the same catch-up whatever is saved" do
+      expect(busy_retreat).to eq(plain)
+    end
+
+    it "reads Nothing to do for the five powers with nothing to order, and the other two as submitted and not submitted" do
+      broadcast, caught = plain
+      [ broadcast, caught ].each do |payload|
+        expect(violations(payload)).to be_empty
+        states = Nokogiri::HTML5.fragment(payload).at_css("template").css("li").to_h { |row| [ row["data-power"], row.at_css(".seat-status__state").text ] }
+        expect(states).to eq("austria" => NOTHING_TO_DO, "england" => "Submitted", "france" => "Not submitted", "germany" => NOTHING_TO_DO,
+                             "italy" => NOTHING_TO_DO, "russia" => NOTHING_TO_DO, "turkey" => NOTHING_TO_DO)
+      end
+      expect(caught).to eq(broadcast)
+    end
+
+    it "control: a glyph or an extra word beside Nothing to do is caught" do
+      good = plain.first
+
+      expect(violations(good.sub("Nothing to do", "Nothing to do, 2 ordered"))).not_to be_empty
+      expect(violations(good.sub("Nothing to do", "#{glyph_for('Submitted')}Nothing to do"))).not_to be_empty
     end
   end
 

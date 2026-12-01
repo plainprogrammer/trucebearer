@@ -48,13 +48,13 @@ RSpec.describe Phase, "#reveal!" do
       expect(stored.adjudication.position.phase).to eq(:retreat)
     end
 
-    it "opens the next phase, number 2, with the next movement position (AC-4.5, AC-5.2)" do
+    it "opens the next phase, number 2, with the position the gem's next-phase step returns (AC-4.5, spec 046 D3, AC-1.1a)" do
       phase.reveal!
 
-      upcoming = game.current_phase
+      upcoming = game.open_phase
       expect(upcoming.number).to eq(2)
       expect(upcoming).to be_open
-      expect(upcoming.position).to eq(RulesEngine.next_movement_position(Phase.find(phase.id).adjudication.position))
+      expect(upcoming.position).to eq(RulesEngine.next_phase(Phase.find(phase.id).adjudication.position).position)
       expect(upcoming.title).to eq("Fall 1901 · Movement")
       expect(game.history.map(&:number)).to eq([ 1 ])
     end
@@ -92,8 +92,8 @@ RSpec.describe Phase, "#reveal!" do
       expect_untouched
     end
 
-    it "rolls back when the next position cannot be built, and does not hide the error" do
-      allow(RulesEngine).to receive(:next_movement_position).and_raise(RuntimeError, "boom")
+    it "rolls back when the next phase cannot be worked out, and does not hide the error (AC-1.7)" do
+      allow(RulesEngine).to receive(:next_phase).and_raise(RuntimeError, "boom")
 
       expect { phase.reveal! }.to raise_error(RuntimeError, "boom")
       expect_untouched
@@ -121,8 +121,10 @@ RSpec.describe Phase, "#reveal!" do
   end
 
   describe "a run of reveals (AC-5.1, AC-5.5)" do
-    it "goes spring, fall, spring, fall, and every phase is a movement phase" do
-      4.times { game.current_phase.reveal! }
+    # Nobody is dislodged and every power ends each fall with as many units as centers, so the gem names no retreat phase and no
+    # adjustment phase (spec 046 AC-1.1a, AC-1.6).
+    it "goes spring, fall, spring, fall, and every phase is a movement phase when nothing needs a retreat or an adjustment" do
+      4.times { game.open_phase.reveal! }
 
       expect(game.phases.map(&:title)).to eq([ "Spring 1901 · Movement", "Fall 1901 · Movement", "Spring 1902 · Movement",
                                                "Fall 1902 · Movement", "Spring 1903 · Movement" ])

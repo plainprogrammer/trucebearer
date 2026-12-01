@@ -61,4 +61,31 @@ RSpec.describe PhaseResults do
     expect(PhaseResults.new(revealed_phase_with(game, outcomes: [], paradox: true)).paradox?).to be(true)
     expect(PhaseResults.new(revealed_phase_with(Game.start!(power: "england").game, outcomes: [])).paradox?).to be(false)
   end
+
+  # Spec 046 D12: a row of a retreat phase is the dislodged unit, never the unit that took its province.
+  describe "a retreat phase (spec 046 AC-6.1, AC-6.2)" do
+    let(:retreated) do
+      reveal_position!(game, units: [ %i[germany army bre] ], phase: "retreat", dislodged: [ [ :france, :fleet, :bre, :par ] ],
+                                     orders: [ [ :disband, :france, :bre, {} ] ])
+    end
+
+    it "finds the dislodged unit of a power for a row, not the unit standing in its province" do
+      row = PhaseResults.new(retreated).groups.flat_map(&:rows).find { |r| r.power == "france" }
+
+      expect(row.province).to eq("bre")
+      expect(row.unit.type).to eq(:fleet)
+      expect(row.order["type"]).to eq("disband")
+    end
+
+    it "keeps an implied disband's flags: not submitted, with the dislodged unit's type" do
+      phase = reveal_position!(game, units: [ %i[germany army vie] ], phase: "retreat", dislodged: [ [ :austria, :army, :vie, :boh ] ], orders: [])
+      row = PhaseResults.new(phase).groups.flat_map(&:rows).first
+
+      expect([ row.order["type"], row.result, row.submitted, row.unit.type ]).to eq([ "disband", "disbanded", false, :army ])
+    end
+
+    it "gives no dislodged-unit banner for a retreat phase's own result" do
+      expect(PhaseResults.new(retreated).banners).to be_empty
+    end
+  end
 end

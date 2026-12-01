@@ -1,4 +1,5 @@
 require "rails_helper"
+require_relative "../support/rules_helpers"
 
 RSpec.describe Game do
   include ActiveSupport::Testing::TimeHelpers
@@ -206,6 +207,122 @@ RSpec.describe Game do
 
       expect(game.reissue_history.to_a).to eq([ reissue, later ])
       expect(game.seat_history).to eq([ reissue, step_in, later ])
+    end
+  end
+
+  describe "the open phase, game over and the winner (spec 046 D8, D11)" do
+    include RulesHelpers
+
+    let(:game) { described_class.start!(power: "germany").game }
+    let(:first) { game.phases.first }
+
+    # Reveals a phase the way a stored game would hold it, without Phase#reveal!, so these examples read what the game derives and
+    # not what the reveal does. A next phase is opened only when one is given.
+    def reveal_by_hand!(phase, position, next_position: nil)
+      phase.update_columns(position: position, adjudication: RulesEngine.adjudicate(position, []), revealed_at: Time.current)
+      game.phases.create!(number: phase.number + 1, position: next_position) if next_position
+      phase.reload
+    end
+
+    def fall_retreat(units: [], ownership: {}) = rules_position(units: units, ownership: ownership, season: "fall", phase: "retreat")
+
+    def centers_of(power, count) = RulesEngine.supply_centers.first(count).to_h { |center| [ center.to_sym, power ] }
+
+    describe "an open game" do
+      it "has its unrevealed phase as the open phase and the current phase, and is not over" do
+        expect(game.open_phase).to eq(first)
+        expect(game.current_phase).to eq(first)
+        expect(game.over?).to be(false)
+        expect(game.victory).to be_nil
+      end
+
+      it "reads the newest unrevealed phase once an earlier one is revealed" do
+        first.update_columns(adjudication: RulesEngine.adjudicate(first.position, []), revealed_at: Time.current)
+        second = game.phases.create!(number: 2, position: first.position)
+
+        expect([ game.open_phase, game.current_phase, game.over? ]).to eq([ second, second, false ])
+      end
+    end
+
+    describe "a game whose last phase was revealed with no phase after it" do
+      let(:over_position) { fall_retreat(ownership: centers_of(:germany, RulesEngine.victory_centers)) }
+
+      before { reveal_by_hand!(first, over_position) }
+
+      it "has no open phase, is over, and draws its pages from the last revealed phase" do
+        expect(game.open_phase).to be_nil
+        expect(game.over?).to be(true)
+        expect(game.current_phase).to eq(first)
+      end
+
+      it "names the winner and the centers the step's position gives (AC-7.3)" do
+        victory = game.victory
+
+        expect([ victory.power, victory.centers ]).to eq([ "germany", 18 ])
+      end
+
+      it "gives the same answer every time it is asked (AC-7.3)" do
+        answers = Array.new(3) { game.reload.victory }
+
+        expect(answers.uniq.size).to eq(1)
+      end
+    end
+
+    it "counts a center captured in the winning fall, which the stored result still shows under its old owner" do
+      captured = RulesEngine.supply_centers[RulesEngine.victory_centers - 1]
+      reveal_by_hand!(first, fall_retreat(units: [ [ :germany, :army, captured ] ], ownership: centers_of(:germany, RulesEngine.victory_centers - 1)))
+
+      stored = first.reload.adjudication.position.ownership.count { |_, owner| owner == :germany }
+      expect(stored).to eq(RulesEngine.victory_centers - 1)
+      expect(game.victory.centers).to eq(RulesEngine.victory_centers)
+    end
+
+    it "names no winner for an over game whose last result the step does not call won" do
+      reveal_by_hand!(first, fall_retreat(units: [ [ :france, :army, :par ] ], ownership: { par: :france }))
+
+      expect([ game.over?, game.victory ]).to eq([ true, nil ])
+    end
+
+    describe "#adjustment_skipped? (D8)" do
+      let(:balanced) { fall_retreat(units: [ [ :france, :army, :par ] ], ownership: { par: :france }) }
+      let(:spring) { RulesEngine.next_phase(balanced).position }
+
+      it "is true on the spring phase opened after a fall whose adjustment phase the gem skipped" do
+        reveal_by_hand!(first, balanced, next_position: spring)
+
+        expect(game.adjustment_skipped?).to be(true)
+      end
+
+      it "stays true after the host edits the open phase's date, a unit or an owner (AC-1.9)" do
+        reveal_by_hand!(first, balanced, next_position: spring)
+        number = game.open_phase.number
+
+        game.edit_position!(number, { "action" => "date_set", "from_season" => "spring", "from_year" => 1902, "to_season" => "spring", "to_year" => 1905 })
+        game.edit_position!(number, { "action" => "unit_added", "power" => "italy", "type" => "army", "province" => "ven", "coast" => nil })
+        game.edit_position!(number, { "action" => "owner_set", "center" => "mun", "from" => nil, "to" => "germany" })
+
+        expect(game.adjustment_skipped?).to be(true)
+      end
+
+      it "is false on the spring phase opened after an adjustment phase" do
+        adjustment = rules_position(units: [ [ :germany, :army, :pru ] ], ownership: { kie: :germany, mun: :germany, war: :germany },
+                                    season: "fall", phase: "adjustment")
+        reveal_by_hand!(first, adjustment, next_position: RulesEngine.next_phase(RulesEngine.adjudicate(adjustment, []).position).position)
+
+        expect([ game.open_phase.position.phase, game.adjustment_skipped? ]).to eq([ :movement, false ])
+      end
+
+      it "is false on the first phase, on a fall opened after a spring, and on a retreat phase" do
+        expect(game.adjustment_skipped?).to be(false)
+
+        spring_result = RulesEngine.adjudicate(first.position, [])
+        reveal_by_hand!(first, first.position, next_position: RulesEngine.next_phase(spring_result.position).position)
+        expect(game.adjustment_skipped?).to be(false)
+
+        dislodged = rules_position(units: [ [ :germany, :army, :vie ] ], phase: "retreat", dislodged: [ [ :austria, :army, :vie, :boh ] ])
+        game.open_phase.update_columns(position: dislodged)
+        expect(game.adjustment_skipped?).to be(false)
+      end
     end
   end
 end

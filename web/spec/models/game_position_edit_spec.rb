@@ -1,9 +1,11 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
+require_relative "../support/results_fixtures"
 
 # Spec 027 Stories 5 and 6: Game#edit_position!, what it clears, what it records and what it tells the status stream.
 RSpec.describe Game, "#edit_position!" do
   include RulesHelpers
+  include ResultsFixtures
   include ActiveSupport::Testing::TimeHelpers
 
   let(:started) { Game.start!(power: "england") }
@@ -136,6 +138,77 @@ RSpec.describe Game, "#edit_position!" do
     end
   end
 
+  # Spec 046 D16, AC-5.3, AC-5.5: England owns LON, EDI, LVP and NWY and has an army in YOR and a fleet in NTH, so it is owed 2 builds.
+  describe "in an adjustment phase" do
+    let(:owned) { { lon: :england, edi: :england, lvp: :england, nwy: :england } }
+    let(:build) { ->(at) { json_of(rules_order(:build, :england, at, unit_type: "army", coast: nil)) } }
+    let(:to_germany) { { "action" => "owner_set", "center" => "nwy", "to" => "germany" } }
+    let(:next_year) { { "action" => "date_set", "to_season" => "fall", "to_year" => 1902 } }
+
+    before do
+      phase.update_columns(position: rules_position(units: [ [ :england, :army, :yor ], [ :england, :fleet, :nth ] ], ownership: owned,
+                                                     phase: "adjustment", season: "fall"))
+      england.save_orders!(phase, { "lon" => build.call("lon"), "edi" => build.call("edi") }, submit: true)
+      allow(game).to receive(:broadcast_seat_status)
+    end
+
+    it "clears every seat's orders and submissions after an owner edit that leaves one build due (AC-5.5)" do
+      expect(counts).to eq([ 2, 1 ])
+
+      row = game.edit_position!(1, to_germany)
+
+      expect(row.clears_orders?(:adjustment)).to be(true)
+      expect(counts).to eq([ 0, 0 ])
+      expect(Duties.for(phase.reload.position, "england").builds_due).to eq(1)
+      expect(game).to have_received(:broadcast_seat_status).once
+    end
+
+    it "keeps orders after a date edit, and tells the status list all the same (AC-5.3)" do
+      game.edit_position!(1, next_year)
+
+      expect(counts).to eq([ 2, 1 ])
+      expect(game).to have_received(:broadcast_seat_status).once
+    end
+
+    it "removes a home center from the builds a seat can place after a unit edit fills it, and clears orders (AC-5.3)" do
+      expect(Duties.for(phase.position, "england").build_provinces).to eq(%w[edi lon lvp])
+
+      game.edit_position!(1, { "action" => "unit_added", "power" => "france", "type" => "army", "province" => "lon", "coast" => nil })
+
+      expect(Duties.for(phase.reload.position, "england").build_provinces).to eq(%w[edi lvp])
+      expect(counts).to eq([ 0, 0 ])
+      expect(game).to have_received(:broadcast_seat_status).once
+    end
+
+    it "tells the status list when nobody had submitted, because a seat can change between Nothing to do and Not submitted (AC-5.3)" do
+      england.clear_orders!(phase)
+      game.edit_position!(1, next_year)
+
+      expect(game).to have_received(:broadcast_seat_status).once
+    end
+
+    it "lets board_cleared_at see an owner edit here" do
+      expect(game.board_cleared_at(phase)).to be_nil
+      game.edit_position!(1, to_germany)
+
+      expect(game.board_cleared_at(phase)).to be_present
+    end
+  end
+
+  describe "in a retreat phase (spec 046 D16, AC-5.3)" do
+    before do
+      phase.update_columns(position: rules_position(units: [ [ :germany, :army, :yor ] ], phase: "retreat", dislodged: [ [ :england, :army, :lon, :yor ] ]))
+      allow(game).to receive(:broadcast_seat_status)
+    end
+
+    it "tells the status list after any edit, even when no submission was withdrawn, and keeps an owner edit's orders" do
+      game.edit_position!(1, OWNER)
+      game.edit_position!(1, DATE)
+
+      expect(game).to have_received(:broadcast_seat_status).twice
+    end
+  end
+
   describe "a phase that was revealed (AC-7.11)" do
     it "raises Phase::Revealed for the number of a revealed phase and writes nothing" do
       phase.reveal!
@@ -167,6 +240,27 @@ RSpec.describe Game, "#edit_position!" do
       phase.reveal!
 
       expect(game.seat_history.map(&:kind)).to eq([ :position_edit ])
+    end
+  end
+
+  describe "in a game that is over (spec 046 D11, AC-7.5)" do
+    before do
+      owned = RulesEngine.supply_centers.first(RulesEngine.victory_centers).to_h { |center| [ center.to_sym, :germany ] }
+      reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: owned)
+    end
+
+    it "raises Game::Over, and records and changes nothing" do
+      before = [ game.phases.last.reload.position, PositionEdit.count ]
+
+      expect { game.edit_position!(1, DATE) }.to raise_error(Game::Over)
+      expect([ game.phases.last.reload.position, PositionEdit.count ]).to eq(before)
+    end
+
+    it "refuses a reissue with Game::Over, and leaves the seat and the history as they were" do
+      digest = france.token_digest
+
+      expect { game.reissue_seat!(france) }.to raise_error(Game::Over)
+      expect([ france.reload.token_digest, Reissue.count ]).to eq([ digest, 0 ])
     end
   end
 

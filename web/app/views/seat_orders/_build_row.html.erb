@@ -1,0 +1,11 @@
+<%# One home center the seat can build on, and its build (spec 046 D9). locals: province, order (or nil), game, phase. Mirrors _unit_row; a build has no unit,
+    so the icon is the ordered type's and appears once a build is saved. %>
+<li>
+  <%= link_to picker_path_for(phase.number, province, game: game), class: "list__row unit-row" do %>
+    <% if order %><%= unit_icon(order.to_h["power"], order.to_h["unit_type"], size: 32, decorative: true) %><% end %>
+    <span class="unit-row__body">
+      <span class="unit-row__unit">Build in <%= province_label(province) %></span>
+      <span class="unit-row__order<%= " unit-row__order--none" unless order %>"><%= order ? order_words(order, nil) : "no build" %></span>
+    </span>
+  <% end %>
+</li>

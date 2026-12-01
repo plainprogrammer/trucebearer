@@ -1,11 +1,11 @@
-<%# One of the seat's units and its order. locals: unit, order (or nil), game, phase %>
+<%# One of the seat's units and its order. locals: unit, order (or nil), game, phase, none (the words for no order; "holds" when left out) %>
 <% province = unit.location.province.to_s %>
 <li>
   <%= link_to picker_path_for(phase.number, province, game: game), class: "list__row unit-row" do %>
     <%= unit_icon(unit.power, unit.type, size: 32, decorative: true) %>
     <span class="unit-row__body">
       <span class="unit-row__unit"><%= unit.type.to_s.capitalize %> in <%= province_label(province) %></span>
-      <span class="unit-row__order<%= " unit-row__order--none" unless order %>"><%= order ? order_words(order, unit) : "holds" %></span>
+      <span class="unit-row__order<%= " unit-row__order--none" unless order %>"><%= order ? order_words(order, unit) : local_assigns.fetch(:none, "holds") %></span>
     </span>
   <% end %>
 </li>

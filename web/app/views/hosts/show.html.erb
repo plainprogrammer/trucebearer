@@ -4,8 +4,14 @@
   <h1>Your game</h1>
   <%= render "hosts/game_name", game: @game %>
   <%= render "phases/header", phase: @phase %>
-  <%= render "results/live", game: @game, phase: @phase %>
-  <%= render "results/section", results: @results, kind: :host, game: @game, earlier: [], banners: true, skip: false if @results %>
+  <% if @over %>
+    <%# No reveal, edit, step-in, reissue, status or live results in an over game (spec 046 D11, AC-7.5). %>
+    <%= render "shared/game_over", game: @game %>
+  <% else %>
+    <%= render "phases/skipped_note", game: @game %>
+    <%= render "results/live", game: @game, phase: @phase %>
+  <% end %>
+  <%= render "results/section", results: @results, kind: :host, game: @game, earlier: [], banners: !@over, skip: false, game_over: false if @results %>
 
   <% if @host_token %>
     <div class="field">
@@ -17,9 +23,11 @@
 
   <section class="host-section stack" aria-labelledby="host-heading">
     <h2 id="host-heading">Host</h2>
-    <%= render "phases/status", game: @game, phase: @phase, level: 3 %>
-    <%= link_to "Reveal orders", game_reveal_path(@game.public_id, @phase.number), class: "button" %>
-    <%= link_to "Edit the board", game_position_path(@game.public_id, @phase.number), class: "button button--secondary" %>
+    <% unless @over %>
+      <%= render "phases/status", game: @game, phase: @phase, level: 3 %>
+      <%= link_to "Reveal orders", game_reveal_path(@game.public_id, @phase.number), class: "button" %>
+      <%= link_to "Edit the board", game_position_path(@game.public_id, @phase.number), class: "button button--secondary" %>
+    <% end %>
     <% if @game.open? %>
       <% join_link = join_game_url(@game.join_code) %>
       <%= qr_card(join_link, label: "QR code to join the game", caption: join_code_text(@game.join_code)) %>
@@ -34,22 +42,24 @@
       <% RulesEngine.powers.each do |power| %>
         <% id = power.id.to_s %>
         <li>
-          <% if @seats[id] %>
+          <% if @seats[id] && !@over %>
             <%= link_to safe_join([ power_badge(id), tag.span("Reissue seat") ]), game_reissue_path(@game.public_id, id), class: "list__row" %>
+          <% elsif @seats[id] %>
+            <div class="list__row"><%= power_badge(id) %> <span>Seated</span></div>
           <% else %>
             <div class="list__row"><%= power_badge(id) %> <span>Open</span></div>
           <% end %>
         </li>
       <% end %>
     </ul>
-    <%= render "step_ins/entry", game: @game, seats: @seats, phase: @phase %>
+    <%= render "step_ins/entry", game: @game, seats: @seats, phase: @phase unless @over %>
   </section>
 
   <%= render "step_ins/history", game: @game %>
 
   <% if own_seat_target(@game) == game_path(@game.public_id) %>
     <%= link_to "Your own seat", game_path(@game.public_id), class: "button button--secondary" %>
-  <% else %>
+  <% elsif !@over %>
     <p class="text-muted">This phone doesn't hold your seat. To play here, reissue your own seat from the Seats list. That clears its saved orders for this phase.</p>
   <% end %>
 </div>

@@ -50,6 +50,34 @@ module StyleguideHelper
     ResumableGames::Entry.new(game: SAMPLE_NAMED_CARD_GAME, phase: nil, power: "france", host: false, href: "#")
   ].freeze
 
+  # A dislodged Austrian army in Vienna, driven out by a German army that came from Bohemia (spec 046 AC-8.1), and a Russian position in the
+  # adjustment phase with three builds due. Both are written in the hash form, so the style guide builds them with no database and no gem class.
+  def sample_retreat_position
+    @sample_retreat_position ||= RulesEngine.load_position(
+      "format" => 1, "map" => "classic", "season" => "spring", "year" => 1901, "phase" => "retreat",
+      "units" => [ sample_unit_hash("germany", "army", "vie") ], "ownership" => {}, "standoffs" => [],
+      "dislodged_units" => [ { "unit" => sample_unit_hash("austria", "army", "vie"), "attacker_from" => "boh", "by_convoy" => false } ]
+    )
+  end
+
+  def sample_retreat_unit = sample_retreat_position.dislodged_units.first.unit
+
+  # The retreat picker's second step: where the dislodged army can go.
+  def sample_retreat_step = OrderChoices.new(sample_retreat_position, sample_retreat_unit, ordered: false).step("kind" => "retreat")
+
+  def sample_adjustment_position
+    @sample_adjustment_position ||= RulesEngine.load_position(
+      "format" => 1, "map" => "classic", "season" => "fall", "year" => 1901, "phase" => "adjustment",
+      "units" => [ sample_unit_hash("russia", "army", "mos") ], "standoffs" => [], "dislodged_units" => [],
+      "ownership" => %w[mos stp war sev].to_h { |center| [ center, "russia" ] }
+    )
+  end
+
+  # The one step of building on a home center, with the army and both coasts of Saint Petersburg on offer.
+  def sample_build_step = BuildChoices.new(sample_adjustment_position, "russia", "stp", ordered: false).step({})
+
+  def sample_unit_hash(power, type, province) = { "power" => power, "type" => type, "location" => { "province" => province, "coast" => nil } }
+
   # Made-up result groups for the style guide's Results section (spec 025 AC-8.1): a player group and a reading group between them
   # showing every tag. The partials take the presenter's own value types.
   def sample_result_groups
@@ -74,6 +102,12 @@ module StyleguideHelper
       row.call(order.call("convoy", "france", "mao", from: "bre", to: "spa"), :fleet, "unmatched"),
       row.call(move.call("france", "lon", "eng"), nil, "void")
     ])
-    [ player, reading ]
+    # A retreat that bounced, a build, and a disband nobody ordered: the words of retreat and adjustment results (spec 046 D12).
+    outcomes = PhaseResults::Group.new(power: "russia", rows: [
+      row.call(order.call("retreat", "russia", "war", destination: { "province" => "gal", "coast" => nil }), :army, "bounced"),
+      row.call(order.call("build", "russia", "stp", unit_type: "fleet", coast: "sc"), nil, "succeeded"),
+      row.call(order.call("disband", "russia", "sev"), :fleet, "disbanded", submitted: false)
+    ])
+    [ player, reading, outcomes ]
   end
 end

@@ -6,6 +6,7 @@ class RevealsController < ApplicationController
 
   def show
     @pending = @phase.pending
+    @nothing_to_order = @phase.seat_statuses.all?(&:idle) # no power is waited for, and the table still sees the results (spec 046 AC-4.6)
   end
 
   def create
@@ -17,7 +18,7 @@ class RevealsController < ApplicationController
       return render(:failed, status: :unprocessable_content)
     end
     text = if result.status == :revealed
-      "#{@phase.title} was revealed. It is now #{@game.current_phase.title}."
+      revealed_text
     else
       "That phase was already revealed."
     end
@@ -27,10 +28,20 @@ class RevealsController < ApplicationController
 
   private
 
+  # The banner after a reveal: the phase it opened, or that the game is over and who won (spec 046 AC-5.4, D11).
+  def revealed_text
+    open = @game.open_phase
+    return "#{@phase.title} was revealed. It is now #{open.title}." if open
+
+    victory = @game.victory
+    "#{@phase.title} was revealed. The game is over#{victory ? ": #{helpers.power_name(victory.power)} won" : ""}."
+  end
+
   # A later or unknown number is the stranger response. A revealed phase is not an error for the host (AC-4.11).
   def find_open_or_redirect
     @phase = find_phase(@game)
     return stranger!(@game) unless @phase && @phase.number <= @game.current_phase.number
+    return game_over! if @game.over?
     return if @phase.open?
 
     flash[:banner] = { "kind" => "info", "text" => "That phase was already revealed." }
