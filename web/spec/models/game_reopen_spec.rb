@@ -264,7 +264,9 @@ RSpec.describe Game, "#reopen_latest!" do
       expect(first_phase.reload.revealed_at).not_to be_nil
     end
 
-    it "makes the second of two reopenings of the same phase a refusal and writes one record (D10, #168)" do
+    # A guard, not the red test of #168: it is green without the fix too (then as a :chain refusal, because that check reads the reopened phase's own
+    # reopenings, which the controller never asked about, so the cache holds no answer for it). With the fix every check is fresh: the phase is open.
+    it "makes the second of two reopenings of the same phase a refusal and writes one record (D10)" do
       reveal_first!
       stale = Game.find(game.id) # the second tap's request: it asked its questions before the first tap's reopening landed
 
@@ -274,7 +276,7 @@ RSpec.describe Game, "#reopen_latest!" do
         stale.history.last
         commit_elsewhere { game.reopen_latest!(1) }
 
-        expect { stale.reopen_latest!(1) }.to raise_error(Game::NotReopenable)
+        expect { stale.reopen_latest!(1) }.to raise_error(Game::NotReopenable) { |error| expect(error.reason).to eq(:not_revealed) }
       end
 
       expect(Reopening.count).to eq(1)

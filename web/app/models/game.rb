@@ -120,7 +120,8 @@ class Game < ApplicationRecord
     return nil unless over?
 
     result = phases.last&.adjudication
-    position = draw ? position_of_draw : (result && RulesEngine.next_phase(result.position).position)
+    ended_by = draw
+    position = ended_by ? position_of_draw(ended_by) : (result && RulesEngine.next_phase(result.position).position)
     return nil unless position
 
     hash = position.to_h
@@ -441,8 +442,8 @@ class Game < ApplicationRecord
     target = transaction do
       open = phases.lock.find_by(revealed_at: nil)
       # Everything below is read uncached, as declare_draw! reads: the controller asked the same questions earlier in this request, and the query cache
-      # would answer them again from before the lock, so two taps (or a reveal that landed first) could both pass the checks. A locked query skips
-      # the cache, a plain one does not.
+      # would answer them again from before the lock, so a reveal that committed after the controller's checks and before this lock could still pass
+      # the "latest revealed phase" check. A locked query skips the cache, a plain one does not.
       self.class.uncached do
         target = phases.find_by(number: number)
         raise NotReopenable.new(:not_revealed) unless target&.revealed_at
@@ -506,7 +507,7 @@ class Game < ApplicationRecord
   # the phase as it stands, and the gem's change of ownership is made on it as it would be after the retreats: a dislodged unit captures nothing, and a
   # retreat that was never played is not counted. A spring retreat position comes back unchanged. Every other phase is read as stored, an adjustment
   # phase having been given its ownership when it opened.
-  def position_of_draw
+  def position_of_draw(draw)
     position = draw.position
     position.phase == :retreat ? RulesEngine.capture_centers(position) : position
   end

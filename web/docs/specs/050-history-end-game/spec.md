@@ -194,7 +194,7 @@ The text comes from one helper for every page that shows "Game over" (the seat p
 - [ ] **AC-7.1** *(secrecy, route table and sweep)* Given `spec/support/secrecy_routes.rb` Then each new route is classified: `GET /games/:public_id/history` (`shows: :none`, `revealed: :all`, swept), `GET /games/:public_id/phases/:number/replaced/:reopening` (`shows: :none`, `revealed: :all`, swept), `GET /games/:public_id/host/phases/:number/draw` (`shows: :count`, as the reopening's confirmation is, with `sweep: :count_page` and an example of its own in two worlds with different numbers of saved orders: its only difference is the count sentence, for the host, and every other viewer gets the stranger response in both) and `POST` of the same path (`shows: :none`); the file's comment on `:count` and the `MOUNT /cable` reason name the draw; the route table spec fails on a route that is not classified; and the invariance sweep also runs in a world with events, a reopened phase and a draw, where every readable page answers every viewer but England identically whatever England has ordered in an open phase.
 - [ ] **AC-7.2** Given an open phase with saved orders by every seat Then no page of this feature, for any viewer, contains an order, a province of an order, an order count (except the draw confirmation's, D5, to the host), a power's submitted state, or any text drawn from a saved order.
 - [ ] **AC-7.3** Given the code Then `Draw` is named only by its model, `Game`, `DrawsController`, the history and results views and helpers that read it, and the migration and schema (a scan spec); no view or helper names a gem class; and `broadcast_results_refresh` is named only in `game.rb` (its definition, the reopening and the draw) and `phase.rb` (the reveal): the scans of specs 024 AC-2.7 and 025 AC-4.6 are updated and pass.
-- [ ] **AC-7.4** Given `PhaseResults` Then it reads only hash forms (spec 025 FR-1); and given the standings Then they are drawn from hash forms, and the one gem read they need (the next-phase step, as `Game#victory` makes) goes through `RulesEngine`, the only file that names the gem.
+- [ ] **AC-7.4** Given `PhaseResults` Then it reads only hash forms (spec 025 FR-1); and given the standings Then they are drawn from hash forms, and the gem reads they need (the next-phase step, as `Game#victory` makes, and `capture_centers` for a draw in a retreat phase, D7) go through `RulesEngine`, the only file that names the gem.
 
 ### Story 8: The screens at a phone
 
@@ -291,6 +291,7 @@ A game with no draw reads as it did. A migration adds one table and changes no r
 | Host step-ins and edits | D4, Story 2 |
 | Reissues and reopenings, with the replaced results (decision #33) | D4, D9, Story 2, Story 6 |
 | Ending a game by a solo victory | D7, Story 3 |
+| #175: the standings of a draw in a fall retreat phase | D7, AC-3.2, AC-3.6, Known limits |
 | Ending a game by an agreed draw | D5, D6, Story 4 |
 | Reopening the phase that ended a game (spec 047 D9) | D8, Story 5 |
 | `.timeline`, `.event-log`, `.sc-table` | D2, D4, D7, Story 9 |
