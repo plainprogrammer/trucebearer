@@ -26,6 +26,9 @@ module Media
 
   def self.enabled?(env = ENV) = env["MEDIA"] == "1"
 
+  # Chrome flags for a capture run: no scrollbar in the pictures. Empty when capture is off, so nothing changes for a normal run.
+  def self.chrome_arguments(env = ENV) = enabled?(env) ? [ "--hide-scrollbars" ] : []
+
   # Assembles frames into a GIF and an MP4 with ffmpeg alone. The runner takes an argument array and raises Media::Error on failure;
   # specs pass their own so no process is started.
   class Ffmpeg

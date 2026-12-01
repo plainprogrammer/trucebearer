@@ -55,7 +55,11 @@ RSpec.configure do |config|
   config.include VirtualAuthenticatorHelper, type: :system
 
   config.before(:each, type: :system) do
-    driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 900 ]
+    # Media capture (Issue #162) hides the scrollbar, which headless Chrome would otherwise draw along the right edge of every
+    # screenshot. Nothing changes unless MEDIA=1, so a normal run and CI lay pages out as before.
+    driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 900 ] do |options|
+      Media.chrome_arguments.each { |argument| options.add_argument(argument) }
+    end
   end
 
   # An IP address cannot be a relying-party id, so the passkey specs run with the server as localhost. This is a before hook declared
