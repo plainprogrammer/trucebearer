@@ -11,6 +11,7 @@ module GameAccess
 
   def cookie_name(kind, public_id) = "#{kind}_#{public_id}"
 
+  # For the seat cookie only: remember(:seat, ...). A host is a signed-in account now, so nothing stores a host_ cookie any more.
   # Signed, permanent, httponly and lax. Secure when force_ssl is on or in production, which sets it (spec FR-2, AC-11.4).
   def remember(kind, game, token)
     cookies.signed.permanent[cookie_name(kind, game.public_id)] =
@@ -101,7 +102,7 @@ module GameAccess
     redirect_to game_host_path(game.public_id), status: :see_other
   end
 
-  # A browser that holds the host cookie and a seat other than the host's own is not that seat: it is sent to that seat's step-in
+  # A browser signed in as the game's host account (host?) and holding a seat other than the host's own is not that seat: it is sent to that seat's step-in
   # confirmation for the open phase, and the foreign seat cookie goes (spec 026 D5). True when it redirected.
   def send_to_step_in(game, seat)
     return false unless host?(game) && seat != game.host_seat
@@ -124,7 +125,7 @@ module GameAccess
       { value: row.id, httponly: true, same_site: :lax, secure: !!(Rails.configuration.force_ssl || Rails.env.production?) }
   end
 
-  # The active step-in of this request, or nil: the host cookie is valid, the cookie verifies and names a row, the row is of this
+  # The active step-in of this request, or nil: the signed-in account is the host (host?), the cookie verifies and names a row, the row is of this
   # game and still active (spec 026 D2). A row made while its seat was unheld ends when the seat becomes held, so the host cannot
   # read the orders of a player they handed the seat to (spec 048 D7, AC-4.15). It never raises and never sets or deletes the cookie.
   def active_step_in(game)
