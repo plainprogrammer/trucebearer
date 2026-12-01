@@ -1,9 +1,7 @@
 @layer reset, base, layout, components, styleguide;
 
 @layer components {
-  /* ---- Button: <button>, <a> or <input type="submit"> with class "button" ----
-     Each variant sets four local properties from tokens. A pressed button also
-     thickens its edge by drawing an inset ring, so it changes shape as well as fill. */
+  /* ---- Button: variants set the --_ properties; a pressed button also draws an inset ring, so it changes shape as well as fill ---- */
   .button {
     --_fill: var(--color-primary);
     --_fill-pressed: var(--color-primary-pressed);
@@ -69,6 +67,20 @@
     pointer-events: none;
   }
 
+  /* ---- Boxes: one edge, corner and ground. This rule comes before every modifier that overrides one of them ---- */
+  .list,
+  .seat-status,
+  .timeline,
+  .event-log,
+  .qr-card,
+  .power-tile,
+  a.game-card,
+  .banner {
+    background: var(--color-surface);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius);
+  }
+
   /* ---- List: <ul class="list"> of <li><a|button|div class="list__row"> ---- */
   .list,
   .seat-status,
@@ -78,9 +90,6 @@
     padding: 0;
     overflow: hidden;
     list-style: none;
-    background: var(--color-surface);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius);
   }
 
   .list > li + li,
@@ -90,7 +99,7 @@
     border-top: var(--border-width) solid var(--color-border);
   }
 
-  /* ---- Seat status: <ul class="seat-status"> of <li class="seat-status__row"> (spec 024). Shares the list's box above. ---- */
+  /* ---- Seat status (spec 024) ---- */
   .seat-status__row {
     display: flex;
     align-items: center;
@@ -128,24 +137,26 @@
     touch-action: manipulation;
   }
 
-  a.list__row:visited {
-    color: var(--color-text);
-  }
-
   /* The list clips its corners, so the ring sits inside the row */
   .list__row:focus-visible {
     outline-offset: calc(var(--focus-width) * -1);
   }
 
+  /* Hover and pressed for the tappable rows, tiles, cards and choices. A press draws an inset ring */
   @media (hover: hover) {
     a.list__row:hover,
-    button.list__row:hover {
+    button.list__row:hover,
+    button.power-tile:hover,
+    a.game-card:hover {
       background: var(--color-page);
     }
   }
 
   a.list__row:active,
-  button.list__row:active {
+  button.list__row:active,
+  button.power-tile:active,
+  a.game-card:active,
+  .choice:active {
     background: var(--color-page);
     box-shadow: inset 0 0 0 var(--border-width) var(--color-border);
   }
@@ -187,12 +198,13 @@
     font-weight: var(--weight-strong);
   }
 
-  .field__hint {
+  .field__hint,
+  .key-value dt {
     color: var(--color-text-muted);
     font-size: var(--text-sm);
   }
 
-  /* The text starts with the word "Error:", so color is not the only signal */
+  /* The text starts with "Error:", so color is not the only signal */
   .field__error {
     color: var(--color-danger);
     font-weight: var(--weight-strong);
@@ -271,11 +283,6 @@
     accent-color: var(--color-primary);
   }
 
-  .choice:active {
-    background: var(--color-page);
-    box-shadow: inset 0 0 0 var(--border-width) var(--color-border);
-  }
-
   .choice--disabled {
     border-style: dashed;
     border-color: var(--color-disabled-text);
@@ -284,12 +291,9 @@
     pointer-events: none;
   }
 
-  /* ---- Segmented toggle (#27): a radio group as joined buttons; the radios stay real: the input is clipped to a pixel, not faded ---- */
+  /* ---- Segmented toggle (#27): a radio group as joined buttons. The radios stay real: the input is clipped to a pixel, not faded ---- */
   .segmented {
-    border: 0;
     margin: 0;
-    padding: 0;
-    min-width: 0;
   }
 
   .segmented__options {
@@ -380,8 +384,7 @@
     vertical-align: middle;
   }
 
-  /* The silhouette is currentColor, so the power's color is the element's color. The marks keep
-     the artwork's white. The tag is a surface tile with a border and an initial in the power's color. */
+  /* The silhouette is currentColor, so the power's color is the element's color. The marks keep the artwork's white. */
   .unit-icon { color: var(--_power, var(--color-text)); }
   .unit-icon__tag-tile { fill: var(--color-surface); stroke: var(--_power); }
   .unit-icon__tag-initial { fill: var(--_power); }
@@ -394,8 +397,7 @@
   .unit-icon--russia { --_power: var(--color-power-russia); }
   .unit-icon--turkey { --_power: var(--color-power-turkey); }
 
-  /* Unowned is the artwork's own look (white disk), with the edge and center in text color. Owned:
-     the disk and edge take the owner's color and the center is white. */
+  /* Unowned is the artwork's own look (white disk, text-color edge). Owned: disk and edge take the owner's color, the center is white. */
   .supply-center-icon { color: var(--color-text); }
 
   .supply-center-icon:not(.supply-center-icon--unowned) .supply-center-icon__disk,
@@ -433,16 +435,13 @@
     text-align: center;
   }
 
-  /* ---- QR card: the code on white, with a caption (join code or power badge) and the link as text ---- */
+  /* ---- QR card: the code on white, with a caption and the link as text ---- */
   .qr-card {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-4);
-    background: var(--color-surface);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius);
     color: var(--color-text);
   }
 
@@ -462,7 +461,7 @@
     text-align: center;
   }
 
-  /* ---- Power tiles: seven in a grid, each with the power's badge. A taken tile says "Taken" and is not a control ---- */
+  /* ---- Power tiles: a grid; a taken tile says "Taken" and is not a control ---- */
   .power-tiles {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
@@ -481,23 +480,10 @@
     width: 100%;
     min-height: calc(var(--tap-min) * 1.5);
     padding: var(--space-3);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius);
-    background: var(--color-surface);
     color: var(--color-text);
-    font: inherit;
     text-align: start;
     cursor: pointer;
     touch-action: manipulation;
-  }
-
-  button.power-tile:active {
-    background: var(--color-page);
-    box-shadow: inset 0 0 0 var(--border-width) var(--color-border);
-  }
-
-  @media (hover: hover) {
-    button.power-tile:hover { background: var(--color-page); }
   }
 
   .power-tile--taken {
@@ -513,7 +499,7 @@
     border-radius: var(--radius);
   }
 
-  /* ---- Phase header (#22): season, year and phase type in mono capitals, the viewer's badge at the end ---- */
+  /* ---- Phase header (#22): the title wraps inside its own box, so the badge stays at the end of the row at 360 pixels ---- */
   .phase-header {
     display: flex;
     align-items: center;
@@ -521,11 +507,9 @@
     gap: var(--space-3);
   }
 
-  /* The title wraps inside its own box, so the badge stays at the end of the row at 360 pixels. */
   .phase-header__title {
     flex: 1;
     min-width: 0;
-    margin: 0;
     font-size: var(--text-base);
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -535,7 +519,7 @@
     flex: none;
   }
 
-  /* ---- Game card (#28): one link to a game: the start date, the phase header, and the viewer's badge ---- */
+  /* ---- Game card (#28): one link to a game ---- */
   .game-cards {
     display: flex;
     flex-direction: column;
@@ -551,41 +535,18 @@
     gap: var(--space-2);
     min-height: var(--tap-min);
     padding: var(--space-3) var(--space-4);
-    background: var(--color-surface);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius);
     color: var(--color-text);
     text-decoration: none;
     touch-action: manipulation;
   }
 
-  a.game-card:visited {
-    color: var(--color-text);
-  }
-
   .game-card__title {
-    margin: 0;
     font-weight: var(--weight-strong);
   }
 
-  .game-card__note {
-    margin: 0;
-    color: var(--color-text-muted);
-  }
-
-  @media (hover: hover) {
-    a.game-card:hover {
-      background: var(--color-page);
-    }
-  }
-
-  a.game-card:active {
-    background: var(--color-page);
-    box-shadow: inset 0 0 0 var(--border-width) var(--color-border);
-  }
-
-  /* ---- Notice page (#42): a short message with its one form, such as "Check your email" ---- */
-  .notice-page {
+  /* ---- Notice page (#42): a short message with its one form. Also the prose column (#51) ---- */
+  .notice-page,
+  .prose {
     max-width: 65ch;
     overflow-wrap: anywhere;
   }
@@ -595,11 +556,6 @@
   }
 
   /* ---- Prose (#51): running text with a readable line length ---- */
-  .prose {
-    max-width: 65ch;
-    overflow-wrap: anywhere;
-  }
-
   .prose > * + * {
     margin-top: var(--space-3);
   }
@@ -619,11 +575,6 @@
     border-bottom: var(--border-width) solid var(--color-border);
   }
 
-  .key-value dt {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-
   .key-value dd {
     margin: var(--space-1) 0 0;
     overflow-wrap: anywhere;
@@ -639,13 +590,13 @@
   .banner {
     margin: 0;
     padding: var(--space-3) var(--space-4);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius);
-    background: var(--color-surface);
     color: var(--color-text);
   }
 
-  .banner--info {
+  .banner--info,
+  .outcome-tag,
+  .changed-marker,
+  .picker__draft {
     background: var(--color-ice-pale);
   }
 
@@ -661,14 +612,14 @@
   }
 
   /* ---- Unit row (#23): extends .list__row. Icon, the unit, its order or "holds", and a chevron drawn here ---- */
-  .unit-row {
-    gap: var(--space-3);
-  }
-
-  .unit-row__body {
+  .unit-row__body,
+  .result-row__body {
     display: flex;
     flex: 1;
     flex-direction: column;
+  }
+
+  .unit-row__body {
     min-width: 0;
   }
 
@@ -704,10 +655,6 @@
     font-weight: var(--weight-strong);
   }
 
-  .adjust-count__chosen {
-    color: var(--color-text-muted);
-  }
-
   /* ---- Submit bar (#23): in .app-actions, with the save status above the state and the button ---- */
   .submit-bar {
     display: flex;
@@ -723,7 +670,6 @@
 
   .submit-bar__state {
     flex: 1 1 auto;
-    margin: 0;
   }
 
   .submit-bar__count {
@@ -731,27 +677,14 @@
   }
 
   /* ---- Picker step (#23): the order so far above a list of choices; each choice is a .list__row ---- */
-  .picker {
-    gap: var(--space-4);
-  }
-
   .picker__draft {
     padding: var(--space-3) var(--space-4);
-    background: var(--color-ice-pale);
     border-radius: var(--radius);
-  }
-
-  .picker__draft p {
-    margin: 0;
   }
 
   .picker__choice {
     flex: 1;
     overflow-wrap: anywhere;
-  }
-
-  .picker__note {
-    color: var(--color-text-muted);
   }
 
   /* ---- Save status (#23): words, never colour alone. Turbo marks a submitting form aria-busy, which swaps the text ---- */
@@ -791,19 +724,12 @@
   }
 
   .result-row__body {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
     min-width: 12rem;
     overflow-wrap: anywhere;
   }
 
   .result-row__order {
     font-weight: var(--weight-strong);
-  }
-
-  .result-row__note {
-    color: var(--color-text-muted);
   }
 
   .result-row__tags {
@@ -816,7 +742,6 @@
     padding: 0 var(--space-2);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius);
-    background: var(--color-ice-pale);
     color: var(--color-text);
     font-size: var(--text-sm);
   }
@@ -839,13 +764,20 @@
     font-size: var(--text-base);
   }
 
-  /* ---- Changed marker (#47): a quiet label on the pale ground, words only; the section's sentence and a row's "Changed" ---- */
+  /* ---- Changed marker (#47): a quiet label, words only ---- */
   .changed-marker {
     display: inline-block;
     padding: 0.125rem var(--space-2);
     border-radius: var(--space-1);
-    background: var(--color-ice-pale);
     font-size: var(--text-sm);
+  }
+
+  /* ---- Muted notes ---- */
+  .picker__note,
+  .result-row__note,
+  .game-card__note,
+  .adjust-count__chosen {
+    color: var(--color-text-muted);
   }
 
   /* ---- Reduced motion: no transition runs ---- */
