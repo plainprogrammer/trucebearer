@@ -41,12 +41,13 @@ RSpec.describe "Order secrecy", type: :request do
       expect(unswept).to be_empty, "give these a sweep path in spec/support/secrecy_routes.rb: #{unswept.join(', ')}"
     end
 
-    it "lets only the reopening's confirmation skip the sweep, and says what it shows: a count, to the host (spec 047 AC-3.9)" do
+    it "lets only the reopening's and the draw's confirmations skip the sweep, and says what they show: a count, to the host (spec 047 AC-3.9, spec 050 AC-7.1)" do
       counted = SecrecyRoutes::APP.select { |_key, entry| entry[:sweep] == :count_page }.keys
 
-      expect(counted).to eq([ "GET /games/:public_id/host/phases/:number/reopen" ])
-      expect(SecrecyRoutes::APP.select { |_key, entry| entry[:shows] == :count }.keys).to eq(counted)
-      expect(SecrecyRoutes::APP[counted.first][:why]).to include("the one sanctioned count")
+      expect(counted).to match_array([ "GET /games/:public_id/host/phases/:number/reopen", "GET /games/:public_id/host/phases/:number/draw" ])
+      expect(SecrecyRoutes::APP.select { |_key, entry| entry[:shows] == :count }.keys).to match_array(counted)
+      expect(SecrecyRoutes::APP["GET /games/:public_id/host/phases/:number/reopen"][:why]).to include("the one sanctioned count")
+      expect(SecrecyRoutes::APP["GET /games/:public_id/host/phases/:number/draw"][:why]).to include("sanctioned count")
     end
 
     it "does not let a framework prefix swallow a game route" do

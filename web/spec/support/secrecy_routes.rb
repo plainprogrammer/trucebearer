@@ -1,8 +1,8 @@
 # Which routes can show what about orders (spec 022 FR-9). Every route the app answers is classified here; the secrecy spec
 # fails on a route that is not, so a later Issue that adds a page (#25 and its results) must say what
 # the new page can show. `shows: :own` means a seat's own orders to that seat and no one else; `:stepped_in` means one seat's orders to the host, only inside a recorded
-# step-in into that seat (spec 026); `:count` means one number only, the total of the open phase's saved orders, to the host on the reopening's
-# confirmation page and never a word of any order (spec 047 D4); `:none` means no order data at all.
+# step-in into that seat (spec 026); `:count` means one number only, the total of the open phase's saved orders, to the host on the reopening's and the draw's
+# confirmation pages and never a word of any order (spec 047 D4); `:none` means no order data at all.
 # `sweep` gives the path the invariance sweep requests for a readable GET; `fresh` means each request is made in a session of its
 # own, because the route sets a cookie. A route with `shows: :count` is not swept for equality (its page differs with the number of orders by design):
 # it carries `sweep: :count_page`, a symbol, and has an example of its own in the secrecy spec.
@@ -92,7 +92,9 @@ module SecrecyRoutes
     "PUT /games/:public_id/host/phases/:number/position/date" => { shows: :none, revealed: :none, why: "sets the season and year; keeps every saved order (spec 027 D3)" },
     "GET /games/:public_id/host/phases/:number/reopen" => { shows: :count, revealed: :none, sweep: :count_page, why: "the host's confirmation page for taking back the latest reveal: the total number of saved orders in the open phase, and how many step-ins, reissues and board changes it holds, and no order, province, seat or submitted state; the one sanctioned count (spec 047 D4), to the host only, drawn when the page is, stored nowhere; every other viewer gets the stranger response" },
     "POST /games/:public_id/host/phases/:number/reopen" => { shows: :none, revealed: :none, why: "takes back the latest reveal, removes the next phase with what it holds, writes the reopenings row and redirects to the host page with a banner that names phases and no count (spec 047)" },
-    "MOUNT /cable" => { shows: :none, revealed: :none, why: "two streams, each behind a signed name that only pages behind a seat or the host cookie carry: the seven states, each Submitted, Not submitted or Nothing to do, read from seats, submissions and the position and never from an order (spec 024, spec 046), and a contentless refresh when a phase is revealed or reopened (spec 025, spec 047); an over game sends the first stream nothing and its pages carry neither" }
+    "GET /games/:public_id/host/phases/:number/draw" => { shows: :count, revealed: :none, sweep: :count_page, why: "the host's confirmation page for ending the game by a draw: the same total of saved orders in the open phase the reopening's confirmation gives, and how many step-ins, reissues and board changes it holds, and no order, province, seat or submitted state; the second sanctioned count (spec 050 D5, spec 047 D4), to the host only, drawn when the page is, stored nowhere; every other viewer gets the stranger response" },
+    "POST /games/:public_id/host/phases/:number/draw" => { shows: :none, revealed: :none, why: "ends the game by a draw: removes the open phase with what it holds into the draws row, which holds no order, count or token, and redirects to the host page with a banner that names no phase and no count (spec 050 D5, D6)" },
+    "MOUNT /cable" => { shows: :none, revealed: :none, why: "two streams, each behind a signed name that only pages behind a seat or the host cookie carry: the seven states, each Submitted, Not submitted or Nothing to do, read from seats, submissions and the position and never from an order (spec 024, spec 046), and a contentless refresh when a phase is revealed or reopened or the game is ended by a draw (spec 025, spec 047, spec 050); an over game sends the first stream nothing and its pages carry neither" }
   }.freeze
 
   # Routes the framework engines add. They hold no game data and no model attaches to a game.

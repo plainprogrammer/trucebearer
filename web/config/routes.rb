@@ -51,6 +51,9 @@ Rails.application.routes.draw do
     # The host takes back the latest reveal (spec 047). The number is the phase to reopen, as a reveal's is.
     get "host/phases/:number/reopen", to: "reopenings#show", as: :game_reopen, constraints: { number: %r{[^/]+} }
     post "host/phases/:number/reopen", to: "reopenings#create", as: nil, constraints: { number: %r{[^/]+} }
+    # The host ends the game by a draw the table agreed (spec 050 D5). The number is the latest revealed phase, the phase the draw follows.
+    get "host/phases/:number/draw", to: "draws#show", as: :game_draw, constraints: { number: %r{[^/]+} }
+    post "host/phases/:number/draw", to: "draws#create", as: nil, constraints: { number: %r{[^/]+} }
 
     # The host's position editor (spec 027). Host only; the phase number is matched in the controller, as the reveal's is.
     scope "host/phases/:number/position", constraints: { number: %r{[^/]+} } do

@@ -5,6 +5,8 @@
   <p>Reopening takes back the reveal. The results come off every phone, and each player can change their orders for <%= @phase.title %> again. You reveal it again when the table is ready.</p>
   <% if @preview %>
     <p><%= @preview.title %> will be removed. <%= reopen_count_sentence(@preview) %></p>
+  <% elsif @game.draw %>
+    <p>The table agreed a draw after this phase. Reopening it withdraws the draw: the game goes on from here until a reveal ends it again, or the host declares a draw again.</p>
   <% else %>
     <p>This phase ended the game. Reopening it takes back the winner: the game goes on from here until a reveal ends it again.</p>
   <% end %>
