@@ -259,7 +259,7 @@ Migrations create `accounts` (`email` string not null with a unique index and a 
 
 ### FR-5: Documents
 
-`web/README.md` gets "Signing in" (what it is, the variables, the log fallback and its warning, the rake task, the passkey origin warning) and the table of variables gains five rows. The spec 020 words scan covers the new views and the mailer. `web/docs/design-system.md` marks the `.notice-page` row built.
+`web/README.md` gets "Signing in" (what it is, the variables, the log fallback and its warning, the rake task, the passkey origin warning) and the table of variables gains five rows. The spec 020 words scan covers the new views and the mailer. `web/docs/design-system.md` marks the `.notice-page` row built, and `web/CHANGELOG.md` records the feature under "Unreleased" (#42), as `web/AGENTS.md` asks.
 
 ## Non-Functional Requirements
 
@@ -325,7 +325,7 @@ Also decided: one account per email address, and removing the last passkey is al
 
 ## Follow-up for the root documents
 
-`docs/architecture.md` is outside this side's pull request. Its follow-up must: describe sign-in in the Stack row and a "Sign-in" paragraph (D1 to D15); add to the Hosting list `TRUCEBEARER_SMTP_ADDRESS`, `TRUCEBEARER_MAIL_FROM`, `TRUCEBEARER_SMTP_PORT`, `TRUCEBEARER_SMTP_USERNAME`, `TRUCEBEARER_SMTP_PASSWORD` (a secret) and `TRUCEBEARER_PASSKEY_ORIGIN` as written in D11 and D12, and say that `TRUCEBEARER_HOST` is also what the emailed link is built from; and, under "Game rules in the app", say that an account is not required to host or play until #43.
+`docs/architecture.md` already records the decision (#157, "Accounts and sign-in" and the Hosting notes). It is outside this side's pull request, so a follow-up root pull request must still: add to the Hosting list of settings `TRUCEBEARER_SMTP_ADDRESS`, `TRUCEBEARER_MAIL_FROM`, `TRUCEBEARER_SMTP_PORT`, `TRUCEBEARER_SMTP_USERNAME`, `TRUCEBEARER_SMTP_PASSWORD` (a secret) and `TRUCEBEARER_PASSKEY_ORIGIN` as written in D11 and D12; say under `TRUCEBEARER_HOST` that it is also what the emailed link is built from, and that mail stays off without it; add to "Accounts and sign-in" that an account is an email, an optional display name and its passkeys, that one page signs in and creates the account at the first emailed link or code, that the link opens a confirmation page before it is spent, and that a session lasts 30 days from last use; and say that an account is not required to host or play until #43.
 
 ## Verification
 
