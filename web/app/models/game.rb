@@ -9,6 +9,7 @@ class Game < ApplicationRecord
 
   class SeatTaken < StandardError; end
   class NotOpen < StandardError; end
+  class Over < StandardError; end # the game has no open phase (spec 046 D11)
 
   Started = Data.define(:game, :host_token, :seat_token)
 
@@ -184,7 +185,10 @@ class Game < ApplicationRecord
   end
 
   # When the latest edit that moved units was made in this phase, or nil: what a seat's notice says (spec 027 D3).
-  def board_cleared_at(phase) = PositionEdit.where(phase_id: phase.id).select(&:clears_orders?).map(&:created_at).max
+  def board_cleared_at(phase)
+    kind = phase.position.phase
+    PositionEdit.where(phase_id: phase.id).select { |edit| edit.clears_orders?(kind) }.map(&:created_at).max
+  end
 
   def close_joining!
     update!(joining_closed_at: Time.current) if open?
@@ -227,24 +231,28 @@ class Game < ApplicationRecord
   end
 
   # One hand edit of the open phase's position by the host (spec 027 D1, D3, D4, D7). It runs under the phase lock, builds the new
-  # position through RulesEngine, refuses a change that changes nothing, stores the position, clears every seat's orders when units
-  # moved, and writes the record, all in one transaction. Returns the new PositionEdit row. The status stream hears of it after the
-  # commit when a submitted state was withdrawn, as for a reissue (spec 024 D3).
+  # position through RulesEngine, refuses a change that changes nothing, stores the position, clears every seat's orders when the edit
+  # clears them (units moved; in an adjustment phase an owner edit too, spec 046 D16), and writes the record, all in one transaction.
+  # Returns the new PositionEdit row. The status stream hears of it after the commit when a submitted state was withdrawn, as for a
+  # reissue (spec 024 D3), and after every edit of a retreat or adjustment phase, whose duties are read from the position (D16).
   def edit_position!(number, intent)
     withdrew = false
+    duties_move = false
     row = transaction do
-      phase = phases.lock.find_by!(revealed_at: nil) # read under the lock, so a reveal can't slip in between
+      phase = phases.lock.find_by(revealed_at: nil) || raise(Over) # read under the lock, so a reveal can't slip in between
       raise Phase::Revealed unless phase.number == number
 
       result = PositionEdit.apply(phase.position, intent)
       raise RulesEngine::EditRefused.new(:no_change) if result.position == phase.position
 
+      kind = phase.position.phase
       phase.update!(position: result.position)
       entry = PositionEdit.create!(phase: phase, detail: result.detail)
-      withdrew = seats.map { |seat| seat.clear_orders!(phase) }.any? if entry.clears_orders?
+      withdrew = seats.map { |seat| seat.clear_orders!(phase) }.any? if entry.clears_orders?(kind)
+      duties_move = kind != :movement
       entry
     end
-    broadcast_seat_status if withdrew
+    broadcast_seat_status if withdrew || duties_move
     row
   end
 end

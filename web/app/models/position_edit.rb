@@ -20,8 +20,14 @@ class PositionEdit < ApplicationRecord
 
   def kind = :position_edit
 
-  # Whether this edit moved units, which is what clears the seats' orders (spec 027 D3). It follows from the action alone.
-  def clears_orders? = detail.is_a?(Hash) && CLEARING.include?(detail["action"])
+  # Whether this edit clears the seats' orders: it moved units (spec 027 D3), or it set an owner in an adjustment phase, where owners
+  # decide the builds and disbands due and a saved order could then exceed them (spec 046 D16). It follows from the action and the kind
+  # of phase the edit was made in; the kind is the phase's own, which an edit never changes.
+  def clears_orders?(phase_kind = nil)
+    return false unless detail.is_a?(Hash)
+
+    CLEARING.include?(detail["action"]) || (detail["action"] == "owner_set" && phase_kind == :adjustment)
+  end
 
   # The new position and the record's detail for one intent (a string-keyed hash: "action" and the host's choices). It asks
   # RulesEngine for the position and refuses what the engine refuses. Called by Game#edit_position! under the phase lock.

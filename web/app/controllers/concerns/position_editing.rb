@@ -60,7 +60,7 @@ module PositionEditing
   # draw again. A vanished unit is the stranger response (spec 027 D7).
   def edit!(form)
     row = @game.edit_position!(@phase.number, yield)
-    cleared = row.clears_orders? ? "Saved orders for this phase were cleared." : "Orders are kept."
+    cleared = row.clears_orders?(@phase.position.phase) ? "Saved orders for this phase were cleared." : "Orders are kept."
     flash[:banner] = { "kind" => "info", "text" => "Saved. #{helpers.position_edit_text(row.detail)}. #{cleared}" }
     redirect_to editor_path, status: :see_other
   rescue Phase::Revealed

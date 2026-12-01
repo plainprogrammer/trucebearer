@@ -1,7 +1,10 @@
 require "rails_helper"
+require_relative "../support/rules_helpers"
 
 # Spec 024 D1, D3, D7: when the status stream is told, what it is told, and what a failure does.
 RSpec.describe "Seat status broadcast" do
+  include RulesHelpers
+
   let(:game) { Game.start!(power: "england").game }
   let(:seat) { game.seats.find_by(power: "england") }
   let(:phase) { game.current_phase }
@@ -103,5 +106,28 @@ RSpec.describe "Seat status broadcast" do
     expect(states).to eq([ "Not submitted" ] * 7)
     expect(Phase.find(phase.id).reveal!.status).to eq(:already)
     expect(payloads.size).to eq(2)
+  end
+
+  # Spec 046 D16, AC-5.3: in an adjustment phase an owner edit changes who has a build due, so the list is told, with nobody submitted.
+  it "sends one broadcast after any edit of an adjustment phase, naming each seat's state from the new position (spec 046 AC-5.3)" do
+    phase.update_columns(position: rules_position(units: [ [ :england, :army, :lon ] ], ownership: { lon: :england }, phase: "adjustment", season: "fall"))
+    expect(phase.reload.seat_statuses.map(&:idle).uniq).to eq([ true ])
+
+    game.edit_position!(1, { "action" => "owner_set", "center" => "edi", "to" => "england" })
+
+    expect(payloads.size).to eq(1)
+    states = Nokogiri::HTML5.fragment(payloads.last).css(".seat-status__state").map(&:text)
+    expect(states.first(1)).to eq([ "Nothing to do" ]) # Austria: nothing due, and no order or submission read
+    expect(states.tally).to eq("Nothing to do" => 6, "Not submitted" => 1)
+    expect(Nokogiri::HTML5.fragment(payloads.last).at_css("[data-power='england'] .seat-status__state").text).to eq("Not submitted")
+  end
+
+  it "sends one broadcast after an edit of a retreat phase, and none after an edit of a movement phase that withdrew nothing" do
+    game.edit_position!(1, { "action" => "owner_set", "center" => "bel", "to" => "france" })
+    expect(payloads).to be_empty
+
+    phase.update_columns(position: rules_position(units: [ [ :germany, :army, :yor ] ], phase: "retreat", dislodged: [ [ :england, :army, :lon, :yor ] ]))
+    game.edit_position!(1, { "action" => "owner_set", "center" => "bel", "to" => "germany" })
+    expect(payloads.size).to eq(1)
   end
 end
