@@ -117,6 +117,29 @@ RSpec.describe "Results of a phase with absent powers", type: :request do
     end
   end
 
+  it "draws an empty group, Entered by the host., for a movement power with no units that the host submitted for (AC-4.8)" do
+    france = game.step_in!(game.open_phase, "france", unheld: true).row.seat
+    game.open_phase.update_columns(position: rules_position(units: [ %i[turkey fleet ank] ]))
+    france.save_orders!(game.open_phase, {}, submit: true)
+    game.open_phase.reveal!
+
+    each_surface do |name|
+      expect(lines("france")).to eq([ "Entered by the host." ]), name
+      expect(group("france").css(".result-row")).to be_empty, name
+    end
+  end
+
+  it "draws the notes of the final phase of a won game on its results pages and the host page (AC-3.3)" do
+    centers = RulesEngine.supply_centers.first(RulesEngine.victory_centers).map(&:to_sym)
+    reveal_position!(game, units: [ %i[germany army vie] ], orders: [], season: "fall", phase: "retreat",
+                           dislodged: [ %i[austria army vie boh] ], ownership: centers.to_h { |center| [ center, :england ] })
+    expect(game).to be_over
+
+    each_surface do |name|
+      expect(lines("austria")).to eq([ "Nobody held Austria.", "Civil disorder: its dislodged units were disbanded." ]), name
+    end
+  end
+
   it "says Nobody held France. when the host stepped in and entered nothing (AC-4.8)" do
     game.step_in!(game.open_phase, "france", unheld: true)
     reveal_movement
@@ -126,22 +149,41 @@ RSpec.describe "Results of a phase with absent powers", type: :request do
   end
 
   describe "a phase with no absent power (AC-3.10)" do
-    let(:paths) { [ "/games/#{id}/phases/1/results", "/games/#{id}/host/phases/1/results", "/games/#{id}", "/games/#{id}/host" ] }
-
-    def bodies = paths.map { |path| host.get(path) && host.response.body }
-
-    it "draws the same markup as when the notes are stubbed to nothing" do
+    before do
       %w[france turkey].each { |power| game.take_seat!(power) }
       game.open_phase.update_columns(position: rules_position(units: [ %i[turkey fleet ank], %i[france army par], %i[england army lon] ]))
       game.seats.each { |seat| seat.save_orders!(game.open_phase, {}, submit: true) }
       game.open_phase.reveal!
+    end
 
-      real = bodies
-      allow_any_instance_of(Absence).to receive(:notes).and_return({})
+    let(:results) { PhaseResults.new(game.phases.find_by!(number: 1)) }
 
-      expect(real).to eq(bodies)
-      expect(real.join).not_to include("absence-note")
-      expect(real.join).not_to include("Civil disorder")
+    def drawn(path)
+      host.get path
+      host.response.body.then { |body| Nokogiri::HTML5(body) }.css("section[data-results] .result-group")
+        .map { |node| [ node["data-power"], node.css(".result-group__rows > li").size ] }
+    end
+
+    it "draws the results' own groups in their own order, and no note" do
+      expected = results.groups.map { |group| [ group.power, group.rows.size ] }
+      expect(expected).not_to be_empty
+      expect(drawn("/games/#{id}/phases/1/results")).to eq(expected)
+      expect(host.response.body).not_to include("absence-note")
+    end
+
+    it "draws the host's reading order, and no note" do
+      expected = results.reading_groups.map { |group| [ group.power, group.rows.size ] }
+      expect(drawn("/games/#{id}/host/phases/1/results")).to eq(expected)
+      expect(host.response.body).not_to include("absence-note")
+      expect(host.response.body).not_to include("Civil disorder")
+    end
+
+    it "draws no note on the seat page or the host page either" do
+      [ "/games/#{id}", "/games/#{id}/host" ].each do |path|
+        host.get path
+        expect(host.response.body).not_to include("absence-note"), path
+        expect(host.response.body).not_to include("Civil disorder"), path
+      end
     end
   end
 end

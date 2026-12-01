@@ -239,6 +239,36 @@ RSpec.describe "Stepping into a power nobody holds", type: :request do
       expect(page.at_css(".confirm input[name=unheld]")).to be_present
     end
 
+    describe "a phase revealed between the page's check and the write" do
+      def reveal_before_write
+        allow_any_instance_of(Game).to receive(:step_in!).and_wrap_original do |original, *args, **options|
+          yield
+          original.call(*args, **options)
+        end
+      end
+
+      it "writes nothing and sends the host to the open phase's confirmation with the revealed banner" do
+        reveal_before_write { Phase.find_by!(game_id: game.id, number: 1).reveal! }
+
+        expect { confirm }.not_to change { [ Seat.count, StepIn.count ] }
+        expect(host.response).to have_http_status(:see_other)
+        expect(location_path).to eq("/games/#{id}/host/seats/turkey/phases/2/step-in")
+        host.follow_redirect!
+        expect(page.at_css(".banner--info").text).to include("That phase was already revealed. Check the new phase and confirm again.")
+      end
+
+      it "gives the game-over answer when that reveal ended the game" do
+        centers = RulesEngine.supply_centers.first(RulesEngine.victory_centers).map(&:to_sym)
+        reveal_before_write do
+          reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: centers.to_h { |c| [ c, :england ] })
+        end
+
+        expect { confirm }.not_to change { [ Seat.count, StepIn.count ] }
+        expect(host.response).to have_http_status(:see_other)
+        expect(location_path).to eq("/games/#{id}/host")
+      end
+    end
+
     it "gives an over game the game-over answer and writes nothing" do
       centers = RulesEngine.supply_centers.first(RulesEngine.victory_centers).map(&:to_sym)
       reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: centers.to_h { |c| [ c, :england ] })
@@ -315,6 +345,45 @@ RSpec.describe "Stepping into a power nobody holds", type: :request do
       host.get "/games/#{id}/host"
       row = page.css("#seat-status .seat-status__row").find { |r| r["data-power"] == "turkey" }
       expect(row.at_css(".seat-status__state").text).to eq("Not submitted")
+    end
+  end
+
+  describe "a step-in into an unheld seat ends when the seat becomes held (AC-4.15)" do
+    it "draws no bar, makes the orders page the stranger response, and tells the player nothing about it" do
+      confirm
+      host.put screen, params: { orders: { "ank" => hold(:turkey, :ank) } }
+      host.get "/games/#{id}/host"
+      expect(page.text).to include("Still stepped into Turkey's seat.")
+
+      host.post "/games/#{id}/host/seats/turkey/reissue"
+      host.follow_redirect!
+      token = page.at_css(".qr-card__link").text[/token=([^\s&]+)/, 1]
+      expect(token).to be_present
+
+      host.get "/games/#{id}/host"
+      expect(host.response).to have_http_status(:ok)
+      expect(page.text).not_to include("Still stepped into")
+      expect(page.text).not_to include("Leave Turkey's seat")
+
+      host.get screen
+      expect(host.response).to have_http_status(:not_found)
+
+      phone = open_session.tap { |session| session.get "/games/#{id}/seat-link", params: { token: token } }
+      phone.get "/games/#{id}"
+      expect(phone.response).to have_http_status(:ok)
+      expect(Nokogiri::HTML5(phone.response.body).text).not_to include("The host entered your orders")
+    end
+
+    it "still tells the player of a step-in made after the seat became held" do
+      confirm
+      token = game.reissue_seat!(game.seats.find_by!(power: "turkey"))
+      expect { confirm("turkey", unheld: false) }.to change(StepIn, :count).by(1)
+
+      phone = open_session.tap { |session| session.get "/games/#{id}/seat-link", params: { token: token } }
+      phone.get "/games/#{id}"
+      expect(Nokogiri::HTML5(phone.response.body).text).to include("The host entered your orders at")
+      host.get screen
+      expect(host.response).to have_http_status(:ok)
     end
   end
 

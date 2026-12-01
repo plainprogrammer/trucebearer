@@ -24,7 +24,7 @@ module AbsenceHelper
     all = RulesEngine.powers.map { |power| power.id.to_s }.filter_map do |id|
       by_power[id] || (PhaseResults::Group.new(power: id, rows: []) if absence.note_for(id))
     end
-    reading ? all.each_with_index.sort_by { |group, index| [ group.dislodged? ? 0 : 1, index ] }.map(&:first) : all
+    reading ? PhaseResults.reading_order(all) : all
   end
 
   private

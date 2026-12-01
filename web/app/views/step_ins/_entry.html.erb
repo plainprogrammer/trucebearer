@@ -3,18 +3,16 @@
 <% host_power = game.host_seat.power %>
 <% powers = RulesEngine.powers.map { |power| power.id.to_s }.reject { |id| id == host_power } %>
 <% unheld_row = powers.any? { |id| !seats[id]&.held? } %>
-<% if powers.any? %>
-  <h3>Step into a seat</h3>
-  <% if unheld_row %>
-    <p>Enter orders for a player who can't, or for a power nobody holds. It is recorded. A player is told; the table is told after the reveal when nobody holds the power.</p>
-  <% else %>
-    <p>Enter orders for a player who can't. It is recorded, and that player is told.</p>
-  <% end %>
-  <ul class="list" data-step-in-entry>
-    <% powers.each do |id| %>
-      <% label = [ tag.span("Step in") ] %>
-      <% label << tag.span("nobody holds it", class: "text-muted") unless seats[id]&.held? %>
-      <li><%= link_to safe_join([ power_badge(id), *label ]), game_step_in_path(game.public_id, id, phase.number), class: "list__row" %></li>
-    <% end %>
-  </ul>
+<h3>Step into a seat</h3>
+<% if unheld_row %>
+  <p>Enter orders for a player who can't, or for a power nobody holds. It is recorded. A player is told; the table is told after the reveal when nobody holds the power.</p>
+<% else %>
+  <p>Enter orders for a player who can't. It is recorded, and that player is told.</p>
 <% end %>
+<ul class="list" data-step-in-entry>
+  <% powers.each do |id| %>
+    <% label = [ tag.span("Step in") ] %>
+    <% label << tag.span("nobody holds it", class: "text-muted") unless seats[id]&.held? %>
+    <li><%= link_to safe_join([ power_badge(id), *label ]), game_step_in_path(game.public_id, id, phase.number), class: "list__row" %></li>
+  <% end %>
+</ul>

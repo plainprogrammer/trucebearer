@@ -128,4 +128,11 @@ RSpec.describe "The design-system document (AC-9.1, 9.2)" do
     expect(absent).to include("shared/_seat_status").and include("style guide")
     expect(absent).not_to include("no page draws it yet")
   end
+
+  it "lists the absence note of Issue 48 as built markup with no rule of its own (spec 048 D6)" do
+    line = doc.lines.find { |l| l.include?("`.absence-note`") && l.include?("#48") && l.match?(/built/i) }
+
+    expect(line).not_to be_nil, "no catalog line names .absence-note with #48 and built"
+    expect(line).to include("results/_absence_note").and include("Markup only").and include("text-muted")
+  end
 end

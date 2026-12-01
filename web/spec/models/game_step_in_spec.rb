@@ -58,4 +58,20 @@ RSpec.describe "Game#step_in!" do
     expect(entry.status).to eq(:recorded)
     expect(entry.row.seat).to be_held
   end
+
+  it "writes nothing and answers :revealed when the phase was revealed after the caller read it" do
+    stale = game.open_phase
+    game.open_phase.reveal!
+    expect(game.step_in!(stale, "france", unheld: true).status).to eq(:revealed)
+    expect(game.seats.where(power: "france")).to be_empty
+    expect(game.step_in_history).to be_empty
+  end
+
+  it "answers :revealed for a held seat too, and records no step-in" do
+    game.take_seat!("france")
+    stale = game.open_phase
+    game.open_phase.reveal!
+    expect(game.step_in!(stale, "france", unheld: false).status).to eq(:revealed)
+    expect(game.step_in_history).to be_empty
+  end
 end

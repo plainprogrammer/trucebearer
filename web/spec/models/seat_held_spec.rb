@@ -25,11 +25,6 @@ RSpec.describe "Held seats" do
     expect(game.seats.where(token_digest: nil).count).to eq(2)
   end
 
-  it "scopes held seats" do
-    game.seats.create!(power: "turkey")
-    expect(game.seats.held.map(&:power)).to eq([ "england" ])
-  end
-
   it "never matches a token to an unheld seat" do
     game.seats.create!(power: "turkey")
     expect(game.seat_for("")).to be_nil
@@ -48,6 +43,18 @@ RSpec.describe "Held seats" do
     expect(seat.orders_for(phase)).to be_empty
     expect(seat.submitted?(phase)).to be(false)
     expect(game.reissue_history.map(&:seat)).to eq([ seat ])
+  end
+
+  it "reads the seat again under the lock: a second reissue through a stale object keeps held_since and sends no second snapshot (D2)" do
+    seat = game.seats.create!(power: "turkey")
+    stale = Seat.find(seat.id)
+    expect(game).to receive(:broadcast_seat_status).once.and_call_original
+    game.reissue_seat!(seat)
+    first = seat.reload.held_since
+    expect(stale).not_to be_held
+
+    game.reissue_seat!(stale)
+    expect(seat.reload.held_since).to eq(first)
   end
 
   it "reissues a held seat as before: held_since unchanged, a snapshot only when a submission was removed (AC-4.14)" do

@@ -51,6 +51,20 @@ RSpec.describe Absence do
       expect(notes_of(phase).keys).to match_array(%w[france turkey russia])
     end
 
+    # The app refuses to save an order that fails the engine's check, so the void order is fed to the real engine directly: Absence reads
+    # whatever stored result it is given, from any release of the gem.
+    it "counts a submitted order the engine found void as sent, so a held seat is not called silent (AC-3.7)" do
+      game.take_seat!("france")
+      position = rules_position(units: units)
+      result = RulesEngine.adjudicate(position, [ move(:france, :par, :mos) ]) # an army in Paris cannot reach Moscow
+      phase = revealed_phase_with_result(game, result, position: position)
+
+      void = result.to_h["outcomes"].find { |outcome| outcome.dig("order", "at") == "par" }
+      expect(void).to include("submitted" => true, "result" => "void")
+      expect(notes_of(phase)).not_to have_key("france")
+      expect(notes_of(phase)["turkey"]).to have_attributes(kind: :nobody)
+    end
+
     it "says nobody held a power that a player took after the reveal, by join and by reissue (AC-3.8)" do
       phase = reveal_position!(game, units: units, orders: [])
       game.take_seat!("turkey")
@@ -64,8 +78,8 @@ RSpec.describe Absence do
       phase = reveal_position!(game, units: units, orders: [])
       expect(notes_of(phase)).to have_key("turkey")
 
-      only_england = phase.adjudication.to_h.merge("outcomes" => [ { "order" => { "format" => 1, "type" => "hold", "power" => "turkey", "at" => "ank" }, "result" => "held", "submitted" => true, "dislodged" => false } ])
-      phase.update_columns(adjudication: RulesEngine.load_adjudication(only_england))
+      replaced = phase.adjudication.to_h.merge("outcomes" => [ { "order" => { "format" => 1, "type" => "hold", "power" => "turkey", "at" => "ank" }, "result" => "held", "submitted" => true, "dislodged" => false } ])
+      phase.update_columns(adjudication: RulesEngine.load_adjudication(replaced))
       expect(notes_of(phase)["turkey"]).to have_attributes(kind: :host)
     end
 
@@ -121,6 +135,16 @@ RSpec.describe Absence do
       expect(notes_of(phase)["france"]).to have_attributes(kind: :nobody, defaults: :disbands, count: 2)
     end
 
+    it "does not note a power owed a build with no free home center: it has nothing to order (AC-3.7)" do
+      crowded = { ber: :germany, kie: :germany, mun: :germany, war: :germany }
+      units = [ %i[germany army ber], %i[germany army kie], %i[germany army mun] ]
+      phase = reveal_position!(game, units: units, orders: [], season: "fall", phase: "adjustment", ownership: crowded)
+
+      duties = Duties.for(phase.position, "germany")
+      expect([ duties.builds_due, duties.idle? ]).to eq([ 1, true ])
+      expect(notes_of(phase)).not_to have_key("germany")
+    end
+
     it "does not note a held seat that submitted with no build (AC-3.6)" do
       germany, = game.take_seat!("germany")
       game.open_phase.update_columns(position: rules_position(units: [ %i[germany army pru] ], season: "fall", phase: "adjustment", ownership: owned))
@@ -162,6 +186,15 @@ RSpec.describe Absence do
       expect(notes_of(phase)["germany"]).to have_attributes(kind: :host)
     end
 
+    it "is the host's for a movement power with no units when the host submitted for it" do
+      france = step_in("france")
+      game.open_phase.update_columns(position: rules_position(units: [ %i[turkey fleet ank] ]))
+      france.save_orders!(game.open_phase, {}, submit: true)
+      phase = game.open_phase.tap(&:reveal!)
+
+      expect(notes_of(phase)["france"]).to have_attributes(kind: :host)
+    end
+
     it "is nobody's when the host stepped in, entered nothing and did not submit, and it stays so after a reissue" do
       france = step_in("france")
       phase = reveal_position!(game, units: units, orders: [])
@@ -169,6 +202,17 @@ RSpec.describe Absence do
 
       game.reissue_seat!(france)
       expect(notes_of(phase)["france"]).to have_attributes(kind: :nobody)
+    end
+  end
+
+  describe "the final phase of a won game" do
+    it "still notes an absent power, from the result that ended the game (AC-3.3)" do
+      centers = RulesEngine.supply_centers.first(RulesEngine.victory_centers).map(&:to_sym)
+      phase = reveal_position!(game, units: [ %i[germany army vie] ], orders: [], season: "fall", phase: "retreat",
+                                     dislodged: [ %i[austria army vie boh] ], ownership: centers.to_h { |center| [ center, :england ] })
+
+      expect(game).to be_over
+      expect(notes_of(phase)["austria"]).to have_attributes(kind: :nobody, defaults: :disbanded)
     end
   end
 

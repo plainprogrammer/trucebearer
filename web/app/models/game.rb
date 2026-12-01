@@ -215,14 +215,18 @@ class Game < ApplicationRecord
     raise SeatTaken
   end
 
-  # Replaces the seat's digest. An unheld seat (spec 048 D7) is reissued like any other: it gets a token and its held_since, once, and is held from then on. The old token stops working with this write. The seat's saved orders and its submission for
-  # the open phase go with it, so the host can't read them by opening the new seat link (spec 022 D9). The phase lock comes
-  # first, as in a save, so a save from the old phone can't slip in between. Returns the new token.
+  # Replaces the seat's digest. An unheld seat (spec 048 D7) is reissued like any other: it gets a token and its held_since, once,
+  # and is held from then on. The old token stops working with this write. The seat's saved orders and its submission for the open
+  # phase go with it, so the host can't read them by opening the new seat link (spec 022 D9). The phase lock comes first, as in a
+  # save, so a save from the old phone can't slip in between; the seat is read again under it, so two reissues of one unheld seat
+  # never write held_since twice (spec 048 D2). Returns the new token.
   def reissue_seat!(seat)
     token = Token.generate
-    became_held = !seat.held?
+    became_held = false
     withdrew = transaction do
       phase = phases.lock.find_by(revealed_at: nil) || raise(Over) # read under the lock, so a reveal can't slip in between; an over game has no phase to reissue in (spec 046 D11)
+      seat.reload
+      became_held = !seat.held?
       seat.update!(token_digest: Token.digest(token), held_since: seat.held_since || Time.current)
       withdrawn = seat.clear_orders!(phase)
       Reissue.record!(phase: phase, seat: seat) # spec 026 D10: the reissue and its record stand or fall together
@@ -232,15 +236,19 @@ class Game < ApplicationRecord
     token
   end
 
-  StepInEntry = Data.define(:status, :row) # status :recorded, :taken (a joiner won the seat) or :unheld_form (no marker for a power nobody holds)
+  StepInEntry = Data.define(:status, :row) # status :recorded, :taken (a joiner won the seat), :unheld_form (no marker for a power nobody holds) or :revealed (the phase was revealed meanwhile)
 
   # The host's confirmed step-in (spec 048 D7). The seat is looked up inside the transaction, so a join cannot slip in between. The marker
   # says the host read the unheld words: a held seat with it is not stepped into, and an unheld seat or no seat without it is not either.
   # The first step-in into a power with no seat makes the unheld seat, with no token and no held_since, in the same transaction as the record.
+  # The phase is read again under the lock first, as in a save, so a reveal cannot slip in between the page's check and the write: a phase
+  # revealed meanwhile is :revealed and nothing is written.
   def step_in!(phase, power, unheld:)
     tries = 0
     begin
       transaction(requires_new: true) do
+        next StepInEntry.new(:revealed, nil) unless phases.lock.find_by(id: phase.id, revealed_at: nil)
+
         seat = seats.find_by(power: power)
         next StepInEntry.new(:taken, nil) if seat&.held? && unheld
         next StepInEntry.new(:unheld_form, nil) if !seat&.held? && !unheld

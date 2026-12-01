@@ -5,8 +5,6 @@ class Seat < ApplicationRecord
   has_many :submissions, dependent: :destroy
   has_many :step_ins, dependent: :restrict_with_exception # the host's entries into this seat (spec 026): a record, never deleted; the rows hold no order
 
-  scope :held, -> { where.not(held_since: nil) }
-
   class Refusal < StandardError; end # the message is the sentence the player sees
   class Stale < StandardError; end # the seat's token digest changed while a save was running (spec 022 D9)
 
@@ -49,8 +47,15 @@ class Seat < ApplicationRecord
 
   def submitted?(phase) = submissions.exists?(phase_id: phase.id)
 
-  # When the host entered this seat in the phase, oldest first (spec 026 D6). Times only: no order, no count of orders.
-  def step_in_times(phase) = step_ins.where(phase_id: phase.id).order(:id).pluck(:created_at)
+  # When the host entered this seat in the phase, oldest first (spec 026 D6). Times only: no order, no count of orders. A step-in made
+  # while the seat was unheld is not the owner's to be told of: only those at or after held_since count (spec 048 D7, AC-4.15).
+  def step_in_times(phase)
+    times = step_ins.where(phase_id: phase.id).order(:id).pluck(:created_at)
+    held_since ? times.reject { |time| time < held_since } : times
+  end
+
+  # Whether the seat became held after the given time (spec 048 D7).
+  def became_held_after?(time) = held_since.present? && held_since > time
 
   # How many units this seat has an order for, without reading or parsing the orders. among: limits it to the orders saved for those
   # provinces, so an order for a unit the seat could not be asked about (a dislodged unit with only a disband) is not counted.

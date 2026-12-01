@@ -12,6 +12,8 @@ class StepInsController < ApplicationController
     when :recorded
       remember_step_in(@game, entry.row)
       redirect_to game_step_in_orders_path(@game.public_id, @power, @phase.number), status: :see_other
+    when :revealed # the phase was revealed between the page's check and the write: nothing was written
+      phase_revealed!
     when :taken # a joiner took the seat after the host read the unheld words (spec 048 D7)
       flash[:banner] = { "kind" => "info", "text" => "Someone took that seat. Confirm again." }
       redirect_to game_step_in_path(@game.public_id, @power, @phase.number), status: :see_other
@@ -44,7 +46,14 @@ class StepInsController < ApplicationController
     current = @game.current_phase
     return stranger!(@game) unless @phase && @phase.number <= current.number
     return game_over! if @game.over?
-    return if @phase.open?
+
+    phase_revealed! unless @phase.open?
+  end
+
+  # The one answer to a phase that has been revealed: the open phase's confirmation, or the over-game answer when no phase is open.
+  def phase_revealed!
+    current = @game.current_phase
+    return game_over! if @game.over?
 
     flash[:banner] = { "kind" => "info", "text" => "That phase was already revealed. Check the new phase and confirm again." }
     redirect_to game_step_in_path(@game.public_id, @power, current.number), status: :see_other
