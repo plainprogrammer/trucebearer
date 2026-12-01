@@ -47,6 +47,10 @@ class Duties
 
   def idle? = kind != :movement && !something_to_order?
 
+  # A power the results can say was in civil disorder when it sent nothing (spec 048 D1): a movement power needs a unit, any other has
+  # something to order.
+  def expected? = kind == :movement ? own_units.any? : something_to_order?
+
   def builds_due = @count&.builds.to_i
 
   def disbands_due = @count&.disbands.to_i

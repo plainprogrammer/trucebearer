@@ -244,7 +244,7 @@ RSpec.describe "The pages of an adjustment phase", type: :request do
     it "names only the powers with something to order, and ends with the line for an adjustment phase" do
       reveal = reveal_page
 
-      expect(reveal.css(".list__row").map { |row| row.text.squish }).to eq([ "England" ])
+      expect(reveal.css(".list__row").map { |row| row.text.squish }).to eq([ "England Not submitted" ])
       expect(reveal.text).to include("Builds they haven't ordered are not made, and disbands they haven't ordered are made for them.")
       expect(reveal.text).not_to include("Their unordered units will hold.")
     end

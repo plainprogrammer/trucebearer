@@ -12,11 +12,16 @@ class Phase < ApplicationRecord
   # with update_all, which skips this.
   validate { errors.add(:position, "can't change after the reveal") if revealed_at_in_database && position_changed? }
 
-  Pending = Data.define(:power, :seated)
+  # One power the reveal screen waits for (spec 048 D5): seated is whether a phone holds its seat, and stepped_in whether the host has
+  # stepped into it in this phase (a time is recorded, never an order).
+  Pending = Data.define(:power, :seated, :stepped_in) do
+    def initialize(power:, seated:, stepped_in: false) = super
+  end
   # One power's row in the status list (spec 024 FR-1). idle is the third state, "Nothing to do" (spec 046 D7): it is read from the
-  # position alone and is false unless a retreat or adjustment phase leaves the power nothing to order.
-  Status = Data.define(:power, :submitted, :idle) do
-    def initialize(power:, submitted:, idle: false) = super
+  # position alone and is false unless a retreat or adjustment phase leaves the power nothing to order. absent is the fourth (spec 048 D3):
+  # nobody holds the power and it has not submitted; it is false whenever the power is idle or has submitted.
+  Status = Data.define(:power, :submitted, :idle, :absent) do
+    def initialize(power:, submitted:, idle: false, absent: false) = super
   end
 
   class Revealed < StandardError; end # the phase is no longer open
@@ -74,30 +79,40 @@ class Phase < ApplicationRecord
   # "Spring 1901 · Movement". Capitals are drawn by the stylesheet.
   def title = "#{position.season.to_s.capitalize} #{position.year} · #{position.phase.to_s.capitalize}"
 
-  # The seven powers in the gem's order, each with whether its seat has submitted and whether it has nothing to order. It reads seats,
-  # submissions and the position only (spec 024 D2, spec 046 D7): the one input of the status partial, and so of every message the
-  # status stream carries.
+  # Who has submitted in this phase, as a set of seat ids: the one reader of the submissions table outside Seat (spec 048 D2).
+  def submitted_seat_ids = submissions.pluck(:seat_id).to_set
+
+  # The seven powers in the gem's order, each with whether its seat has submitted, whether it has nothing to order and whether nobody
+  # holds it. It reads seats, submissions and the position only (spec 024 D2, spec 046 D7, spec 048 D3): the one input of the status
+  # partial, and so of every message the status stream carries. The state of a row is one rule: nothing to do, else submitted, else
+  # absent when unheld, else not submitted.
   def seat_statuses
     seats = game.seats.index_by(&:power)
-    done = submissions.pluck(:seat_id).to_set
+    done = submitted_seat_ids
     duties = Duties.for_all(position)
     RulesEngine.powers.map do |power|
-      seat = seats[power.id.to_s]
-      Status.new(power: power.id.to_s, submitted: !seat.nil? && done.include?(seat.id), idle: duties.fetch(power.id.to_s).idle?)
+      id = power.id.to_s
+      seat = seats[id]
+      submitted = !seat.nil? && done.include?(seat.id)
+      idle = duties.fetch(id).idle?
+      Status.new(power: id, submitted: submitted, idle: idle, absent: !idle && !submitted && !seat&.held?)
     end
   end
 
-  # Every power that has something to order and has not submitted, each with whether anyone holds its seat (spec AC-4.1, AC-4.13,
-  # spec 046 AC-5.1): a power with nothing to order is never waited for.
+  # Every power that has something to order and has not submitted, each with whether anyone holds its seat and whether the host stepped
+  # into it (spec AC-4.1, AC-4.13, spec 046 AC-5.1, spec 048 D5): a power with nothing to order is never waited for. An unheld seat is
+  # not held, so its power reads as one nobody holds. The step-in times come from the seat, which already answers for them.
   def pending
     seats = game.seats.index_by(&:power)
-    done = submissions.pluck(:seat_id).to_set
+    done = submitted_seat_ids
     duties = Duties.for_all(position)
     RulesEngine.powers.filter_map do |power|
-      seat = seats[power.id.to_s]
-      next if duties.fetch(power.id.to_s).idle?
+      id = power.id.to_s
+      seat = seats[id]
+      next if duties.fetch(id).idle?
+      next if seat && done.include?(seat.id)
 
-      Pending.new(power: power.id.to_s, seated: !seat.nil?) unless seat && done.include?(seat.id)
+      Pending.new(power: id, seated: !!seat&.held?, stepped_in: !!seat && seat.step_in_times(self).any?)
     end
   end
 end

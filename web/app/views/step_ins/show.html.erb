@@ -1,9 +1,19 @@
-<% name = power_name(@seat.power) %>
+<% name = power_name(@power) %>
+<% unheld = !@seat&.held? # a power nobody holds: no seat, or an unheld seat (spec 048 D7) %>
 <% content_for :title, "Step into #{name}" %>
 
 <%= render layout: "shared/confirm", locals: { title: "Step into #{name}'s seat", confirm_label: "Step into #{name}", danger: true,
-      confirm_path: game_step_in_path(@game.public_id, @seat.power, @phase.number), cancel_path: game_host_path(@game.public_id) } do %>
-  <p>You will be able to see and change <%= name %>'s orders for <%= @phase.title %>.</p>
-  <p>This is recorded in the game. <%= name %> will see that the host entered their orders, and the time you confirmed.</p>
-  <p>It ends when you tap Leave, when you reveal the phase, or after 30 minutes. Your own seat stays your main screen.</p>
+      confirm_path: game_step_in_path(@game.public_id, @power, @phase.number), cancel_path: game_host_path(@game.public_id),
+      hidden: unheld ? { unheld: "1" } : {} } do %>
+  <% if unheld %>
+    <p>Nobody holds <%= name %>. You will be able to see and change its orders for <%= @phase.title %>. This is recorded in the game, and the table is told after the reveal that you entered them.</p>
+    <p>It ends when you tap Leave, when you reveal the phase, or after 30 minutes. Your own seat stays your main screen.</p>
+    <% if @seat.nil? && @game.open? %>
+      <p>Nobody can take this seat by the join link once you step in. You can hand it to a player later with Reissue.</p>
+    <% end %>
+  <% else %>
+    <p>You will be able to see and change <%= name %>'s orders for <%= @phase.title %>.</p>
+    <p>This is recorded in the game. <%= name %> will see that the host entered their orders, and the time you confirmed.</p>
+    <p>It ends when you tap Leave, when you reveal the phase, or after 30 minutes. Your own seat stays your main screen.</p>
+  <% end %>
 <% end %>

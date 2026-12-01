@@ -23,15 +23,15 @@ RSpec.describe SeatStatusChannel, type: :channel do
     expect(subscription).to have_stream_from("seat_status:#{game.public_id}")
     expect(transmissions.size).to eq(1)
     expect(rows(transmissions.first).size).to eq(7)
-    expect(rows(transmissions.first)).to include("england" => "Submitted", "france" => "Not submitted")
+    expect(rows(transmissions.first)).to include("england" => "Submitted", "france" => "Absent")
   end
 
-  it "transmits one more when a client resubscribes, and all seven read Not submitted when nobody has submitted (AC-9.1)" do
+  it "transmits one more when a client resubscribes, and England reads Not submitted and the six powers nobody holds read Absent (AC-9.1, spec 048 D3)" do
     subscribe(signed_stream_name: signed(:seat_status, game.public_id))
     subscribe(signed_stream_name: signed(:seat_status, game.public_id))
 
     expect(transmissions.size).to eq(2)
-    expect(rows(transmissions.last).values.uniq).to eq([ "Not submitted" ])
+    expect(rows(transmissions.last)).to eq(%w[austria england france germany italy russia turkey].to_h { |power| [ power, power == "england" ? "Not submitted" : "Absent" ] })
   end
 
   it "confirms a subscription to a game that is over and transmits nothing, since no phase is open (spec 046 D11)" do

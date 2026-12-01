@@ -86,6 +86,15 @@ RSpec.describe "Stylesheet rules" do
     expect(File.size?(File.join(Stylesheets::DIR, "styleguide.css")).to_i).to be <= 6 * 1024
   end
 
+  it "gives the absent seat state one rule in the muted text colour, within 100 bytes (spec 048 D10)" do
+    components = Stylesheets.rules(Stylesheets.read(File.join(Stylesheets::DIR, "components.css")))
+    rule = components.find { |selector, _| selector == ".seat-status__absent" }
+
+    expect(rule).not_to be_nil
+    expect(rule.last).to include("color: var(--color-text-muted)")
+    expect(rule.first.bytesize + rule.last.bytesize).to be <= 100
+  end
+
   it "keeps the sign-in rules (the notice page, the header link and the hidden attribute) within 1,000 bytes (spec 042 AC-9.5)" do
     notice = File.read(File.join(Stylesheets::DIR, "components.css"))[/\/\* ---- Notice page \(#42\).*?(?=\/\* ---- Prose)/m]
     link = File.read(File.join(Stylesheets::DIR, "layout.css"))[/\/\* ---- Account link in the header \(#42\).*?(?=\/\* ---- App footer)/m]
