@@ -38,12 +38,13 @@ RSpec.describe "Who writes and broadcasts the status" do
     expect(calls).to eq("app/models/seat.rb" => 1, "app/models/phase.rb" => 1, "app/models/game.rb" => 4)
   end
 
-  it "calls broadcast_results_refresh only from Phase#reveal! and Game#reopen_latest!, once each (spec 025 AC-4.6, spec 047 D6)" do
+  it "calls broadcast_results_refresh only from Phase#reveal!, Game#reopen_latest! and Game#declare_draw!, once each (spec 025 AC-4.6, spec 047 D6, spec 050 D5)" do
     expect(named.call(/broadcast_results_refresh/)).to match_array(%w[app/models/game.rb app/models/phase.rb])
     expect(text.call(Rails.root.join("app/models/phase.rb").to_s)[/def reveal!.*?\n  end\n/m]).to include("broadcast_results_refresh")
     expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def reopen_latest!.*?\n  end\n/m]).to include("broadcast_results_refresh")
+    expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def declare_draw!.*?\n  end\n/m]).to include("broadcast_results_refresh") # spec 050 D5
     calls = %w[app/models/phase.rb app/models/game.rb].to_h { |path| [ path, code.call(Rails.root.join(path).to_s).scan("broadcast_results_refresh").size ] }
-    expect(calls).to eq("app/models/phase.rb" => 1, "app/models/game.rb" => 2) # in Game: the definition, and the reopening
+    expect(calls).to eq("app/models/phase.rb" => 1, "app/models/game.rb" => 3) # in Game: the definition, the reopening and the draw
   end
 
   it "names the cable only in Game's message and broadcast methods and in the two channels, which send a subscriber the same messages (AC-2.7c, AC-9.7, spec 025 AC-4.6)" do

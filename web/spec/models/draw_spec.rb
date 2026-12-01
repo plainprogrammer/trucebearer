@@ -68,12 +68,12 @@ RSpec.describe Draw do
     end
 
     it "is withdrawn when its phase has more reopenings than it had then, counted from the database when it was not told" do
-      Phase.where(id: phase.id).update_all(revealed_at: Time.current)
-      row = build.tap(&:save!)
+      phase.reveal!
+      row = build(phase: phase.reload).tap(&:save!)
 
       expect(row).not_to be_withdrawn
 
-      phase.reopenings.create!(results: nil, position: phase.position, revealed_at: Time.current, discarded: discarded)
+      game.reopen_latest!(1) # takes the reveal back, which is what withdraws a draw of this phase
 
       expect(Draw.find(row.id)).to be_withdrawn
     end

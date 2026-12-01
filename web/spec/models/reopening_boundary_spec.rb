@@ -11,7 +11,7 @@ RSpec.describe "The reopening boundary" do
   constant = /\bReopening(?:\.|::|\s*<)/ # a use of the constant, never the word in text
 
   allowed = %w[
-    app/models/reopening.rb app/models/game.rb app/models/phase.rb app/models/phase_results.rb app/models/step_in.rb
+    app/models/reopening.rb app/models/draw.rb app/models/game.rb app/models/phase.rb app/models/phase_results.rb app/models/step_in.rb
     app/controllers/reopenings_controller.rb
     config/routes.rb app/views/games/show.html.erb app/views/seat_orders/show.html.erb app/views/hosts/show.html.erb
     app/views/step_ins/_history.html.erb app/views/reopenings/_notice.html.erb

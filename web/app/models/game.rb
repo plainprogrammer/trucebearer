@@ -21,6 +21,16 @@ class Game < ApplicationRecord
     end
   end
 
+  # A draw that is refused (spec 050 D5). reason is :over, :chain, :none_revealed or :not_latest.
+  class DrawRefused < StandardError
+    attr_reader :reason
+
+    def initialize(reason)
+      @reason = reason
+      super(reason.to_s)
+    end
+  end
+
   Started = Data.define(:game, :host_token, :seat_token)
 
   CODE_TRIES = 5
@@ -161,6 +171,21 @@ class Game < ApplicationRecord
   # Every reopening of this game, oldest first (spec 047 D12). Read through the phases, as the other histories are.
   def reopening_history = Reopening.joins(:phase).where(phases: { game_id: id }).includes(:phase).order(:id)
 
+  # Every draw of this game, oldest first (spec 050 D6). Read through the phases, as the other histories are.
+  def draw_history = Draw.joins(:phase).where(phases: { game_id: id }).includes(:phase).order(:id)
+
+  # The draws, each told how many reopenings its phase has now, from one grouped count (spec 050 D6).
+  def draw_entries
+    counts = Reopening.joins(:phase).where(phases: { game_id: id }).group(:phase_id).count
+    draw_history.to_a.each { |row| row.reopenings_now = counts.fetch(row.phase_id, 0) }
+  end
+
+  # The latest draw of this game that stands, or nil (spec 050 D6): a draw is withdrawn by a reopening of its phase, and only the latest can stand.
+  def draw
+    entry = draw_entries.last
+    entry unless entry.nil? || entry.withdrawn?
+  end
+
   # Spec 026 D11: the kind order at one instant. A reveal comes last of the seat events, because it closes the phase they belong to, and a
   # reopening comes after the reveal it undoes (spec 047 D12).
   SEAT_HISTORY_ORDER = { reissue: 0, step_in: 1, position_edit: 2, reveal: 3, reopening: 4 }.freeze
@@ -293,6 +318,45 @@ class Game < ApplicationRecord
     broadcast_seat_status # the reopened phase keeps who had submitted, so the list changes (spec 024 D3)
     broadcast_results_refresh # and every phone reloads (spec 025 D3, spec 047 D6)
     target.reload
+  end
+
+  # The first reason a draw after phase `number` can't be declared now, in spec 050 D5's order, or nil. declare_draw! reads it again under the lock.
+  def draw_refusal(number)
+    open = open_phase
+    return :over unless open
+    return :chain if open.reopened?
+
+    latest = history.last
+    return :none_revealed unless latest
+
+    :not_latest unless latest.number == number
+  end
+
+  # The latest revealed phase when a draw can be declared after it now: not in a game that is over, and not while the open phase is a reopened one.
+  def declarable_phase = (history.last if draw_refusal(history.last&.number.to_i).nil?)
+
+  # The host ends the game by a draw after phase `number`, the latest revealed phase (spec 050 D5, D6). One transaction, under the lock every writer
+  # of a phase takes: the open phase goes with what it holds (its append-only records snapshotted into the draw first, as a reopening's are) and one
+  # draws row names the phase the draw follows. The game then has no open phase, so it is over. The broadcast follows the commit. Returns the Draw.
+  # Raises DrawRefused (:over, :chain, :none_revealed, :not_latest) for a draw that can't be declared now.
+  def declare_draw!(number)
+    row = transaction do
+      phases.lock.find_by(revealed_at: nil) # the lock every writer of a phase takes
+      # Everything below is read uncached: the controller asked the same questions in this request, and the query cache would answer them again from before
+      # the lock, which is the stale read that two taps (or a reveal) could exploit. A locked query skips the cache, a plain one does not.
+      self.class.uncached do
+        reason = draw_refusal(number)
+        raise DrawRefused.new(reason) if reason
+
+        open = open_phase
+        target = history.last
+        position = open.position
+        snapshot = discard_phase!(open)
+        Draw.create!(phase: target, reopenings_before: target.reopenings.count, discarded: snapshot, position: position)
+      end
+    end
+    broadcast_results_refresh # every phone reloads (spec 025 D3); an over game has no status list to update, so no status message
+    row
   end
 
   private

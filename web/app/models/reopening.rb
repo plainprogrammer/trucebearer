@@ -2,6 +2,10 @@
 # it replaced, the position they were adjudicated from, when they were revealed, and a snapshot of what the removed phase held that is not
 # secret. It holds no order and no count of orders.
 class Reopening < ApplicationRecord
+  # The keys of the snapshot of the removed phase, and the ones that hold lists. A draw's record keeps the same shape (spec 050 D6), so both read these.
+  DISCARDED_KEYS = %w[board_changes phase seat_reissues step_ins].freeze
+  DISCARDED_LISTS = %w[step_ins seat_reissues board_changes].freeze
+
   belongs_to :phase
 
   attribute :results, RulesObjectType.adjudication
@@ -20,8 +24,7 @@ class Reopening < ApplicationRecord
   #  "board_changes" => [{"detail", "at"}]}. The keys avoid the names of the tables they come from on purpose: the boundary scans read
   # views and helpers for those words.
   def discarded_has_its_shape
-    keys = %w[board_changes phase seat_reissues step_ins]
-    ok = discarded.is_a?(Hash) && discarded.keys.sort == keys && %w[step_ins seat_reissues board_changes].all? { |key| discarded[key].is_a?(Array) }
+    ok = discarded.is_a?(Hash) && discarded.keys.sort == DISCARDED_KEYS && DISCARDED_LISTS.all? { |key| discarded[key].is_a?(Array) }
     errors.add(:discarded, "has the wrong shape") unless ok
   end
 end
