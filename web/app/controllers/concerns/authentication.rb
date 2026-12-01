@@ -1,0 +1,62 @@
+# The account session of a request: the cookie, the row behind it, and the three things a controller does with it (spec 042 D7).
+# It never touches the guest cookies (host_, seat_, step_in_), and no game access check reads it (D14).
+module Authentication
+  extend ActiveSupport::Concern
+
+  COOKIE = :account_session
+
+  included do
+    before_action :resume_session
+    helper_method :signed_in?
+  end
+
+  private
+
+  def signed_in? = Current.account.present?
+
+  # A forged, unsigned, tampered, old or unknown cookie is signed out and deleted, never an error. No cookie, no query.
+  def resume_session
+    return if cookies[COOKIE].nil?
+
+    row = Session.find_live(cookies.signed[COOKIE])
+    return cookies.delete(COOKIE) unless row
+
+    row.touch_if_stale!
+    Current.session = row
+    Current.account = row.account
+  end
+
+  # A new Rails session (so a new CSRF token) and a new account session at every sign-in (D5, D7). Signing in while signed in
+  # replaces the old row.
+  def start_session_for(account)
+    Current.session&.destroy
+    reset_session
+    forget_sign_in_state
+    row, token = Session.start(account)
+    cookies.signed.permanent[COOKIE] = { value: token, httponly: true, same_site: :lax, secure: !!(Rails.configuration.force_ssl || Rails.env.production?) }
+    Current.session = row
+    Current.account = account
+  end
+
+  def end_session
+    Current.session&.destroy
+    reset_session
+    forget_sign_in_state
+    cookies.delete(COOKIE)
+    Current.reset
+  end
+
+  # The pending-link and passkey-challenge cookies belong to a sign-in in progress. Whoever uses the browser next must not find them.
+  def forget_sign_in_state
+    cookies.delete(:sign_in_pending)
+    cookies.delete(:passkey_nonce)
+  end
+
+  # A page sends a signed-out browser to sign in, with no return address (so no open redirect); a JSON route says so in JSON.
+  def require_account
+    return if signed_in?
+    return render(json: { error: "signed_out" }, status: :unauthorized) if request.format.json?
+
+    redirect_to sign_in_path, status: :see_other
+  end
+end

@@ -1,0 +1,29 @@
+# An email address, an optional display name and, later, passkeys. Never a password (spec 042 D1, D15).
+class Account < ApplicationRecord
+  # ASCII only, one @, a dotted domain; matched from \A to \z, so a newline anywhere is refused.
+  EMAIL_SHAPE = /\A[A-Za-z0-9.!#$%&'*+\/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+\z/
+  EMAIL_LIMIT = 254
+
+  PASSKEY_LIMIT = 10
+
+  has_many :sessions, dependent: :delete_all
+  has_many :passkeys, dependent: :delete_all
+
+  normalizes :name, with: ->(value) { CleanName.call(value) } # spec 121 D2's rules, shared with a game's name
+  normalizes :email, with: ->(value) { Account.normalize_email(value).to_s }
+  attribute :webauthn_id, default: -> { SecureRandom.urlsafe_base64(32) } # the passkey user handle: 32 random bytes, never the address
+  # No uniqueness validation: the unique index is the rule, so a race between two redemptions is a RecordNotUnique that
+  # create_or_find_by! recovers from.
+  validates :name, length: { maximum: CleanName::LIMIT }
+  validates :email, format: { with: EMAIL_SHAPE }, length: { maximum: EMAIL_LIMIT }
+
+  def can_add_passkey? = passkeys.count < PASSKEY_LIMIT
+
+  # Only spaces are trimmed, so a newline stays in and email_shaped? refuses it (AC-1.7). Not a String is no address.
+  def self.normalize_email(value) = value.is_a?(String) ? value.gsub(/\A +| +\z/, "").downcase : nil
+
+  def self.email_shaped?(value)
+    email = normalize_email(value)
+    email.present? && email.length <= EMAIL_LIMIT && email.match?(EMAIL_SHAPE)
+  end
+end

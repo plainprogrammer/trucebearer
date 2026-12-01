@@ -3,7 +3,7 @@ require_relative "../support/stylesheets"
 
 RSpec.describe "Style guide", type: :request do
   components = %w[button link list field choice power-badge heading-text unit-icon supply-center-icon mono-text
-                join-code qr-card power-tile host-section phase-header banner confirm adjust-count unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer glyph]
+                join-code qr-card power-tile host-section phase-header banner confirm adjust-count unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer notice-page glyph]
   # The documented pairs other than the power pairs (spec FR-3).
   non_power_pair_count = Contrast::DOCUMENTED_PAIRS.size
 
@@ -24,6 +24,14 @@ RSpec.describe "Style guide", type: :request do
     it "responds with 200 and one section for each component (AC-5.1)" do
       expect(response).to have_http_status(:ok)
       expect(page.css("section[data-component]").map { |s| s["data-component"] }).to match_array(components)
+    end
+
+    it "shows the notice page with a form built from .field and .button (spec 042 AC-9.2)" do
+      section = page.at_css("section[data-component=notice-page]")
+
+      expect(section.at_css(".notice-page h3, .notice-page h1, .notice-page h2")).to be_present
+      expect(section.at_css(".notice-page .field input.control")).to be_present
+      expect(section.at_css(".notice-page .button")).to be_present
     end
 
     it "shows every glyph, grouped, with its Tabler file (spec 082 AC-7.1, AC-7.2)" do

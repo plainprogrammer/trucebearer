@@ -1,5 +1,6 @@
 require "active_support/core_ext/integer/time"
 require_relative "../../lib/cable_origins"
+require_relative "../../lib/sign_in_settings"
 
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
@@ -62,17 +63,15 @@ Rails.application.configure do
   # Set this to true and configure the email server for immediate delivery to raise delivery errors.
   # config.action_mailer.raise_delivery_errors = false
 
-  # Set host to be used by links generated in mailer templates.
-  config.action_mailer.default_url_options = { host: "example.com" }
-
-  # Specify outgoing SMTP server. Remember to add smtp/* credentials via bin/rails credentials:edit.
-  # config.action_mailer.smtp_settings = {
-  #   user_name: Rails.application.credentials.dig(:smtp, :user_name),
-  #   password: Rails.application.credentials.dig(:smtp, :password),
-  #   address: "smtp.example.com",
-  #   port: 587,
-  #   authentication: :plain
-  # }
+  # Sign-in mail (spec 042 D11). SMTP only when TRUCEBEARER_SMTP_ADDRESS, TRUCEBEARER_MAIL_FROM and TRUCEBEARER_HOST are all set;
+  # otherwise nothing is delivered and the sign-in link and code go to the log. The link is built from TRUCEBEARER_HOST, not
+  # from a request, so there is no default_url_options host here.
+  if SignInSettings.mail_on?
+    config.action_mailer.delivery_method = :smtp
+    config.action_mailer.smtp_settings = SignInSettings.smtp_settings
+  end
+  config.action_mailer.raise_delivery_errors = true
+  config.action_mailer.logger = nil # the mailer prints whole messages at debug level, links and codes included
 
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
   # the I18n.default_locale when a translation cannot be found).

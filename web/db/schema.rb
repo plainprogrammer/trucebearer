@@ -11,6 +11,18 @@
 # It's strongly recommended that you check this file into your version control system.
 
 ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
+  create_table "accounts", force: :cascade do |t|
+    t.string "email", null: false
+    t.string "name"
+    t.string "webauthn_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email"], name: "index_accounts_on_email", unique: true
+    t.index ["webauthn_id"], name: "index_accounts_on_webauthn_id", unique: true
+    t.check_constraint "email = lower(email) AND email NOT GLOB '*[^ -~]*'", name: "accounts_email_is_lowercase"
+    t.check_constraint "name IS NULL OR length(name) BETWEEN 1 AND 40", name: "accounts_name_is_none_or_1_to_40"
+  end
+
   create_table "games", force: :cascade do |t|
     t.string "public_id", null: false
     t.string "host_token_digest", null: false
@@ -23,6 +35,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.index ["join_code"], name: "index_games_on_join_code_while_open", unique: true, where: "joining_closed_at IS NULL"
     t.index ["public_id"], name: "index_games_on_public_id", unique: true
     t.check_constraint "name IS NULL OR length(name) BETWEEN 1 AND 40", name: "games_name_is_none_or_1_to_40"
+  end
+
+  create_table "passkey_challenges", force: :cascade do |t|
+    t.string "nonce_digest", null: false
+    t.string "purpose", null: false
+    t.integer "account_id"
+    t.string "challenge", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["nonce_digest"], name: "index_passkey_challenges_on_nonce_digest", unique: true
+  end
+
+  create_table "passkeys", force: :cascade do |t|
+    t.integer "account_id", null: false
+    t.string "external_id", null: false
+    t.text "public_key", null: false
+    t.integer "sign_count", default: 0, null: false
+    t.string "label", null: false
+    t.datetime "last_used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_passkeys_on_account_id"
+    t.index ["external_id"], name: "index_passkeys_on_external_id", unique: true
   end
 
   create_table "phases", force: :cascade do |t|
@@ -76,6 +112,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.check_constraint "(token_digest IS NULL) = (held_since IS NULL)", name: "seats_token_with_held_since"
   end
 
+  create_table "sessions", force: :cascade do |t|
+    t.integer "account_id", null: false
+    t.string "token_digest", null: false
+    t.datetime "last_seen_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_sessions_on_account_id"
+    t.index ["token_digest"], name: "index_sessions_on_token_digest", unique: true
+  end
+
+  create_table "sign_in_links", force: :cascade do |t|
+    t.string "email", null: false
+    t.string "token_digest"
+    t.string "code_digest"
+    t.datetime "expires_at", null: false
+    t.datetime "consumed_at"
+    t.integer "failed_attempts", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email", "created_at"], name: "index_sign_in_links_on_email_and_created_at"
+    t.index ["token_digest"], name: "index_sign_in_links_on_token_digest", unique: true
+  end
+
   create_table "step_ins", force: :cascade do |t|
     t.integer "phase_id", null: false
     t.integer "seat_id", null: false
@@ -92,6 +151,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.index ["seat_id"], name: "index_submissions_on_seat_id"
   end
 
+  add_foreign_key "passkeys", "accounts", on_delete: :cascade
   add_foreign_key "phases", "games"
   add_foreign_key "position_edits", "phases"
   add_foreign_key "reissues", "phases"
@@ -99,6 +159,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
   add_foreign_key "saved_orders", "phases"
   add_foreign_key "saved_orders", "seats"
   add_foreign_key "seats", "games"
+  add_foreign_key "sessions", "accounts", on_delete: :cascade
   add_foreign_key "step_ins", "phases"
   add_foreign_key "step_ins", "seats"
   add_foreign_key "submissions", "phases"

@@ -340,7 +340,7 @@ RSpec.describe "Spec amendments" do
 
   it "records spec 048's absent wording and the two invariants in spec 022's changelog (spec 048 AC-6.6)" do
     _, row, version = row_of_048("022-phase-lifecycle")
-    expect(version).to eq("1.13.0")
+    expect(version).to eq("1.14.0")
     expect(row).to include("AC-1.2").and include("AC-4.13").and include("no one has joined").and include("Absent: nobody holds it")
   end
 
@@ -382,5 +382,38 @@ RSpec.describe "Spec amendments" do
 
     expect(unreleased).to include("#48")
     expect(unreleased.lines.grep(/#48/).size).to be >= 2 # an Added entry and a Changed line, each in its own lines
+  end
+
+  # Spec 042 (sign-in) amends three specs and the design-system catalog (spec 042 AC-11.1).
+  def sign_in_row(path, at_least)
+    spec = File.read(File.expand_path("../../docs/specs/#{path}/spec.md", __dir__))
+    row = spec.lines.find { |line| line.start_with?("| ") && line.include?("spec 042") }
+    expect(row).not_to be_nil
+    version = row[/\A\| (\d+\.\d+\.\d+) \|/, 1]
+    expect(Gem::Version.new(version)).to be >= Gem::Version.new(at_least)
+    expect(Gem::Version.new(spec[/\*\*Version:\*\* (\d+\.\d+\.\d+)/, 1])).to be >= Gem::Version.new(version)
+    [ spec, row ]
+  end
+
+  it "records spec 042's header link and its stylesheet limit in spec 020's changelog (spec 042 AC-11.1, AC-9.5)" do
+    spec, row = sign_in_row("020-base-stylesheet", "2.2.0")
+
+    expect(row).to include("FR-1").and include("header").and include("34 KB").and include("34,816")
+    expect(spec).to include("Weigh at most 34 KB (34,816 bytes)")
+    expect(spec).to include("Total stylesheet weight at most 34 KB uncompressed (FR-1).")
+  end
+
+  it "records spec 042's new routes in spec 022's route table and changelog (spec 042 AC-11.1)" do
+    spec, row = sign_in_row("022-phase-lifecycle", "1.13.0")
+
+    expect(row).to include("FR-9").and include("/sign-in").and include("/account")
+    expect(spec).to match(%r{`GET /sign-in`, `GET /account`.*\| No game data})
+  end
+
+  it "records that spec 121's name cleaning now lives in CleanName, in its changelog (spec 042 AC-11.1, AC-11.3)" do
+    spec, row = sign_in_row("121-game-name", "1.0.2")
+
+    expect(row).to include("CleanName").and include("clean_name")
+    expect(spec).to include("CleanName")
   end
 end
