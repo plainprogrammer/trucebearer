@@ -41,8 +41,29 @@ RSpec.describe "Claiming a seat at phone width", type: :system do
     end
   end
 
+  it "brings a signed-out guest back to the seat page after signing in, with the claim button (AC-6.2)" do
+    started = Game.start!(host: host_account, power: "england")
+
+    with_viewport(360) do
+      visit "/join"
+      fill_in "Game code", with: started.game.join_code
+      click_button "Join"
+      click_button "France"
+      expect(page).to have_css("h1", text: "You hold France")
+
+      click_button "Sign in to claim this seat"
+      expect(page).to have_current_path("/sign-in")
+      sign_in_by_email_link("ann@example.org")
+
+      expect(page).to have_current_path("/games/#{started.game.public_id}")
+      expect(page).to have_css("section.callout", text: "ann@example.org")
+      expect(page).to have_button("Claim this seat")
+      expect(started.game.seats.find_by!(power: "france").account_id).to be_nil
+    end
+  end
+
   it "draws the account page's seat list and the release page with 44-pixel controls and no sideways scroll at 360 pixels" do
-    started = Game.start!(power: "england", name: "The long Friday evening game of the club")
+    started = Game.start!(host: host_account, power: "england", name: "The long Friday evening game of the club")
     seat = started.game.take_seat!("france").first
 
     with_viewport(360) do

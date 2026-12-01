@@ -2,11 +2,11 @@ require "rails_helper"
 
 # Spec 044 D1, D2, D7, D8: a claim is one column on the seat, written in one conditional write; a reissue clears it.
 RSpec.describe "Claiming a seat" do
-  let(:game) { Game.start!(power: "england").game }
+  let(:game) { Game.start!(host: host_account, power: "england").game }
   let(:france) { game.take_seat!("france").first }
   let(:italy) { game.take_seat!("italy").first }
-  let(:ann) { Account.create!(email: "ann@example.org") }
-  let(:bob) { Account.create!(email: "bob@example.org") }
+  let(:ann) { make_account(email: "ann@example.org") }
+  let(:bob) { make_account(email: "bob@example.org") }
 
   it "claims an unclaimed seat for an account and changes nothing else about it" do
     before = france.attributes.slice("token_digest", "held_since")
@@ -50,7 +50,7 @@ RSpec.describe "Claiming a seat" do
   end
 
   it "lets one account claim a seat in each of two games" do
-    other = Game.start!(power: "england").game.take_seat!("france").first
+    other = Game.start!(host: host_account, power: "england").game.take_seat!("france").first
 
     expect(france.claim_by(ann)).to eq(:claimed)
     expect(other.claim_by(ann)).to eq(:claimed)

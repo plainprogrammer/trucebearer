@@ -50,14 +50,13 @@ RSpec.describe "Claiming a seat", type: :request do
     end
 
     it "lets the host claim the host's own seat" do
-      host = created.session
-      host.cookies["account_session"] = sign_in_session(bob).first.cookies["account_session"]
+      host = created.session # signed in as the host account, holding the host's own seat cookie
 
       host.post path
-      expect(game.host_seat.reload.account_id).to eq(bob.id)
+      expect(game.host_seat.reload.account_id).to eq(created.account.id)
       expect(host.response).to have_http_status(:see_other)
       host.get "/games/#{id}/host"
-      expect(host.response).to have_http_status(:ok) # the host cookie is untouched
+      expect(host.response).to have_http_status(:ok) # the host's right is the account, which a claim leaves as it was
     end
 
     it "treats a repeat claim by the holder as a success that changes nothing (a double tap)" do
@@ -118,10 +117,26 @@ RSpec.describe "Claiming a seat", type: :request do
       expect(seat_rows).to eq(before)
     end
 
+    it "stores this game's own page as the return after sign-in, and nothing else (AC-6.2, spec 043 D12)" do
+      phone = france_phone
+      phone.post path
+
+      expect(decrypted_cookie_value(phone, "sign_in_return")).to eq("/games/#{id}")
+    end
+
+    it "stores no return for a signed-in holder, a stranger or a host browser's foreign seat" do
+      signed_in = france_phone(ann)
+      signed_in.post path
+      stranger = open_session
+      stranger.post path
+
+      expect(signed_in.cookies["sign_in_return"]).to be_nil
+      expect(stranger.cookies["sign_in_return"]).to be_nil
+    end
+
     it "sends a host browser with a foreign seat cookie to the step-in confirmation, deletes that cookie and writes nothing (spec 026 D5)" do
       before = seat_rows
       host = created.session
-      host.cookies["account_session"] = sign_in_session(bob).first.cookies["account_session"]
       host.cookies["seat_#{id}"] = signed_cookie_value("seat_#{id}", france_and_token.last) # a foreign seat cookie in the host's browser (the seat link would not store it)
       host.post path
 
@@ -202,7 +217,6 @@ RSpec.describe "Claiming a seat", type: :request do
       allow_any_instance_of(Game).to receive(:over?).and_return(true)
       before = seat_rows
       host = created.session
-      host.cookies["account_session"] = sign_in_session(bob).first.cookies["account_session"]
       host.cookies["seat_#{id}"] = signed_cookie_value("seat_#{id}", france_and_token.last)
       host.post path
 

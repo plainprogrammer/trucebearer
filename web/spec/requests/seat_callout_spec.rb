@@ -43,8 +43,7 @@ RSpec.describe "The claim callout", type: :request do
     end
 
     it "sits before the host section on the host's own seat page" do
-      host = created.session
-      host.cookies["account_session"] = sign_in_session(bob).first.cookies["account_session"]
+      host = created.session # signed in as the host account, holding the host's own seat cookie
       host.get "/games/#{id}"
       html = host.response.body
 

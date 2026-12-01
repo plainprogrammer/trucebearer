@@ -2,7 +2,8 @@ require "rails_helper"
 
 # Spec 043 D10, AC-8.3: guest play is as it was. A browser that is signed in and one that is not, holding the same guest cookies,
 # are answered alike by the join page, a seat link, the order screen, the status and results subscription pages and the stranger page,
-# and none of those answers, and no stream message, mentions accounts.
+# and none of those answers, and no stream message, mentions accounts. The one exception is the claim offer on a seat page (spec 044
+# D3, D16), which is left out of the comparison: the signed-in offer names the viewer's own email, the signed-out one says "sign in".
 RSpec.describe "Guest play for a browser that is signed in or not", type: :request do
   let!(:started) { Game.start!(host: make_account(email: unique_email), power: "england") }
   let(:game) { started.game }
@@ -24,6 +25,7 @@ RSpec.describe "Guest play for a browser that is signed in or not", type: :reque
   def answer(phone, path, id: self.id)
     phone.get path
     status, body, headers, cookies = comparable(phone.response, id)
+    body = Nokogiri::HTML5(body).tap { |page| page.css("section.callout").each(&:remove) }.to_html # the seat page's claim offer names the account (spec 044 D3, D16)
     [ status, body.gsub(/(name="csrf-token" content=")[^"]*/, '\1TOKEN'), headers, cookies ]
   end
 

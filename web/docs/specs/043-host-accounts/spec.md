@@ -1,7 +1,7 @@
 # Feature 043: Hosts sign in, and the host link is retired
 
 **Status:** Approved
-**Version:** 1.0.1
+**Version:** 1.1.0
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #43 (decisions: #32 closing comment and the passphrase comment of 30 November 2026)
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.1.0 | 2026-12-01 | Amended by spec 044 (claiming a guest seat, #44). **AC-8.3:** the comparison of a signed-in and a signed-out browser leaves out the claim offer on a seat page, which by design names the signed-in viewer's own email and says "sign in" to the other (spec 044 D3, D16); every other part of the answers stays equal. No other behaviour changes |
 | 1.0.1 | 2026-12-01 | Patch while planning (Opus plan review): D7 and AC-9.3 let `.empty-state` share the game card's selector, with one rule of its own, at most 150 added bytes in all, because a copy of the card's box costs about 230 bytes. No behaviour changes |
 | 1.0.0 | 2026-12-01 | Approved at Gate A by the coordinator under the maintainer's delegation. The maintainer approved D5 (a valid host cookie also proves a claim), the shape of the return piece (D12, confirmed to #44) and the same-account redirect (D4 check 1). No text change besides this row, the status and the marks on D5 |
 | 0.2.2 | 2026-12-01 | D12 registers a second target, a game's own page (`/games/<12 characters>`), for #44's return after claiming a seat (spec 044 D4), and names the cookie `sign_in_return`; AC-4.13 follows |

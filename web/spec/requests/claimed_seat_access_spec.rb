@@ -195,25 +195,26 @@ RSpec.describe "Opening a claimed seat by its account", type: :request do
 
   describe "the host browser (AC-9.3, AC-1.8)" do
     it "sends a host browser whose account holds another seat to that seat's step-in confirmation, and shows no order" do
-      france.save_orders!(game.current_phase, { "par" => hold(:france, :par) })
+      italy = game.take_seat!("italy").first
+      italy.save_orders!(game.current_phase, { "ven" => hold(:italy, :ven) })
+      italy.claim_by(created.account) # the host account holds Italy, a seat that is not the host's own
       host = created.session
-      host.cookies["account_session"] = sign_in_session(ann).first.cookies["account_session"]
       host.cookies.delete("seat_#{id}")
 
       host.get "/games/#{id}"
       expect(host.response).to have_http_status(:see_other)
-      expect(host.response.location).to include("/host/seats/france/phases/1/step-in")
+      expect(host.response.location).to include("/host/seats/italy/phases/1/step-in")
 
       host.get "/games/#{id}/phases/1/orders"
       expect(host.response).to have_http_status(:see_other)
-      expect(host.response.body).not_to include("par")
+      expect(host.response.body).not_to include("ven")
     end
 
     it "gives such a host browser the game-over answer when the game is over" do
+      game.take_seat!("italy").first.claim_by(created.account)
       game.update_columns(joining_closed_at: Time.current)
       allow_any_instance_of(Game).to receive(:open_phase).and_return(nil)
       host = created.session
-      host.cookies["account_session"] = sign_in_session(ann).first.cookies["account_session"]
       host.cookies.delete("seat_#{id}")
 
       host.get "/games/#{id}"

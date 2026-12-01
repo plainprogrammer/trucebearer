@@ -207,6 +207,8 @@ Routes (inside `scope "account"`): `get "seats/:public_id/release", to: "seat_re
 
 **Implements:** D4 as patched in Phase 0. **Satisfies:** AC-6.2. **Files:** `app/controllers/seat_claims_controller.rb` (in the signed-out branch, store the game's own path through #43's `SignInReturn`, then redirect to `/sign-in`; I store and never read), `spec/requests/seat_claims_spec.rb`, `spec/system/claim_seat_media_spec.rb` (the clip signs in and lands on the seat). **First failing test:** a signed-out cookie holder's claim post sets the `sign_in_return` cookie for `/games/<id>` and redirects to `/sign-in`; and signing in through the code route lands on the seat page with the claim button. The exact `SignInReturn` call is read from #43's code on `main` then.
 
+**Done.** `SeatClaimsController#sign_in_then_back` calls `store_return(game_path(game.public_id))` (the concern's `:game` target) and redirects to `/sign-in`. The seat specs that used `Game.start!`, `create_game` and host cookies now use #43's `host_account`, `make_account` and the account-signed-in host from `create_game`.
+
 ## Phase 9 (waits for #174 on `main`): the CSS
 
 **Implements:** D14. **Satisfies:** AC-10.2. **Files:** `app/assets/stylesheets/components.css` (the fewest bytes: the `.host-section` selector gains `.callout`), `docs/specs/044-claim-seat/spec.md` unchanged. **First failing test:** a system spec in `spec/system/claim_seat_spec.rb` reads `getComputedStyle(.callout).backgroundColor` and expects the `ice-pale` value (fails before the CSS); `spec/styles/stylesheet_rules_spec.rb`'s size check is the guard that the byte limit holds. **Verify:** `bundle exec rspec spec/styles spec/system/claim_seat_spec.rb`.
