@@ -38,6 +38,13 @@ Native apps come later through Hotwire Native, so build for it from the start:
 - Every call to the gem goes through `RulesEngine` (`app/models/rules_engine.rb`), the only file that requires it or names its constants; `spec/models/rules_engine_boundary_spec.rb` fails if any other code does. Stored columns use `RulesObjectType`.
 - Store positions, orders, check results and adjudication results as the gem's hash form (`to_h`), saved as JSON, and load them back into gem objects with `from_h`, so any phase can be replayed. The hash form carries a `format` version. The map is queried, never stored. The contract is `adjudicator/docs/interface.md`.
 
+## Releases
+
+- A release is the git tag `web-vX.Y.Z`; the tag is the version, and there is no version file. Pushing it makes `.github/workflows/web-image.yml` publish `ghcr.io/plainprogrammer/trucebearer:X.Y.Z`, and Kamal deploys that image with `--skip-push --version=X.Y.Z`. `web/README.md`, "Releasing", has the steps.
+- Record each change under "Unreleased" in `CHANGELOG.md` in the pull request that makes it. Don't write a version heading by hand.
+- `bin/release` makes the release commit and tag. Run it only with `--dry-run`: the maintainer releases, from a clean checkout of `main`. Never create or push a tag, never run `kamal deploy`.
+- `config/deploy.yml` holds placeholder server values (`192.168.0.1`); the maintainer keeps the real address and ssh user as uncommitted edits. Never commit a real address, and leave the `servers` and `ssh` lines as they are. Registry credentials come from `KAMAL_REGISTRY_USERNAME` and `KAMAL_REGISTRY_PASSWORD` through `.kamal/secrets`, never a value in a file.
+
 ## Scope for phase one
 
 In scope: secret order entry on phones, adjudication through the gem, text-only results, host controls, an optional shared display, an optional phase clock, saved games that resume across sessions, and guest seats joined by QR code that can be claimed with an account.

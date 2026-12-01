@@ -13,7 +13,7 @@ RSpec.describe "The self-hosting note in the README" do
   end
 
   it "names every variable the deploy file passes to the container or reads from the deploy machine" do
-    names = deploy.dig("env", "clear").keys + deploy.dig("env", "secret")
+    names = deploy.dig("env", "clear").keys + deploy.dig("env", "secret") + deploy["registry"].values_at("username", "password").flatten
     names -= [ "SOLID_QUEUE_IN_PUMA" ] # an internal switch, not something the host sets
 
     names.each { |name| expect(section).to include("`#{name}`") }
@@ -24,7 +24,8 @@ RSpec.describe "The self-hosting note in the README" do
 
     accessory_secrets = deploy["accessories"].values.flat_map { |accessory| Array(accessory.dig("env", "secret")) }
 
-    expect(secret_rows).to match_array(deploy.dig("env", "secret") + accessory_secrets)
+    # The registry token is a secret too. The registry user name is read through Kamal secrets but is a plain name.
+    expect(secret_rows).to match_array(deploy.dig("env", "secret") + accessory_secrets + deploy.dig("registry", "password"))
   end
 
   it "gives the tunnel target as plain http to kamal-proxy on port 80, which the tunnel client reaches by name" do
@@ -68,10 +69,47 @@ RSpec.describe "The self-hosting note in the README" do
     section.scan(/bin\/kamal (logs|console|shell)/).flatten.uniq.each { |name| expect(deploy["aliases"]).to have_key(name) }
   end
 
-  it "says the registry needs no outside account, and that backups are the VM host's snapshots until 1.0" do
-    expect(deploy.dig("registry", "server")).to eq("localhost:5555")
-    expect(section).to include("`localhost:5555`")
-    expect(section).to match(/No registry account/)
+  # Issue #54: the app is deployed from the published image, so a deploy never builds, and Kamal needs a registry login to pull.
+  describe "the published image" do
+    let(:own_image) { section[/^\*\*Building your own image\.\*\*.*?(?=^\*\*|\z)/m] }
+    let(:published) { section.sub(own_image.to_s, "") }
+
+    it "names the registry and the image as the deploy file does" do
+      expect(deploy.dig("registry", "server")).to eq("ghcr.io")
+      expect(section).to include("`#{deploy.dig('registry', 'server')}/#{deploy['image']}`")
+    end
+
+    it "says Kamal logs in to pull even a public image, and which token scope that takes" do
+      expect(section).to include("read:packages")
+      expect(section).to match(/logs in/i)
+      deploy["registry"].values_at("username", "password").flatten.each { |name| expect(section).to include("`#{name}`") }
+    end
+
+    it "says the package has to be public, or the token has to be able to read it, and where to set that" do
+      expect(section).to match(/public/i)
+      expect(section).to include("repository-layout.md")
+      expect(section).to include("Checking the image job")
+    end
+
+    it "deploys by version without building: every setup and deploy command, bar the own-image section's, passes --skip-push and --version" do
+      commands = published.lines.grep(/^\s*bin\/kamal (setup|deploy)\b/)
+
+      expect(commands).not_to be_empty
+      commands.each { |line| expect(line).to include("--skip-push", "--version=") }
+    end
+
+    it "keeps a section for building your own image, which says the registry and the image to go back to" do
+      expect(own_image).not_to be_nil
+      expect(own_image).to include("localhost:5555")
+    end
+
+    it "no longer says the deploy needs no registry account or Docker on the deploy machine" do
+      expect(published).not_to match(/No registry account/)
+      expect(published).not_to include("`localhost:5555`")
+    end
+  end
+
+  it "says backups are the VM host's snapshots until 1.0" do
     expect(section).to match(/backups are the VM host's snapshots/i)
     expect(section).to include("1.0")
   end
