@@ -8,18 +8,23 @@ RSpec.describe "Pull request media: board drift", type: :system, media: true do
   let(:id) { game.public_id }
   let!(:france) { game.take_seat!("france") }
 
+  # The seat page is long: scroll so the board check is what the screenshot and the frames show.
+  def show_board_check = execute_script("document.querySelector('section.board-check').scrollIntoView(true)")
+
   it "captures the list and form, the flag, the host's banner, the fix and what the seat reads after it" do
     with_viewport(360, 720) do
       visit "/games/#{id}/seat-link?token=#{france.last}"
       visit "/games/#{id}"
-      find("section.board-check").scroll_to(:top)
+      show_board_check
       media.screenshot("seat-board-check")
       media.frame("flag-and-fix")
 
       find_field("What looks wrong? (optional)").fill_in(with: "My fleet is in Gascony, not Brest")
+      show_board_check
       media.frame("flag-and-fix")
       click_button "This doesn't match the table"
       expect(page).to have_css(".banner--info", text: "You told the host at")
+      show_board_check
       media.screenshot("seat-flag-open")
       media.frame("flag-and-fix")
     end
@@ -46,6 +51,7 @@ RSpec.describe "Pull request media: board drift", type: :system, media: true do
     with_viewport(360, 720) do
       visit "/games/#{id}"
       expect(page).to have_css(".banner--info", text: "The host changed the board at")
+      show_board_check
       media.screenshot("seat-after-fix")
       media.frame("flag-and-fix")
     end
