@@ -1,5 +1,6 @@
 # The account session of a request: the cookie, the row behind it, and the three things a controller does with it (spec 042 D7).
-# It never touches the guest cookies (host_, seat_, step_in_), and no game access check reads it (D14).
+# It never touches the guest cookies (host_, seat_, step_in_). One game access check reads it, `seat_of`, as a seat's second way in
+# (spec 044 D5, D14); no stranger response, host check or stream does.
 module Authentication
   extend ActiveSupport::Concern
 

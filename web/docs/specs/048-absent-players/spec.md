@@ -1,7 +1,7 @@
 # Feature 048: Handle absent players
 
 **Status:** Approved
-**Version:** 0.4.1
+**Version:** 0.4.2
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #48 (decision #34, recorded in `docs/architecture.md`)
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 0.4.2 | 2026-12-01 | Amended by spec 044 (claiming a guest seat, #44). **D7, D9:** a reissue that hands a seat over also ends an account's claim on it; a claim never moves `held_since`, so it never ends a step-in (AC-4.15). No other change | 
 | 0.4.1 | 2026-12-01 | Patch after the implementation review: a step-in into an unheld seat ends when the seat becomes held, so the host cannot read the orders of a player they handed the seat to (D7, AC-4.15). No other change |
 | 0.4.0 | 2026-12-01 | Approved at Gate A by the coordinator under the maintainer's delegation, with one change, taken: an unheld seat is **reissuable** (it gets a token and a QR like any seat, and becomes held), so a power the host stepped into can be handed to a latecomer or a returning player later; it is the same reissue path decision #34 names for a stand-in (D7, D9). Consequences: a seat carries `held_since`, the time it first had a token, null while unheld, and "held at the reveal" is read from it and not from `created_at` (D1, D2, FR-2); `reissue_seat!` raises nothing for an unheld seat and sends the status snapshot when it makes a seat held (D3, FR-4); the confirmation copy while joining is open says so (Words); AC-4.9 is replaced and AC-4.14, AC-3.11 and AC-5.3 are added. Open questions 1 and 3 are answered: step-in is allowed while joining is open, and the table-wide "Entered by the host." plus the history row is the announcement |
 | 0.3.0 | 2026-12-01 | Changed after the second Fable review (verdict: changes required, 1 blocking, 13 non-blocking, all taken).<br>• **B1:** the unheld confirmation form carries a marker, so a confirmation made under the unheld words cannot become a step-in into a seat a joiner took first (D7, FR-3, AC-4.4, AC-4.5, AC-4.10).<br>• **Non-blocking:** the over-game Seats row, the step-in list's intro and the confirmation's leave sentence are in Words; the invariants of D2 are a source scan (AC-4.13); several unheld seats in one game, the error `reissue_seat!` raises, the part-ordered and rowless host-entered cases, which `{n}` the builds sentence uses, the movement-phase Given of AC-1.5, an enumerated AC-4.11, the board-edit limit and the CHANGELOG entry (AC-6.8) are added |
@@ -77,7 +78,7 @@ An unheld seat can be reissued like any seat: the Reissue page, `Game#reissue_se
 
 **D8. "Entered by the host" after the reveal.** A power that was *unheld at the reveal* and has a `submissions` row or an outcome with `submitted` true was ordered by the host, because nobody else could. Its group in the results opens with **"Entered by the host."** and carries no absent note (it is not absent by D1). That holds whether the power was ordered in part (orders saved and not submitted, whose outcomes are submitted) or in full, and when the host submitted with no orders at all, in which case the group may have no rows (a power owed builds that the host chose not to make) and is still drawn. A group with no rows sorts where the power's order in `reading_groups` puts it: after the groups that hold a dislodged unit, in the gem's order. A power the host stepped into and entered nothing for, and did not submit, is absent: *Nobody held {Power}.* A power that is held shows neither note for a step-in; spec 026's owner notice is unchanged.
 
-**D9. Stand-in player: no new code.** The host reissues the seat to the stand-in; when the player returns, the host reissues it back (spec 022 D9, spec 026 D10). It is also how a seat the host stepped into is handed to a player (D7). The host page, under the list of seats, has a short note that says so and says what a reissue does (it deletes the seat's saved orders for the open phase).
+**D9. Stand-in player: no new code.** The host reissues the seat to the stand-in; when the player returns, the host reissues it back (spec 022 D9, spec 026 D10). It is also how a seat the host stepped into is handed to a player (D7). The host page, under the list of seats, has a short note that says so and says what a reissue does (it deletes the seat's saved orders for the open phase, and ends an account's claim on the seat, spec 044 D7).
 
 **D10. The component.** `.seat-status__absent` is added to the catalog in `docs/design-system.md`, built in `components.css` with the fewest bytes the cap allows (it may be markup only, if no rule is needed), and shown in `/styleguide`'s status list sample. The `absent` glyph is drawn by `shared/_seat_status` and by `/styleguide` and by no other file; spec 082 AC-4.3 and AC-5.5 are amended. The reveal screen and the results use words alone.
 

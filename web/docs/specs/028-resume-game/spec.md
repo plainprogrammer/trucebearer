@@ -1,9 +1,9 @@
 # Feature 028: Resume a game in a later session
 
 **Status:** Approved
-**Version:** 1.2.0
+**Version:** 1.3.0
 **Created:** 2026-11-26
-**Last Updated:** 2026-11-30
+**Last Updated:** 2026-12-01
 **Issue:** #28
 **Branch:** `web/28-resume-game`
 
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.3.0 | 2026-12-01 | Amended by spec 044 (claiming a guest seat, #44). **D2:** the check that verifies each game, `seat_of`, also answers by the account's claim, in two cases only (a stale seat cookie of a game whose seat the account holds, and a host cookie alone when the account holds the host's seat); `ResumableGames` is not edited, and no game is found by the account alone | 
 | 1.2.0 | 2026-11-30 | Amended by spec 046 (retreats and adjustments, #46).<br>• **D1 (the card's link) and the list of games (AC-7.6 of spec 046):** a game that is over (a solo victory leaves no open phase) stays listed on the home page, and its card shows the last phase's header; its link leads to a page that says "Game over". Every page draws `Game#current_phase`, which is the open phase or, for an over game, the last phase. Everything else stands. |
 | 1.1.0 | 2026-11-29 | Amended by spec 121 (an optional game name, #121).<br>• **Goals, Non-Goals, D4, Out of Scope:** the name chosen by the host (D4's option (a)) is built by #121; the card's title is the name, or "Started <date>" when the game has none.<br>• **D3 and FR-2:** a named card also shows "Started <date>" as a note line, before "You host this game".<br>• **D9 and AC-8.2:** the card's catalog words are "Name or start date, phase header, your power"; the style guide holds four cards, the fourth named (AC-8.1).<br>• **AC-1.1:** the card's text holds the name when there is one.<br>• **AC-3.2:** the list of what another game's page must not hold gains the game's name. |
 | 1.0.4 | 2026-11-26 | Patch, from Issue #120 (a bug fix, no new spec): the host page's "Your own seat" link is drawn only for a browser that holds the host's own seat (D5's `own_seat_target` points at the seat page). A browser with the host cookie and no valid seat cookie for the host's own seat sees one fixed sentence in its place: "This phone doesn't hold your seat. To play here, reissue your own seat from the Seats list. That clears its saved orders for this phase." D5 and Out of Scope no longer call the dead link a known limit. No route, table or script. Covered by `spec/requests/host_own_seat_spec.rb`. |
@@ -64,7 +65,7 @@ The coordinator or maintainer may choose (b) at Gate A; it changes D1 and Story 
 **D2. Finding a browser's games: read the cookie names, verify each, show only what verifies.** Cookies are named `host_<public_id>` and `seat_<public_id>` (spec 021 FR-2). The home page:
 
 1. Takes the names from the request's cookies that match `\A(?:host|seat)_(…)\z`, where the id part must match `GameAccess::PUBLIC_ID_SHAPE` (read from the existing constant, not copied), and no others (`step_in_<id>` is not a game cookie; any other name is ignored). It examines the first 40 distinct ids in the order the request sent them and ignores the rest, because a browser holds two cookies per game and keeps only a few hundred cookies per site.
-2. Loads the games with those public ids, and their seats, which `host_seat` and `seat_for` read: two queries, and nothing else.
+2. (Since spec 044: `seat_of` also answers the seat the signed-in account claimed, so a game a cookie names is listed as the account's seat when the cookie fails verification but the account holds the seat; a game with no cookie of the browser is never listed by the account.) Loads the games with those public ids, and their seats, which `host_seat` and `seat_for` read: two queries, and nothing else.
 3. Verifies each game with the same two checks every game page uses: `host?(game)` (the signed cookie verifies and its token matches the host digest) and `seat_of(game)` (the signed cookie verifies and its token matches a seat's digest). A cookie that is unsigned, tampered, from another game, stale, reissued or for a game that does not exist fails and the game is dropped before anything is read about it.
 4. Only for the games that verified, loads the open phase of each in one query and draws a card. The page therefore makes at most three queries, whatever the number of cookies.
 

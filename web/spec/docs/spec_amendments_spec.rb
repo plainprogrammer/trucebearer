@@ -619,4 +619,29 @@ RSpec.describe "Spec amendments" do
     expect(unreleased).to include("#49")
     expect(unreleased).to include("doesn't match the table")
   end
+
+  it "records spec 044's changes to specs 042, 022, 026, 028 and 048 in changelog rows, and its route in spec 022's table (spec 044 AC-10.4)" do
+    docs = Pathname.new(File.expand_path("../../docs/specs", __dir__))
+    text = ->(dir) { File.read(docs.join(dir, "spec.md")) }
+    row = ->(dir) { text.call(dir).lines.find { |line| line.start_with?("| ") && line.include?("spec 044") } }
+    version = ->(dir) { Gem::Version.new(text.call(dir)[/\*\*Version:\*\* (\d+\.\d+\.\d+)/, 1]) }
+    rows = { "042-sign-in" => %w[D1 D7 D14 AC-8.5], "022-phase-lifecycle" => %w[D9 reissue], "026-step-in" => %w[D5 D6 step-in],
+             "028-resume-game" => %w[D2 seat_of], "048-absent-players" => %w[D7 D9 held_since] }
+
+    rows.each do |dir, mentions|
+      line = row.call(dir)
+      expect(line).not_to be_nil, dir
+      mentions.each { |item| expect(line).to include(item), "#{dir}: #{item}" }
+      expect(version.call(dir)).to be >= Gem::Version.new(line[/\A\| (\d+\.\d+\.\d+) \|/, 1]), dir
+    end
+    expect(text.call("022-phase-lifecycle")).to include("`POST /games/:id/seat/claim` | No orders")
+  end
+
+  it "records claiming a seat in the CHANGELOG under Unreleased, in its own lines (spec 044 AC-10.5)" do
+    changelog = File.read(File.expand_path("../../CHANGELOG.md", __dir__))
+    unreleased = changelog[/## Unreleased.*?(?=\n## \d)/m].to_s
+
+    expect(unreleased).to include("#44").and include("claim")
+    expect(File.read(File.expand_path("../../README.md", __dir__))).to include("Claiming a seat")
+  end
 end
