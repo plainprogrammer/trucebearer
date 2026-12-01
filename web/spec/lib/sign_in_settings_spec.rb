@@ -21,6 +21,14 @@ RSpec.describe SignInSettings do
       with_mail_on { expect(SignInSettings.partly_configured?).to be(false) }
     end
 
+    it "words the boot warning, naming what is missing, only for a half-set configuration (AC-7.9)" do
+      with_env("TRUCEBEARER_SMTP_ADDRESS" => "smtp.example.org", "TRUCEBEARER_HOST" => "play.example.org") do
+        expect(SignInSettings.boot_warning).to include("Sign-in mail is off").and include("TRUCEBEARER_MAIL_FROM")
+        expect(SignInSettings.boot_warning).not_to include("TRUCEBEARER_HOST")
+      end
+      with_env("TRUCEBEARER_HOST" => "play.example.org") { expect(SignInSettings.boot_warning).to be_nil }
+    end
+
     it "builds the emailed link from the host, over https, never from a request (AC-7.3)" do
       with_mail_on(host: " play.example.org ") { expect(SignInSettings.mail_link_base).to eq("https://play.example.org") }
     end

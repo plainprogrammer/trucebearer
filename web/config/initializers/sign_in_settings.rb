@@ -7,7 +7,5 @@ SignInSettings.parse_origin!(ENV[SignInSettings::PASSKEY_ORIGIN]) if SignInSetti
 
 # A mail setting is given but mail is off: say so, so nobody believes mail is on while the link and code go to the log.
 Rails.application.config.after_initialize do
-  if SignInSettings.partly_configured?
-    Rails.logger.warn("Sign-in mail is off: set #{SignInSettings.missing_mail_variables.join(', ')} too. Sign-in links and codes go to this log until then.")
-  end
+  Rails.logger.warn(SignInSettings.boot_warning) if SignInSettings.boot_warning
 end

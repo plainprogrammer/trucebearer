@@ -16,6 +16,12 @@ module SignInSettings
   # A mail setting is given but mail is still off, so the operator must be told at boot. TRUCEBEARER_HOST alone is no sign: every deploy sets it.
   def self.partly_configured?(env = ENV) = !mail_on?(env) && %w[ TRUCEBEARER_SMTP_ADDRESS TRUCEBEARER_MAIL_FROM ].any? { |name| value(name, env) }
 
+  def self.boot_warning(env = ENV)
+    return unless partly_configured?(env)
+
+    "Sign-in mail is off: set #{missing_mail_variables(env).join(', ')} too. Sign-in links and codes go to this log until then."
+  end
+
   # The emailed link is never built from the request's Host header, which a stranger controls (D11).
   def self.mail_link_base(env = ENV) = "https://#{value('TRUCEBEARER_HOST', env)}"
 
