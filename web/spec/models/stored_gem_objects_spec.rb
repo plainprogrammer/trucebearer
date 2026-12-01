@@ -38,7 +38,10 @@ RSpec.describe "Stored gem objects" do
       { "type" => "move_via_convoy", "power" => "england", "at" => "lon", "to" => "wal" },
       { "type" => "support_hold", "power" => "germany", "at" => "mun", "target" => "ber" },
       { "type" => "support_move", "power" => "france", "at" => "por", "from" => "mao", "to" => "spa" },
-      { "type" => "convoy", "power" => "england", "at" => "nth", "from" => "lon", "to" => "nwy" } ]
+      { "type" => "convoy", "power" => "england", "at" => "nth", "from" => "lon", "to" => "nwy" },
+      { "type" => "retreat", "power" => "austria", "at" => "ser", "destination" => { "province" => "alb", "coast" => nil } },
+      { "type" => "disband", "power" => "england", "at" => "lon" },
+      { "type" => "build", "power" => "england", "at" => "lon", "unit_type" => "army", "coast" => nil } ]
       .map { |h| { "format" => 1 }.merge(h) }
   end
 
@@ -61,13 +64,26 @@ RSpec.describe "Stored gem objects" do
     end
   end
 
-  it "stores and reloads each of the six order types with its class (AC-4.2)" do
+  it "stores and reloads each of the nine order types with its class (AC-4.2, spec 045)" do
     order_hashes.each do |hash|
       order = RulesEngine.load_order(hash)
       loaded = model.find(model.create!(move: order).id).move
       expect(loaded).to eq(order)
       expect(loaded.class).to eq(order.class)
     end
+  end
+
+  it "stores and reloads an adjustment result with an ignored build and implied disbands, as the hash form of format 1 (spec 045 AC-2.3)" do
+    position = rules_position(units: [ %i[england fleet nth], %i[france army par], %i[france army mar] ],
+                              ownership: { lon: :england, lvp: :england, edi: :england }, season: "fall", phase: "adjustment")
+    build = rules_order(:build, :england, :lon, unit_type: "army", coast: nil)
+    adj = RulesEngine.adjudicate(position, [ build, build ]) # [succeeded, ignored], then France's two implied disbands
+
+    expect(adj.outcomes.map(&:result)).to eq(%i[succeeded ignored disbanded disbanded])
+    record = model.create!(result: adj)
+    expect(model.find(record.id).result).to eq(adj)
+    expect(JSON.parse(raw(record, "result"))).to eq(adj.to_h)
+    expect(raw(record, "result")).to include('"format":1')
   end
 
   it "stores and reloads a check result, legal and not (AC-4.3)" do

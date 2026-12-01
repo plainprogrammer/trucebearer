@@ -10,7 +10,7 @@ class Seat < ApplicationRecord
 
   # %{unit} is "the army in LON" and %{Unit} is "The army in LON": the unit's type and province (spec 022 FR-5).
   REASONS = {
-    wrong_phase: "Orders can only be given in a movement phase.", no_such_unit: "%{Unit} isn't on the board.",
+    wrong_phase: "That kind of order can't be given in this phase.", no_such_unit: "%{Unit} isn't on the board.",
     foreign_unit: "%{Unit} isn't yours.", own_province: "%{Unit} can't be ordered to its own province.",
     not_reachable: "%{Unit} can't reach there.", coast_not_allowed: "%{Unit} can't name a coast.",
     coast_required: "%{Unit} must name a coast to move there.", coast_unreachable: "%{Unit} can't reach that coast.",
@@ -18,7 +18,15 @@ class Seat < ApplicationRecord
     no_convoy_route: "There is no convoy route for %{unit}.", same_province: "A support by %{unit} can't start and end in the same province.",
     no_unit: "There is no suitable unit for %{unit} to support or convoy.", move_impossible: "%{Unit} can't support that move: the unit there couldn't make it.",
     not_fleet_at_sea: "%{Unit} isn't a fleet at sea, so it can't convoy.", bad_endpoints: "%{Unit} can't convoy between those provinces.",
-    not_on_chain: "%{Unit} isn't part of a convoy route for that move."
+    not_on_chain: "%{Unit} isn't part of a convoy route for that move.",
+    attacker_province: "%{Unit} can't retreat to the province its attacker came from.",
+    occupied: "A unit already stands there.",
+    standoff: "%{Unit} can't retreat to a province left empty by a standoff.",
+    no_builds_due: "That power has no builds due.",
+    not_home_center: "A build must be in one of the power's own home centers.",
+    center_not_owned: "That power doesn't own that supply center now.",
+    fleet_not_allowed: "A fleet can't be built there.",
+    no_disbands_due: "That power has no disbands due."
   }.freeze
   GENERIC = "That order isn't legal.".freeze
   UNREADABLE = "That order couldn't be read.".freeze

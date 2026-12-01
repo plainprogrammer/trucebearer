@@ -75,18 +75,30 @@ RSpec.describe Seat, "saving orders" do
   end
 
   describe "the sentences (FR-5)" do
-    it "has one for every reason the gem reports, each reading as a sentence about the unit" do
-      reasons = %i[wrong_phase no_such_unit foreign_unit own_province not_reachable coast_not_allowed coast_required
-                   coast_unreachable not_army not_adjacent no_convoy_route same_province no_unit move_impossible
-                   not_fleet_at_sea bad_endpoints not_on_chain]
-      expect(Seat::REASONS.keys).to match_array(reasons)
+    it "has one for every reason the gem reports, each reading as a sentence, and each about the unit unless it names none (spec 045 AC-4.3)" do
+      with_unit = %i[no_such_unit foreign_unit own_province not_reachable coast_not_allowed coast_required coast_unreachable not_army
+                     not_adjacent no_convoy_route same_province no_unit move_impossible not_fleet_at_sea bad_endpoints not_on_chain
+                     attacker_province standoff]
+      without_unit = %i[wrong_phase occupied no_builds_due not_home_center center_not_owned fleet_not_allowed no_disbands_due]
+      expect(Seat::REASONS.keys).to match_array(with_unit + without_unit)
+      expect(Seat::REASONS.size).to eq(25)
 
-      reasons.each do |reason|
+      (with_unit + without_unit).each do |reason|
         sentence = format(Seat::REASONS.fetch(reason), unit: "the army in LON", Unit: "The army in LON")
         expect(sentence).to match(/\A[A-Z].*\.\z/), "#{reason}: #{sentence}"
         expect(sentence).not_to include("%{"), reason.to_s
-        expect(sentence).to include("army in LON") unless reason == :wrong_phase
+        expect(sentence).to include("army in LON") if with_unit.include?(reason)
+        expect(Seat::REASONS.fetch(reason)).not_to include("%{") if without_unit.include?(reason) # names no unit: nothing to fill in
       end
+      expect(Seat::REASONS.fetch(:wrong_phase)).to eq("That kind of order can't be given in this phase.")
+      expect(Seat::REASONS.fetch(:wrong_phase)).not_to match(/movement/i)
+    end
+
+    it "refuses a build order in a movement phase with the phase sentence and stores nothing (spec 045 AC-4.4)" do
+      build = rules_order(:build, :england, :lon, unit_type: "army", coast: nil)
+
+      expect(refusal_of({ "lon" => json_of(build) })).to eq(Seat::REASONS.fetch(:wrong_phase))
+      expect(SavedOrder.count).to eq(0)
     end
 
     it "falls back to a plain sentence for a reason it does not know" do

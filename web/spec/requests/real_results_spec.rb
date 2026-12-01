@@ -65,5 +65,51 @@ RSpec.describe "Real results (spec 029 D4)", type: :request do
         expect(page(created.session).css("section[data-results] [data-paradox]").size).to eq(1), path
       end
     end
+
+    # Since gem 0.3.0 the outcomes of a flagged board are specified (spec 045 AC-3.2).
+    it "settles the paradox: the convoying fleet is set aside and dislodged, and the host's banner and tags say so" do
+      outcomes = game.history.first.adjudication.to_h["outcomes"]
+      convoy = outcomes.find { |o| o["order"]["type"] == "convoy" }
+      expect([ convoy["result"], convoy["dislodged"] ]).to eq([ "disrupted", true ])
+      expect(outcomes.to_h { |o| [ [ o["order"]["type"], o["order"]["at"] ], o["result"] ] }).to eq(
+        [ "move", "wal" ] => "succeeded", [ "support_move", "lon" ] => "given", [ "move", "bre" ] => "no_route", [ "convoy", "eng" ] => "disrupted")
+
+      created.session.get "/games/#{id}/host"
+      host = page(created.session)
+      expect(host.css("[data-dislodged]").map(&:text)).to eq([ "Warning: France's fleet in ENG was dislodged. Settle it by hand." ])
+      expect(tags(host, "france", "eng")).to eq([ "Dislodged", "Convoy disrupted" ])
+    end
+  end
+
+  # DATC 6.F.16: both attacks on the convoying fleet bounce, so the paradox rule sets it aside without dislodging it (spec 045 AC-3.1, #134).
+  describe "DATC 6.F.16: a convoy set aside by the paradox rule and not dislodged (spec 045 AC-3.1)" do
+    let(:created) { create_game(power: "england") }
+    let(:game) { created.game }
+    let(:id) { game.public_id }
+    before do
+      to = ->(province) { { "province" => province, "coast" => nil } }
+      reveal_position!(game, units: [ %i[england fleet lon], %i[england fleet wal], %i[france army bre], %i[france fleet eng],
+                                      %i[germany fleet nth], %i[germany fleet bel] ],
+                             orders: [ [ :support_move, :england, :lon, { from: "wal", to: "eng" } ],
+                                       [ :move, :england, :wal, { destination: to.("eng") } ],
+                                       [ :move, :france, :bre, { destination: to.("lon") } ],
+                                       [ :convoy, :france, :eng, { from: "bre", to: "lon" } ],
+                                       [ :support_move, :germany, :nth, { from: "bel", to: "eng" } ],
+                                       [ :move, :germany, :bel, { destination: to.("eng") } ] ])
+    end
+
+    it "stores the convoy as disrupted and not dislodged, and shows the Convoy disrupted tag alone, with no dislodged banner" do
+      convoy = game.history.first.adjudication.to_h["outcomes"].find { |o| o["order"]["type"] == "convoy" }
+      expect([ convoy["result"], convoy["dislodged"] ]).to eq([ "disrupted", false ])
+      expect(game.history.first.adjudication.position.dislodged_units).to be_empty
+
+      [ "/games/#{id}/host", "/games/#{id}" ].each do |path|
+        created.session.get path
+        shown = page(created.session)
+        expect(tags(shown, "france", "eng")).to eq([ "Convoy disrupted" ]), path
+        expect(shown.css("[data-dislodged]")).to be_empty, path
+        expect(shown.css("section[data-results] [data-paradox]").size).to eq(1), path
+      end
+    end
   end
 end

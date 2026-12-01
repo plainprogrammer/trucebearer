@@ -1,5 +1,5 @@
 # What a revealed phase looks like to a reader (spec 025 FR-1). It reads the stored adjudication's hash form and the phase's starting
-# position's hash form, and nothing else: no gem class, no saved order, no computed outcome. So a result from gem 0.2.0 draws the same.
+# position's hash form, and nothing else: no gem class, no saved order, no computed outcome. So a result from any gem release draws the same.
 class PhaseResults
   UnitRef = Data.define(:type)
   Row = Data.define(:order, :power, :province, :unit, :result, :submitted, :dislodged)

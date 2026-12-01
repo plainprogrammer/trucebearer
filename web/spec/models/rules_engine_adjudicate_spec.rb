@@ -33,6 +33,28 @@ RSpec.describe "RulesEngine.adjudicate and load_adjudication" do
     end
   end
 
+  it "loads a paradox result, a retreat result and an adjustment result, and refuses an ignored outcome in a movement result (spec 045 AC-2.4)" do
+    to = ->(at, province) { rules_order(:retreat, :austria, at, destination: { "province" => province.to_s, "coast" => nil }) }
+    retreat_position = rules_position(units: [ %i[turkey army ser], %i[italy army gre], %i[russia army vie], %i[germany army tyr] ], phase: "retreat",
+                                      dislodged: [ %i[austria army ser bul], %i[austria army gre bul], %i[austria army vie gal], %i[italy army tyr mun] ])
+    retreat = RulesEngine.adjudicate(retreat_position, [ to.(:ser, :alb), to.(:gre, :alb), to.(:vie, :boh) ]) # two bounce, one succeeds, one is disbanded
+    england = rules_position(units: [ %i[england fleet nth] ], ownership: { lon: :england, lvp: :england, edi: :england }, season: "fall", phase: "adjustment")
+    build = ->(at) { rules_order(:build, :england, at, unit_type: "army", coast: nil) }
+    adjustment = RulesEngine.adjudicate(england, [ build.(:lon), build.(:lon) ])
+    paradox_position = rules_position(units: [ %i[england fleet lon], %i[england fleet wal], %i[france army bre], %i[france fleet eng] ]) # DATC 6.F.14
+    paradox = RulesEngine.adjudicate(paradox_position, [ rules_order(:support_move, :england, :lon, from: "wal", to: "eng"), move(:england, :wal, :eng),
+                                                         move(:france, :bre, :lon), rules_order(:convoy, :france, :eng, from: "bre", to: "lon") ])
+    expect(paradox.paradox).to be(true)
+    expect(retreat.outcomes.map(&:result)).to eq(%i[bounced bounced succeeded disbanded])
+    [ retreat, adjustment, paradox ].each { |adjudication| expect(RulesEngine.load_adjudication(adjudication.to_h)).to eq(adjudication) }
+
+    # A rule only 0.3.0 has: :ignored belongs to an adjustment result (a movement result may not hold it, whatever the order).
+    stray = result.to_h
+    stray["outcomes"].insert(1, { "order" => { "format" => 1, "type" => "disband", "power" => "england", "at" => "edi" }, "result" => "ignored",
+                                  "submitted" => true, "dislodged" => false })
+    expect { RulesEngine.load_adjudication(stray) }.to raise_error(RulesEngine::InvalidInput, /adjustment phase/)
+  end
+
   describe "adjudicate (AC-2.4, AC-2.5)" do
     it "gives the documented result for a legal move" do
       expect(result.outcomes.first.result).to eq(:succeeded)
@@ -40,13 +62,23 @@ RSpec.describe "RulesEngine.adjudicate and load_adjudication" do
       expect(result.position.phase).to eq(:retreat)
     end
 
-    it "raises InvalidInput for a position outside the movement phase, an argument of the wrong class, or two orders for one province" do
-      retreat = rules_position(units: [ %i[england fleet lon] ], phase: "retreat")
-      expect { RulesEngine.adjudicate(retreat, []) }.to raise_error(RulesEngine::InvalidInput)
+    it "raises InvalidInput for an argument of the wrong class, or two orders for one province, and nothing for a position's phase (spec 045 AC-2.1)" do
       expect { RulesEngine.adjudicate(nil, []) }.to raise_error(RulesEngine::InvalidInput)
       expect { RulesEngine.adjudicate(start, nil) }.to raise_error(RulesEngine::InvalidInput)
       twice = [ rules_order(:hold, :england, :lon), move(:england, :lon, :nth) ]
       expect { RulesEngine.adjudicate(start, twice) }.to raise_error(RulesEngine::InvalidInput)
+    end
+
+    it "resolves a retreat position and an adjustment position, with no orders, instead of raising (spec 045 AC-2.1)" do
+      retreat = rules_position(units: [ %i[turkey army ser] ], phase: "retreat", dislodged: [ %i[austria army ser bul] ])
+      result = RulesEngine.adjudicate(retreat, [])
+      expect(result.position.phase).to eq(:retreat)
+      expect(result.outcomes.map { |o| [ o.result, o.submitted ] }).to eq([ [ :disbanded, false ] ])
+
+      adjustment = rules_position(units: [ %i[france army par], %i[france army mar] ], season: "fall", phase: "adjustment")
+      adjudicated = RulesEngine.adjudicate(adjustment, [])
+      expect(adjudicated.position.phase).to eq(:adjustment)
+      expect(adjudicated.outcomes.map(&:result)).to eq(%i[disbanded disbanded])
     end
 
     it "bounces both armies of a swap with no convoy (the stand-in let both succeed)" do

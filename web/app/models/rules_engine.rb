@@ -10,8 +10,9 @@ module RulesEngine
   # The gem's own error class under the app's constant: rescuing this catches what the gem raises.
   InvalidInput = TA::InvalidInput
 
-  ORDER_CLASSES = [ TA::Order::Hold, TA::Order::Move, TA::Order::MoveViaConvoy,
-                    TA::Order::SupportHold, TA::Order::SupportMove, TA::Order::Convoy ].freeze
+  # The nine order classes of gem 0.3.0: the six of the movement phase, then retreat, disband and build.
+  ORDER_CLASSES = [ TA::Order::Hold, TA::Order::Move, TA::Order::MoveViaConvoy, TA::Order::SupportHold, TA::Order::SupportMove,
+                    TA::Order::Convoy, TA::Order::Retreat, TA::Order::Disband, TA::Order::Build ].freeze
   private_constant :ORDER_CLASSES
 
   class << self
@@ -35,10 +36,10 @@ module RulesEngine
 
     def adjudicate(position, orders) = TA.adjudicate(position, orders)
 
-    # The playtest's own rule for the phase that follows a reveal (spec 022 D3). It stays until 1.0 uses what gem 0.3.0
-    # works out. Dislodged units leave the board, standoffs are cleared, and ownership is kept. Spring becomes fall of the
-    # same year, and fall becomes spring of the next. The position must be the retreat position an adjudication returns.
-    # The message names no order.
+    # The playtest's own rule for the phase that follows a reveal (spec 022 D3). It stays until #46 builds the phase
+    # sequence on the gem's next-phase step (spec 045 D1). Dislodged units leave the board, standoffs are cleared, and
+    # ownership is kept. Spring becomes fall of the same year, and fall becomes spring of the next. The position must be
+    # the retreat position an adjudication returns. The message names no order.
     def next_movement_position(position)
       unless position.is_a?(TA::Position) && position.phase == :retreat
         phase = position.respond_to?(:phase) ? position.phase.inspect : "none"

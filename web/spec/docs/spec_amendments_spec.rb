@@ -64,6 +64,57 @@ RSpec.describe "Spec amendments" do
     [ spec, row, version ]
   end
 
+  # The row that mentions spec 045 (gem 0.3.0, #45), and its version, which the spec's version line must have reached.
+  def row_of_045(path)
+    spec = File.read(File.expand_path("../../docs/specs/#{path}/spec.md", __dir__))
+    row = spec.lines.find { |line| line.start_with?("| ") && line.include?("spec 045") }
+    expect(row).not_to be_nil
+    version = row[/\A\| (\d+\.\d+\.\d+) \|/, 1]
+    expect(version).not_to be_nil
+    expect(Gem::Version.new(spec[/\*\*Version:\*\* (\d+\.\d+\.\d+)/, 1])).to be >= Gem::Version.new(version)
+    [ spec, row, version ]
+  end
+
+  it "records spec 045's nine order classes in spec 019's changelog (spec 045 AC-5.1)" do
+    _, row, version = row_of_045("019-adjudicator-boundary")
+    expect(version).to eq("1.4.0")
+    expect(row).to include("AC-2.5").and include("AC-4.2").and include("nine")
+  end
+
+  it "records spec 045's reading of the next-phase notes in spec 022's changelog (spec 045 AC-5.2)" do
+    _, row, version = row_of_045("022-phase-lifecycle")
+    expect(version).to eq("1.11.0")
+    expect(row).to include("AC-5.6").and include("D3").and include("next_movement_position").and include("#46").and include("next_phase")
+  end
+
+  it "records spec 045's paradox sentence and eleven symbols in spec 025's changelog (spec 045 AC-5.3)" do
+    _, row, version = row_of_045("025-reveal-results")
+    expect(version).to eq("1.4.0")
+    expect(row).to include("D6").and include("AC-7.4").and include("AC-1.4").and include("AC-8.1").and include("eleven").and include("Dislodged")
+  end
+
+  it "records spec 045's reading of spec 029's Known limits in its changelog (spec 045 AC-5.4)" do
+    _, row, version = row_of_045("029-gem-0.2.0")
+    expect(version).to eq("1.0.2")
+    expect(row).to include("Known limits").and include("0.2.0").and include("0.3.0")
+  end
+
+  it "records spec 045's reading of the six order shapes in spec 023, and of the other six kinds in spec 082 and the design system (spec 045 AC-5.5)" do
+    _, row23, version23 = row_of_045("023-order-pickers")
+    expect(version23).to eq("1.3.0")
+    expect(row23).to include("six order shapes").and include("nine").and include("#46")
+
+    spec82, row82, version82 = row_of_045("082-ui-glyphs")
+    expect(version82).to eq("1.1.2")
+    expect(row82).to include("other six kinds").and include("eight")
+    expect(spec82).not_to include("The other six kinds")
+    expect(spec82).to include("The other eight kinds")
+
+    design = File.read(File.expand_path("../../docs/design-system.md", __dir__))
+    expect(design).to include("the other eight kinds")
+    expect(design).not_to include("the other six kinds")
+  end
+
   it "records spec 029's retirement of the stand-in in spec 019's changelog (spec 029 AC-5.1)" do
     _, row, version = amendment_row("019-adjudicator-boundary")
     expect(version).to match(/\A1\.(?:[3-9]|\d{2,})\.0\z/) # 1.3.0, or later if another amendment came first

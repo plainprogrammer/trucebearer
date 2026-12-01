@@ -48,7 +48,10 @@ RSpec.describe RulesEngine do
         { "type" => "move_via_convoy", "power" => "england", "at" => "lon", "to" => "wal" },
         { "type" => "support_hold", "power" => "germany", "at" => "mun", "target" => "ber" },
         { "type" => "support_move", "power" => "france", "at" => "por", "from" => "mao", "to" => "spa" },
-        { "type" => "convoy", "power" => "england", "at" => "nth", "from" => "lon", "to" => "nwy" } ]
+        { "type" => "convoy", "power" => "england", "at" => "nth", "from" => "lon", "to" => "nwy" },
+        { "type" => "retreat", "power" => "austria", "at" => "ser", "destination" => { "province" => "alb", "coast" => nil } },
+        { "type" => "disband", "power" => "england", "at" => "lon" },
+        { "type" => "build", "power" => "england", "at" => "lon", "unit_type" => "army", "coast" => nil } ]
         .map { |h| { "format" => 1 }.merge(h) }
     end
 
@@ -61,6 +64,14 @@ RSpec.describe RulesEngine do
       [ rules_order(:hold, :england, :lon), rules_order(:hold, :france, :lon) ].each do |order|
         result = RulesEngine.check(start, order)
         expect(RulesEngine.load_check_result(JSON.parse(JSON.generate(result.to_h)))).to eq(result)
+      end
+    end
+
+    it "returns an order of each of the nine classes as it is (spec 045 AC-2.2)" do
+      expect(order_hashes.map { |h| h["type"] }.uniq.size).to eq(9)
+      order_hashes.each do |h|
+        order = RulesEngine.load_order(h)
+        expect(RulesEngine.load_order(order)).to equal(order), h["type"]
       end
     end
 

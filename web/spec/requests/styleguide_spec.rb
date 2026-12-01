@@ -158,8 +158,9 @@ RSpec.describe "Style guide", type: :request do
       expect(section.css(".result-group").size).to eq(2)
       expect(section.css(".result-group--reading").size).to eq(1)
       expect(section.css(".result-group--reading .result-row--dislodged")).not_to be_empty
-      expect(section.css(".outcome-tag").map(&:text).uniq).to include("Succeeded", "Bounced", "Support cut", "Dislodged", "Not a legal order")
-      expect(section.css(".outcome-tag").map(&:text).uniq).to match_array(OutcomeHelper::OUTCOME_WORDS.values)
+      shown = section.css(".outcome-tag").map(&:text).uniq
+      expect(shown).to include("Succeeded", "Bounced", "Support cut", "Dislodged", "Not a legal order")
+      expect(OutcomeHelper::OUTCOME_WORDS.values).to include(*shown) # every tag shown is a word of the table; the words of retreat and adjustment results join the sample in #46 (spec 045 D5)
       expect(section.at_css(".practice-note")).to be_nil
     end
 

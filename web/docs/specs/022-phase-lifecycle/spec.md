@@ -1,9 +1,9 @@
 # Feature 022: The phase lifecycle, open until the host reveals
 
 **Status:** Approved
-**Version:** 1.10.0
+**Version:** 1.11.0
 **Created:** 2026-11-26
-**Last Updated:** 2026-11-29
+**Last Updated:** 2026-11-30
 **Issue:** #22
 **Branch:** `web/22-phase-lifecycle`
 
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.11.0 | 2026-11-30 | Amended by spec 045 (gem 0.3.0, #45).<br>• AC-5.6's "the gem may change this at 0.3.0" and D3's "until 1.0 uses what gem 0.3.0 works out" are settled: gem 0.3.0 is in use, a movement phase still adjudicates to a retreat position, and `RulesEngine.next_movement_position` is unchanged, so the sequence players see does not change.<br>• Moving it onto the gem's next-phase step (`TA.next_phase`, with the ownership change and the adjustment counts) is #46's. |
 | 1.10.0 | 2026-11-29 | Amended by spec 121 (an optional game name, #121). **FR-9:** the route table's row for `GET /games/:id/host` also lists what the page shows of the game itself, its name (or the date it started). The table is about orders and the name is no order; the row is amended so that it stays an accurate list of what the host page shows. |
 | 1.9.0 | 2026-11-29 | Amended by spec 051 (the About page, #51): FR-9's route table gets a `GET /about` row ("No game data"), as `/about` is classified `shows: :none, revealed: :none` in `spec/support/secrecy_routes.rb`. No other requirement changes. |
 | 1.8.0 | 2026-11-26 | Amended by spec 028 (resuming a game, #28). **FR-9:** the route table's row for `GET /` no longer says "no game data": it lists the games the request's cookies verify for, each as a start date, an open phase's title and the viewer's power, and never an order, a count or a submitted state. The sweep and `spec/requests/resume_secrecy_spec.rb` prove it. |
