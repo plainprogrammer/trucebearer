@@ -2,13 +2,7 @@ require "rails_helper"
 
 # Spec 028 Stories 6 and 7: leaving and resuming in real browsers, at 360 pixels. SCREENSHOTS=<dir> also writes the screenshots of AC-6.4.
 RSpec.describe "Resuming a game", type: :system do
-  around do |example|
-    original = ENV["TRUCEBEARER_PASSPHRASE"]
-    ENV["TRUCEBEARER_PASSPHRASE"] = "open sesame"
-    example.run
-  ensure
-    ENV["TRUCEBEARER_PASSPHRASE"] = original
-  end
+  around { |example| with_passphrase { example.run } }
 
   def screenshot(name)
     dir = ENV["SCREENSHOTS"]
@@ -36,10 +30,11 @@ RSpec.describe "Resuming a game", type: :system do
   end
 
   def create_game_and_join_as_france
+    sign_in_browser(host_account)
     visit "/games/new"
     fill_in "Passphrase", with: "open sesame"
     click_button "England"
-    host_link = find("#host-link").value
+    expect(page).to have_css("h1", text: "Your game")
     join_code = find(".join-code").text.delete(" ")
     using_session(:player) do
       visit "/join"
@@ -48,7 +43,7 @@ RSpec.describe "Resuming a game", type: :system do
       click_button "France"
       expect(page).to have_css("h1", text: "You hold France")
     end
-    [ host_link, join_code ]
+    join_code
   end
 
   it "brings a player back to the current phase after the browser was closed (AC-7.1, AC-7.2)" do
@@ -84,19 +79,17 @@ RSpec.describe "Resuming a game", type: :system do
     end
   end
 
-  it "opens the host link in a fresh browser, and the host can take the seat back by reissuing it (AC-7.3)" do
-    host_link = nil
-    with_viewport(360) { host_link, = create_game_and_join_as_france }
+  it "gives the host account its page in a fresh browser, and the host can take the seat back by reissuing it (AC-7.3)" do
+    with_viewport(360) { create_game_and_join_as_france }
     id = Game.order(:id).last.public_id
 
     using_session(:spare) do
       with_viewport(360) do
-        visit host_link
-        expect(page).to have_link("Reveal orders")
-        visit "/"
-        expect(page).to have_css("a.game-card[href='/games/#{id}/host']", text: "You host this game")
-
+        sign_in_browser(host_account)
         visit "/games/#{id}/host"
+        expect(page).to have_link("Reveal orders")
+        # The account's own games join the home list in a later phase of spec 043 (D6), so no card is expected here yet.
+
         find("a[href$='/host/seats/england/reissue']").click
         click_button "Reissue seat"
         seat_link = find(".qr-card__link").text

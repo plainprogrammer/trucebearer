@@ -3,13 +3,7 @@ require "rails_helper"
 # Spec 121 Story 5: a game's optional name, from the create form to the card and the host page, at 360 pixels.
 # SCREENSHOTS=<dir> also writes the screenshots of AC-5.4.
 RSpec.describe "Naming a game", type: :system do
-  around do |example|
-    original = ENV["TRUCEBEARER_PASSPHRASE"]
-    ENV["TRUCEBEARER_PASSPHRASE"] = "open sesame"
-    example.run
-  ensure
-    ENV["TRUCEBEARER_PASSPHRASE"] = original
-  end
+  around { |example| with_passphrase { example.run } }
 
   def wide_name = "W" * 40
 
@@ -36,11 +30,14 @@ RSpec.describe "Naming a game", type: :system do
     JS
   end
 
+  # Signs the browser in as the host account (each session needs it), then creates a game through the form.
   def create_game(name:, power: "England")
+    sign_in_browser(host_account)
     visit "/games/new"
     fill_in "Passphrase", with: "open sesame"
     fill_in "Game name (optional)", with: name if name
     click_button power
+    expect(page).to have_css("h1", text: "Your game") # the game exists once the host page shows
   end
 
   it "shows a host's name on the host page and on a player's card, and the date for a game with none (AC-5.1)" do
@@ -77,6 +74,7 @@ RSpec.describe "Naming a game", type: :system do
   end
 
   it "keeps a 40-character name with no spaces inside the form, the card and the host page at 360 pixels (AC-5.2, AC-5.3)" do
+    sign_in_browser(host_account)
     with_viewport(360) do
       visit "/games/new"
       field = find_field("Game name (optional)")
@@ -116,16 +114,11 @@ RSpec.describe "Naming a game", type: :system do
   it "writes the screenshots of the home page with a named and an unnamed card (AC-5.4)" do
     with_viewport(360) do
       create_game(name: "Friday group")
-      second_link = nil
-      using_session(:second) do
-        create_game(name: nil, power: "Germany")
-        second_link = find("#host-link").value
-      end
       visit "/"
       expect(page).to have_css("a.game-card", count: 1)
 
-      # One browser holding both games: the second game's host link is opened in the first browser.
-      visit second_link
+      # One browser holding both games: the same browser creates the second.
+      create_game(name: nil, power: "Germany")
       visit "/"
       expect(page).to have_css("a.game-card", count: 2)
       titles = all("a.game-card .game-card__title").map { |node| node.text }
