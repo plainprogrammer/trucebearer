@@ -1,0 +1,22 @@
+# An email address, an optional display name and, later, passkeys. Never a password (spec 042 D1, D15).
+class Account < ApplicationRecord
+  # ASCII only, one @, a dotted domain; matched from \A to \z, so a newline anywhere is refused.
+  EMAIL_SHAPE = /\A[A-Za-z0-9.!#$%&'*+\/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+\z/
+  EMAIL_LIMIT = 254
+
+  has_many :sessions, dependent: :delete_all
+
+  normalizes :email, with: ->(value) { Account.normalize_email(value).to_s }
+  attribute :webauthn_id, default: -> { SecureRandom.urlsafe_base64(32) } # the passkey user handle: 32 random bytes, never the address
+  # No uniqueness validation: the unique index is the rule, so a race between two redemptions is a RecordNotUnique that
+  # create_or_find_by! recovers from.
+  validates :email, format: { with: EMAIL_SHAPE }, length: { maximum: EMAIL_LIMIT }
+
+  # Only spaces are trimmed, so a newline stays in and email_shaped? refuses it (AC-1.7). Not a String is no address.
+  def self.normalize_email(value) = value.is_a?(String) ? value.gsub(/\A +| +\z/, "").downcase : nil
+
+  def self.email_shaped?(value)
+    email = normalize_email(value)
+    email.present? && email.length <= EMAIL_LIMIT && email.match?(EMAIL_SHAPE)
+  end
+end

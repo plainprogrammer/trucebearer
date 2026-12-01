@@ -68,6 +68,14 @@ Rails.application.routes.draw do
   get "join/:code", to: "joins#show", as: :join_game, constraints: { code: %r{[^/]+} }, format: false
   post "join/:code/seat", to: "join_seats#create", as: :join_seat, constraints: { code: %r{[^/]+} }, format: false
 
+  # Signing in and accounts (spec 042). Passkeys, the link and the code arrive in later phases of the plan; every route here is
+  # classified in spec/support/secrecy_routes.rb and none shows an order.
+  get "sign-in", to: "sign_ins#show", as: :sign_in, format: false
+  get "account", to: "accounts#show", as: :account, format: false
+  get "account/passkeys/new", to: "passkeys#new", as: :new_account_passkey, format: false
+  delete "session", to: "sessions#destroy", as: :session, format: false
+  delete "session/others", to: "other_sessions#destroy", as: :other_sessions, format: false
+
   root "home#index"
 
   # The web app manifest (spec 052 D3), served as JSON from /manifest.json by the framework's PWA controller.

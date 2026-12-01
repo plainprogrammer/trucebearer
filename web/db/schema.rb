@@ -10,7 +10,19 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
+  create_table "accounts", force: :cascade do |t|
+    t.string "email", null: false
+    t.string "name"
+    t.string "webauthn_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email"], name: "index_accounts_on_email", unique: true
+    t.index ["webauthn_id"], name: "index_accounts_on_webauthn_id", unique: true
+    t.check_constraint "email = lower(email) AND email NOT GLOB '*[^ -~]*'", name: "accounts_email_is_lowercase"
+    t.check_constraint "name IS NULL OR length(name) BETWEEN 1 AND 40", name: "accounts_name_is_none_or_1_to_40"
+  end
+
   create_table "games", force: :cascade do |t|
     t.string "public_id", null: false
     t.string "host_token_digest", null: false
@@ -74,6 +86,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_120000) do
     t.index ["token_digest"], name: "index_seats_on_token_digest", unique: true
   end
 
+  create_table "sessions", force: :cascade do |t|
+    t.integer "account_id", null: false
+    t.string "token_digest", null: false
+    t.datetime "last_seen_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_sessions_on_account_id"
+    t.index ["token_digest"], name: "index_sessions_on_token_digest", unique: true
+  end
+
   create_table "step_ins", force: :cascade do |t|
     t.integer "phase_id", null: false
     t.integer "seat_id", null: false
@@ -97,6 +119,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_120000) do
   add_foreign_key "saved_orders", "phases"
   add_foreign_key "saved_orders", "seats"
   add_foreign_key "seats", "games"
+  add_foreign_key "sessions", "accounts", on_delete: :cascade
   add_foreign_key "step_ins", "phases"
   add_foreign_key "step_ins", "seats"
   add_foreign_key "submissions", "phases"
