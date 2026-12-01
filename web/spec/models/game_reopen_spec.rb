@@ -226,6 +226,61 @@ RSpec.describe Game, "#reopen_latest!" do
       expect { game.reopen_latest!(1) }.to raise_error(Game::NotReopenable)
       expect(game.phases.where(revealed_at: nil).count).to eq(1)
     end
+
+    # The questions ReopeningsController#find_target asks before it calls reopen_latest!, in the same request, so the query cache holds their answers.
+    def warm_the_cache_as_the_controller_does(number)
+      game.phases.find_by(number: number)
+      game.current_phase
+      game.open_phase&.reopened?
+      game.history.last
+    end
+
+    # The other writer's commit, made on another connection in life: it does not clear this thread's warmed cache. (Phase#reveal! itself cannot stand in
+    # for it here: it clears the cache of the thread that runs it, so the reveal that lands first is written as rows, as a second connection would.)
+    def commit_elsewhere(&block) = ActiveRecord::Base.uncached(dirties: false, &block)
+
+    def reveal_second_elsewhere
+      commit_elsewhere do
+        second = second_phase
+        result = RulesEngine.adjudicate(second.position, [])
+        Phase.where(id: second.id).update_all(adjudication: result, revealed_at: Time.current)
+        game.phases.create!(number: 3, position: RulesEngine.next_phase(result.position).position)
+      end
+    end
+
+    it "reads the latest revealed phase from the database under the lock, not from the query cache (D10, #168)" do
+      reveal_first!
+
+      ActiveRecord::Base.cache do
+        warm_the_cache_as_the_controller_does(1)
+        reveal_second_elsewhere # a quick second tap on Reveal lands first: phase 1 is no longer the latest revealed phase
+
+        expect { game.reopen_latest!(1) }.to raise_error(Game::NotReopenable) { |error| expect(error.reason).to eq(:not_latest) }
+      end
+
+      expect(Reopening.count).to eq(0)
+      expect(game.phases.pluck(:number)).to eq([ 1, 2, 3 ]) # nothing was discarded: phase 3 is still the open phase
+      expect(game.open_phase.number).to eq(3)
+      expect(first_phase.reload.revealed_at).not_to be_nil
+    end
+
+    # A guard, not the red test of #168: it is green without the fix too (then as a :chain refusal, because that check reads the reopened phase's own
+    # reopenings, which the controller never asked about, so the cache holds no answer for it). With the fix every check is fresh: the phase is open.
+    it "makes the second of two reopenings of the same phase a refusal and writes one record (D10)" do
+      reveal_first!
+      stale = Game.find(game.id) # the second tap's request: it asked its questions before the first tap's reopening landed
+
+      ActiveRecord::Base.cache do
+        warm_the_cache_as_the_controller_does(1)
+        stale.phases.find_by(number: 1)
+        stale.history.last
+        commit_elsewhere { game.reopen_latest!(1) }
+
+        expect { stale.reopen_latest!(1) }.to raise_error(Game::NotReopenable) { |error| expect(error.reason).to eq(:not_revealed) }
+      end
+
+      expect(Reopening.count).to eq(1)
+    end
   end
 
   describe "a step-in made before the reopening (D8, AC-4.2a)" do

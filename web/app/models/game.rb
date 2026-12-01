@@ -129,14 +129,16 @@ class Game < ApplicationRecord
   Standing = Data.define(:power, :centers, :units) # one power's row of the final standings (spec 050 D7): its id and what it holds
 
   # The final standings of a game that has ended, or nil (spec 050 D7): one row for each of the seven powers, most centers first and then in the gem's
-  # order. A draw's are read from the position the removed phase held, which keeps a host's correction of the board; otherwise from the position the gem's
+  # order. A draw's are read from the position the removed phase held, which keeps a host's correction of the board, except that a retreat phase's is
+  # first given the change of ownership its fall ends with, which the gem makes only in the step after it; otherwise from the position the gem's
   # next-phase step gives for the last revealed phase, as `victory` reads it, so a center captured in the last fall is counted. Both are read as hash forms
   # (spec 050 AC-7.4), whose `units` leave out a retreat position's dislodged units: they are held apart and are not counted.
   def standings
     return nil unless over?
 
     result = phases.last&.adjudication
-    position = draw&.position || (result && RulesEngine.next_phase(result.position).position)
+    ended_by = draw
+    position = ended_by ? position_of_draw(ended_by) : (result && RulesEngine.next_phase(result.position).position)
     return nil unless position
 
     hash = position.to_h
@@ -456,16 +458,21 @@ class Game < ApplicationRecord
   def reopen_latest!(number)
     target = transaction do
       open = phases.lock.find_by(revealed_at: nil)
-      target = phases.find_by(number: number)
-      raise NotReopenable.new(:not_revealed) unless target&.revealed_at
-      raise NotReopenable.new(:chain) if open&.reopened?
-      raise NotReopenable.new(:not_latest) unless target.id == history.last.id
+      # Everything below is read uncached, as declare_draw! reads: the controller asked the same questions earlier in this request, and the query cache
+      # would answer them again from before the lock, so a reveal that committed after the controller's checks and before this lock could still pass
+      # the "latest revealed phase" check. A locked query skips the cache, a plain one does not.
+      self.class.uncached do
+        target = phases.find_by(number: number)
+        raise NotReopenable.new(:not_revealed) unless target&.revealed_at
+        raise NotReopenable.new(:chain) if open&.reopened?
+        raise NotReopenable.new(:not_latest) unless target.id == history.last.id
 
-      snapshot = open ? discard_phase!(open) : { "phase" => nil, "step_ins" => [], "seat_reissues" => [], "board_changes" => [], "drift_flags" => [] }
-      target.reopenings.create!(results: target.adjudication, position: target.position, revealed_at: target.revealed_at, discarded: snapshot)
-      # Both columns in one statement (the all-or-nothing check), after the removed phase is gone (the one-open-phase index).
-      Phase.where(id: target.id).update_all(adjudication: nil, revealed_at: nil, updated_at: Time.current)
-      target
+        snapshot = open ? discard_phase!(open) : { "phase" => nil, "step_ins" => [], "seat_reissues" => [], "board_changes" => [], "drift_flags" => [] }
+        target.reopenings.create!(results: target.adjudication, position: target.position, revealed_at: target.revealed_at, discarded: snapshot)
+        # Both columns in one statement (the all-or-nothing check), after the removed phase is gone (the one-open-phase index).
+        Phase.where(id: target.id).update_all(adjudication: nil, revealed_at: nil, updated_at: Time.current)
+        target
+      end
     end
     broadcast_seat_status # the reopened phase keeps who had submitted, so the list changes (spec 024 D3)
     broadcast_results_refresh # and every phone reloads (spec 025 D3, spec 047 D6)
@@ -512,6 +519,15 @@ class Game < ApplicationRecord
   end
 
   private
+
+  # The position a draw's standings are counted in (spec 050 D7). A draw declared in a retreat phase leaves the phase's orders unplayed, so the position is
+  # the phase as it stands, and the gem's change of ownership is made on it as it would be after the retreats: a dislodged unit captures nothing, and a
+  # retreat that was never played is not counted. A spring retreat position comes back unchanged. Every other phase is read as stored, an adjustment
+  # phase having been given its ownership when it opened.
+  def position_of_draw(draw)
+    position = draw.position
+    position.phase == :retreat ? RulesEngine.capture_centers(position) : position
+  end
 
   # Removes the open phase with everything in it and returns the snapshot of its append-only records (spec 047 D2). The rows of those
   # records are removed with a class-level delete on purpose: they are moved into the reopening, not lost.
