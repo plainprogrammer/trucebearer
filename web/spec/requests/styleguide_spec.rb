@@ -211,13 +211,13 @@ RSpec.describe "Style guide", type: :request do
 
       expect(logs.size).to be >= 1
       rows = logs.flat_map { |log| log.css("> li.event-log__row") }
-      expect(rows.map { |row| row.text.squish }.join(" ")).to include("England stepped in").and include("France seat reissued")
-        .and include("board changed:").and include("reopened").and include("Results it replaced")
+      expect(rows.map { |row| reading_text(row) }.join(" ")).to include("The host stepped in for England").and include("The host reissued France's seat")
+        .and include("The host changed the board:").and include("The host reopened").and include("Results it replaced")
       expect(rows.count { |row| row.at_css(".power-badge") }).to be >= 2
       expect(rows.count { |row| row.at_css(".power-badge").nil? }).to be >= 1
       host_only = section.css("ul.event-log li.event-log__row ul[data-removed]")
       expect(host_only.size).to eq(1)
-      expect(host_only.first.css("> li").map { |line| line.text.squish }.join(" ")).to include("stepped in").and include("board changed:")
+      expect(host_only.first.css("> li").map { |line| reading_text(line) }.join(" ")).to include("stepped in").and include("The host changed the board:")
       expect(section.css("ul.event-log ul.event-log")).to be_empty
     end
 

@@ -84,7 +84,7 @@ RSpec.describe "The history and the draw at phone widths", type: :system do
         visit "/games/#{id}/seat-link?token=#{france.last}"
         visit "/games/#{id}/history"
         expect(page).to have_css("[data-timeline] li", minimum: 8)
-        expect(page).to have_css("[data-event-log]", text: "stepped in")
+        expect(page).to have_css("[data-event-log]", text: "The host stepped in for")
         expect(page).not_to have_css("[data-removed]") # the removed-phase lines are the host's alone
         measure("a seat's history", width)
         expect_one_column("a seat's history")
@@ -135,8 +135,8 @@ RSpec.describe "The history and the draw at phone widths", type: :system do
     Capybara.using_session(:france) do
       with_viewport(width) do
         visit "/games/#{id}/history"
-        expect(page).to have_css("[data-standing-draw]", text: "The table agreed a draw")
-        expect(page).to have_css("[data-event-log]", text: "withdrawn when the host reopened")
+        expect(page).to have_css("[data-standing-draw]", text: "The host declared a draw that the table agreed")
+        expect(page).to have_css("[data-event-log]", text: "It was withdrawn when the host reopened")
         expect(page).to have_css(".sc-table")
         measure("a drawn game's history", width)
         expect_standings_fit("a drawn game's history", width)

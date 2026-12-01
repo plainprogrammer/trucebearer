@@ -36,7 +36,7 @@ RSpec.describe "The game history page", type: :request do
 
   def timeline_texts(doc) = doc.css("[data-timeline] > li > a.list__row").map { |row| row.text.squish }
 
-  def log_texts(node) = node.css("[data-event-log] > li").map { |row| row.text.squish }
+  def log_texts(node) = node.css("[data-event-log] > li").map { |row| reading_text(row) }
 
   def reveal_at(time, number) = travel_to(time) { phase(number).reveal! }
 
@@ -250,14 +250,14 @@ RSpec.describe "The game history page", type: :request do
       doc = history(germany_phone)
       item = doc.at_css("[data-timeline] > li")
 
-      expect(log_texts(item)).to eq([ "France seat reissued 12:00 PM UTC", "France stepped in 12:00 PM UTC", "board changed: BEL given to Germany 12:00 PM UTC" ])
+      expect(log_texts(item)).to eq([ "The host reissued France's seat at 12:00 PM UTC.", "The host stepped in for France at 12:00 PM UTC.", "The host changed the board: BEL given to Germany at 12:00 PM UTC." ])
       expect(item.css("[data-event-log] time").map { |time| time["datetime"] }.uniq).to eq([ "2026-12-01T12:00:00Z" ])
       expect(doc.at_css("main").to_html).not_to match(/\bHold\b|\bLON\b|token|saved order|\d of \d/)
       expect(doc.css("[data-event-log]").size).to eq(1)
     end
 
     it "lists them in the host's view the same way" do
-      expect(log_texts(history(host).at_css("[data-timeline] > li"))).to eq([ "France seat reissued 12:00 PM UTC", "France stepped in 12:00 PM UTC", "board changed: BEL given to Germany 12:00 PM UTC" ])
+      expect(log_texts(history(host).at_css("[data-timeline] > li"))).to eq([ "The host reissued France's seat at 12:00 PM UTC.", "The host stepped in for France at 12:00 PM UTC.", "The host changed the board: BEL given to Germany at 12:00 PM UTC." ])
     end
 
     it "keeps the events of the open phase off a seat's page, and gives the host one block of them above the timeline, headed with its title (AC-2.2)" do
@@ -274,7 +274,7 @@ RSpec.describe "The game history page", type: :request do
       doc = history(host)
       block = doc.at_css("[data-open-block]")
       expect(block.at_css("h2").text).to include("Fall 1901 · Movement")
-      expect(log_texts(block)).to eq([ "France seat reissued 12:05 PM UTC", "France stepped in 12:05 PM UTC", "board changed: HOL given to Germany 12:05 PM UTC" ])
+      expect(log_texts(block)).to eq([ "The host reissued France's seat at 12:05 PM UTC.", "The host stepped in for France at 12:05 PM UTC.", "The host changed the board: HOL given to Germany at 12:05 PM UTC." ])
       expect(doc.css("[data-open-block], [data-timeline]").map(&:name)).to eq(%w[section ol]) # the block is above the timeline
       expect(block.text).not_to match(/\bHold\b|\bLON\b|saved order|\d of \d/)
     end
@@ -297,9 +297,9 @@ RSpec.describe "The game history page", type: :request do
       expect(doc.css("[data-timeline] > li").size).to eq(1)
       texts = log_texts(doc)
       expect(texts.size).to eq(5)
-      expect(texts.first(3)).to eq([ "France seat reissued 12:00 PM UTC", "France stepped in 12:00 PM UTC", "board changed: BEL given to Germany 12:00 PM UTC" ])
-      expect(texts[3]).to start_with("reopened 12:02 PM UTC it had been revealed at 12:01 PM UTC")
-      expect(texts[4]).to start_with("reopened 12:04 PM UTC it had been revealed at 12:03 PM UTC")
+      expect(texts.first(3)).to eq([ "The host reissued France's seat at 12:00 PM UTC.", "The host stepped in for France at 12:00 PM UTC.", "The host changed the board: BEL given to Germany at 12:00 PM UTC." ])
+      expect(texts[3]).to start_with("The host reopened Spring 1901 · Movement at 12:02 PM UTC (revealed at 12:01 PM UTC)")
+      expect(texts[4]).to start_with("The host reopened Spring 1901 · Movement at 12:04 PM UTC (revealed at 12:03 PM UTC)")
     end
   end
 
@@ -315,8 +315,8 @@ RSpec.describe "The game history page", type: :request do
       block = doc.at_css("[data-open-block]")
 
       expect(block.at_css("h2").text).to include("Spring 1901 · Movement")
-      expect(log_texts(block).first).to start_with("reopened 12:02 PM UTC it had been revealed at 12:00 PM UTC")
-      expect(block.css("[data-removed] li").map { |line| line.text.squish }).to eq([ "France stepped in 12:01 PM UTC", "France seat reissued 12:01 PM UTC", "board changed: BEL given to Germany 12:01 PM UTC" ])
+      expect(log_texts(block).first).to start_with("The host reopened Spring 1901 · Movement at 12:02 PM UTC (revealed at 12:00 PM UTC)")
+      expect(block.css("[data-removed] li").map { |line| reading_text(line) }).to eq([ "The host stepped in for France at 12:01 PM UTC.", "The host reissued France's seat at 12:01 PM UTC.", "The host changed the board: BEL given to Germany at 12:01 PM UTC." ])
       expect(block.text).not_to include("Results it replaced")
       expect(doc.at_css("[data-timeline]")).to be_nil
       seat_doc = history(germany_phone)
@@ -328,14 +328,14 @@ RSpec.describe "The game history page", type: :request do
       reveal_at(instant + 3.minutes, 1)
 
       seat_doc = history(germany_phone)
-      expect(log_texts(seat_doc)).to eq([ "reopened 12:02 PM UTC it had been revealed at 12:00 PM UTC Fall 1901 · Movement was removed Results it replaced" ])
+      expect(log_texts(seat_doc)).to eq([ "The host reopened Spring 1901 · Movement at 12:02 PM UTC (revealed at 12:00 PM UTC); Fall 1901 · Movement was removed. Results it replaced" ])
       expect(seat_doc.css("[data-removed]")).to be_empty
       expect(germany_phone.response.body).not_to match(/stepped in|seat reissued|BEL given/)
 
       host_doc = history(host)
       expect(host_doc.at_css("[data-timeline] > li")).not_to be_nil
-      expect(host_doc.css("[data-timeline] [data-removed] li").map { |line| line.text.squish }).to eq(
-        [ "France stepped in 12:01 PM UTC", "France seat reissued 12:01 PM UTC", "board changed: BEL given to Germany 12:01 PM UTC" ]
+      expect(host_doc.css("[data-timeline] [data-removed] li").map { |line| reading_text(line) }).to eq(
+        [ "The host stepped in for France at 12:01 PM UTC.", "The host reissued France's seat at 12:01 PM UTC.", "The host changed the board: BEL given to Germany at 12:01 PM UTC." ]
       )
       expect(host_doc.at_css("[data-open-block]")).to be_nil
     end
@@ -352,10 +352,49 @@ RSpec.describe "The game history page", type: :request do
         doc = history(viewer)
 
         expect(log_texts(doc).size).to eq(1)
-        expect(log_texts(doc).first).to start_with("reopened 12:00 PM UTC it had been revealed at")
+        expect(log_texts(doc).first).to start_with("The host reopened Fall 1901 · Retreat at 12:00 PM UTC (revealed at")
         expect(doc.text).not_to include("was removed")
         expect(doc.css("[data-removed]")).to be_empty
       end
+    end
+  end
+
+  # Spec 050 AC-2.9: a row is one sentence that names who acted, with its time inline right after the verb phrase (never a line of its own), and the power
+  # chip is hidden from a screen reader because the sentence names the power. The same holds for the lines of a removed phase and for a draw.
+  describe "a row is one sentence that names who acted (AC-2.9)" do
+    def rows_of(doc) = doc.css("[data-event-log] > li, [data-removed] > li")
+
+    def expect_sentence_rows(doc)
+      rows = rows_of(doc)
+      expect(rows).not_to be_empty
+      rows.each do |row|
+        text = reading_text(row)
+        expect(text).to match(/\A(?:The host |The host reopened |[A-Z][a-z]+ said )/), text # who acted comes first
+        expect(text).to match(/ at \d{1,2}:\d{2} (?:AM|PM) UTC/), text # its time is inline, in the sentence
+        expect(row.css("> time")).to be_empty, text # never a time of its own beside the sentence
+        expect(row.css("> span[aria-hidden=true] .power-badge").size).to be <= 1
+        expect(row.css("> .power-badge")).to be_empty, text # the chip is always wrapped, so a screen reader reads the sentence once
+      end
+    end
+
+    it "holds for step-ins, reissues, board changes and reopenings in the timeline, and for the removed phase's lines for the host" do
+      reveal_at(instant, 1)
+      make_events!(2, time: instant + 1.minute)
+      travel_to(instant + 2.minutes) { game.reopen_latest!(1) }
+      reveal_at(instant + 3.minutes, 1)
+      doc = history(host)
+
+      expect_sentence_rows(doc)
+      expect(rows_of(doc).map { |row| reading_text(row) }.join(" ")).to include("The host reopened Spring 1901 · Movement at 12:02 PM UTC (revealed at 12:00 PM UTC); Fall 1901 · Movement was removed.")
+      expect(doc.css("[data-removed] li").size).to eq(3)
+    end
+
+    it "holds for a draw and for the draw withdrawn" do
+      reveal_at(instant, 1)
+      make_events!(2, time: instant + 1.minute)
+      travel_to(instant + 2.minutes) { game.declare_draw!(1) }
+      expect_sentence_rows(history(host))
+      expect(history(germany_phone).css("[data-standing-draw]").text.squish).to include("The host declared a draw that the table agreed at 12:02 PM UTC")
     end
   end
 
@@ -370,7 +409,7 @@ RSpec.describe "The game history page", type: :request do
       doc = history(germany_phone)
       row = doc.at_css("[data-standing-draw]")
 
-      expect(row.text.squish).to start_with("The table agreed a draw 12:02 PM UTC")
+      expect(row.text.squish).to start_with("The host declared a draw that the table agreed at 12:02 PM UTC; Fall 1901 · Movement was removed.")
       expect(row.text).to include("Fall 1901 · Movement was removed")
       expect(row.css("[data-removed]")).to be_empty
       expect(doc.css("[data-standing-draw], [data-timeline]").map(&:name)).to eq(%w[section ol])
@@ -381,10 +420,10 @@ RSpec.describe "The game history page", type: :request do
     it "gives the host the removed phase's lines too, and lists the draw once" do
       doc = history(host)
 
-      expect(doc.css("[data-standing-draw] [data-removed] li").map { |line| line.text.squish }).to eq(
-        [ "France stepped in 12:01 PM UTC", "France seat reissued 12:01 PM UTC", "board changed: BEL given to Germany 12:01 PM UTC" ]
+      expect(doc.css("[data-standing-draw] [data-removed] li").map { |line| reading_text(line) }).to eq(
+        [ "The host stepped in for France at 12:01 PM UTC.", "The host reissued France's seat at 12:01 PM UTC.", "The host changed the board: BEL given to Germany at 12:01 PM UTC." ]
       )
-      expect(doc.text.scan("The table agreed a draw").size).to eq(1)
+      expect(doc.text.scan("a draw that the table agreed").size).to eq(1)
       expect(doc.at_css("[data-open-block]")).to be_nil
     end
 
@@ -395,9 +434,9 @@ RSpec.describe "The game history page", type: :request do
       doc = history(germany_phone)
       expect(doc.at_css("[data-standing-draw]")).to be_nil
       texts = log_texts(doc)
-      expect(texts.first).to start_with("The table agreed a draw 12:02 PM UTC")
-      expect(texts.first).to include("withdrawn when the host reopened Spring 1901 · Movement")
-      expect(texts.second).to start_with("reopened 12:03 PM UTC")
+      expect(texts.first).to start_with("The host declared a draw that the table agreed at 12:02 PM UTC; Fall 1901 · Movement was removed.")
+      expect(texts.first).to include("It was withdrawn when the host reopened Spring 1901 · Movement.")
+      expect(texts.second).to start_with("The host reopened Spring 1901 · Movement at 12:03 PM UTC")
     end
   end
 

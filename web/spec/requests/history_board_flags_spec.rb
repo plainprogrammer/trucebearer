@@ -30,8 +30,8 @@ RSpec.describe "Board flags in the game history", type: :request do
     page(session)
   end
 
-  def log_texts(node) = node.css("[data-event-log] > li").map { |row| row.text.squish }
-  def removed_texts(node) = node.css("[data-removed] li").map { |line| line.text.squish }
+  def log_texts(node) = node.css("[data-event-log] > li").map { |row| reading_text(row) }
+  def removed_texts(node) = node.css("[data-removed] li").map { |line| reading_text(line) }
 
   describe "a flag in a revealed phase" do
     before do
@@ -51,10 +51,10 @@ RSpec.describe "Board flags in the game history", type: :request do
         rows = log_texts(doc.at_css("[data-timeline]"))
 
         expect(rows.size).to eq(4)
-        expect(rows[0]).to eq("France said the board doesn't match the table 12:00 PM UTC the host changed the board 12:01 PM UTC")
-        expect(rows[2]).to eq("Germany said the board doesn't match the table 12:02 PM UTC the host looked at it and left the board as it is 12:03 PM UTC")
-        expect(rows[3]).to eq("England said the board doesn't match the table 12:04 PM UTC still open when the phase was revealed")
-        expect(rows[1]).to start_with("board changed:")
+        expect(rows[0]).to eq("France said the board doesn't match the table at 12:00 PM UTC; the host changed the board at 12:01 PM UTC.")
+        expect(rows[2]).to eq("Germany said the board doesn't match the table at 12:02 PM UTC; the host looked at it and left the board as it is at 12:03 PM UTC.")
+        expect(rows[3]).to eq("England said the board doesn't match the table at 12:04 PM UTC; it was still open when the phase was revealed.")
+        expect(rows[1]).to start_with("The host changed the board:")
         expect(viewer.response.body).not_to match(/never shown|nor this|Paris is not mine/)
         expect(doc.css("[data-timeline] .power-badge").map { |badge| badge.text }).to include("France", "Germany", "England")
       end
@@ -71,8 +71,8 @@ RSpec.describe "Board flags in the game history", type: :request do
 
       rows = log_texts(history(host).at_css("[data-timeline]"))
 
-      expect(rows.first).to start_with("France said the board doesn't match the table 12:00 PM UTC the host changed the board 12:00 PM UTC")
-      expect(rows.second).to start_with("board changed:")
+      expect(rows.first).to start_with("France said the board doesn't match the table at 12:00 PM UTC; the host changed the board at 12:00 PM UTC.")
+      expect(rows.second).to start_with("The host changed the board:")
     end
   end
 
@@ -84,7 +84,7 @@ RSpec.describe "Board flags in the game history", type: :request do
 
     it "is in the host's open-phase block only, and never in a seat's history" do
       doc = history(host)
-      expect(log_texts(doc.at_css("[data-open-block]"))).to eq([ "France said the board doesn't match the table 12:01 PM UTC" ])
+      expect(log_texts(doc.at_css("[data-open-block]"))).to eq([ "France said the board doesn't match the table at 12:01 PM UTC." ])
       expect(host.response.body).not_to include("private words")
 
       seat_doc = history(germany_phone)
@@ -98,7 +98,7 @@ RSpec.describe "Board flags in the game history", type: :request do
 
       rows = log_texts(history(host).at_css("[data-open-block]"))
 
-      expect(rows.first).to eq("France said the board doesn't match the table 12:01 PM UTC the host changed the board 12:02 PM UTC")
+      expect(rows.first).to eq("France said the board doesn't match the table at 12:01 PM UTC; the host changed the board at 12:02 PM UTC.")
     end
   end
 
@@ -114,8 +114,8 @@ RSpec.describe "Board flags in the game history", type: :request do
       travel_to(instant + 4.minute) { game.reopen_latest!(1) }
 
       block = history(host).at_css("[data-open-block]")
-      expect(log_texts(block).first).to start_with("reopened 12:04 PM UTC")
-      expect(removed_texts(block)).to eq([ "France said the board doesn't match the table 12:01 PM UTC", "Germany said the board doesn't match the table 12:02 PM UTC" ])
+      expect(log_texts(block).first).to start_with("The host reopened Spring 1901 · Movement at 12:04 PM UTC")
+      expect(removed_texts(block)).to eq([ "France said the board doesn't match the table at 12:01 PM UTC.", "Germany said the board doesn't match the table at 12:02 PM UTC." ])
       expect(host.response.body).not_to include("secret note")
 
       travel_to(instant + 5.minute) { phase(1).reveal! }
@@ -129,7 +129,7 @@ RSpec.describe "Board flags in the game history", type: :request do
 
       doc = history(host)
 
-      expect(removed_texts(doc.at_css("[data-standing-draw]"))).to eq([ "France said the board doesn't match the table 12:01 PM UTC", "Germany said the board doesn't match the table 12:02 PM UTC" ])
+      expect(removed_texts(doc.at_css("[data-standing-draw]"))).to eq([ "France said the board doesn't match the table at 12:01 PM UTC.", "Germany said the board doesn't match the table at 12:02 PM UTC." ])
       expect(history(germany_phone).css("[data-removed]")).to be_empty
       expect(germany_phone.response.body).not_to match(/doesn't match the table|secret note/)
     end

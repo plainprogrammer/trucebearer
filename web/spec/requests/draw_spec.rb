@@ -365,7 +365,7 @@ RSpec.describe "Declaring a draw", type: :request do
       france_phone.get "/games/#{id}/history"
 
       expect(page(france_phone).css("[data-game-over]")).to be_empty
-      expect(page(france_phone).text.scan("The table agreed a draw").size).to eq(1)
+      expect(page(france_phone).text.scan("a draw that the table agreed").size).to eq(1)
     end
 
     it "sends a seat's order screen and picker, for the phase it had open and the one that was removed, to the page that says the game is over" do
@@ -422,8 +422,8 @@ RSpec.describe "Declaring a draw", type: :request do
     it "puts the draw's row first, above the standings and the timeline, for the host with the removed lines and for a seat without" do
       host.get "/games/#{id}/history"
       expect(page.css("[data-standing-draw], .sc-table, [data-timeline]").map(&:name)).to eq(%w[section table ol])
-      expect(page.at_css("[data-standing-draw]").text.squish).to include("The table agreed a draw").and include("Fall 1901 · Movement was removed")
-      expect(page.css("[data-standing-draw] [data-removed] li").map { |line| line.text.squish }).to match([ a_string_starting_with("France stepped in") ])
+      expect(page.at_css("[data-standing-draw]").text.squish).to include("The host declared a draw that the table agreed at").and include("Fall 1901 · Movement was removed")
+      expect(page.css("[data-standing-draw] [data-removed] li").map { |line| reading_text(line) }).to match([ a_string_starting_with("The host stepped in for France at") ])
 
       france_phone.get "/games/#{id}/history"
       expect(page(france_phone).css("[data-standing-draw], .sc-table, [data-timeline]").map(&:name)).to eq(%w[section table ol])
@@ -476,13 +476,13 @@ RSpec.describe "Declaring a draw", type: :request do
 
       host.get "/games/#{id}/history"
       expect(page.css("[data-standing-draw], .sc-table")).to be_empty
-      expect(page.at_css("[data-open-block]").text.squish).to include("The table agreed a draw").and include("France stepped in")
+      expect(page.at_css("[data-open-block]").text.squish).to include("The host declared a draw that the table agreed at").and include("The host stepped in for France at")
 
       phase1.reload.reveal!
       expect(StepIn.count).to eq(0) # the removed phase's rows live only in the draw's record
       france_phone.get "/games/#{id}/history"
-      row = page(france_phone).css("[data-event-log] > li").map { |li| li.text.squish }.find { |text| text.start_with?("The table agreed a draw") }
-      expect(row).to include("withdrawn when the host reopened Spring 1901 · Movement")
+      row = page(france_phone).css("[data-event-log] > li").map { |li| reading_text(li) }.find { |text| text.start_with?("The host declared a draw that the table agreed") }
+      expect(row).to include("It was withdrawn when the host reopened Spring 1901 · Movement.")
       expect(page(france_phone).css("[data-removed]")).to be_empty
     end
 

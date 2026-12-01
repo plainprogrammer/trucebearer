@@ -37,7 +37,7 @@ RSpec.describe "The host page's History moved to the history page", type: :reque
     page
   end
 
-  def log_texts(node) = node.css("[data-event-log] > li").map { |row| row.text.squish }
+  def log_texts(node) = node.css("[data-event-log] > li").map { |row| reading_text(row) }
 
   def make_events!(number, time: instant, to: "germany")
     travel_to(time) do
@@ -60,7 +60,7 @@ RSpec.describe "The host page's History moved to the history page", type: :reque
     doc = history_page
     block = doc.at_css("[data-open-block]")
     expect(block.at_css("h2").text).to eq("Spring 1901 · Movement")
-    expect(log_texts(block)).to eq([ "France seat reissued 12:00 PM UTC", "France stepped in 12:00 PM UTC", "board changed: BEL given to Germany 12:00 PM UTC" ])
+    expect(log_texts(block)).to eq([ "The host reissued France's seat at 12:00 PM UTC.", "The host stepped in for France at 12:00 PM UTC.", "The host changed the board: BEL given to Germany at 12:00 PM UTC." ])
     expect(block.css("time").map { |time| time["datetime"] }).to eq(%w[2026-12-01T12:00:00Z] * 3)
     expect(doc.text).not_to include("No phase has been revealed yet.")
   end
@@ -76,8 +76,8 @@ RSpec.describe "The host page's History moved to the history page", type: :reque
     expect(row.at_css("a.list__row").text.squish).to eq("Spring 1901 · Movement revealed 12:01 PM UTC")
     expect(row.at_css("a.list__row")["href"]).to eq("/games/#{id}/host/phases/1/results")
     expect(row.at_css("time")["datetime"]).to eq("2026-12-01T12:01:00Z")
-    expect(log_texts(row)).to eq([ "France seat reissued 12:00 PM UTC", "France stepped in 12:00 PM UTC", "board changed: BEL given to Germany 12:00 PM UTC" ])
-    expect(log_texts(doc.at_css("[data-open-block]"))).to eq([ "France seat reissued 12:02 PM UTC", "France stepped in 12:02 PM UTC", "board changed: BEL given to France 12:02 PM UTC" ])
+    expect(log_texts(row)).to eq([ "The host reissued France's seat at 12:00 PM UTC.", "The host stepped in for France at 12:00 PM UTC.", "The host changed the board: BEL given to Germany at 12:00 PM UTC." ])
+    expect(log_texts(doc.at_css("[data-open-block]"))).to eq([ "The host reissued France's seat at 12:02 PM UTC.", "The host stepped in for France at 12:02 PM UTC.", "The host changed the board: BEL given to France at 12:02 PM UTC." ])
   end
 
   it "has no History section on the host page of a reopened game, and the reopening's row holds what its removed phase held (AC-1.7)" do
@@ -87,9 +87,9 @@ RSpec.describe "The host page's History moved to the history page", type: :reque
     expect_no_history_section(host_page)
 
     block = history_page.at_css("[data-open-block]")
-    expect(log_texts(block).first).to start_with("reopened 12:02 PM UTC it had been revealed at 12:00 PM UTC Fall 1901 · Movement was removed")
-    expect(block.css("[data-removed] li").map { |line| line.text.squish }).to eq(
-      [ "France stepped in 12:01 PM UTC", "France seat reissued 12:01 PM UTC", "board changed: BEL given to Germany 12:01 PM UTC" ]
+    expect(log_texts(block).first).to start_with("The host reopened Spring 1901 · Movement at 12:02 PM UTC (revealed at 12:00 PM UTC); Fall 1901 · Movement was removed.")
+    expect(block.css("[data-removed] li").map { |line| reading_text(line) }).to eq(
+      [ "The host stepped in for France at 12:01 PM UTC.", "The host reissued France's seat at 12:01 PM UTC.", "The host changed the board: BEL given to Germany at 12:01 PM UTC." ]
     )
   end
 

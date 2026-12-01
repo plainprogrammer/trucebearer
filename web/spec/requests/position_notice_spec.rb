@@ -106,7 +106,7 @@ RSpec.describe "The board-changed notice and the history row", type: :request do
       block = page(host).at_css("[data-open-block]")
       expect(block.at_css("h2").text).to eq("Spring 1901 · Movement")
       row = block.at_css("[data-event-log] li").text.squish
-      expect(row).to include("board changed: France's army added in BUR").and match(/\d{1,2}:\d{2} (AM|PM) [A-Z]+/)
+      expect(row).to include("The host changed the board: France's army added in BUR").and match(/\d{1,2}:\d{2} (AM|PM) [A-Z]+/)
       expect(block.at_css("li time")["datetime"]).to be_present
     end
 

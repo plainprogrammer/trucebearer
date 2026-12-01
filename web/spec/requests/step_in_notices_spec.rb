@@ -81,7 +81,7 @@ RSpec.describe "Step-in notices and history", type: :request do
 
     host.get "/games/#{id}/history"
     expect(page.css("[data-timeline] > li > a").map { |a| a.text.squish }).to eq([ "Spring 1901 · Movement revealed 8:43 PM UTC" ])
-    expect(page.css("[data-event-log] > li").map { |li| li.text.squish }).to eq([ "France stepped in 8:42 PM UTC" ])
+    expect(page.css("[data-event-log] > li").map { |li| reading_text(li) }).to eq([ "The host stepped in for France at 8:42 PM UTC." ])
     expect(page.at_css("[data-event-log] .power-badge").text).to eq("France")
   end
 

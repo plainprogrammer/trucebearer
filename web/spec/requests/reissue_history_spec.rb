@@ -36,7 +36,7 @@ RSpec.describe "The reissue history", type: :request do
 
     expect(history).not_to be_nil
     expect(history.at_css("h2").text).to eq(game.current_phase.title)
-    expect(history.css("[data-event-log] > li").map { |row| row.text.squish }).to eq([ "France seat reissued 8:40 PM UTC" ])
+    expect(history.css("[data-event-log] > li").map { |row| reading_text(row) }).to eq([ "The host reissued France's seat at 8:40 PM UTC." ])
     expect(history.at_css("time")["datetime"]).to eq("2026-11-26T20:40:00Z")
     expect(history.css("select, option, a")).to be_empty
     expect(history.text).not_to match(/\bHold\b|\bPAR\b|ordered|Submitted|\d of \d|token/)
@@ -62,9 +62,9 @@ RSpec.describe "The reissue history", type: :request do
     open_history_page
 
     expect(page.css("[data-timeline] > li > a").map { |row| row.text.squish }).to eq([ "#{first_title} revealed 9:00 PM UTC" ])
-    expect(page.css("[data-timeline] [data-event-log] > li").map { |row| row.text.squish }).to eq([ "England stepped in 8:30 PM UTC", "France seat reissued 8:40 PM UTC" ])
+    expect(page.css("[data-timeline] [data-event-log] > li").map { |row| reading_text(row) }).to eq([ "The host stepped in for England at 8:30 PM UTC.", "The host reissued France's seat at 8:40 PM UTC." ])
     expect(history.at_css("h2").text).to eq(second_title)
-    expect(history.css("[data-event-log] > li").map { |row| row.text.squish }).to eq([ "England seat reissued 10:00 PM UTC" ])
+    expect(history.css("[data-event-log] > li").map { |row| reading_text(row) }).to eq([ "The host reissued England's seat at 10:00 PM UTC." ])
   end
 
   it "reads with the table's time zone (AC-6.5)" do

@@ -89,6 +89,6 @@ RSpec.describe "Board flags and the reveal and the reopening", type: :request do
 
     expect(page(host).text.downcase).not_to include("flag")
     expect(page(host).css("[data-open-block] [data-event-log] > li").map { |row| row.text.squish }.join(" ")).to include("reopened")
-    expect(page(host).css("[data-open-block] ul[data-removed] li").map { |row| row.text.squish }).to match([ /\AFrance said the board doesn't match the table / ])
+    expect(page(host).css("[data-open-block] ul[data-removed] li").map { |row| reading_text(row) }).to match([ /\AFrance said the board doesn't match the table / ])
   end
 end

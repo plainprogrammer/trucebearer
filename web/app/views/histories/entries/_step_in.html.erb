@@ -1,2 +1,3 @@
-<%# locals: entry (a step-in record), host %>
-<%= power_badge(entry.seat.power) %> <span>stepped in</span> <span class="text-muted"><%= table_time(entry.created_at) %></span>
+<%# One sentence that names who acted, with its time at the end (spec 050 D4, AC-2.9); the chip is for scanning and is hidden from a screen reader, the sentence names the power.
+    locals: entry (a step-in record), host %>
+<span aria-hidden="true"><%= power_badge(entry.seat.power) %></span> <span>The host stepped in for <%= power_name(entry.seat.power) %> at <%= table_time(entry.created_at) %>.</span>

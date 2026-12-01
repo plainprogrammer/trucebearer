@@ -21,7 +21,7 @@ RSpec.describe "The one history, read by the host", type: :request do
 
   def timeline_rows = page.css("[data-timeline] > li > a").map { |row| row.text.squish }
 
-  def log_rows = page.css("[data-event-log] > li").map { |row| row.text.squish }
+  def log_rows = page.css("[data-event-log] > li").map { |row| reading_text(row) }
 
   def open_history_page = host.get("/games/#{id}/history")
 
@@ -38,7 +38,7 @@ RSpec.describe "The one history, read by the host", type: :request do
     open_history_page
 
     expect(timeline_rows).to eq([ "Spring 1901 · Movement revealed 8:42 PM UTC" ])
-    expect(log_rows).to eq([ "France seat reissued 8:40 PM UTC", "England stepped in 8:41 PM UTC" ])
+    expect(log_rows).to eq([ "The host reissued France's seat at 8:40 PM UTC.", "The host stepped in for England at 8:41 PM UTC." ])
     expect(page.css("[data-timeline] [data-event-log]").size).to eq(1)
     expect(page.css("h2, h3").map { |heading| heading.text.strip }).not_to include("Earlier results", "Revealed phases", "Seat history", "History")
     expect(host.response.body).not_to include("Seat history")
@@ -81,7 +81,7 @@ RSpec.describe "The one history, read by the host", type: :request do
 
       expect(history.css("p")).to be_empty
       expect(page.at_css("[data-open-block] h2").text).to eq("Spring 1901 · Movement") # the open phase's events carry its title in the block heading
-      expect(log_rows).to eq([ "France seat reissued 8:40 PM UTC" ])
+      expect(log_rows).to eq([ "The host reissued France's seat at 8:40 PM UTC." ])
     end
 
     it "has the reveal row and no sentence once a phase is revealed" do

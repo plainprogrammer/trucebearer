@@ -95,9 +95,9 @@ RSpec.describe "The step-in screens", type: :system do
       click_on "Game history"
       expect(page).to have_css("[data-history] h1", text: "Game history")
       expect(page).to have_css("[data-history] li", count: 5)
-      expect(page).to have_css("[data-history]", text: "seat reissued")
-      expect(page).to have_css("[data-history]", text: "stepped in")
-      expect(page).to have_css("[data-history]", text: "board changed: France's fleet moved from SPA (north coast) to SPA (south coast)")
+      expect(page).to have_css("[data-history]", text: "The host reissued")
+      expect(page).to have_css("[data-history]", text: "The host stepped in for")
+      expect(page).to have_css("[data-history]", text: "The host changed the board: France's fleet moved from SPA (north coast) to SPA (south coast)")
       expect(page).to have_css("[data-timeline] a", text: /revealed/)
       measure("the history page")
       execute_script("document.querySelector('[data-event-log]').scrollIntoView({ block: 'center' })")

@@ -133,7 +133,7 @@ RSpec.describe "Order secrecy", type: :request do
       created.session.get "/games/#{id}/history"
       history = Nokogiri::HTML5(created.session.response.body).at_css("[data-open-block]")
 
-      expect(history.css("[data-event-log] > li").map { |row| row.text.squish }.join(" ")).to include("seat reissued").and include("stepped in")
+      expect(history.css("[data-event-log] > li").map { |row| reading_text(row) }.join(" ")).to include("reissued").and include("stepped in")
     end
 
     it "has a position edit in the history page the sweep compares (spec 027 AC-7.6, spec 050 AC-1.7)" do
@@ -141,7 +141,7 @@ RSpec.describe "Order secrecy", type: :request do
       created.session.get "/games/#{id}/history"
       history = Nokogiri::HTML5(created.session.response.body).at_css("[data-open-block]")
 
-      expect(history.css("[data-event-log] > li").map { |row| row.text.squish }.join(" ")).to include("board changed: BEL given to Germany")
+      expect(history.css("[data-event-log] > li").map { |row| reading_text(row) }.join(" ")).to include("The host changed the board: BEL given to Germany")
     end
 
     it "serves the About page identically to all six viewers and to one with no cookie, setting no game cookie (spec 051 AC-9.2)" do
@@ -579,7 +579,7 @@ RSpec.describe "Order secrecy", type: :request do
         text = history.css("li").map { |row| row.text.squish }.join(" ")
 
         expect(history.css("[data-timeline] > li > a[href='/games/#{id}/host/phases/1/results']").size).to eq(1)
-        expect(text).to include("revealed").and include("seat reissued").and include("stepped in").and include("board changed: BEL given to Germany")
+        expect(text).to include("revealed").and include("reissued").and include("stepped in").and include("The host changed the board: BEL given to Germany")
       end
 
       it "shows the host's reopening confirmation the one count, and every other viewer the stranger page (spec 047 AC-3.9)" do
@@ -815,8 +815,8 @@ RSpec.describe "Order secrecy", type: :request do
 
         expect(lines.call("another seat").join(" ")).to include("was removed").and include("Results it replaced")
         expect(lines.call("another seat").join(" ").scan("stepped in").size).to eq(1) # phase 1's own step-in, a row of its own
-        expect(lines.call("another seat").join(" ")).not_to include("France stepped in") # the removed phase's is the host's alone
-        expect(lines.call("the host, with no seat").join(" ")).to include("England stepped in").and include("France stepped in")
+        expect(lines.call("another seat").join(" ")).not_to include("stepped in for France") # the removed phase's is the host's alone
+        expect(lines.call("the host, with no seat").join(" ")).to include("stepped in for England").and include("stepped in for France")
       end
     end
 
@@ -846,7 +846,7 @@ RSpec.describe "Order secrecy", type: :request do
           end
         end
         history = "GET /games/:public_id/history"
-        expect(shot.fetch("another seat").fetch(history)[1]).to include("The table agreed a draw") # the positive control: the page is a real one
+        expect(shot.fetch("another seat").fetch(history)[1]).to include("a draw that the table agreed") # the positive control: the page is a real one
         expect(shot.fetch("a stranger").fetch(history).first).to eq(404)
 
         host = created.session
@@ -902,7 +902,7 @@ RSpec.describe "Order secrecy", type: :request do
 
         hosts.each do |viewer|
           page = Nokogiri::HTML5(shot.fetch(viewer).fetch(history)[1])
-          expect(page.css("[data-open-block] [data-event-log] li").map { |row| row.text.squish }.join(" ")).to include("The table agreed a draw"), viewer
+          expect(page.css("[data-open-block] [data-event-log] li").map { |row| reading_text(row) }.join(" ")).to include("a draw that the table agreed"), viewer
           expect(page.css("[data-timeline]").text).not_to include("agreed a draw"), viewer
           expect(page.css("[data-standing-draw]")).to be_empty, viewer
         end

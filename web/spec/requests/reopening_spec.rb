@@ -499,9 +499,9 @@ RSpec.describe "Reopening a revealed phase", type: :request do
 
     history = page.at_css("[data-open-block]")
     expect(history.at_css("h2").text).to eq("Spring 1901 · Movement")
-    expect(history.text.squish).to include("reopened").and include("it had been revealed at")
+    expect(history.text.squish).to include("The host reopened").and include("(revealed at")
     expect(history.text).to include("Fall 1902 · Movement").and include("removed")
-    expect(history.text).to include("stepped in").and include("board changed")
+    expect(history.text).to include("stepped in").and include("The host changed the board")
     expect(history.text).not_to match(/Hold|\blon\b|saved order/i)
     expect(page.text).not_to include("No phase has been revealed yet.")
   end
