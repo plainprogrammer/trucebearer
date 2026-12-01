@@ -1,6 +1,6 @@
 # Feature 171: Warn on the reveal screen when a board flag is open
 
-**Status:** Draft
+**Status:** Approved
 **Version:** 0.2.0
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
@@ -13,7 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
-| 0.2.0 | 2026-12-01 | Changed after the first Fable review (verdict: changes required, 2 blocking, 9 non-blocking, all taken).<br>• **B1:** spec 049 AC-3.4 and `board_flag_host_spec.rb`, `board_flag_secrecy_spec.rb` say the reveal page shows no flag; they are named as amended and rewritten (D5, AC-5.1, AC-5.5).<br>• **B2:** the reveal page also carries the Turbo no-cache meta (D5, AC-1.6).<br>• **Non-blocking:** the new changelog rows are found by Issue number (AC-5.1); the placement and reach of `no-store` are stated (D5); `return_to` array and hash shapes and the full list of other answers are in AC-3.3 and AC-3.5; AC-1.3 and AC-4.1 are testable; the styleguide's partial is unchanged (AC-3.6); spec 046 and 025 need no row; the banner's place, the dropped route back from the editor and the race with a reveal are stated (D3, Known limits); the architecture note is a `repo` follow-up |
+| 0.2.0 | 2026-12-01 | Approved at Gate A by the coordinator under the maintainer's delegation. Changed after the first Fable review (verdict: changes required, 2 blocking, 9 non-blocking, all taken).<br>• **B1:** spec 049 AC-3.4 and `board_flag_host_spec.rb`, `board_flag_secrecy_spec.rb` say the reveal page shows no flag; they are named as amended and rewritten (D5, AC-5.1, AC-5.5).<br>• **B2:** the reveal page also carries the Turbo no-cache meta (D5, AC-1.6).<br>• **Non-blocking:** the new changelog rows are found by Issue number (AC-5.1); the placement and reach of `no-store` are stated (D5); `return_to` array and hash shapes and the full list of other answers are in AC-3.3 and AC-3.5; AC-1.3 and AC-4.1 are testable; the styleguide's partial is unchanged (AC-3.6); spec 046 and 025 need no row; the banner's place, the dropped route back from the editor and the race with a reveal are stated (D3, Known limits); the architecture note is a `repo` follow-up |
 | 0.1.0 | 2026-12-01 | First draft, for review and Gate A |
 
 ## Problem Statement
