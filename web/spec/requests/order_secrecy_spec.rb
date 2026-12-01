@@ -126,20 +126,20 @@ RSpec.describe "Order secrecy", type: :request do
       open_session.tap { |session| session.get "/games/#{id}/seat-link", params: { token: england_seat_and_token.last } }
     end
 
-    it "has a reissue row and a step-in row in the host page the sweep compares (AC-10.6)" do
+    it "has a reissue row and a step-in row in the history page the sweep compares, in the host's block of the open phase (AC-10.6, spec 050 AC-1.7)" do
       viewers
-      created.session.get "/games/#{id}/host"
-      history = Nokogiri::HTML5(created.session.response.body).at_css("[data-seat-history]")
+      created.session.get "/games/#{id}/history"
+      history = Nokogiri::HTML5(created.session.response.body).at_css("[data-open-block]")
 
-      expect(history.css("li").map { |row| row.text.squish }.join(" ")).to include("seat reissued").and include("stepped in")
+      expect(history.css("[data-event-log] > li").map { |row| row.text.squish }.join(" ")).to include("seat reissued").and include("stepped in")
     end
 
-    it "has a position edit in the host page's history the sweep compares (spec 027 AC-7.6)" do
+    it "has a position edit in the history page the sweep compares (spec 027 AC-7.6, spec 050 AC-1.7)" do
       position_edit
-      created.session.get "/games/#{id}/host"
-      history = Nokogiri::HTML5(created.session.response.body).at_css("[data-seat-history]")
+      created.session.get "/games/#{id}/history"
+      history = Nokogiri::HTML5(created.session.response.body).at_css("[data-open-block]")
 
-      expect(history.css("li").map { |row| row.text.squish }.join(" ")).to include("board changed: BEL given to Germany")
+      expect(history.css("[data-event-log] > li").map { |row| row.text.squish }.join(" ")).to include("board changed: BEL given to Germany")
     end
 
     it "serves the About page identically to all six viewers and to one with no cookie, setting no game cookie (spec 051 AC-9.2)" do
@@ -570,13 +570,13 @@ RSpec.describe "Order secrecy", type: :request do
 
       def stream_names(body) = Nokogiri::HTML5(body).css("turbo-cable-stream-source").map { |source| Turbo.signed_stream_verifier.verified(source["signed-stream-name"]) }
 
-      it "has a reveal row, with a reissue, a step-in and a position edit row, in the host page's History the sweep compares (spec 026 AC-11.6)" do
+      it "has a reveal row, with a reissue, a step-in and a position edit row, in the history page the sweep compares (spec 026 AC-11.6, spec 050 AC-1.7)" do
         viewers # makes the step-in, as the AC-10.6 example does
-        created.session.get "/games/#{id}/host"
-        history = Nokogiri::HTML5(created.session.response.body).at_css("[data-seat-history]")
+        created.session.get "/games/#{id}/history"
+        history = Nokogiri::HTML5(created.session.response.body).at_css("[data-history]")
         text = history.css("li").map { |row| row.text.squish }.join(" ")
 
-        expect(history.css("li a[href='/games/#{id}/host/phases/1/results']").size).to eq(1)
+        expect(history.css("[data-timeline] > li > a[href='/games/#{id}/host/phases/1/results']").size).to eq(1)
         expect(text).to include("revealed").and include("seat reissued").and include("stepped in").and include("board changed: BEL given to Germany")
       end
 
