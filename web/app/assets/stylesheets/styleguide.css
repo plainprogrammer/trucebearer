@@ -5,19 +5,18 @@
 
   .sg-units,
   .sg-supply,
-  .sg-glyphs { margin: 0; padding: 0; list-style: none; }
+  .sg-glyphs,
+  .sg-type,
+  .sg-space,
+  .sg-powers,
+  .sg-swatches,
+  .sg-samples { margin: 0; padding: 0; list-style: none; }
 
   .sg-unit,
   .sg-supply__item,
   .sg-glyph { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); }
   .sg-unit__name { min-width: calc(var(--space-8) + var(--space-4)); }
   .sg-unit__icons { display: flex; align-items: center; gap: var(--space-2); }
-
-  .sg-type,
-  .sg-space,
-  .sg-powers,
-  .sg-swatches,
-  .sg-samples { margin: 0; padding: 0; list-style: none; }
 
   .sg-type-step--sm { font-size: var(--text-sm); }
   .sg-type-step--base { font-size: var(--text-base); }
@@ -36,7 +35,7 @@
   .sg-space-bar--7 { width: var(--space-7); }
   .sg-space-bar--8 { width: var(--space-8); }
 
-  .sg-power { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) 0; }
+  .sg-power,
   .sg-swatch { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) 0; }
   .sg-power__token,
   .sg-swatch__name { min-width: 0; overflow-wrap: anywhere; }

@@ -45,6 +45,11 @@ module RulesEngine
     # pure function of the position an adjudication returned, so it gives the same answer every time it is asked (spec 046 D3, D11).
     def next_phase(position) = TA.next_phase(position)
 
+    # The position with its supply-center ownership changed as the end of a fall changes it: every center that holds a unit goes to that unit's power,
+    # a dislodged unit captures nothing, and a spring position comes back as it was (interface.md, "Ownership after a fall"). next_phase calls it
+    # itself; the app asks for it alone only to count the centers of a draw declared before that step (spec 050 D7).
+    def capture_centers(position) = TA.capture_centers(position)
+
     # The builds a power may legally give in an adjustment position, as the gem's order objects (spec 046 D4).
     def legal_builds(position, power) = TA.legal_builds(position, power.to_sym)
 

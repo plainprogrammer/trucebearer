@@ -33,10 +33,6 @@
     text-decoration: none;
   }
 
-  .app-header__name:visited {
-    color: var(--color-text);
-  }
-
   .app-header__name:focus-visible {
     text-decoration: underline;
   }
@@ -53,8 +49,7 @@
     padding-bottom: var(--space-5);
   }
 
-  /* In the page flow, after main. It sticks to the bottom of the viewport
-     while the page scrolls, and never covers the end of the content. */
+  /* After main in the flow; sticks to the viewport bottom without covering the content's end. */
   .app-actions {
     position: sticky;
     bottom: 0;
@@ -72,17 +67,16 @@
     padding-bottom: var(--space-3);
   }
 
-  /* Up to two share a row (two at 34 percent fit, three do not). One alone,
-     or one that no longer fits, is full width. A button_to form wrapper is
-     flattened so its button is the flex item. */
+  /* Up to two share a row (two at 34 percent fit, three do not); one alone, or one that
+     no longer fits, is full width. A button_to form is flattened so its button is the item. */
   .app-actions__inner > *,
   .app-actions__inner > form > .button {
     flex: 1 1 34%;
     min-width: min-content;
   }
 
-  /* A button reads its minimum width from this property (it sits in a later
-     layer than this file). Set on the item itself, not inherited by a deeper button. */
+  /* A button reads its minimum width from this property (it is in a later layer). Set on the
+     item itself so a deeper button does not inherit it. */
   .app-actions__inner > .button,
   .app-actions__inner > form > .button {
     --_min-width: min-content;
@@ -92,14 +86,14 @@
     display: contents;
   }
 
-  /* A short screen (a phone on its side) gives the area no room to stick */
+  /* A phone on its side leaves no room to stick */
   @media (height < 30rem) {
     .app-actions {
       position: static;
     }
   }
 
-  /* ---- Account link in the header (#42): one 44-pixel link at the end of the header ---- */
+  /* ---- Account link in the header (#42): one 44-pixel link at the end ---- */
   .app-header .app-column {
     display: flex;
     align-items: center;
@@ -113,7 +107,7 @@
     min-height: var(--tap-min);
   }
 
-  /* ---- App footer (#51): the one link to the About page, after main ---- */
+  /* ---- App footer (#51): the one link to the About page ---- */
   .app-footer {
     border-top: var(--border-width) solid var(--color-border);
   }

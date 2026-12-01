@@ -644,4 +644,32 @@ RSpec.describe "Spec amendments" do
     expect(unreleased).to include("#44").and include("claim")
     expect(File.read(File.expand_path("../../README.md", __dir__))).to include("Claiming a seat")
   end
+
+  # The bug fixes of #168 and #175 amend one spec each. The rows are found by their Issue number, so the finders above that look for "spec 049" or
+  # "spec 050" keep finding their own rows, and each spec's version line has reached its row.
+  def row_of_issue(dir, issue)
+    spec = File.read(File.expand_path("../../docs/specs/#{dir}/spec.md", __dir__))
+    row = spec.lines.find { |line| line.start_with?("| ") && line.include?(issue) }
+    expect(row).not_to be_nil
+    version = row[/\A\| (\d+\.\d+\.\d+) \|/, 1]
+    expect(Gem::Version.new(spec[/\*\*Version:\*\* (\d+\.\d+\.\d+)/, 1])).to be >= Gem::Version.new(version)
+    [ spec, row ]
+  end
+
+  it "records in spec 047's changelog and D10 that the checks under the reopening's lock read uncached (#168)" do
+    spec, row = row_of_issue("047-reopen-phase", "#168")
+
+    expect(row).to include("D10").and include("uncached")
+    expect(spec).to match(/\*\*D10\.[^\n]*read uncached/)
+  end
+
+  it "records in spec 050's changelog and D7 that a draw in a retreat phase counts the capture, and drops the limit that said it did not (#175)" do
+    spec, row = row_of_issue("050-history-end-game", "#175")
+
+    expect(row).to include("D7").and include("AC-3.6").and include("Known limit")
+    expect(spec[/\*\*D7\..*?(?=\*\*D8\.)/m]).to include("change of ownership")
+    expect(spec).to include("**AC-3.6**")
+    expect(spec).not_to include("shows the centers as that phase's position holds them")
+    expect(spec[/## Known limits.*/m]).to include("retreat that was never played")
+  end
 end
