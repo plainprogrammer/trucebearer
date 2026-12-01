@@ -68,26 +68,27 @@ RSpec.describe "Board flags and the reveal and the reopening", type: :request do
     expect(BoardFlag.count).to eq(0)
   end
 
-  it "draws the History row of a reopening written before this feature, with no drift_flags key (AC-5.3a)" do
+  it "draws the history page's row of a reopening written before this feature, with no drift_flags key (AC-5.3a)" do
     reveal!
     first = game.phases.find_by(number: 1)
     Reopening.new(phase: first, results: first.adjudication, position: first.position, revealed_at: first.revealed_at,
                   discarded: { "phase" => nil, "step_ins" => [], "seat_reissues" => [], "board_changes" => [] }).save!(validate: false)
 
-    host.get "/games/#{id}/host"
+    host.get "/games/#{id}/history"
 
     expect(host.response).to have_http_status(:ok)
-    expect(page(host).css("[data-seat-history] li").map { |row| row.text.squish }.join(" ")).to include("reopened")
+    expect(page(host).css("[data-history] [data-event-log] li").map { |row| row.text.squish }.join(" ")).to include("reopened")
   end
 
-  it "leaves the host page's History row for a reopening as it was (AC-5.6)" do
+  it "keeps the word flag off the history page of a reopening, and lists the removed phase's drift flag as a line (AC-5.6)" do
     reveal!
     flag(2)
     host.post "/games/#{id}/host/phases/1/reopen"
 
-    host.get "/games/#{id}/host"
+    host.get "/games/#{id}/history"
 
     expect(page(host).text.downcase).not_to include("flag")
-    expect(page(host).css("[data-seat-history] li").map { |row| row.text.squish }.join(" ")).to include("reopened")
+    expect(page(host).css("[data-open-block] [data-event-log] > li").map { |row| row.text.squish }.join(" ")).to include("reopened")
+    expect(page(host).css("[data-open-block] ul[data-removed] li").map { |row| row.text.squish }).to match([ /\AFrance said the board doesn't match the table / ])
   end
 end
