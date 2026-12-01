@@ -540,10 +540,36 @@ RSpec.describe "Spec amendments" do
     spec = File.read(File.expand_path("../../docs/specs/050-history-end-game/spec.md", __dir__))
     row = spec.lines.find { |line| line.start_with?("| 1.0.2 |") }
 
-    expect(spec).to include("**Version:** 1.0.2")
+    expect(Gem::Version.new(spec[/\*\*Version:\*\* (\d+\.\d+\.\d+)/, 1])).to be >= Gem::Version.new("1.0.2")
     expect(row).to include("AC-4.2").and include("D5").and include("no change of behavior")
     expect(spec.lines.find { |line| line.start_with?("- [ ] **AC-4.2**") }).to include("It holds 2 saved orders and 1 step-in.")
     expect(spec[/^\*\*D5\..*$/]).to include("can be taken back by opening the latest revealed phase again")
+  end
+
+  it "records spec 050's patch after board drift merged in its changelog, text and plan (spec 050 D4, AC-2.7)" do
+    dir = File.expand_path("../../docs/specs/050-history-end-game", __dir__)
+    spec = File.read(File.join(dir, "spec.md"))
+    plan = File.read(File.join(dir, "plan.md"))
+    row = spec.lines.find { |line| line.start_with?("| 1.0.3 |") }
+
+    expect(spec).to include("**Version:** 1.0.3")
+    expect(row).to include("#49").and include(":board_flag").and include("no note").and include("host-only lines")
+    expect(spec[/^- \*The merge point\..*$/]).to include(":board_flag").and include("no note")
+    expect(plan).to include("board_flag: 2, position_edit: 3, reveal: 4, reopening: 5, draw: 5").and include("board_flag_history")
+    expect(plan).not_to include("position_edit: 2, reveal: 3")
+  end
+
+  it "says in the CHANGELOG's #50 entry that board flags are listed in the history (spec 050)" do
+    changelog = File.read(File.expand_path("../../CHANGELOG.md", __dir__))
+    entry = changelog.lines.find { |line| line.include?("The game history and ending a game (#50)") }
+
+    expect(entry).to include("board flag")
+  end
+
+  it "says in the history route's secrecy note that a flag shows as a power, a time and how it ended, and never a note (spec 050)" do
+    why = File.read(File.expand_path("../support/secrecy_routes.rb", __dir__))[/"GET \/games\/:public_id\/history" =>.*$/]
+
+    expect(why).to include("board flag").and include("never a note")
   end
 
   it "has the game history and ending a game under Unreleased in the CHANGELOG, in its own lines (spec 050 AC-9.4)" do

@@ -212,7 +212,7 @@ The cache example is run once with `self.class.uncached` removed from `declare_d
 it "lets a new source join through the three additions (AC-2.7)" do
   flag = Struct.new(:kind, :created_at, :phase, :id, :host_only?, keyword_init: true)
   stub_const("Game::HISTORY_SOURCES", Game::HISTORY_SOURCES + [ :flag_entries ])
-  stub_const("Game::SEAT_HISTORY_ORDER", Game::SEAT_HISTORY_ORDER.merge(flag: 5)) # its own place, so no tie decides the order
+  stub_const("Game::SEAT_HISTORY_ORDER", Game::SEAT_HISTORY_ORDER.merge(flag: 9)) # its own place, so no tie decides the order
   Game.class_eval { define_method(:flag_entries) { [ flag.new(kind: :flag, created_at: Time.utc(2026, 12, 1), phase: history.first, id: 1, host_only?: false), flag.new(kind: :flag, created_at: Time.utc(2026, 12, 1), phase: history.first, id: 2, host_only?: true) ] } }
   begin
     expect(GameHistory.new(game, host: false).timeline.last.entries.map(&:id)).to eq([ 1 ]) # a seat gets the first only
@@ -229,8 +229,8 @@ The rendering half (a template for the new kind) is a request example in `histor
 In `game.rb`, `host_history` is rebuilt on a list of sources (the reveals stay a source, so the host page's old rows are all still there; the history page leaves them to the timeline):
 
 ```ruby
-HISTORY_SOURCES = %i[reissue_history step_in_history position_edit_history reveal_entries reopening_entries draw_entries].freeze
-SEAT_HISTORY_ORDER = { reissue: 0, step_in: 1, position_edit: 2, reveal: 3, reopening: 4, draw: 4 }.freeze # edited in place (game.rb:166): a draw and a reopening share a place and are told apart by their rank
+HISTORY_SOURCES = %i[reissue_history step_in_history board_flag_history position_edit_history reveal_entries reopening_entries draw_entries].freeze
+SEAT_HISTORY_ORDER = { reissue: 0, step_in: 1, board_flag: 2, position_edit: 3, reveal: 4, reopening: 5, draw: 5 }.freeze # edited in place (game.rb:166): a draw and a reopening share a place and are told apart by their rank; :board_flag_history is #49's reader (spec 1.0.3), and its flag reads before the edit that ends it
 
 def reveal_entries = history.map { |revealed| RevealEntry.new(phase: revealed) }
 
