@@ -92,7 +92,7 @@ RSpec.describe "The self-hosting note in the README" do
     end
 
     it "deploys by version without building: every setup and deploy command, bar the own-image section's, passes --skip-push and --version" do
-      commands = published.lines.grep(/^\s*bin\/kamal (setup|deploy)\b/)
+      commands = published.scan(/bin\/kamal (?:setup|deploy)\b[^`\n]*/)
 
       expect(commands).not_to be_empty
       commands.each { |line| expect(line).to include("--skip-push", "--version=") }
@@ -103,7 +103,7 @@ RSpec.describe "The self-hosting note in the README" do
       expect(own_image).to include("localhost:5555")
     end
 
-    it "no longer says the deploy needs no registry account or Docker on the deploy machine" do
+    it "no longer says the deploy needs no registry account, or names the local registry" do
       expect(published).not_to match(/No registry account/)
       expect(published).not_to include("`localhost:5555`")
     end

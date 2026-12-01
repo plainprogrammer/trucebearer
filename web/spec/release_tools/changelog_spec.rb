@@ -147,31 +147,20 @@ RSpec.describe ReleaseTools::Changelog do
     end
   end
 
-  describe ".unreleased_empty?" do
-    it "is false when any subsection has an entry" do
-      expect(described_class.unreleased_empty?(sample)).to be(false)
-    end
-
-    it "is true when only headings are present" do
-      expect(described_class.unreleased_empty?("## Unreleased\n\n### Added\n\n### Fixed\n")).to be(true)
-    end
-  end
-
   describe "against the real CHANGELOG.md" do
     let(:real) { File.read(File.expand_path("../../CHANGELOG.md", __dir__)) }
 
-    it "can always find and read its Unreleased section" do
-      expect { described_class.unreleased_empty?(real) }.not_to raise_error
-    end
-
     # Right after a release Unreleased is empty and there is nothing to release.
     it "can release whatever is currently under Unreleased" do
-      skip "nothing under Unreleased right now" if described_class.unreleased_empty?(real)
-
-      result = described_class.release(real, version: "9.9.9", date: date)
+      result = begin
+        described_class.release(real, version: "9.9.9", date: date)
+      rescue ReleaseTools::Error => error
+        skip "nothing under Unreleased right now" if error.message.match?(/empty/)
+        raise
+      end
 
       expect(result).to include("## 9.9.9 (2026-12-01)", "Releases are git tags named")
-      expect(described_class.unreleased_empty?(result)).to be(true)
+      expect { described_class.release(result, version: "9.9.10", date: date) }.to raise_error(ReleaseTools::Error, /empty/)
     end
   end
 end

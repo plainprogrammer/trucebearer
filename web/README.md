@@ -52,7 +52,7 @@ This is how the playtest runs: one VM, deployed with Kamal, behind a Cloudflare 
 
 **What you need**
 
-- A VM that you can reach over SSH, as root unless you add `ssh: user:` to `config/deploy.yml`, with a CPU that matches `builder.arch` there (`amd64`). If Docker is missing, `bin/kamal setup` installs it, which needs root or passwordless sudo, and either `curl` or `wget`.
+- A VM that you can reach over SSH, as root unless you add `ssh: user:` to `config/deploy.yml`, with a CPU that matches `builder.arch` there (`amd64`). If Docker is missing, the first deploy ("First deploy" below) installs it, which needs root or passwordless sudo, and either `curl` or `wget`.
 - A deploy machine (your own computer) with this repository, its gems (`bundle install`), and `config/master.key` in place (`.kamal/secrets` reads it from there). Never commit that file. A normal deploy builds nothing there, so it does not need Docker; building your own image does (see "Building your own image").
 - A Cloudflare account with your domain on it, where you create the tunnel (see "The tunnel" below).
 - A GitHub account and a personal access token (classic) with only the `read:packages` scope. The app is deployed from the published image `ghcr.io/plainprogrammer/trucebearer`, and Kamal logs in to the registry on the VM before it pulls, even though the package is public. See "The image" below.
@@ -86,7 +86,7 @@ Secrets are listed by name under `env.secret` in `config/deploy.yml` (the tunnel
 2. Add a public host name to the tunnel equal to `TRUCEBEARER_HOST`, with the service `http://kamal-proxy:80`. Leave the HTTP Host Header override empty: kamal-proxy answers only requests whose `Host` header matches `TRUCEBEARER_HOST`, and cloudflared passes the public name on unchanged.
 3. Turn on Always Use HTTPS for the domain (SSL/TLS, then Edge Certificates). Rails assumes every request came over https, because the tunnel ends TLS, so it cannot see a plain http request to redirect it. Without Cloudflare's redirect, a phone that types `http://` gets the page, and its browser drops the app's `Secure` cookies, so creating or joining a game fails. Check it with `curl -i http://play.example.org/`, which should answer `301` with a `Location` on `https://`.
 
-`bin/kamal setup` boots the accessory with the app. Afterwards, `bin/kamal accessory logs cloudflared` shows whether the tunnel connected, and `bin/kamal accessory reboot cloudflared` restarts it, for example after you change its image tag or token. To use a proxy or tunnel of your own instead, delete the `cloudflared` accessory and `TUNNEL_TOKEN` in `.kamal/secrets`, and point your proxy at `http://<VM address>:80`.
+The first deploy (`bin/kamal setup --skip-push --version=X.Y.Z`) boots the accessory with the app. Afterwards, `bin/kamal accessory logs cloudflared` shows whether the tunnel connected, and `bin/kamal accessory reboot cloudflared` restarts it, for example after you change its image tag or token. To use a proxy or tunnel of your own instead, delete the `cloudflared` accessory and `TUNNEL_TOKEN` in `.kamal/secrets`, and point your proxy at `http://<VM address>:80`.
 
 **The volume.** The databases (the app's own, the cache, the job queue and the live-update queue) are SQLite files in `/rails/storage`, which `deploy.yml` mounts from the Docker volume `web_storage` on the VM. `config/database.yml` points all four there. The volume outlives the container, so deploys and restarts keep your games.
 
@@ -119,7 +119,7 @@ curl -i https://play.example.org/up                          # through the tunne
 
 A release is a git tag `web-vX.Y.Z` on a commit of `main`. The tag is the version: there is no version file, and nothing in the app reads one. The "Web image" workflow publishes `ghcr.io/plainprogrammer/trucebearer:X.Y.Z` (and `:X.Y` and `:latest`) for the tag, built with `TRUCEBEARER_VERSION` and `TRUCEBEARER_COMMIT` so that the About page can say which release it is. `CHANGELOG.md` records each release, and its newest `## X.Y.Z (date)` heading is the last version released. `docs/repository-layout.md` in the repository root describes the image job.
 
-Entries go under "Unreleased" in `CHANGELOG.md` in the pull request that makes the change. To release, from a **clean checkout of main** (the script refuses any uncommitted change anywhere in the repository, so not from the working copy where your server address is an uncommitted edit of `config/deploy.yml`; a second `git worktree` of `main` does well), in this folder:
+Entries go under "Unreleased" in `CHANGELOG.md` in the pull request that makes the change. To release, from a **clean checkout of main** (the script refuses any uncommitted change anywhere in the repository, so not from the working copy where your server address is an uncommitted edit of `config/deploy.yml`; a second worktree does well, made with `git fetch origin && git worktree add --detach ../tb-release origin/main`, because git will not check `main` out twice), in this folder:
 
 ```sh
 git fetch --tags                 # the script compares the tags here with CHANGELOG.md
@@ -127,9 +127,9 @@ bin/release --dry-run 0.1.0      # prints the plan and writes nothing; the first
 bin/release 0.1.0                # moves the Unreleased entries under 0.1.0, commits "Release web-v0.1.0", tags web-v0.1.0
 ```
 
-After the first release, give `major`, `minor` or `patch` instead of the number. The script bumps from the newest heading of `CHANGELOG.md`, and stops, saying to run `git fetch --tags`, when that heading's tag is missing or a higher tag exists. It never pushes, builds an image or deploys; it prints the push command. Prereleases (`web-vX.Y.Z-rc.1`) are not made by the script: the image workflow accepts such a tag, but make it by hand. Then, in order:
+After the first release, give `major`, `minor` or `patch` instead of the number. The script bumps from the newest heading of `CHANGELOG.md`, and stops, saying to run `git fetch --tags`, when that heading's tag is missing here, and stops too when a higher tag exists than the heading (the CHANGELOG is behind the tags). It never pushes, builds an image or deploys; it prints the push command. Prereleases (`web-vX.Y.Z-rc.1`) are not made by the script: the image workflow accepts such a tag, but make it by hand. Then, in order:
 
-1. Push the commit and the tag together: `git push --atomic origin main web-vX.Y.Z`.
+1. Push the commit and the tag together, the command the script prints: `git push --atomic origin HEAD:main web-vX.Y.Z` from a detached worktree, or `git push --atomic origin main web-vX.Y.Z` from a checkout of `main`.
 2. Watch the "Web image" run for the tag go green. On the first release, make the package public and check it, as `docs/repository-layout.md` ("Checking the image job") says.
 3. Deploy from your working copy, with the registry variables exported (see "Self-hosting on a home lab"): `bin/kamal deploy --skip-push --version=X.Y.Z`.
 4. Check `/up`, and the About page, which should name the release and its commit.

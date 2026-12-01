@@ -14,7 +14,7 @@ Until the first release the list below is everything the app does, written as th
 - The adjudicator boundary (#19). Every call to the rules engine goes through `RulesEngine`, positions, orders and results are stored as the gem's hash form so any phase can be replayed, and a spec fails when other code names the gem. The app pins `trucebearer-adjudicator` at the tag `adjudicator-v0.3.0` (#29, #45).
 - Creating and joining a game (#21). A host creates a game with the playtest passphrase, gets a host link, and shares a QR code and a join code; players claim a seat on their phones as guests. Host and seat links carry a secret token. The host can reissue a seat's link and close the game. A game can carry a name (#121).
 - The phase lifecycle (#22). A game has an open phase that stays open until the host reveals it. Nobody, the host included, sees another seat's orders before the reveal; the reveal adjudicates the phase through the gem, stores the result and opens the next phase, and a double tap or a second tab never adjudicates twice.
-- Order entry (#23). Each player enters secret orders on their own phone with pickers that offer only legal choices, so a whole power can be ordered in about a minute and nothing is lost if the connection drops halfway.
+- Order entry (#23). Each player enters secret orders on their own phone with pickers that offer only legal choices, so a whole power can be ordered in about a minute. The draft of one order is kept in the page address, so a dropped connection loses at most the order being made.
 - Live status (#24, #105). The seat page and the host's controls show which powers have submitted and update on every phone over Action Cable; a phone that wakes or reconnects is caught up.
 - Revealing results (#25). The host reveals the orders and results of a phase to every phone at once, as text, and every open page switches to the results without a tap.
 - Step-in (#26, #104, #112). The host can enter orders for another seat, the seat's owner is told when and by whom, and the host page keeps one History of reveals, step-ins and reissued links.
@@ -22,7 +22,7 @@ Until the first release the list below is everything the app does, written as th
 - Coming back to a game (#28). The home page lists the games a phone belongs to and opens each one's current phase, so a game resumes in a later session.
 - The "About this instance" page (#51), linked from every page: the source link AGPL section 13 asks for, the version and commit of the build when it says it is a published release, the operator's contact, and the operator's description of any modifications (`TRUCEBEARER_MODIFICATIONS`, `TRUCEBEARER_MODIFIED_ON`, `TRUCEBEARER_OPERATOR_CONTACT`, `TRUCEBEARER_SOURCE_URL`).
 - The brand icons and the web app manifest (#52), and the interface's glyphs as inline icons (#82).
-- Self-hosting on a home lab (#30). A Kamal deploy to one VM behind a Cloudflare tunnel, with the tunnel's client as a Kamal accessory, the host name and live-update origins taken from the deploy machine's environment, and the databases on a Docker volume. `web/README.md` has the steps, and the app has run a playtest this way.
+- Self-hosting on a home lab (#30). A Kamal deploy to one VM behind a Cloudflare tunnel, with the tunnel's client as a Kamal accessory, the host name and live-update origins taken from the deploy machine's environment, and the databases on a Docker volume. `web/README.md` has the steps.
 
 ### Changed
 

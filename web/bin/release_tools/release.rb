@@ -31,7 +31,7 @@ module ReleaseTools
 
       changelog = Changelog.release(text, version: version, date: @today)
       branch = @git.branch
-      @out.puts "Warning: on branch #{branch}, not main. Release from main unless you mean otherwise.\n\n" unless branch == "main"
+      @out.puts "Warning: on branch #{branch}, not main. Release from main unless you mean otherwise.\n\n" unless %w[ main HEAD ].include?(branch)
 
       if dry_run
         print_plan(current, version, tag, message, changelog)
@@ -106,12 +106,16 @@ module ReleaseTools
       @out.puts <<~STEPS
 
         Push when ready (this script never pushes, builds an image or deploys):
-          git push --atomic origin #{branch} #{tag}
+          git push --atomic origin #{push_ref(branch)} #{tag}
         Then watch the "Web image" run for the tag, and deploy the image with:
           bin/kamal deploy --skip-push --version=#{version}
         web/README.md, "Releasing", has the whole sequence.
       STEPS
     end
+
+    # A detached HEAD (a second worktree cannot check out main while the first has it) has no branch name, and git refuses to push
+    # "HEAD" as a bare name there, so it goes to main explicitly.
+    def push_ref(branch) = branch == "HEAD" ? "HEAD:main" : branch
 
     def apply(changelog, message)
       File.write(path(CHANGELOG_FILE), changelog)

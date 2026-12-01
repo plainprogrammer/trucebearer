@@ -10,10 +10,6 @@ module ReleaseTools
 
     module_function
 
-    def unreleased_empty?(text)
-      entries(*split(text)[1]).empty?
-    end
-
     # Moves the Unreleased entries under "## VERSION (DATE)" and puts a fresh, empty Unreleased section above it. Subsections without
     # entries are left out of the released section.
     def release(text, version:, date:)

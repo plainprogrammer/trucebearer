@@ -172,10 +172,16 @@ RSpec.describe ReleaseTools::Release do
       expect(changelog).to include("## 0.2.0 (2026-12-01)\n\n### Added\n\n- A newer thing. (#2)\n\n## 0.1.0 (2026-12-01)")
     end
 
-    it "accepts patch, and an explicit higher version" do
+    it "accepts patch" do
       release.run("patch")
 
       expect(head_message).to eq("Release web-v0.1.1")
+    end
+
+    it "accepts an explicit version that is higher than the newest heading, skipping numbers" do
+      release.run("0.3.0")
+
+      expect(head_message).to eq("Release web-v0.3.0")
     end
 
     it "refuses a version that is not higher than the newest heading" do
@@ -280,6 +286,51 @@ RSpec.describe ReleaseTools::Release do
     expect(out.string).to match(/warning.*feature/i)
     expect(head_message).to eq("Release web-v0.1.0")
     expect(out.string).to include("git push --atomic origin feature web-v0.1.0")
+  end
+
+  # A second worktree cannot check out main while the first one has it, so the maintainer releases from a detached HEAD at
+  # origin/main. There is no branch name then, and git rejects "push origin HEAD <tag>" from a detached HEAD.
+  describe "from a detached HEAD" do
+    before { sh("checkout", "-q", "--detach") }
+
+    it "prints a push command that sends HEAD to main, and does not warn about a branch called HEAD" do
+      release.run("0.1.0")
+
+      expect(out.string).to include("git push --atomic origin HEAD:main web-v0.1.0")
+      expect(out.string).not_to match(/warning/i)
+      expect(head_message).to eq("Release web-v0.1.0")
+    end
+
+    it "prints the same in a dry run" do
+      release.run("0.1.0", dry_run: true)
+
+      expect(out.string).to include("git push --atomic origin HEAD:main web-v0.1.0")
+    end
+  end
+
+  # The real entry point, run as the maintainer runs it: the script finds web/ from its own location, in the temporary repository.
+  describe "the bin/release command" do
+    it "reads the CHANGELOG next to it, prints the plan for a dry run and changes nothing" do
+      FileUtils.cp_r(File.expand_path("../../bin", __dir__), root)
+      commit_all("Add bin")
+
+      output, status = Open3.capture2e(env, "ruby", File.join(root, "bin/release"), "--dry-run", "0.1.0", chdir: tmp)
+
+      expect(status).to be_success, output
+      expect(output).to include("none -> 0.1.0", "- A new thing. (#1)", "git push --atomic origin main web-v0.1.0")
+      expect(status()).to be_empty
+      expect(sh("tag")).to be_empty
+    end
+
+    it "stops with a message and a failure status when it cannot release" do
+      FileUtils.cp_r(File.expand_path("../../bin", __dir__), root)
+      commit_all("Add bin")
+
+      output, status = Open3.capture2e(env, "ruby", File.join(root, "bin/release"), "minor", chdir: tmp)
+
+      expect(status).not_to be_success
+      expect(output).to match(/bin\/release: .*first release/i)
+    end
   end
 
   describe "when something fails after the file was written" do
