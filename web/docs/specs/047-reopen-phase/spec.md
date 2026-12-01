@@ -1,7 +1,7 @@
 # Feature 047: Correct a phase after the reveal
 
-**Status:** Draft
-**Version:** 0.3.0
+**Status:** Approved
+**Version:** 1.0.0
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #47 (decision #33; recorded in `docs/architecture.md`, "Reopening a revealed phase")
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.0.0 | 2026-12-01 | Approved at Gate A by the coordinator under the maintainer's delegation. No change to the text |
 | 0.3.0 | 2026-12-01 | After round 2 of the Fable review (approve with minor fixes, all taken): a retreat given up is a changed row, not a taken-out order (the gem gives it an implied disband); the version header; D3 and D9 agree with the ACs; a step-in is active when made at or after the reopening; the chain refusal is in the error table and traceability |
 | 0.2.0 | 2026-12-01 | After round 1 of the Fable review (7 blocking, 12 non-blocking, all taken): a chain of reopenings is refused while the open phase is itself reopened (D3); a step-in made before a reopening ends with it (D8); the History row lists what was removed (D12); the record keeps no count and keeps the replaced position (D2, D5); the order screen and picker of a removed phase go to the seat page and the channel catches up a phone whose phase is gone (D7); `Phase` owns the count and the removal of a phase's saved orders (D13); the marker also counts orders taken out (D11); and the smaller fixes |
 | 0.1.0 | 2026-12-01 | First draft, for review. No product question is open: the maintainer's coordinator confirmed D2's snapshot of the removed phase's records, the answer for a game that has ended (D9) and the new table (D5) |
