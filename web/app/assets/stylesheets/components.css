@@ -550,6 +550,16 @@
     box-shadow: inset 0 0 0 var(--border-width) var(--color-border);
   }
 
+  /* ---- Notice page (#42): a short message with its one form, such as "Check your email" ---- */
+  .notice-page {
+    max-width: 65ch;
+    overflow-wrap: anywhere;
+  }
+
+  .notice-page .control[inputmode="numeric"] {
+    letter-spacing: 0.15em;
+  }
+
   /* ---- Prose (#51): running text with a readable line length ---- */
   .prose {
     max-width: 65ch;
@@ -788,6 +798,15 @@
 
   .result-group--reading .outcome-tag {
     font-size: var(--text-base);
+  }
+
+  /* ---- Changed marker (#47): a quiet label on the pale ground, words only; the section's sentence and a row's "Changed" ---- */
+  .changed-marker {
+    display: inline-block;
+    padding: 0.125rem var(--space-2);
+    border-radius: var(--space-1);
+    background: var(--color-ice-pale);
+    font-size: var(--text-sm);
   }
 
   /* ---- Reduced motion: no transition runs ---- */

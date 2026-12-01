@@ -34,6 +34,24 @@ Open the home page on the phone that played before. It lists the games that phon
 
 **Writing the values.** Each is one line of plain text: line breaks and runs of spaces collapse to one space, and nothing is read as markup. `deploy.yml` encodes them, so quotes, colons and `#` are safe. Avoid `${` followed by a name in a value: Kamal puts the value on the `docker run` command line, where the server's shell expands it. A variable you leave unset reaches the container as an empty string, or Kamal passes only its name and Docker fills it from the server's own environment if it has one, which does no harm. Write a host name with non-ASCII letters in its ASCII (punycode) form, or the source URL is ignored.
 
+## Signing in
+
+Accounts arrive with 1.0, and nothing requires one yet. A guest who joins by QR code and a host who uses the host link play exactly as before: guest play is unchanged, and an account's session cookie is separate from every game cookie.
+
+An account is an email address, an optional name and its passkeys. No password is ever asked for or stored. The `/sign-in` page offers two ways in: a passkey (your fingerprint, face or screen lock, with no email typed), and an emailed link with an eight digit code to type instead. The first emailed link or code makes the account, and the page that follows offers to add a passkey. A session lasts 30 days from its last use. The account page, `/account`, shows the passkeys, lets a person add or remove one, set a name that only they see, sign out, and sign out of other devices.
+
+**Mail.** The app sends sign-in mail only when `TRUCEBEARER_SMTP_ADDRESS`, `TRUCEBEARER_MAIL_FROM` and `TRUCEBEARER_HOST` are all set (the table under "Self-hosting on a home lab" lists them, with `TRUCEBEARER_SMTP_PORT`, `TRUCEBEARER_SMTP_USERNAME` and the secret `TRUCEBEARER_SMTP_PASSWORD`). The emailed link is built from `TRUCEBEARER_HOST`, never from the `Host` header of the request, which a stranger controls. The mail goes by STARTTLS on port 587, or by implicit TLS on port 465, with the server's certificate checked; a plain relay on port 25 is not supported. If a mail setting is given but mail is still off, the app logs one warning when it starts and says what is missing.
+
+**With no mail server.** The app then sends nothing and writes one line to its log, at the info level, with the address, the link and the code. So the log holds sign-in secrets: whoever can read it can sign in as anyone who asks for a link. To get a link for an address yourself, run `bin/rails sign_in:link EMAIL=you@example.org`, and on a Kamal deploy `bin/kamal app exec 'bin/rails sign_in:link EMAIL=you@example.org'`. It prints one link that works once for 15 minutes, with no code (without `TRUCEBEARER_HOST` it prints only the path, and says so). Once someone has a passkey, email is not needed.
+
+**The passkey origin.** A passkey belongs to the site's name. `TRUCEBEARER_PASSKEY_ORIGIN` is the one origin passkeys are made and checked for, such as `https://play.example.org`: a scheme and a host, no path and no trailing slash, and the app stops when it starts with anything else. Unset, it is `https://` and `TRUCEBEARER_HOST`; with neither set, it is the address the page was served from, and then the check rests on the browser alone, so set it on an instance that strangers can reach. Choose it once: changing it later makes every passkey made under the old one unusable. The emailed link still signs everyone in, and they can add a new passkey.
+
+**A lost passkey.** Sign in with the emailed link, open the account page, Remove the lost passkey (a confirmation page, which also signs every other device out of the account) and add a new one. There are no recovery codes: the email address is the way back. On an instance with no mail, the rake task above is.
+
+**Limits.** Asking for a link is limited to 10 requests in 3 minutes for one client, and to 5 in 15 minutes and 20 a day for one address, counted whether or not the address has an account. A code is checked against 10 wrong tries a day for one address. A stranger who keeps asking for someone's address can therefore keep that person from getting a link for a while; a passkey, or the rake task, is the way past.
+
+**Why one new gem.** `webauthn` does the part of passkeys that must not be written by hand: reading and checking what a phone sends. Rails has no passkeys of its own yet. Only the `Passkey` model and the `PasskeyCeremonies` concern name it, so a later move to Rails' own passkeys is a contained change. The browser side uses the browser's own JSON helpers and one small Stimulus controller, with no JavaScript library.
+
 ## Live updates
 
 The seat page and the host's controls show which powers have submitted, and update on every phone without a reload. The updates travel over Action Cable (Turbo Streams over Solid Cable). A message holds only the seven submitted states and nothing else; Solid Cable keeps each message for a day, so that is all it keeps.
@@ -61,7 +79,7 @@ This is how the playtest runs: one VM, deployed with Kamal, behind a Cloudflare 
 
 | Variable | Set where | Secret | What it does |
 |---|---|---|---|
-| `TRUCEBEARER_HOST` | Deploy machine's shell, required | No | The public host name the tunnel serves, with no scheme, such as `play.example.org`. It becomes kamal-proxy's `host` and is passed to the container, where `production.rb` allows only that host (and `/up`). Unset or blank, `bin/kamal` stops with a `KeyError`; stray spaces are trimmed. In the app alone, unset or blank means any host is allowed. |
+| `TRUCEBEARER_HOST` | Deploy machine's shell, required | No | The public host name the tunnel serves, with no scheme, such as `play.example.org`. It becomes kamal-proxy's `host` and is passed to the container, where `production.rb` allows only that host (and `/up`). Unset or blank, `bin/kamal` stops with a `KeyError`; stray spaces are trimmed. It is also what the emailed sign-in link is built from, and sign-in mail stays off without it. In the app alone, unset or blank means any host is allowed. |
 | `TRUCEBEARER_PASSPHRASE` | Deploy machine's shell, required to create games | Yes | The passphrase that lets a host create a game. See "Playtest access". |
 | `RAILS_MASTER_KEY` | Read from `config/master.key` by `.kamal/secrets` | Yes | Decrypts `config/credentials.yml.enc`. |
 | `TUNNEL_TOKEN` | Deploy machine's shell, required | Yes | The token of your Cloudflare tunnel. Only the cloudflared accessory gets it, not the app. |
@@ -73,6 +91,12 @@ This is how the playtest runs: one VM, deployed with Kamal, behind a Cloudflare 
 | `TRUCEBEARER_MODIFIED_ON` | Deploy machine's shell, optional | No | The date of the most recent change, `YYYY-MM-DD`. |
 | `TRUCEBEARER_OPERATOR_CONTACT` | Deploy machine's shell, optional | No | How to reach you, as plain text. Shown on the About page whether or not you changed anything. |
 | `TRUCEBEARER_SOURCE_URL` | Deploy machine's shell, optional | No | Where your source is offered, an `http` or `https` address. Required if you modified the program. |
+| `TRUCEBEARER_SMTP_ADDRESS` | Deploy machine's shell, optional | No | The host name of your mail server. Sign-in mail is sent only when this, `TRUCEBEARER_MAIL_FROM` and `TRUCEBEARER_HOST` are all set; otherwise the sign-in link and code go to the app's log. |
+| `TRUCEBEARER_MAIL_FROM` | Deploy machine's shell, optional | No | The From address of the sign-in email, such as `Trucebearer <play@example.org>`. |
+| `TRUCEBEARER_SMTP_PORT` | Deploy machine's shell, optional | No | The mail server's port, 587 (STARTTLS) unless you set it. Port 465 uses implicit TLS. |
+| `TRUCEBEARER_SMTP_USERNAME` | Deploy machine's shell, optional | No | The mail server's user name. Leave it out for a server that needs none. |
+| `TRUCEBEARER_SMTP_PASSWORD` | Deploy machine's shell, optional | Yes | The mail server's password, read through `.kamal/secrets`. Leave it out for a server that needs none. |
+| `TRUCEBEARER_PASSKEY_ORIGIN` | Deploy machine's shell, optional | No | The one origin passkeys are made and checked for, such as `https://play.example.org`: no path, no trailing slash. Unset, it is `https://` plus `TRUCEBEARER_HOST`. Choose it once: a passkey belongs to its site's name, so changing it later makes every existing passkey unusable (the emailed link still signs everyone in). |
 
 Secrets are listed by name under `env.secret` in `config/deploy.yml` (the tunnel token under `accessories.cloudflared.env.secret`, the registry login under `registry`) and their values come from `.kamal/secrets`, which holds no raw values and is safe to commit. Set all of these on the deploy machine, in the shell that runs `bin/kamal`, the way you set `TRUCEBEARER_HOST`; an unset registry variable is empty, `bin/kamal config` does not notice, and the login then fails on the VM. Clear settings are in `env.clear`.
 

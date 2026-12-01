@@ -64,15 +64,16 @@ RSpec.describe "The Kamal deploy configuration" do
       expect(deploy.dig("env", "clear")).to include("TRUCEBEARER_TIME_ZONE", "SOLID_QUEUE_IN_PUMA" => true)
     end
 
-    it "keeps the passphrase and the master key secret, with no value in the file" do
-      expect(deploy.dig("env", "secret")).to contain_exactly("RAILS_MASTER_KEY", "TRUCEBEARER_PASSPHRASE")
-      expect(deploy.dig("env", "clear")).not_to include("TRUCEBEARER_PASSPHRASE", "RAILS_MASTER_KEY")
+    it "keeps the passphrase, the master key and the mail password secret, with no value in the file" do
+      expect(deploy.dig("env", "secret")).to contain_exactly("RAILS_MASTER_KEY", "TRUCEBEARER_PASSPHRASE", "TRUCEBEARER_SMTP_PASSWORD")
+      expect(deploy.dig("env", "clear")).not_to include("TRUCEBEARER_PASSPHRASE", "RAILS_MASTER_KEY", "TRUCEBEARER_SMTP_PASSWORD")
     end
 
-    it "takes both secrets from the deploy machine, never from a literal in .kamal/secrets" do
+    it "takes the secrets from the deploy machine, never from a literal in .kamal/secrets" do
       lines = File.readlines(Rails.root.join(".kamal/secrets")).reject { |line| line.strip.start_with?("#") }.join
 
       expect(lines).to match(/^TRUCEBEARER_PASSPHRASE=\$TRUCEBEARER_PASSPHRASE$/)
+      expect(lines).to match(/^TRUCEBEARER_SMTP_PASSWORD=\$TRUCEBEARER_SMTP_PASSWORD$/) # Kamal stops on a secret .kamal/secrets does not name (spec 042 AC-7.11)
       expect(lines).to match(/^RAILS_MASTER_KEY=\$\(cat config\/master\.key\)$/)
     end
   end
@@ -102,6 +103,28 @@ RSpec.describe "The Kamal deploy configuration" do
 
     it "keeps the build-argument example for a local build commented out" do
       expect(File.read(DeployConfig::PATH)).to match(/^\s*#\s+TRUCEBEARER_VERSION:/)
+    end
+  end
+
+  describe "the sign-in mail settings (spec 042 D11, AC-7.11)" do
+    names = %w[TRUCEBEARER_SMTP_ADDRESS TRUCEBEARER_MAIL_FROM TRUCEBEARER_SMTP_PORT TRUCEBEARER_SMTP_USERNAME TRUCEBEARER_PASSKEY_ORIGIN]
+
+    it "passes each as a clear value, squished, and none as a secret" do
+      set = DeployConfig.load(deploy_env.merge(names.to_h { |name| [ name, " value of #{name} " ] }))
+
+      names.each do |name|
+        expect(set.dig("env", "clear", name)).to eq("value of #{name}")
+        expect(set.dig("env", "secret")).not_to include(name)
+      end
+    end
+
+    it "renders an empty string for each when unset, so the app treats it as not given" do
+      names.each { |name| expect(deploy.dig("env", "clear", name)).to eq("") }
+    end
+
+    it "passes the password as a secret and never as a clear value" do
+      expect(deploy.dig("env", "secret")).to include("TRUCEBEARER_SMTP_PASSWORD")
+      expect(File.read(DeployConfig::PATH)).not_to match(/^\s+TRUCEBEARER_SMTP_PASSWORD:/)
     end
   end
 

@@ -1,4 +1,4 @@
 class ApplicationMailer < ActionMailer::Base
-  default from: "from@example.com"
+  default from: -> { SignInSettings.value("TRUCEBEARER_MAIL_FROM") || "Trucebearer <noreply@localhost>" }
   layout "mailer"
 end

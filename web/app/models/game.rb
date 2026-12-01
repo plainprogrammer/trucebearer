@@ -25,20 +25,10 @@ class Game < ApplicationRecord
 
   CODE_TRIES = 5
 
-  NAME_LIMIT = 40 # characters, counted after cleaning (spec 121 D2); the games_name_is_none_or_1_to_40 check says the same
-  NAME_CONTROLS = /[\p{Cc}\p{Cf}&&[^[:space:]\u200C\u200D]]/ # control and format characters, except whitespace and the two joiners
-  NAME_SPACES = /[[:space:]\u115F\u1160\u3164\uFFA0\u2800]+/ # whitespace and the blank-looking fillers
-  NAME_VISIBLE = /[\p{L}\p{N}\p{P}\p{S}]/
+  NAME_LIMIT = CleanName::LIMIT # characters, counted after cleaning (spec 121 D2); the games_name_is_none_or_1_to_40 check says the same
 
-  # The one place a game's name is cleaned (spec 121 D2): control and format characters (which include the bidirectional ones and
-  # the invisible spaces) go, every run of whitespace becomes one space, and a result with nothing visible in it, or a value that is
-  # not text, is no name (nil).
-  def self.clean_name(value)
-    return nil unless value.is_a?(String)
-
-    cleaned = value.gsub(NAME_CONTROLS, "").gsub(NAME_SPACES, " ").strip
-    cleaned.match?(NAME_VISIBLE) ? cleaned : nil
-  end
+  # A game's name is cleaned in CleanName, which an account's name shares (spec 042 D1): the rules are spec 121 D2's.
+  def self.clean_name(value) = CleanName.call(value)
 
   # Active Record turns an array assigned to a string attribute into text before this runs, so the controller cleans the raw
   # parameter first (spec 121 FR-1).
