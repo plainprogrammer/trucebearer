@@ -1,6 +1,6 @@
 # Repository layout
 
-How this repository is organized, and how work moves between the adjudicator gem and the Rails app. Written 24 November 2026, updated 30 November 2026.
+How this repository is organized, and how work moves between the adjudicator gem and the Rails app. Written 24 November 2026, updated 1 December 2026.
 
 ## Intent
 
@@ -77,6 +77,13 @@ Agent instructions live in `AGENTS.md` files so that tools other than Claude Cod
 6. **An app release.** Independent of steps 1 to 5. In `web/`, run `bin/release major|minor|patch|X.Y.Z` (try `--dry-run` first). It moves the "Unreleased" entries of `web/CHANGELOG.md` under the new version, commits, and tags `web-vX.Y.Z`. That tag is the app's one version: there is no version file. The first release takes an explicit version, for example `0.1.0`, and the script makes no prereleases. It never pushes; it prints the command that pushes the commit and the tag together. It refuses any uncommitted change in the repository and warns on any branch but `main` (a detached checkout is fine), so run it from a clean checkout of `main`. A detached worktree of `origin/main` is the way when your own working copy carries local edits. After the push: watch the "Web image" run, make the package public on the first release ("Checking the image job" below), and deploy with `bin/kamal deploy --skip-push --version=X.Y.Z`. `web/README.md`, "Releasing", has the steps, including `git fetch --tags` first.
 
 Each pull request touches one side only. Root files change in pull requests of their own.
+
+## Pull request media
+
+- `pr-media` is an orphan branch: it shares no history with `main` and holds one `<PR number>/` folder of screenshots and GIFs for each pull request that shows a change on screen.
+- A pull request description links the files by raw URL, `https://github.com/plainprogrammer/trucebearer/raw/pr-media/<N>/<file>`, where `<N>` is the pull request number.
+- The branch is never merged into `main`, and no media is committed to `main` or a feature branch.
+- `web/bin/pr-media` writes it. `web/README.md`, "Pull request media", has the steps.
 
 ## The About page
 
