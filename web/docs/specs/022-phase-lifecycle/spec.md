@@ -1,7 +1,7 @@
 # Feature 022: The phase lifecycle, open until the host reveals
 
 **Status:** Approved
-**Version:** 1.11.0
+**Version:** 1.12.0
 **Created:** 2026-11-26
 **Last Updated:** 2026-11-30
 **Issue:** #22
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.12.0 | 2026-11-30 | Amended by spec 046 (retreats and adjustments, #46).<br>• **D3 and FR-8:** the playtest's next-phase rule is replaced by the gem's step. `RulesEngine.next_movement_position` is gone. `Phase#reveal!` passes the adjudication's position to `RulesEngine.next_phase` and opens the phase it names: a retreat phase only when a unit was dislodged, an adjustment phase only when a power has something to do, otherwise the next movement phase. The change of ownership at the end of a fall is the gem's, so FR-8's list (dislodged units dropped, standoffs cleared, ownership unchanged) no longer holds, and no host edit is needed. When the step names a winner no phase is opened and the game is over.<br>• **AC-5.4:** the banner's sentence "Settle it by hand" is retired: a dislodged unit retreats or disbands in the next phase. Everything else stands. |
 | 1.11.0 | 2026-11-30 | Amended by spec 045 (gem 0.3.0, #45).<br>• AC-5.6's "the gem may change this at 0.3.0" and D3's "until 1.0 uses what gem 0.3.0 works out" are settled: gem 0.3.0 is in use, a movement phase still adjudicates to a retreat position, and `RulesEngine.next_movement_position` is unchanged, so the sequence players see does not change.<br>• Moving it onto the gem's next-phase step (`TA.next_phase`, with the ownership change and the adjustment counts) is #46's. |
 | 1.10.0 | 2026-11-29 | Amended by spec 121 (an optional game name, #121). **FR-9:** the route table's row for `GET /games/:id/host` also lists what the page shows of the game itself, its name (or the date it started). The table is about orders and the name is no order; the row is amended so that it stays an accurate list of what the host page shows. |
 | 1.9.0 | 2026-11-29 | Amended by spec 051 (the About page, #51): FR-9's route table gets a `GET /about` row ("No game data"), as `/about` is classified `shows: :none, revealed: :none` in `spec/support/secrecy_routes.rb`. No other requirement changes. |
@@ -85,7 +86,7 @@ Gate A asks about D2, D3, D4, D5, D6 and D9.
 
 *How the season and year advance:* the next phase after spring of a year is fall of the same year. The next phase after fall of a year is spring of the following year. Ownership of supply centers is left as it was: the host corrects it by hand in #27, as the playtest has it for builds. Standoffs are cleared and the phase type is movement.
 
-The next position is built by `RulesEngine.next_movement_position` from the position in the adjudication. It lives in `RulesEngine`, so the gem stays behind its one door. It is not part of the stand-in: it is the app's own playtest rule, and it stays until 1.0 uses what gem 0.3.0 works out.
+The next position is built by `RulesEngine.next_movement_position` from the position in the adjudication. It lives in `RulesEngine`, so the gem stays behind its one door. It is not part of the stand-in: it is the app's own playtest rule, and it stays until 1.0 uses what gem 0.3.0 works out. **Replaced by the gem's next-phase step (spec 046):** `next_movement_position` is gone; see the changelog row 1.12.0.
 
 **D4. A saved order is checked when it is saved, and checked again at the reveal.** The options were: (a) check when saving and refuse an illegal order; (b) store anything well formed and let the adjudication void what is illegal; (c) both. (c) is chosen. Checking one order looks at the position alone, never at other orders (`interface.md`, "Checking an order"), and an open phase's position never changes, so an order that passes when saved will pass at the reveal. Refusing at save time therefore costs nothing and tells the player at once. The adjudication still checks every order it receives and voids an illegal one, and that is not dead code: the app can be upgraded to a gem whose rules differ while a phase is open (#29), and #27 can edit a position, so a stored order can become illegal after it was saved. The two fit like this: the stored orders are legal when saved; the contract's voiding is the backstop for anything that stopped being legal since.
 
@@ -335,7 +336,7 @@ A request whose phase number is a revealed phase gets the refusal page described
 
 ### FR-8: The next phase
 
-As in D3, built by `RulesEngine.next_movement_position(position)`: the position must be a retreat position (else invalid-input error); units as given; dislodged units dropped; standoffs cleared; ownership unchanged; spring becomes fall of the same year; fall becomes spring of the next year; phase movement.
+**Replaced by the gem's next-phase step (spec 046, changelog row 1.12.0): the rule below is no longer used.** As in D3, built by `RulesEngine.next_movement_position(position)`: the position must be a retreat position (else invalid-input error); units as given; dislodged units dropped; standoffs cleared; ownership unchanged; spring becomes fall of the same year; fall becomes spring of the next year; phase movement.
 
 ### FR-9: Order secrecy
 

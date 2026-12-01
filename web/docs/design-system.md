@@ -138,12 +138,13 @@ Class names follow the pattern of the base stylesheet: block, `__element`, `--va
 | QR card | `.qr-card` (`__code`, `__caption`, `__link`; `qr_card`) | #21 (built) | QR code on white with a caption under it (the join code, or a power's badge for a seat) and the link as text |
 | Power tile | `.power-tile` (`--taken`; `.power-tiles`, `power_tiles`) | #21 (built) | Seven tiles in a grid; an open tile is a button, a taken tile says "Taken" and is not a control |
 | Host section | `.host-section` | #21 (built) | `ice-pale` ground with a "Host" heading, apart from the player's own screen |
-| Unit row | `.unit-row` (extends `.list__row`; partial `seat_orders/_unit_row`) | #23 (built) | Unit icon, province name with its abbreviation, current order or "holds", chevron drawn by CSS |
-| Picker step | `.picker`, `.picker__draft` (partial `order_pickers/_draft`; choices `order_pickers/_choice`) | #23 (built) | Each step is a page; the draft order so far at the top; choices are a `.list` of links, and the last pick is a form |
+| Unit row | `.unit-row` (extends `.list__row`; partials `seat_orders/_unit_row`, `seat_orders/_build_row`) | #23 (built), used by retreats, builds and disbands (#46) | Unit icon, province name with its abbreviation, current order or "holds" ("disbands" for a dislodged unit with no order), chevron drawn by CSS. A retreat or a disband is a unit's row; a build is a home center's row ("no build" until one is chosen) with the ordered type's icon once it is |
+| Picker step | `.picker`, `.picker__draft` (partials `order_pickers/_draft`, `order_pickers/_build_draft`; choices `order_pickers/_choice`) | #23 (built), used by retreats, builds and disbands (#46) | Each step is a page; the draft order so far at the top; choices are a `.list` of links, and the last pick is a form. A retreat, a disband and a build use the same steps as a move, with their own choices ("Retreat", "Disband", "No order (disbands)", "No disband (keeps it)", the builds the engine lists, "No build here") |
 | Submit bar | `.submit-bar`, `.save-status` (partials `seat_orders/_submit_bar`, `shared/_save_status`) | #23 (built) | In `.app-actions`; the button carries the count ("2 of 3 ordered"); the status reads "Saved", "Saves when you pick", "Not saved", and "Saving…" while Turbo submits a form |
-| Seat status | `.seat-status` (helper `seat_status`, partials `shared/_seat_status` for the rows and `phases/_status` for the heading and stream) | #24 (built) | Seven rows: badge plus "Submitted" or "Not submitted"; a glyph (#82) before each state's word (submitted, not submitted); a polite live list that a stream message morphs, so only a changed row is announced; the same list on the seat page and next to the host's reveal button |
+| Seat status | `.seat-status` (helper `seat_status`, partials `shared/_seat_status` for the rows and `phases/_status` for the heading and stream) | #24 (built) | Seven rows: badge plus "Submitted" or "Not submitted", or, in a retreat or adjustment phase, "Nothing to do" for a seat that has nothing to order (#46; read from the position alone, never from an order); a glyph (#82) before the word of the first two states (submitted, not submitted), and no glyph before "Nothing to do", which is a word alone; a polite live list that a stream message morphs, so only a changed row is announced; the same list on the seat page and next to the host's reveal button |
 | Result row | `.result-row`, `.outcome-tag` (partials `results/_row`, `results/_outcome_tag`) | #25 (built) | The unit and its order in words, then a mono tag ("Succeeded", "Bounced", "Support cut", "Dislodged"), each of those four with a glyph (#82) before its word and the other kinds words alone; dislodged uses `danger`; the one tag partial is the only writer of `.outcome-tag`; an implied hold carries a muted note |
 | Result group | `.result-group` (`--reading`; partials `results/_group`, and `results/_section` for the heading, banners, groups and the list of earlier results) | #25 (built) | Grouped by power; the host's reading variant has larger type, and groups holding a dislodged unit come first |
+| Adjustment counter | `.adjust-count` (`__kind`, `__chosen`; helper `adjust_count`, partial `seat_orders/_adjust_count`, its only writer) | #46 (built) | A block of body text, not a control: "Build 2" or "Disband 1", then "n chosen"; no mono face and no color of its own; a count of zero draws nothing; not a live region, because the page reloads on each pick |
 | Segmented toggle | `.segmented` (partial `shared/_segmented`) | #27 (built) | Army or fleet, spring or fall; a radio group drawn as joined buttons, the selected option in `primary` with `on-primary`; the radios stay real, clipped to a pixel, and the label is the 44-pixel target |
 | Game card | `.game-card` (partial `home/_game_card`, helper `game_started`) | #28 (built), #121 | Name or start date, phase header, your power: one link to a game on the home page, titled with the game's name or, with none, the date it started (a named card also says when it started), with "You host this game" for a host |
 | Prose | `.prose` | #51 (built) | Running text with a line of about 65 characters and one spacing step between blocks; the About page's sentences and notices |
@@ -157,7 +158,6 @@ Class names follow the pattern of the base stylesheet: block, `__element`, `--va
 | "Check your email" page | `.notice-page` (forms use `.field` and `.button`) | #42 |
 | Empty state | `.empty-state` | #43 |
 | Callout | `.callout` (claim your seat) | #44 |
-| Adjustment counter | `.adjust-count` ("Build 2", "Disband 1") | #46 |
 | Changed marker | `.changed-marker` (changed after the reveal) | #47 |
 | Absent seat state | `.seat-status__absent` | #48 |
 | Drift check | designed with decision #35 | #49 |
@@ -184,6 +184,8 @@ Fourteen small interface drawings, copied unchanged from Tabler Icons (MIT, © 2
 | `chevron` | `chevron-right.svg` | Chrome (the unit row's chevron is still drawn by CSS) |
 | `host` | `crown.svg` | Chrome (not used by a screen yet) |
 | `history` | `history.svg` | Chrome (not used by a screen yet) |
+
+The seat state "Nothing to do" (#46) is a word with no glyph: this set stays at fourteen (a new drawing needs a root pull request), and the state is told apart by its word alone.
 
 ```ruby
 glyph(name, decorative: true, label: nil)
