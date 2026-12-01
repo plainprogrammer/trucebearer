@@ -26,6 +26,47 @@ module StyleguideHelper
     [ "link", "ice-pale", "4.5" ], [ "link-visited", "ice-pale", "4.5" ]
   ].freeze
 
+  # Plain stand-ins for the history's partials (spec 050 AC-9.1): a phase and an entry of the shape the event log reads, never a record.
+  SamplePhase = Struct.new(:number, :title, :revealed_at, :open) do
+    def open? = open
+  end
+  SampleEntry = Struct.new(:kind, :created_at, :seat, :detail, :discarded, :revealed_at, :phase, :ordinal, :id, keyword_init: true)
+  SampleSeat = Struct.new(:power)
+
+  def sample_history_phases
+    @sample_history_phases ||= [
+      SamplePhase.new(2, "Spring 1902 \u00B7 Movement", Time.utc(2026, 11, 21, 21, 30), false),
+      SamplePhase.new(1, "Fall 1901 \u00B7 Retreat", Time.utc(2026, 11, 21, 21, 10), false)
+    ]
+  end
+
+  # A step-in, a reissue and a board change on a phase, then a reopening of it that removed a phase holding a step-in and a board change.
+  def sample_history_entries(phase)
+    at = ->(minute) { Time.utc(2026, 11, 21, 20, minute) }
+    removed = { "phase" => { "number" => phase.number + 1, "title" => "Fall 1902 \u00B7 Movement" }, "seat_reissues" => [],
+                "step_ins" => [ { "power" => "england", "at" => at.call(41).iso8601 } ],
+                "board_changes" => [ { "detail" => { "action" => "owner_set", "center" => "bel", "to" => "germany" }, "at" => at.call(43).iso8601 } ] }
+    [
+      SampleEntry.new(kind: :step_in, created_at: at.call(30), seat: SampleSeat.new("england"), phase: phase, id: 1),
+      SampleEntry.new(kind: :reissue, created_at: at.call(32), seat: SampleSeat.new("france"), phase: phase, id: 2),
+      SampleEntry.new(kind: :position_edit, created_at: at.call(35), detail: { "action" => "owner_set", "center" => "bel", "to" => "germany" }, phase: phase, id: 3),
+      SampleEntry.new(kind: :reopening, created_at: at.call(47), discarded: removed, revealed_at: at.call(25), phase: phase, ordinal: 1, id: 4)
+    ]
+  end
+
+  # The timeline's items: the older phase carries a step-in and a reissue, the newer one a reopening, as a seat reads it.
+  def sample_history_items
+    newer, older = sample_history_phases
+    [ GameHistory::Item.new(phase: newer, entries: sample_history_entries(newer).last(1)), GameHistory::Item.new(phase: older, entries: sample_history_entries(older).first(2)) ]
+  end
+
+  # Final standings as Game#standings gives them: most centers first; the last power holds nothing and reads Out.
+  def sample_standings_game
+    rows = { "germany" => [ 9, 8 ], "england" => [ 6, 6 ], "france" => [ 5, 5 ], "italy" => [ 4, 4 ], "russia" => [ 3, 2 ], "austria" => [ 1, 1 ], "turkey" => [ 0, 0 ] }
+    standings = rows.map { |power, (centers, units)| Game::Standing.new(power: power, centers: centers, units: units) }
+    Struct.new(:standings).new(standings)
+  end
+
   UNIT_SIZES = [ 20, 32, 48 ].freeze
   UNIT_TYPES = %w[army fleet].freeze
   TYPE_STEPS = %w[sm base lg xl 2xl].freeze

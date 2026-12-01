@@ -400,6 +400,27 @@
     <p><%= reopen_count_sentence(Game::Preview.new(orders: 3, step_ins: 1, reissued: 0, board_changes: 2, title: "Fall 1901 · Movement")) %></p>
   </section>
 
+  <% newer_phase = sample_history_phases.first %>
+  <section data-component="timeline" class="stack" aria-labelledby="sg-timeline">
+    <h2 id="sg-timeline">Timeline</h2>
+    <p>The phases already revealed, newest first. Each is one link row to that phase's results, with the events done to it listed underneath. It is drawn by the history page's partial.</p>
+    <%= render "histories/timeline", items: sample_history_items, game: StyleguideHelper::SAMPLE_GAME, host: false %>
+  </section>
+
+  <section data-component="event-log" class="stack" aria-labelledby="sg-event-log">
+    <h2 id="sg-event-log">Event log</h2>
+    <p>What was done to a phase, oldest first: a power's badge or none, the words and the time, never an order. A row wraps, so a long line stays on the screen. The host's view of a reopening also lists what the removed phase held, in a list of its own.</p>
+    <%= render "histories/event_log", entries: sample_history_entries(newer_phase), host: true, game: StyleguideHelper::SAMPLE_GAME %>
+    <p>A seat sees the same row without that list.</p>
+    <%= render "histories/event_log", entries: sample_history_entries(newer_phase).last(1), host: false, game: StyleguideHelper::SAMPLE_GAME %>
+  </section>
+
+  <section data-component="sc-table" class="stack" aria-labelledby="sg-sc-table">
+    <h2 id="sg-sc-table">Supply-center table</h2>
+    <p>The final standings of a game that has ended: one row for each power, most centers first. A power with nothing left reads "Out". The figures line up and the last column ends at the edge.</p>
+    <%= render "shared/standings", game: sample_standings_game %>
+  </section>
+
   <section class="stack" aria-labelledby="sg-colors">
     <h2 id="sg-colors">Colors</h2>
     <ul class="sg-swatches">
