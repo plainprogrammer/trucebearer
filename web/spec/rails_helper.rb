@@ -13,6 +13,9 @@ require 'rspec/rails'
 # System specs: the Capybara driver and the viewport helper, for every type: :system spec.
 require_relative "support/system"
 
+# Pull request screenshots and GIFs, off unless MEDIA=1 (Issue #162).
+require_relative "support/media"
+
 # Request-spec helpers for cookies and for comparing responses (spec 021).
 require_relative "support/responses"
 require_relative "support/game_flow"

@@ -139,6 +139,24 @@ curl -i https://play.example.org/up                          # through the tunne
 
 **Backups.** There are none in the app. Until after 1.0, backups are the VM host's snapshots, so make sure they include the `web_storage` volume.
 
+## Pull request media
+
+A pull request that changes a screen or an interaction shows it: phone-width screenshots, and for an interaction a short GIF (with an MP4 of the same clip). The files are never committed to `main` or a feature branch. They live on `pr-media`, an orphan branch that shares no history with `main`, in one folder per pull request (`pr-media/<number>/`), and the description embeds them by raw URL.
+
+Capture happens in system specs, and only when `MEDIA=1`; a normal `bundle exec rspec` and CI skip every example tagged `media: true` and never call ffmpeg. `spec/system/pr_media_example_spec.rb` is the pattern to copy. Inside `with_viewport(360, 640)`, `media.screenshot("name")` saves `tmp/pr-media/name.png`; `media.frame("clip")` takes one frame of a clip, at the step you put it, and `media.finish("clip")` builds `clip.gif` and `clip.mp4` from the frames (names are lowercase letters, digits, `-` and `_`). Frames are taken at explicit steps rather than on a timer, so a clip is the same on every run. `tmp/` is ignored by git.
+
+Keep clips short: a handful of frames, a few seconds, and a GIF under about 2 MB (GIF frames are capped at 360 pixels wide and play at 2 per second). The GIF and MP4 need `ffmpeg` on your machine (`brew install ffmpeg`); it is a developer tool, not a gem or part of the image. Without it the screenshots still work and the clip step is skipped with a warning.
+
+```sh
+bin/pr-media                 # run the media specs with capture on; look at tmp/pr-media
+bin/pr-media --dry-run 162   # show what would be published; nothing is run, written or pushed
+bin/pr-media 162             # capture again, publish to pr-media/162/, print the Markdown for the description
+bin/pr-media --only spec/system/sign_in_media_spec.rb 162   # the same, running just that spec file
+bin/pr-media --no-run 162    # publish the files already in tmp/pr-media (to publish again)
+```
+
+`bin/pr-media` runs every spec tagged `media: true`, so pass `--only <spec file>` (repeatable) for your own media, or the folder of your pull request also gets the example's files and every other media spec's. Publishing works in a temporary worktree, so your checkout is untouched. It creates the `pr-media` branch the first time (this needs git 2.42 or newer), replaces that pull request's folder on a re-run, leaves other pull requests' folders alone, and pushes over https with your usual git credentials. Paste the Markdown it prints into the pull request description.
+
 ## Releasing
 
 A release is a git tag `web-vX.Y.Z` on a commit of `main`. The tag is the version: there is no version file, and nothing in the app reads one. The "Web image" workflow publishes `ghcr.io/plainprogrammer/trucebearer:X.Y.Z` (and `:X.Y` and `:latest`) for the tag, built with `TRUCEBEARER_VERSION` and `TRUCEBEARER_COMMIT` so that the About page can say which release it is. `CHANGELOG.md` records each release, and its newest `## X.Y.Z (date)` heading is the last version released. `docs/repository-layout.md` in the repository root describes the image job.
