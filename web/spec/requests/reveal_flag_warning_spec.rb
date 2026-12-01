@@ -36,6 +36,7 @@ RSpec.describe "The reveal screen's flag warning", type: :request do
     expect(block.text).to include("Fixing a unit or supply center of France clears this flag. Dismiss it if the board is right.")
     expect(block.at_css("a[href='/games/#{id}/host/phases/1/position']").text).to eq("Edit the board")
     expect(block.at_css("form")["action"]).to eq("/games/#{id}/host/phases/1/board-flags/#{BoardFlag.sole.id}/dismiss")
+    expect(block.at_css("form button").text.squish).to eq("Dismiss")
     html = host.response.body
     expect(html.index("drift-flag")).to be < html.index("Reveal orders")
   end
@@ -113,6 +114,8 @@ RSpec.describe "The reveal screen's flag warning", type: :request do
 
     expect(host.response.status).to eq(303)
     expect(URI(host.response.location).path).to eq("/games/#{id}/host")
+    host.follow_redirect!
+    expect(page.css(".banner").map { |banner| banner.text.squish }.join).to include("was revealed. It is now")
     expect(game.reload.phases.find_by(number: 1)).not_to be_open
     expect(BoardFlag.sole.cleared_at).to be_nil
     expect(BoardFlag.sole.cleared_by).to be_nil

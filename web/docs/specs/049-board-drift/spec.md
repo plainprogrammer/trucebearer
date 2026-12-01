@@ -202,7 +202,7 @@ The app does **not** record or show that the host has merely looked at the page.
 | `/games/:public_id/phases/:number/board-flag` | POST | the seat (its own cookie) | Raises the seat's flag for the open phase (D2, D3, D7) |
 | `/games/:public_id/host/phases/:number/board-flags/:id/dismiss` | POST | the host | Ends the flag with that id as dismissed, if it is open in the open phase (D5, D9). `:id` is digits; anything else is the stranger response. The optional field `return_to` = `reveal` (the reveal screen's Dismiss) sends the host back to the reveal page instead of the host page (#171) |
 
-No page is new. The section is on the seat page, the banners on the host page, and both routes redirect to those pages. Each is a normal form post with a meaningful URL (Hotwire Native, `web/AGENTS.md`); no JavaScript is added.
+No page is new. The section is on the seat page, the banners on the host page, and both routes redirect to those pages (a dismissal sent from the reveal screen, with `return_to` = `reveal`, redirects to the reveal page, #171). Each is a normal form post with a meaningful URL (Hotwire Native, `web/AGENTS.md`); no JavaScript is added.
 
 ## User Stories
 
@@ -326,7 +326,7 @@ Nothing here reads an order or sends anything over the cable (D12).
 ### Security
 - Both routes check the cookie first and give the stranger response to anyone else (spec 021 D4). A flag is addressed by the cookie's seat, never by a seat or power in the request, so a seat cannot flag for another. A dismissal names a flag id and acts only for the host cookie of that game, and only on a flag of that game's open phase.
 - The note is escaped by the framework everywhere it is drawn, is at most 140 characters, and has no markup path.
-- Every page carries what the pages around them carry: `Cache-Control: no-store`, the Turbo no-cache meta and `Referrer-Policy: no-referrer` for the seat page and the host page.
+- Every page carries what the pages around them carry: `Cache-Control: no-store`, the Turbo no-cache meta and `Referrer-Policy: no-referrer` for the seat page and the host page; the host's reveal page carries `no-store` and the Turbo meta too (#171).
 
 ### Reliability
 - A flag, a dismissal and an edit that ends a flag are each one transaction under the phase lock; a failed write leaves everything as it was.
