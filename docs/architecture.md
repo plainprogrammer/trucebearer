@@ -12,7 +12,7 @@ The technical decisions both sides of the repository build on. If new evidence s
 | Database | SQLite, with Solid Queue, Solid Cache and Solid Cable |
 | Live updates | Turbo Streams over Solid Cable |
 | Deployment | Kamal to a single server; self-hosters run the same Docker image |
-| Sign-in | Passkeys, with an emailed sign-in link as fallback; no passwords stored. Arrives in 1.0 (see "Targets") |
+| Sign-in | Passkeys on the `webauthn` gem, with an emailed sign-in link as fallback; no passwords stored. Arrives in 1.0 (see "Targets" and "Accounts and sign-in") |
 | Testing | RSpec on both sides |
 | License | AGPL-3.0-or-later for the app (with a section 7(c) disclosure term) and the gem; MPL-2.0 for future native shells; CC BY-SA 4.0 for assets and docs. See `NOTICE` |
 
@@ -25,7 +25,7 @@ Stay on the newest stable patch release of the current 4.x minor version. When a
 | Target | What it covers |
 |---|---|
 | **Playtest** | Movement phases played at a real table and adjudicated by the gem. The host makes retreats and builds by hand in a position editor |
-| **1.0** | Whole games, every phase adjudicated, run privately by a group |
+| **1.0** | Whole games, every phase adjudicated, run privately by a group, with accounts |
 
 Neither target includes the phase clock, the shared display or backups. Also out of scope for now: virtual or mixed-mode play, any rendered map, in-app chat, matchmaking or ratings, tournament tools and computer players.
 
@@ -35,7 +35,7 @@ Neither target includes the phase clock, the shared display or backups. Also out
 - A Cloudflare tunnel sits in front of it and terminates TLS. So Rails sets `config.assume_ssl = true`, and kamal-proxy runs with `ssl: false`.
 - The allowed Action Cable origins (`TRUCEBEARER_CABLE_ORIGINS`) and the passkey origin come from environment variables, not from code.
 - The app's own settings come from these environment variables, besides the standard Rails and Kamal ones. `web/README.md` has the details of each:
-  - `TRUCEBEARER_PASSPHRASE`: a secret. When it is unset or blank, creating a game is refused, and joining or playing an existing game still works.
+  - `TRUCEBEARER_PASSPHRASE`: a secret. Today, when it is unset or blank, creating a game is refused, and joining or playing an existing game still works. When hosts sign in, the change lands with [#43](https://github.com/plainprogrammer/trucebearer/issues/43) (decided 30 November 2026): the passphrase becomes optional. When it is set, creating a game still requires it. When it is unset or blank, any signed-in host can create a game. Joining and playing are unaffected.
   - `TRUCEBEARER_CABLE_ORIGINS`: not a secret. When it is unset, Rails allows live-update sockets only from the app's own address.
   - `TRUCEBEARER_TIME_ZONE`: not a secret. When it is unset or unknown, step-in notices use UTC.
   - `TRUCEBEARER_HOST`: not a secret. Required for a Kamal deploy: Kamal reads it when it renders `web/config/deploy.yml`, and a deploy fails when it is unset or blank. When the app runs without it, Rails allows any host. `web/README.md` has the details.
@@ -45,6 +45,7 @@ Neither target includes the phase clock, the shared display or backups. Also out
   - `TRUCEBEARER_SOURCE_URL`: not a secret, optional for an instance with no modifications, where the About page offers the project's repository instead. An `http` or `https` address where the instance's own source is offered. An operator who modified the program must set it: without it the page says the operator has not said where the source is, and never offers the project's repository as theirs.
 - Two build arguments, `TRUCEBEARER_VERSION` and `TRUCEBEARER_COMMIT`, are set when the image is built, not by the operator's deploy settings. `web/Dockerfile` copies them into the image, and `.github/workflows/web-image.yml` passes them when it builds the image for a release tag: the version without the `web-v` prefix (for example `0.3.1`) and the full 40-character SHA of the tagged commit. When both are well-formed, the About page says the build claims to be that published release and links the tag and the commit. Otherwise it claims no published version and shows neither value. The values prove nothing, because whoever builds or runs the image can set any value.
 - The instance can be reached from the internet. Joining a game and every host action must stay safe when strangers find the URL.
+- Email delivery is optional. Without a mail server, the app writes sign-in links and codes to its log, so the log holds secrets (see "Accounts and sign-in").
 
 ## The adjudicator
 
@@ -75,13 +76,27 @@ The gem does not know games, seats, accounts, hosts, clocks, persistence, HTTP, 
 
 Everything that crosses the boundary is an immutable value object built on Ruby's `Data`, except read-only queries such as the map, which have no hash form. What the app stores or replays (positions, orders, check results, adjudication results and next-phase results) has a documented hash form, reached through `to_h` and rebuilt through `from_h`, and that hash form carries a `format` version. The app stores the hash form as JSON, so any phase can be replayed from what was saved. Objects that only appear nested inside a stored object have a hash form too, but no `format` of their own. The contract is written down in `adjudicator/docs/interface.md`.
 
+## Accounts and sign-in
+
+Decided 30 November 2026 ([#32](https://github.com/plainprogrammer/trucebearer/issues/32)). Accounts arrive in 1.0. The playtest's host link is retired then.
+
+- **Passkeys.** The one new dependency is the `webauthn` gem. Rails has no passkeys of its own yet, and the gem does the security-critical part of the protocol. The app writes the rest: credential storage, the two ceremonies (registering and signing in) and a small Stimulus controller. On the browser side there is no JavaScript library: the browsers' own passkey JSON helpers are loaded through import maps. All passkey code stays in one model and one concern, so a later move to Rails' own passkeys (rails/rails#57100) is a contained change.
+- **Emailed link.** The fallback when a person has no passkey on the device. The link comes from `generates_token_for`, lasts 15 minutes and works once; the app stores a digest of each link it issues. The email also carries a short code that can be typed instead. Requests for a link are rate-limited per IP address and per email address.
+- **No mail server.** A self-hoster can run without email. The app then writes the link and code to its log, and a rake task prints a sign-in link for an address. `web/README.md` documents both. Once someone has a passkey, email is not needed.
+- **Native shells.** 1.0 is web only. Passkeys in a native web view are tied to domains compiled into the app, so they would work only for the hosted instance. The typed code keeps sign-in possible in a future shell. This is settled again when the shells start, after testing on devices.
+- **No admin role.** There is no separate admin in 1.0. The host of the first game signs up like anyone else.
+- **Creating a game.** The instance passphrase stays in 1.0 as an optional setting ([#43](https://github.com/plainprogrammer/trucebearer/issues/43), decided 30 November 2026). The rule is under `TRUCEBEARER_PASSPHRASE` in "Hosting".
+
 ## Game rules in the app
 
-- **Playtest access.** There are no accounts in the playtest. Each game has a secret host link. Creating a game requires the instance passphrase, which is set in an environment variable. Accounts replace this in 1.0.
+- **Playtest access.** There are no accounts in the playtest. Each game has a secret host link. Creating a game requires the instance passphrase, which is set in an environment variable. In 1.0, accounts replace the host link, and the passphrase stays as an optional setting (see "Accounts and sign-in" and "Hosting").
 - **Guest seats.** A guest seat is held by a random token in a signed cookie, and the server stores only a digest of it. The host can reissue a seat's token and close joining. The join code is six characters, uses no characters that look alike, and is rate-limited.
-- **Order secrecy.** No one sees an order before the reveal, and that includes the host. The host can step into another seat after a prominent confirmation. The step-in is recorded, the seat's owner is told, and the game history keeps it.
-- **Phase lifecycle.** A phase stays open until the host reveals it. Submitting doesn't lock anything: if a seat edits its orders after submitting, it goes back to "not submitted". Revealing locks the phase, adjudicates it and shows the results on every phone at the same time.
+- **Order secrecy.** No one sees an order before the reveal, and that includes the host. The host can step in for another seat, or for a power nobody holds, after a prominent confirmation. The step-in is recorded, the seat's owner is told, and the game history keeps it.
+- **Phase lifecycle.** A phase stays open until the host reveals it. Submitting doesn't lock anything: if a seat edits its orders after submitting, it goes back to "not submitted". Revealing locks the phase, adjudicates it and shows the results on every phone at the same time. The host can undo the latest reveal (see "Reopening a revealed phase").
 - **Order entry.** Players pick orders from lists rather than typing them, choosing the unit first, and only legal orders are offered. A unit without an order holds.
+- **Reopening a revealed phase** (decided 30 November 2026, [#33](https://github.com/plainprogrammer/trucebearer/issues/33)). The host can reopen the most recently revealed phase, and only that one, because reopening an earlier one would undo every phase after it. Reopening undoes the reveal: the next phase is removed, with any orders already saved in it (after a warning), the seats can edit this phase's orders again, and the host reveals again. It is for the host only, behind a confirmation, and announced on every phone as step-ins are; a seat cannot reopen its own orders. The game history records it and keeps the replaced results, and results revealed again carry the changed marker (#47). A fix to the board alone stays with the position editor on the open phase (#27).
+- **Absent powers** (decided 30 November 2026, [#34](https://github.com/plainprogrammer/trucebearer/issues/34)). Civil disorder follows the rules' defaults: an absent power's units hold, an unordered dislodged unit is disbanded, an unordered build is not made, and missing disbands are chosen by the gem (`adjudicator/docs/ruleset.md`, 4.E.3). The app says so plainly on the reveal screen and in the results, in every phase type. Step-in extends to a power nobody holds, recorded and announced as usual, and after the reveal such orders show to the table as entered by the host. A stand-in player needs no new code: the host reissues the seat to the stand-in, and back when the player returns. There is no civil-disorder switch per power.
+- **Board drift** (decided 30 November 2026, [#35](https://github.com/plainprogrammer/trucebearer/issues/35)). Each seat page lists that power's units and supply centers as the app holds them for the open phase, so every player can check their own pieces against the table. The board is public, so this shows nothing secret. A "This doesn't match the table" flag is one tap from the seat page, with an optional one-line note, and the host page shows a banner naming the power. The host fixes the board with the position editor (#27), which records every edit. Not in 1.0: a full read-only board page for everyone, a per-phase host checklist and any photo comparison.
 
 ## Design system
 
