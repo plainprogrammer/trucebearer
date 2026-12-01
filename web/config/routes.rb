@@ -74,6 +74,8 @@ Rails.application.routes.draw do
   scope "sign-in", format: false do
     post "email", to: "sign_in_emails#create", as: :sign_in_email
     get "check", to: "sign_in_checks#show", as: :sign_in_check
+    post "code", to: "sign_in_codes#create", as: :sign_in_code
+    post "again", to: "sign_in_agains#create", as: :sign_in_again
     get "link", to: "sign_in_links#show", as: :sign_in_link
     post "link", to: "sign_in_links#create"
   end

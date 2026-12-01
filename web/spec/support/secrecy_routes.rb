@@ -23,6 +23,8 @@ module SecrecyRoutes
     "DELETE /session/others" => { shows: :none, revealed: :none, why: "ends the account's other sessions (spec 042)" },
     "POST /sign-in/email" => { shows: :none, revealed: :none, why: "asks for a sign-in link; never looks an account up, so the answer is the same for every address (spec 042 D10)" },
     "GET /sign-in/check" => { shows: :none, revealed: :none, sweep: ->(_c) { "/sign-in/check" }, why: "the check-your-email page, which needs the browser's own encrypted pending cookie; otherwise a redirect (spec 042 D5)" },
+    "POST /sign-in/code" => { shows: :none, revealed: :none, why: "spends a typed sign-in code, only from the browser whose encrypted cookie names the rows; a wrong code and a stranger's get the same answer (spec 042 D4, D5)" },
+    "POST /sign-in/again" => { shows: :none, revealed: :none, why: "sends a new link for the address of this browser's own pending row, never one typed into a field (spec 042 D5)" },
     "GET /sign-in/link" => { shows: :none, revealed: :none, sweep: ->(_c) { "/sign-in/link?token=sweep" }, why: "a page that names the address of a sign-in link and changes nothing; an unknown token is the same page for everyone (spec 042 D5)" },
     "POST /sign-in/link" => { shows: :none, revealed: :none, why: "spends a sign-in link: makes the account if there is none and starts the session (spec 042 D5)" },
     "GET /games/new" => { shows: :none, revealed: :none, sweep: ->(_c) { "/games/new" }, why: "a form" },

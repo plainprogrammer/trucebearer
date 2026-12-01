@@ -60,6 +60,28 @@ RSpec.describe "Forgery protection of the sign-in feature", type: :request do
     end
   end
 
+  describe "typing a code and asking again (spec 042 D4)" do
+    it "refuses POST /sign-in/code and POST /sign-in/again without a token, and accepts them with one" do
+      with_mail_on do
+        browser = open_session
+        browser.post "/sign-in/email", params: { email: "ann@example.org" }
+        rows = SignInLink.count
+        code = ActionMailer::Base.deliveries.last.text_part.body.to_s[/\b(\d{8})\b/, 1]
+
+        refused_without_token(browser, :post, "/sign-in/code", params: { sign_in_code: code })
+        refused_without_token(browser, :post, "/sign-in/again")
+        expect(SignInLink.count).to eq(rows)
+        expect(SignInLink.last.consumed_at).to be_nil
+
+        header = { "X-CSRF-Token" => token_for(browser, "/sign-in/check") }
+        browser.post "/sign-in/again", headers: header
+        expect(redirect_path(browser)).to eq("/sign-in/check")
+        browser.post "/sign-in/code", params: { sign_in_code: code }, headers: header
+        expect(redirect_path(browser)).to eq("/account/passkeys/new")
+      end
+    end
+  end
+
   describe "signing out (spec 042 D7)" do
     it "refuses DELETE /session without a token, and accepts it with one" do
       browser, row, = sign_in_session(account)

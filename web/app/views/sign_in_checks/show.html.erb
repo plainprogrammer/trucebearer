@@ -3,6 +3,22 @@
 
 <div class="notice-page stack">
   <h1>Check your email</h1>
-  <p>If <strong><%= @row.email %></strong> can sign in here, a link is on its way. It works once and lasts 15 minutes.</p>
+  <% if @row %>
+    <p>If <strong><%= @row.email %></strong> can sign in here, a link is on its way. It works once and lasts 15 minutes.</p>
+  <% else %>
+    <p>Ask for a link first, then type its code here.</p>
+  <% end %>
+  <% if @error %>
+    <p role="alert"><%= @error %></p>
+  <% end %>
+  <%= form_with url: sign_in_code_path, class: "stack" do %>
+    <div class="field">
+      <label class="field__label" for="sign-in-code">Code from the email</label>
+      <%= text_field_tag :sign_in_code, nil, id: "sign-in-code", class: "control", inputmode: "numeric", autocomplete: "one-time-code", autocapitalize: "off", required: true, "aria-describedby": "sign-in-code-hint" %>
+      <span class="field__hint" id="sign-in-code-hint">Eight digits. Use it on this phone or computer, if you'd rather not open the link.</span>
+    </div>
+    <button type="submit" class="button">Sign in</button>
+  <% end %>
+  <%= button_to "Send again", sign_in_again_path, class: "button button--secondary" %>
   <p><%= link_to "Use a different address", sign_in_path %></p>
 </div>

@@ -4,6 +4,7 @@ class SignInLink < ApplicationRecord
   LIFETIME = 15.minutes
   CODE_DIGITS = 8
   DAILY_CAP = 20
+  WRONG_TRIES_PER_DAY = 10 # per address, summed over its rows created in the last 24 hours
 
   # The token is a signed message that carries the row's id and its expiry. Its fingerprint is the consumed time, so the token of
   # a consumed row stops verifying.
@@ -41,6 +42,30 @@ class SignInLink < ApplicationRecord
   def consume!
     self.class.live.where(id: id).update_all(consumed_at: Time.current) == 1 ? self : nil
   end
+
+  # A typed code against the rows the browser's pending cookie lists. Returns the consumed row, or :unknown (no live row listed),
+  # :refused (the address has used up its wrong tries for the day) or :wrong. The count, the check and the increment of a wrong try
+  # are one write transaction, so parallel guesses cannot pass the cap (D4).
+  def self.redeem_code(ids, typed)
+    transaction { attempt_code(ids, typed.to_s.delete(" -")) }
+  end
+
+  def self.attempt_code(ids, code)
+    rows = live.where(id: ids).order(:created_at).to_a
+    newest = rows.last
+    return :unknown unless newest
+
+    rows = rows.select { |row| row.email == newest.email } # one address per attempt, whatever the cookie lists
+    return :refused if where(email: newest.email, created_at: 24.hours.ago..).sum(:failed_attempts) >= WRONG_TRIES_PER_DAY
+
+    digest = digest_code(code) if code.match?(/\A\d{#{CODE_DIGITS}}\z/)
+    match = digest && rows.find { |row| row.code_digest && ActiveSupport::SecurityUtils.secure_compare(digest, row.code_digest) }
+    return match.consume! || :wrong if match
+
+    newest.increment!(:failed_attempts)
+    :wrong
+  end
+  private_class_method :attempt_code
 
   # [account, made_now]. Two links for one new address redeemed at once make one account, not an error (D2).
   def self.account_for(email)
