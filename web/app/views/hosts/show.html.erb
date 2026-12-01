@@ -58,8 +58,6 @@
     <%= render "step_ins/entry", game: @game, seats: @seats, phase: @phase unless @over %>
   </section>
 
-  <%= render "step_ins/history", game: @game %>
-
   <% if own_seat_target(@game) == game_path(@game.public_id) %>
     <%= link_to "Your own seat", game_path(@game.public_id), class: "button button--secondary" %>
   <% elsif !@over %>

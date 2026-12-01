@@ -39,11 +39,11 @@ RSpec.describe "The host page's History moved to the history page", type: :reque
 
   def log_texts(node) = node.css("[data-event-log] > li").map { |row| row.text.squish }
 
-  def make_events!(number, time: instant)
+  def make_events!(number, time: instant, to: "germany")
     travel_to(time) do
       StepIn.record!(phase: phase(number), seat: france)
       game.reissue_seat!(france)
-      game.edit_position!(number, { "action" => "owner_set", "center" => "bel", "to" => "germany" })
+      game.edit_position!(number, { "action" => "owner_set", "center" => "bel", "to" => to })
     end
   end
 
@@ -68,7 +68,7 @@ RSpec.describe "The host page's History moved to the history page", type: :reque
   it "has no History section on the host page of an open game, and the reveal is a timeline row with its rows under it (AC-1.7)" do
     make_events!(1)
     travel_to(instant + 1.minute) { phase(1).reveal! }
-    make_events!(2, time: instant + 2.minutes)
+    make_events!(2, time: instant + 2.minutes, to: "france")
     expect_no_history_section(host_page)
 
     doc = history_page
@@ -77,7 +77,7 @@ RSpec.describe "The host page's History moved to the history page", type: :reque
     expect(row.at_css("a.list__row")["href"]).to eq("/games/#{id}/host/phases/1/results")
     expect(row.at_css("time")["datetime"]).to eq("2026-12-01T12:01:00Z")
     expect(log_texts(row)).to eq([ "France seat reissued 12:00 PM UTC", "France stepped in 12:00 PM UTC", "board changed: BEL given to Germany 12:00 PM UTC" ])
-    expect(log_texts(doc.at_css("[data-open-block]"))).to eq([ "France seat reissued 12:02 PM UTC", "France stepped in 12:02 PM UTC", "board changed: BEL given to Germany 12:02 PM UTC" ])
+    expect(log_texts(doc.at_css("[data-open-block]"))).to eq([ "France seat reissued 12:02 PM UTC", "France stepped in 12:02 PM UTC", "board changed: BEL given to France 12:02 PM UTC" ])
   end
 
   it "has no History section on the host page of a reopened game, and the reopening's row holds what its removed phase held (AC-1.7)" do
