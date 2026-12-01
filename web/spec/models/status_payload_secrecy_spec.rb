@@ -119,7 +119,7 @@ RSpec.describe "The status payload", type: :channel do
   end
 
   it "has the same payloads, in the same count and order, whatever the orders are (AC-3.2)" do
-    expect(quiet.size).to eq(5)
+    expect(quiet.size).to eq(6) # a join sends a snapshot too (spec 048 AC-1.5)
     expect(busy).to eq(quiet)
   end
 

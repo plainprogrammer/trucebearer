@@ -104,8 +104,9 @@ RSpec.describe "Seat status broadcast" do
     expect(state_of(payloads.last, "england")).to eq("Not submitted")
 
     france = game.take_seat!("france").first
+    expect(payloads.size).to eq(3) # the join sends one (spec 048 AC-1.5)
     game.reissue_seat!(france)
-    expect(payloads.size).to eq(2)
+    expect(payloads.size).to eq(3)
   end
 
   it "sends one broadcast at a reveal, all seven Not submitted, and none for a reveal that finds the phase done (AC-2.5)" do

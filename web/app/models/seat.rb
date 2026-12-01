@@ -5,6 +5,8 @@ class Seat < ApplicationRecord
   has_many :submissions, dependent: :destroy
   has_many :step_ins, dependent: :restrict_with_exception # the host's entries into this seat (spec 026): a record, never deleted; the rows hold no order
 
+  scope :held, -> { where.not(held_since: nil) }
+
   class Refusal < StandardError; end # the message is the sentence the player sees
   class Stale < StandardError; end # the seat's token digest changed while a save was running (spec 022 D9)
 
@@ -37,6 +39,9 @@ class Seat < ApplicationRecord
   NOTHING_TO_ORDER = "You have nothing to order in this phase.".freeze # a Submit from a seat that has nothing to order (spec 046 D7)
 
   Saved = Data.define(:changed, :submitted)
+
+  # An unheld seat has no token and no held_since (spec 048 D1, D7); the table's check constraint keeps the two together.
+  def held? = held_since.present?
 
   # This seat's own orders for a phase, { "lon" => order }. With save_orders! and clear_orders!, the only way anything
   # outside Phase reads or writes saved orders (spec 022 FR-9).
