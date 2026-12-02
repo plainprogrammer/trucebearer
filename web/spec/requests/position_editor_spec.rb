@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 027 Stories 1 to 4 and 7: the host's position editor, at the request level.
+# The host's position editor, at the request level.
 RSpec.describe "The position editor", type: :request do
   include RulesHelpers
 

@@ -173,13 +173,13 @@ RSpec.describe "Revealing a phase", type: :request do
         [ "GET", "/games/:public_id/host/phases/:number/reopen" ], [ "POST", "/games/:public_id/host/phases/:number/reopen" ],
         # The host ends the game by a draw (the confirmation and the draw); it removes only the open phase, never a revealed one, and it is the host's only way to do that.
         [ "GET", "/games/:public_id/host/phases/:number/draw" ], [ "POST", "/games/:public_id/host/phases/:number/draw" ],
-        # Spec 049: a seat's board flag, and the host's dismissal of one by its id; neither touches a phase.
+        # A seat's board flag, and the host's dismissal of one by its id; neither touches a phase.
         [ "POST", "/games/:public_id/phases/:number/board-flag" ], [ "POST", "/games/:public_id/host/phases/:number/board-flags/:id/dismiss" ],
         # The step-in confirmation and its record carry the phase number, and neither touches a phase.
         [ "GET", "/games/:public_id/host/seats/:power/phases/:number/step-in" ], [ "POST", "/games/:public_id/host/seats/:power/phases/:number/step-in" ],
         [ "GET", "/games/:public_id/host/seats/:power/phases/:number/orders" ], [ "PUT", "/games/:public_id/host/seats/:power/phases/:number/orders" ],
         [ "GET", "/games/:public_id/host/seats/:power/phases/:number/orders/:province" ],
-        # Spec 027: the position editor changes the open phase's position and nothing else; no route reopens, undoes or deletes a phase.
+        # The position editor changes the open phase's position and nothing else; no route reopens, undoes or deletes a phase.
         [ "GET", "/games/:public_id/host/phases/:number/position" ], [ "GET", "/games/:public_id/host/phases/:number/position/units/new" ],
         [ "POST", "/games/:public_id/host/phases/:number/position/units" ], [ "GET", "/games/:public_id/host/phases/:number/position/units/:province" ],
         [ "PATCH", "/games/:public_id/host/phases/:number/position/units/:province" ], [ "DELETE", "/games/:public_id/host/phases/:number/position/units/:province" ],

@@ -60,7 +60,7 @@ RSpec.describe "Style guide", type: :request do
       expect(page.css("[id]").map { |node| node["id"] }.tally.values.max).to eq(1)
     end
 
-    it "shows the segmented toggle: a legend and exactly one checked radio in each sample (spec 027 AC-9.4)" do
+    it "shows the segmented toggle: a legend and exactly one checked radio in each sample" do
       samples = page.css("section[data-component=segmented] fieldset.segmented")
 
       expect(samples.size).to be >= 2
@@ -288,7 +288,7 @@ RSpec.describe "Style guide", type: :request do
       expect(writers.call("event-log__row")).to eq([ "app/views/histories/_event_log.html.erb" ]) # the row's li is written by the log alone
     end
 
-    it "shows the board check as the form, an open flag, one ended by an edit and one dismissed, through its partials (spec 049 AC-9.1)" do
+    it "shows the board check as the form, an open flag, one ended by an edit and one dismissed, through its partials" do
       section = page.at_css("section[data-component=board-check]")
       samples = section.css("section.board-check")
 
@@ -304,7 +304,7 @@ RSpec.describe "Style guide", type: :request do
       expect(samples[3].at_css("form")).not_to be_nil
     end
 
-    it "shows the drift flag with a note and without one, through its partial (spec 049 AC-9.1)" do
+    it "shows the drift flag with a note and without one, through its partial" do
       blocks = page.css("section[data-component=drift-flag] .drift-flag")
 
       expect(blocks.size).to eq(2)

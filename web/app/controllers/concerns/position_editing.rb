@@ -1,4 +1,4 @@
-# What the four position-editor controllers share (spec 027 D1, D6, D8): the host check, the phase check, the headers, the "Choose ..."
+# What the four position-editor controllers share: the host check, the phase check, the headers, the "Choose ..."
 # checks that run before any gem call, and the answer to one edit.
 module PositionEditing
   extend ActiveSupport::Concern
@@ -58,7 +58,7 @@ module PositionEditing
   def coast!(value) = value.blank? ? nil : choose!(value, RulesEngine.coasts, "Choose a coast.")
 
   # Applies one edit and answers: a redirect with the banner, or the form again with the sentence (422). `form` is the template to
-  # draw again. A vanished unit is the stranger response (spec 027 D7).
+  # draw again. A vanished unit is the stranger response.
   def edit!(form)
     row = @game.edit_position!(@phase.number, yield)
     cleared = row.clears_orders?(@phase.position.phase) ? "Saved orders for this phase were cleared." : "Orders are kept."

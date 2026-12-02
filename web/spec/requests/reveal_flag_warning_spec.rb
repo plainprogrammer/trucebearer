@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# Spec 171 Stories 1 and 2: the reveal screen names each open board flag above the reveal button, and the reveal still works.
+# The reveal screen names each open board flag above the reveal button, and the reveal still works.
 RSpec.describe "The reveal screen's flag warning", type: :request do
   include ResultsFixtures
 
@@ -23,7 +23,7 @@ RSpec.describe "The reveal screen's flag warning", type: :request do
   def flag_for(session, note = nil) = session.post("/games/#{id}/phases/1/board-flag", params: { flag: { note: note } })
   def warning_html = page.css(".confirm__body section").map(&:to_html).join
 
-  it "names the flag, the note, the editor and Dismiss, above Reveal orders (AC-1.1)" do
+  it "names the flag, the note, the editor and Dismiss, above Reveal orders" do
     flag_for(france, "My fleet is in Gascony")
 
     host.get reveal_path
@@ -41,7 +41,7 @@ RSpec.describe "The reveal screen's flag warning", type: :request do
     expect(html.index("drift-flag")).to be < html.index("Reveal orders")
   end
 
-  it "draws one block for each open flag, in power order, under one heading (AC-1.2)" do
+  it "draws one block for each open flag, in power order, under one heading" do
     flag_for(france)
     flag_for(england)
 
@@ -51,7 +51,7 @@ RSpec.describe "The reveal screen's flag warning", type: :request do
     expect(blocks.map { |block| block.at_css(".banner").text.squish[/\AWarning: (\w+)/, 1] }).to eq(%w[England France])
   end
 
-  it "draws nothing with no flag, or with only an ended one (AC-1.3)" do
+  it "draws nothing with no flag, or with only an ended one" do
     host.get reveal_path
     expect(page.css(".confirm__body h2")).to be_empty
     expect(blocks).to be_empty
@@ -69,7 +69,7 @@ RSpec.describe "The reveal screen's flag warning", type: :request do
     expect(blocks).to be_empty
   end
 
-  it "escapes a note that holds markup (AC-1.4)" do
+  it "escapes a note that holds markup" do
     flag_for(france, "<script>alert(1)</script>")
 
     host.get reveal_path
@@ -78,7 +78,7 @@ RSpec.describe "The reveal screen's flag warning", type: :request do
     expect(blocks.sole.text).to include("<script>alert(1)</script>")
   end
 
-  it "draws the same section whatever France has ordered (AC-1.5)" do
+  it "draws the same section whatever France has ordered" do
     flag_for(france, "Check Brest")
     host.get reveal_path
     before = warning_html
@@ -91,7 +91,7 @@ RSpec.describe "The reveal screen's flag warning", type: :request do
     expect(warning_html).to eq(before)
   end
 
-  it "sends no-store and the Turbo no-cache meta to the host, and the stranger response to anyone else (AC-1.6)" do
+  it "sends no-store and the Turbo no-cache meta to the host, and the stranger response to anyone else" do
     flag_for(france, "my-secret-note")
 
     host.get reveal_path
@@ -107,7 +107,7 @@ RSpec.describe "The reveal screen's flag warning", type: :request do
     end
   end
 
-  it "reveals with a flag open, writes no ending, and shows the next phase no flag (AC-2.1)" do
+  it "reveals with a flag open, writes no ending, and shows the next phase no flag" do
     flag_for(france, "Check Brest")
 
     host.post reveal_path
@@ -125,7 +125,7 @@ RSpec.describe "The reveal screen's flag warning", type: :request do
     expect(blocks).to be_empty
   end
 
-  it "keeps the reveal form as it is with a flag open (AC-2.2)" do
+  it "keeps the reveal form as it is with a flag open" do
     host.get reveal_path
     plain = page.at_css(".confirm__actions form")
     plain_fields = plain.css("input, button").map { |el| el["name"] || el.text.squish }

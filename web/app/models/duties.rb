@@ -30,7 +30,7 @@ class Duties
     end
   end
 
-  # The power's own dislodged units, for the seat page's board list (spec 049 D1); empty outside a retreat phase.
+  # The power's own dislodged units, for the seat page's board list; empty outside a retreat phase.
   def dislodged_units = kind == :retreat ? dislodged : []
 
   # Dislodged units whose only legal order is the disband.

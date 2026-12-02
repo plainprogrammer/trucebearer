@@ -108,7 +108,7 @@ RSpec.describe "Order secrecy", type: :request do
       [ seat, game.reissue_seat!(seat) ] # a reissue row is in the history before any baseline
     end
     let!(:france_seat_and_token) { game.take_seat!("france") }
-    # A position edit is in the history before any baseline (spec 027 AC-7.6). An owner edit keeps orders, so England's orders stay what the examples set.
+    # A position edit is in the history before any baseline. An owner edit keeps orders, so England's orders stay what the examples set.
     let!(:position_edit) { game.edit_position!(1, { "action" => "owner_set", "center" => "bel", "to" => "germany" }) }
     let(:england_seat) { england_seat_and_token.first }
     let(:phase) { game.current_phase }
@@ -152,7 +152,7 @@ RSpec.describe "Order secrecy", type: :request do
       expect(history.css("[data-event-log] > li").map { |row| reading_text(row) }.join(" ")).to include("reissued").and include("stepped in")
     end
 
-    it "has a position edit in the history page the sweep compares (spec 027 AC-7.6)" do
+    it "has a position edit in the history page the sweep compares" do
       position_edit
       created.session.get "/games/#{id}/history"
       history = Nokogiri::HTML5(created.session.response.body).at_css("[data-open-block]")

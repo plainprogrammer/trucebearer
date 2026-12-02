@@ -1,6 +1,6 @@
-# The host's "Dismiss" on a flag banner (spec 049 D5, D9). Host only; the flag is addressed by its id, never by its power.
+# The host's "Dismiss" on a flag banner. Host only; the flag is addressed by its id, never by its power.
 class BoardFlagDismissalsController < ApplicationController
-  RETURN_TO_REVEAL = "reveal".freeze # the one value of return_to the server honors (spec 171 D3); a switch, never a destination
+  RETURN_TO_REVEAL = "reveal".freeze # the one value of return_to the server honors; a switch, never a destination
 
   before_action :require_host
   before_action :no_store
@@ -24,7 +24,7 @@ class BoardFlagDismissalsController < ApplicationController
 
   private
 
-  # The reveal screen when the dismissal came from it and the phase is still open (spec 171 D3); otherwise the host page, as before.
+  # The reveal screen when the dismissal came from it and the phase is still open; otherwise the host page, as before.
   def back(text, open_phase: nil)
     flash[:banner] = { "kind" => "info", "text" => text }
     from_reveal = open_phase && params[:return_to] == RETURN_TO_REVEAL

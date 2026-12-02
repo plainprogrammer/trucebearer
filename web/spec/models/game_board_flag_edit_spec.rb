@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 049 Story 4 (D5): a board edit ends the open flags of the powers it touches, in its own transaction.
+# A board edit ends the open flags of the powers it touches, in its own transaction.
 RSpec.describe "A board edit and the open flags", type: :model do
   let(:game) { Game.start!(host: host_account, power: "germany").game }
   let!(:france) { game.take_seat!("france").first }
@@ -8,7 +8,7 @@ RSpec.describe "A board edit and the open flags", type: :model do
 
   def add(power = "france", province = "bur") = { "action" => "unit_added", "power" => power, "type" => "army", "province" => province, "coast" => nil }
 
-  it "ends the flag as an edit, at the edit record's time, when a unit of its power is added (AC-4.1)" do
+  it "ends the flag as an edit, at the edit record's time, when a unit of its power is added" do
     flag = game.flag_board!(france, 1, "x")
 
     row = game.edit_position!(1, add)
@@ -16,7 +16,7 @@ RSpec.describe "A board edit and the open flags", type: :model do
     expect(flag.reload).to have_attributes(cleared_by: "edit", cleared_at: row.created_at)
   end
 
-  it "ends it when a unit of the power is moved and when one is removed (AC-4.1)" do
+  it "ends it when a unit of the power is moved and when one is removed" do
     moved = game.flag_board!(france, 1, nil)
     game.edit_position!(1, { "action" => "unit_moved", "from" => "par", "to" => "bur", "to_coast" => nil })
     expect(moved.reload.cleared_by).to eq("edit")
@@ -26,7 +26,7 @@ RSpec.describe "A board edit and the open flags", type: :model do
     expect(removed.reload.cleared_by).to eq("edit")
   end
 
-  it "ends both flags when a center changes from one power to another, and only the old owner's when it is set to nobody (AC-4.2)" do
+  it "ends both flags when a center changes from one power to another, and only the old owner's when it is set to nobody" do
     game.edit_position!(1, { "action" => "owner_set", "center" => "bel", "to" => "england" })
     france_flag = game.flag_board!(france, 1, nil)
     england_flag = game.flag_board!(england, 1, nil)
@@ -41,7 +41,7 @@ RSpec.describe "A board edit and the open flags", type: :model do
     expect(other.reload.cleared_at).to be_nil
   end
 
-  it "leaves the flag open for an edit of another power, and for a season and year edit (AC-4.3)" do
+  it "leaves the flag open for an edit of another power, and for a season and year edit" do
     flag = game.flag_board!(france, 1, nil)
 
     game.edit_position!(1, add("england", "wal"))
@@ -50,7 +50,7 @@ RSpec.describe "A board edit and the open flags", type: :model do
     expect(flag.reload.cleared_at).to be_nil
   end
 
-  it "leaves the flag open for an edit that is refused or changes nothing (AC-4.4)" do
+  it "leaves the flag open for an edit that is refused or changes nothing" do
     flag = game.flag_board!(france, 1, nil)
 
     expect { game.edit_position!(1, add("france", "par")) }.to raise_error(RulesEngine::EditRefused) # Paris already holds a unit
@@ -59,7 +59,7 @@ RSpec.describe "A board edit and the open flags", type: :model do
     expect(flag.reload.cleared_at).to be_nil
   end
 
-  it "rolls the ending back with the edit when the edit fails after it (AC-4.5)" do
+  it "rolls the ending back with the edit when the edit fails after it" do
     flag = game.flag_board!(france, 1, nil)
     before = game.current_phase.position.to_h
     allow_any_instance_of(Seat).to receive(:clear_orders!).and_raise(ActiveRecord::StatementInvalid) # rubocop:disable RSpec/AnyInstance
@@ -71,7 +71,7 @@ RSpec.describe "A board edit and the open flags", type: :model do
     expect(PositionEdit.count).to eq(0)
   end
 
-  it "does not change what the edit does to saved orders or the status stream (AC-4.6)" do
+  it "does not change what the edit does to saved orders or the status stream" do
     phase = game.current_phase
     france.save_orders!(phase, { "par" => JSON.generate("format" => 1, "type" => "hold", "power" => "france", "at" => "par") }, submit: true)
     flag = game.flag_board!(france, 1, nil)
@@ -86,7 +86,7 @@ RSpec.describe "A board edit and the open flags", type: :model do
     expect(PositionEdit.sole.clears_orders?).to be(true)
   end
 
-  it "keeps the saved orders for an owner edit in a movement phase, with a flag ended (AC-4.6)" do
+  it "keeps the saved orders for an owner edit in a movement phase, with a flag ended" do
     phase = game.current_phase
     france.save_orders!(phase, { "par" => JSON.generate("format" => 1, "type" => "hold", "power" => "france", "at" => "par") }, submit: true)
     flag = game.flag_board!(france, 1, nil)
@@ -98,7 +98,7 @@ RSpec.describe "A board edit and the open flags", type: :model do
     expect(france.submitted?(phase)).to be(true)
   end
 
-  it "takes a new flag after an ending and leaves the old row unchanged (AC-4.7)" do
+  it "takes a new flag after an ending and leaves the old row unchanged" do
     old = game.flag_board!(france, 1, "old")
     game.edit_position!(1, add)
     ended = old.reload.attributes
@@ -109,7 +109,7 @@ RSpec.describe "A board edit and the open flags", type: :model do
     expect(old.reload.attributes).to eq(ended)
   end
 
-  it "answers the powers an edit touches (D5)" do
+  it "answers the powers an edit touches" do
     expect(PositionEdit.new(detail: { "action" => "unit_added", "power" => "france", "type" => "army", "province" => "bur", "coast" => nil }).powers).to eq([ "france" ])
     expect(PositionEdit.new(detail: { "action" => "owner_set", "center" => "bel", "from" => "england", "to" => nil }).powers).to eq([ "england" ])
     expect(PositionEdit.new(detail: { "action" => "date_set", "from_season" => "spring", "from_year" => 1901, "to_season" => "fall", "to_year" => 1901 }).powers).to eq([])

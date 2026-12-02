@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 027 D5, AC-8.1, AC-8.2: the engine's edit methods. The gem decides what is possible; the reason of a refusal is found by
+# The engine's edit methods. The gem decides what is possible; the reason of a refusal is found by
 # build stage and the documented map queries, never from the gem's message text.
 RSpec.describe RulesEngine, "position edits" do
   include RulesHelpers
@@ -85,7 +85,7 @@ RSpec.describe RulesEngine, "position edits" do
     end
   end
 
-  describe "refusals, each with the reason of D5 (AC-8.2)" do
+  describe "refusals, each with the reason of D5" do
     it "refuses a fleet inland, an army at sea, a coast an army can't have, and a fleet with no coast" do
       expect(refusal { RulesEngine.add_unit(start, power: "germany", type: "fleet", province: "mun", coast: nil) }.reason).to eq(:fleet_inland)
       expect(refusal { RulesEngine.add_unit(start, power: "england", type: "army", province: "nth", coast: nil) }.reason).to eq(:army_at_sea)

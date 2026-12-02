@@ -31,7 +31,7 @@ RSpec.describe "Who writes and broadcasts the status" do
     expect(text.call(Rails.root.join("app/models/seat.rb").to_s)[/def save_orders!.*?\n  end\n/m]).to include("broadcast_seat_status")
     expect(text.call(Rails.root.join("app/models/phase.rb").to_s)[/def reveal!.*?\n  end\n/m]).to include("broadcast_seat_status")
     expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def reissue_seat!.*?\n  end\n/m]).to include("broadcast_seat_status")
-    expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def edit_position!.*?\n  end\n/m]).to include("broadcast_seat_status") # spec 027 AC-7.9
+    expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def edit_position!.*?\n  end\n/m]).to include("broadcast_seat_status")
     expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def take_seat!.*?\n  end\n/m]).to include("broadcast_seat_status")
     expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def reopen_latest!.*?\n  end\n/m]).to include("broadcast_seat_status")
     # And nowhere else: one call in Seat, one in Phase, and in Game the definition and four calls (a join, the reissue, a position edit and a reopening).

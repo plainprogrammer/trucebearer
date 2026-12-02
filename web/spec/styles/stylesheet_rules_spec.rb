@@ -156,7 +156,7 @@ RSpec.describe "Stylesheet rules" do
     expect(joined + block.bytesize).to be <= 150
   end
 
-  it "keeps the board check's rule within its 400 bytes, under its own comment (spec 049 D13, AC-9.2)" do
+  it "keeps the board check's rule within its 400 bytes, under its own comment" do
     css = File.read(File.join(Stylesheets::DIR, "components.css")) # the raw file: the comment is what finds the block
     block = css[/^  \/\* ---- Board check \(#49\)[^\n]* ---- \*\/.*?(?=\n  \/\* ----|\n\}|\z)/m].to_s
 

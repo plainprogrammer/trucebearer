@@ -1,4 +1,4 @@
-# Setting who owns a supply center (spec 027 D1, D6). "Nobody" removes the owner.
+# Setting who owns a supply center. "Nobody" removes the owner.
 class PositionOwnersController < ApplicationController
   include PositionEditing
 

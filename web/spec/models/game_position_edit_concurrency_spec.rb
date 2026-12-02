@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 027 D7, AC-7.12: two edits at once, on two real database connections. The second is built from the first's stored position.
+# Two edits at once, on two real database connections. The second is built from the first's stored position.
 RSpec.describe Game, "#edit_position! under concurrent requests" do
   include RulesHelpers
 

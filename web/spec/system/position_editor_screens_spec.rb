@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 027 Story 9: the editor's pages at 360 pixels, with no sideways scroll, controls of at least 44 pixels, the primary button in view,
+# The editor's pages at 360 pixels, with no sideways scroll, controls of at least 44 pixels, the primary button in view,
 # and the segmented toggle working by tap and by keyboard. SCREENSHOTS=<dir> also writes the eight screenshots of D10.
 RSpec.describe "The position editor screens", type: :system do
   include RulesHelpers
@@ -28,7 +28,7 @@ RSpec.describe "The position editor screens", type: :system do
     expect(box["bottom"]).to be <= box["height"], "#{text} is below the first screen"
   end
 
-  it "walks the host through every edit and shows France its notice (AC-9.1 to AC-9.3)" do
+  it "walks the host through every edit and shows France its notice" do
     started = Game.start!(host: host_account, power: "germany")
     game = started.game
     id = game.public_id
@@ -53,7 +53,7 @@ RSpec.describe "The position editor screens", type: :system do
       button_in_view("Add unit")
       screenshot("02-add-unit")
 
-      # The segmented toggle: a tap selects, the radio is the real control, a keyboard focus shows the ring (AC-9.2).
+      # The segmented toggle: a tap selects, the radio is the real control, a keyboard focus shows the ring.
       expect(find("input[value=army]", visible: :all)).to be_checked
       find(".segmented__label", text: "Fleet").click
       expect(find("input[value=fleet]", visible: :all)).to be_checked

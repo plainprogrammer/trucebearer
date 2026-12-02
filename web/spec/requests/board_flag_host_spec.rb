@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# Spec 049 Story 3: the host's banner for each open flag, and Dismiss.
+# The host's banner for each open flag, and Dismiss.
 RSpec.describe "The host's flag banner", type: :request do
   include ResultsFixtures
 
@@ -23,7 +23,7 @@ RSpec.describe "The host's flag banner", type: :request do
   def dismiss_path(flag, number = 1) = "/games/#{id}/host/phases/#{number}/board-flags/#{flag.id}/dismiss"
   def banner_texts(session = host) = page(session).css(".banner").map { |banner| banner.text.squish }
 
-  it "names the power, the time and the note, and offers the editor and Dismiss (AC-3.1)" do
+  it "names the power, the time and the note, and offers the editor and Dismiss" do
     flag_for(france, "My fleet is in Gascony")
 
     host.get "/games/#{id}/host"
@@ -38,7 +38,7 @@ RSpec.describe "The host's flag banner", type: :request do
     expect(form.at_css("button").text.squish).to eq("Dismiss")
   end
 
-  it "draws no note line when the flag has none (AC-3.1)" do
+  it "draws no note line when the flag has none" do
     flag_for(france)
 
     host.get "/games/#{id}/host"
@@ -46,7 +46,7 @@ RSpec.describe "The host's flag banner", type: :request do
     expect(blocks.sole.text).not_to include("Note:")
   end
 
-  it "draws one block for each open flag, in power order (AC-3.2)" do
+  it "draws one block for each open flag, in power order" do
     flag_for(france)
     flag_for(england)
 
@@ -55,7 +55,7 @@ RSpec.describe "The host's flag banner", type: :request do
     expect(blocks.map { |block| block.at_css(".banner").text.squish[/\AWarning: (\w+)/, 1] }).to eq(%w[England France])
   end
 
-  it "draws nothing with no flag, or with only an ended one (AC-3.3)" do
+  it "draws nothing with no flag, or with only an ended one" do
     host.get "/games/#{id}/host"
     expect(blocks).to be_empty
 
@@ -65,7 +65,7 @@ RSpec.describe "The host's flag banner", type: :request do
     expect(blocks).to be_empty
   end
 
-  it "shows no other seat's page or message a trace of the flag or its note, and shows the host's own pages and the flagging seat's page (AC-3.4, spec 171)" do
+  it "shows no other seat's page or message a trace of the flag or its note, and shows the host's own pages and the flagging seat's page" do
     flag_for(france, "my-secret-note")
 
     [ [ england, "/games/#{id}" ], [ england, "/games/#{id}/phases/1/orders" ] ].each do |session, path|
@@ -76,11 +76,11 @@ RSpec.describe "The host's flag banner", type: :request do
     france.get "/games/#{id}"
     expect(france.response.body).to include("my-secret-note") # its own page shows its own flag
     host.get "/games/#{id}/host/phases/1/reveal"
-    expect(host.response.body).to include("my-secret-note") # the host's reveal screen warns of the flag (spec 171)
+    expect(host.response.body).to include("my-secret-note") # the host's reveal screen warns of the flag
     expect(host.response.body).to include("drift-flag")
   end
 
-  it "ends the flag as dismissed, says so, keeps the board and the orders, and tells the seat (AC-3.5)" do
+  it "ends the flag as dismissed, says so, keeps the board and the orders, and tells the seat" do
     flag_for(france, "x")
     flag = BoardFlag.sole
     before = game.current_phase.position.to_h
@@ -102,7 +102,7 @@ RSpec.describe "The host's flag banner", type: :request do
     expect(page(france).at_css("section.board-check form")).not_to be_nil
   end
 
-  it "writes nothing for a flag already ended, or an id that names no flag of this game (AC-3.6)" do
+  it "writes nothing for a flag already ended, or an id that names no flag of this game" do
     flag_for(france)
     flag = BoardFlag.sole
     flag.end!("edit", Time.current)
@@ -117,7 +117,7 @@ RSpec.describe "The host's flag banner", type: :request do
     expect(banner_texts.join).to include("That flag was already cleared.")
   end
 
-  it "is the stranger response for a seat, a stranger, another game's host, and a number or id that is not digits (AC-3.7)" do
+  it "is the stranger response for a seat, a stranger, another game's host, and a number or id that is not digits" do
     flag_for(france)
     flag = BoardFlag.sole
     other = create_game(power: "italy")
@@ -137,7 +137,7 @@ RSpec.describe "The host's flag banner", type: :request do
     expect(flag.reload.cleared_at).to be_nil
   end
 
-  it "answers a revealed phase, a removed phase and an over game without writing (AC-3.7)" do
+  it "answers a revealed phase, a removed phase and an over game without writing" do
     flag_for(france)
     flag = BoardFlag.sole
 
@@ -163,11 +163,11 @@ RSpec.describe "The host's flag banner", type: :request do
     expect(flag.reload.cleared_at).to be_nil
   end
 
-  it "cannot end a newer flag of the same seat through a stale banner (AC-3.8)" do
+  it "cannot end a newer flag of the same seat through a stale banner" do
     flag_for(france, "first")
     first = BoardFlag.sole
     host.get "/games/#{id}/host" # the banner the host is looking at
-    first.end!("edit", Time.current) # what a French edit does (the edit's own request spec covers it, spec 049 AC-4.1)
+    first.end!("edit", Time.current) # what a French edit does (the edit's own request spec covers it)
     flag_for(france, "second")
     second = BoardFlag.where(cleared_at: nil).sole
 
