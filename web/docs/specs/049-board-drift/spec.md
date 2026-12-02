@@ -1,7 +1,7 @@
 # Feature 049: Notice and fix board drift
 
 **Status:** Approved
-**Version:** 0.4.1
+**Version:** 0.5.0
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #49 (decision #35, recorded in `docs/architecture.md`, "Board drift")
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 0.5.0 | 2026-12-01 | Amended by #171 (the reveal screen's warning).<br>• **Open Question 1 and the Non-Goals line:** the warning is built by #171, on the reveal confirmation page.<br>• **D4:** the `.drift-flag` block is also drawn there, for each open flag of the open phase, under a heading and a sentence of its own.<br>• **D5 and D9:** a dismissal can return to the reveal screen: the Dismiss button on that screen sends `return_to` with the value `reveal`, and the server honors only that value, only while the phase is open; every other answer is as D9 says.<br>• **D9, the note's reach:** three pages, the host page's banner, the host's reveal screen and the flagging seat's own page. The reveal screen is `no-store` with the Turbo no-cache meta.<br>• **AC-3.4:** the host's reveal page is no longer among the pages that show no flag.<br>• **URLs:** the dismissal takes the optional `return_to` field. No other change |
 | 0.4.1 | 2026-12-01 | Amended by spec 043 (host accounts, #43). Where this spec says "the host cookie" or "the host link", the host is now the signed-in account that hosts the game (spec 043 D9). No behaviour changes. |
 | 0.4.0 | 2026-12-01 | Amended by spec 050 (the game history and ending a game, #50). **D11 and AC-6.4:** the reader #49 left for #50 is now a source of the history page: `Game::HISTORY_SOURCES` lists `board_flag_history`, so `host_history` holds one `:board_flag` row for each flag (a power, a time, how it ended, never the note), and a removed phase's flags show in the host-only lines. `seat_history` and the host page's own list are as before (the host page has no History list: it moved to the history page). No other change |
 | 0.3.3 | 2026-12-01 | Patch after the implementation review: the section's counts are of the units on the board, and a dislodged unit is listed apart and not counted (D1); AC-5.3a says an older reopening row is *read* as before (D10 already requires the key of every new row) |
@@ -49,7 +50,7 @@ The decision leaves four things to this spec: when a flag ends, whether the play
 - Absent players (#48). An unheld seat has no phone and so no flag; nothing here changes how absence is shown.
 - Changing the position editor's forms or its clearing of saved orders (spec 027). Only what an edit does to open flags is added (D5).
 - A live push of a new flag to the host's phone (D15).
-- Telling the host a flag is open on the reveal screen (Open Question 1).
+- Telling the host a flag is open on the reveal screen: built by #171 (Open Question 1).
 - Accounts, any change to `adjudicator/`, `.github/` or the root files.
 
 ## Users and Context
@@ -91,6 +92,7 @@ The row is the only thing written. A phone whose seat was reissued between the c
 
 **D4. The host page: a banner for each open flag.** In power order, above the host section's controls and below the phase header and notices, one block for each flag that is open (D5): a `warning` banner built from `shared/banner` that names the power and the time ("France says the board doesn't match the table (flagged at 8:42 PM UTC)."), the note in quotation marks on its own line when there is one, a muted line saying what ends it ("Fixing a unit or supply center of France clears this flag. Dismiss it if the board is right."), and two controls: "Edit the board" (a link to the position editor of the phase) and "Dismiss" (a button). The block is the new `.drift-flag` component; it is drawn by one partial, which is its only writer.
 
+- The same block is drawn on the reveal confirmation page for each open flag of the open phase (#171), with `return_to` set so Dismiss comes back there.
 - A flag that is not open draws nothing on the host page. Its record is stored for #50 (D11) and shown nowhere before it.
 - The host page of an over game shows no flag: an over game has no open phase.
 
@@ -129,7 +131,7 @@ The app does **not** record or show that the host has merely looked at the page.
 
 - **Append-only, with one allowed change.** A row is never deleted by the app, and the only change to a row is setting `cleared_at` and `cleared_by` once, from null. The model refuses every other update and any change to a row that has already ended. (A reopening that removes a phase moves its rows into its own record first, D10, as it does for the other append-only tables.)
 - **What it holds.** The seat (and so the power), the phase, the time, the note the player typed, and how and when it ended. No order, no count of orders, nobody's submitted state.
-- **The note's reach.** The note is the player's own words, read on exactly two pages: the host page's banner and the flagging seat's own page. It is not in the history reader (D11), not in the reopening's snapshot (D10), not over the cable, not in the log (D2) and not in any other seat's page. The hint tells the player not to write orders in it; it cannot stop a player who does, which is why its reach is that narrow.
+- **The note's reach.** The note is the player's own words, read on exactly three pages: the host page's banner, the host's reveal screen (#171) and the flagging seat's own page. It is not in the history reader (D11), not in the reopening's snapshot (D10), not over the cable, not in the log (D2) and not in any other seat's page. The hint tells the player not to write orders in it; it cannot stop a player who does, which is why its reach is that narrow.
 - **Why a table of its own and not a new `kind` on an existing table.** A flag has a lifecycle (open, ended) that a step-in, a reissue and a position edit lack, and specs 026 D10 and 027 D4 give the reasons against folding unlike things into one table (spec 047 D5 does the same for the reopening).
 - **Written in the transaction that causes it.** A flag is written by `flag_board!` (D3). An ending by an edit is written by `edit_position!` in its own transaction (D5). An ending by a dismissal is written by `Game#dismiss_board_flag!(number, id)`, which takes the phase lock, reads the open phase under it and compares the number as D3 does (a revealed phase: "That phase was already revealed."; a removed one: "That phase was taken back."; both as a banner on a 303 to the host page, as the position editor gives them; an over game is `game_over!`, a 303 to the host page with no banner, as the editor and the reveal give it, spec 046 AC-7.5), then ends the flag **only if** that row, by its id, belongs to the locked open phase and has no ending. Otherwise it writes nothing and the host page says "That flag was already cleared." A flag is dismissed by its id and not by its power, so a stale banner can never end a newer flag of the same seat that the host has not seen (AC-3.8).
 
@@ -191,16 +193,16 @@ The app does **not** record or show that the host has merely looked at the page.
 | Dismissing a flag already ended | `That flag was already cleared.` |
 | Dismissing in a revealed or removed phase | `That phase was already revealed.` / `That phase was taken back.` |
 
-**D15. No live push of a flag, and why. (Gate A)** A flag shows on the host page at its next load. The app has exactly two cable streams, `seat_status:<id>` and `results:<id>`. Each stream's name is game-wide and its signed name is drawn on every seat's page (`phases/_status`, `results/_live`), and each channel accepts any holder of the name (`SeatStatusChannel`, `ResultsChannel`), so a seat can subscribe to either. There is no host-only stream. A flag message on either would reach every phone, and the note (or even the fact that France flagged) would leave the host's page. Adding a host-only stream is a new channel, a new capability and a new secrecy rule (spec 024 D4); it is not part of this feature. Revisit if the playtest shows the banner is missed. The reveal-screen warning (Open Question 1) is a follow-up Issue.
+**D15. No live push of a flag, and why. (Gate A)** A flag shows on the host page at its next load. The app has exactly two cable streams, `seat_status:<id>` and `results:<id>`. Each stream's name is game-wide and its signed name is drawn on every seat's page (`phases/_status`, `results/_live`), and each channel accepts any holder of the name (`SeatStatusChannel`, `ResultsChannel`), so a seat can subscribe to either. There is no host-only stream. A flag message on either would reach every phone, and the note (or even the fact that France flagged) would leave the host's page. Adding a host-only stream is a new channel, a new capability and a new secrecy rule (spec 024 D4); it is not part of this feature. Revisit if the playtest shows the banner is missed. The reveal-screen warning (Open Question 1) was built by #171.
 
 ## URLs
 
 | Route | Method | Who | What it does |
 |---|---|---|---|
 | `/games/:public_id/phases/:number/board-flag` | POST | the seat (its own cookie) | Raises the seat's flag for the open phase (D2, D3, D7) |
-| `/games/:public_id/host/phases/:number/board-flags/:id/dismiss` | POST | the host | Ends the flag with that id as dismissed, if it is open in the open phase (D5, D9). `:id` is digits; anything else is the stranger response |
+| `/games/:public_id/host/phases/:number/board-flags/:id/dismiss` | POST | the host | Ends the flag with that id as dismissed, if it is open in the open phase (D5, D9). `:id` is digits; anything else is the stranger response. The optional field `return_to` = `reveal` (the reveal screen's Dismiss) sends the host back to the reveal page instead of the host page (#171) |
 
-No page is new. The section is on the seat page, the banners on the host page, and both routes redirect to those pages. Each is a normal form post with a meaningful URL (Hotwire Native, `web/AGENTS.md`); no JavaScript is added.
+No page is new. The section is on the seat page, the banners on the host page, and both routes redirect to those pages (a dismissal sent from the reveal screen, with `return_to` = `reveal`, redirects to the reveal page, #171). Each is a normal form post with a meaningful URL (Hotwire Native, `web/AGENTS.md`); no JavaScript is added.
 
 ## User Stories
 
@@ -240,7 +242,7 @@ No page is new. The section is on the seat page, the banners on the host page, a
 - [ ] **AC-3.1** *(a request spec)* Given France's open flag with a note When the host requests the host page Then a banner names France with the flag's time, shows the note, says "Fixing a unit or supply center of France clears this flag. Dismiss it if the board is right.", and offers "Edit the board" (to the phase's position editor) and "Dismiss".
 - [ ] **AC-3.2** Given open flags for France and England When the host page is drawn Then there are two banners, in power order.
 - [ ] **AC-3.3** Given no flag, or only an ended one When the host page is drawn Then no banner is drawn.
-- [ ] **AC-3.4** Given a flag When any other seat's page, any results page, the reveal page or any status message is drawn Then none contains the power's flag or its note. (A seat sees only its own flag, D6.)
+- [ ] **AC-3.4** Given a flag When any other seat's page, any results page or any status message is drawn Then none contains the power's flag or its note. (A seat sees only its own flag, D6; the host's reveal page shows the flag since #171, and it is a host-only page.)
 - [ ] **AC-3.5** Given an open flag When the host POSTs "Dismiss" Then the flag ends as `dismissed` at that time, the host page says "Dismissed France's flag. The board is unchanged.", the banner is gone, the board and every saved order are unchanged, and France's page says the host "looked at your flag … and left the board as it is." with the form back.
 - [ ] **AC-3.6** Given a flag an edit already ended When "Dismiss" is posted from a stale page Then nothing is written and the host page says "That flag was already cleared."; and given an id that names no flag of this game Then the same answer.
 - [ ] **AC-3.7** Given a seat, a stranger or another game's host When each POSTs a dismissal Then each gets the stranger response and nothing is written; likewise a number or an id that is not digits. Given an over game Then a 303 to the host page with no banner and nothing written. Given a phase revealed in the meantime Then "That phase was already revealed.", and given a phase a reopening removed Then "That phase was taken back.", each a 303 to the host page with nothing written.
@@ -324,7 +326,7 @@ Nothing here reads an order or sends anything over the cable (D12).
 ### Security
 - Both routes check the cookie first and give the stranger response to anyone else (spec 021 D4). A flag is addressed by the cookie's seat, never by a seat or power in the request, so a seat cannot flag for another. A dismissal names a flag id and acts only for the host cookie of that game, and only on a flag of that game's open phase.
 - The note is escaped by the framework everywhere it is drawn, is at most 140 characters, and has no markup path.
-- Every page carries what the pages around them carry: `Cache-Control: no-store`, the Turbo no-cache meta and `Referrer-Policy: no-referrer` for the seat page and the host page.
+- Every page carries what the pages around them carry: `Cache-Control: no-store`, the Turbo no-cache meta and `Referrer-Policy: no-referrer` for the seat page and the host page; the host's reveal page carries `no-store` and the Turbo meta too (#171).
 
 ### Reliability
 - A flag, a dismissal and an edit that ends a flag are each one transaction under the phase lock; a failed write leaves everything as it was.
@@ -358,7 +360,7 @@ Nothing here reads an order or sends anything over the cable (D12).
 
 ## Open Questions
 
-1. **A warning on the reveal screen when a flag is open.** The reveal is the moment a wrong board costs the most. **Decided at Gate A:** a follow-up Issue, named in the pull request. It edits spec 022 and spec 046's reveal screen, and this spec stays on the seat page and the host page.
+1. **A warning on the reveal screen when a flag is open.** The reveal is the moment a wrong board costs the most. **Decided at Gate A:** a follow-up Issue, named in the pull request. It edits spec 022's reveal screen, and this spec stays on the seat page and the host page. **Built by #171**, whose spec 171 holds the decisions.
 2. **Flag rows in the host page's History list.** **Decided at Gate A:** left to #50, which owns the page and the event shape (D11).
 
 ## Out of Scope (Future Considerations)

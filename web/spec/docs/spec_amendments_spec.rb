@@ -673,6 +673,35 @@ RSpec.describe "Spec amendments" do
     expect(spec[/## Known limits.*/m]).to include("retreat that was never played")
   end
 
+  it "records the reveal screen's flag warning in spec 049's and spec 022's changelogs (#171)" do
+    spec49, row49 = row_of_issue("049-board-drift", "#171")
+    expect(row49).to start_with("| 0.5.0 |")
+    expect(row49).to include("Open Question 1").and include("D4").and include("D5").and include("D9").and include("AC-3.4").and include("return_to")
+    expect(row49).not_to match(/spec \d{3}/) # no older spec by number: the finders for "spec 043" and the rest keep finding their own rows
+    expect(spec49[/\*\*Version:\*\* (\d+\.\d+\.\d+)/, 1]).to eq("0.5.0")
+    expect(spec49).to match(/\*\*AC-3\.4\*\*[^\n]*the host's reveal page/)
+    expect(spec49).to include("built by #171")
+
+    spec22, row22 = row_of_issue("022-phase-lifecycle", "#171")
+    expect(row22).to start_with("| 1.20.0 |")
+    expect(row22).to include("reveal").and include("no-store")
+    expect(row22).not_to match(/spec \d{3}/)
+    expect(spec22[/\*\*Version:\*\* (\d+\.\d+\.\d+)/, 1]).to eq("1.20.0")
+  end
+
+  it "lists the reveal screen as a place the drift flag is drawn, and notes the flag in the reveal's secrecy classification (#171)" do
+    doc = File.read(File.expand_path("../../docs/design-system.md", __dir__))
+    row = doc.lines.find { |l| l.include?("`.drift-flag`") && l.include?("#49") && l.match?(/built/i) }
+    expect(row).to include("board_flags/_drift_flag").and include("reveal screen").and include("#171")
+
+    routes = File.read(File.expand_path("../support/secrecy_routes.rb", __dir__))
+    expect(routes.lines.find { |l| l.include?("GET /games/:public_id/host/phases/:number/reveal") }).to include("spec 171")
+    expect(routes.lines.find { |l| l.include?("board-flags/:id/dismiss") }).to include("return_to").and include("spec 171")
+
+    changelog = File.read(File.expand_path("../../CHANGELOG.md", __dir__))
+    expect(changelog[/## Unreleased.*?(?=\n## \d)/m].to_s).to include("#171")
+  end
+
   # Spec 043 AC-11.1: the host is an account now, and fourteen older specs say "the host cookie" or "the host link". Each has one changelog row, found by the
   # text "spec 043", at the next free version for it, and the spec's version line has reached it. The rows name the sections they change and no older
   # amendment by number, so the finders above keep finding their own rows.

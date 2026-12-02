@@ -1,7 +1,9 @@
 <% content_for :title, "Reveal #{@phase.title}" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 
 <%= render layout: "shared/confirm", locals: { title: "Reveal #{@phase.title}?", confirm_label: "Reveal orders",
       confirm_path: game_reveal_path(@game.public_id, @phase.number), cancel_path: game_host_path(@game.public_id) } do %>
+  <%= render "board_flags/flag_warning", flags: @flags, game: @game, phase: @phase %>
   <p>Orders for <%= @phase.title %> are locked and adjudicated. Until the next reveal, you can reopen this phase to correct it.</p>
   <% if @pending.empty? %>
     <p><%= @nothing_to_order ? "No power has anything to order in this phase." : "Every power has submitted." %></p>

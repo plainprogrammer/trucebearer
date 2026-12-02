@@ -1,10 +1,11 @@
-<%# The host page's block for one open flag (spec 049 D4): a warning banner, the note, what ends it, and the two controls. Its only writer.
-    locals: flag, game, phase, id_prefix (optional) %>
+<%# The block for one open flag, on the host page (spec 049 D4) and the reveal screen (spec 171): a warning banner, the note, what ends it, and the two
+    controls. Its only writer. locals: flag, game, phase, return_to (optional: set, Dismiss sends return_to=reveal and comes back to the reveal screen) %>
 <% name = power_name(flag.power) %>
 <section class="drift-flag stack" aria-label="<%= name %>'s flag">
   <%= render "shared/banner", kind: "warning", text: safe_join([ "#{name} says the board doesn't match the table (flagged at ", table_time(flag.created_at), ")." ]) %>
   <% if flag.note %><p>Note: "<%= flag.note %>"</p><% end %>
   <p class="text-muted">Fixing a unit or supply center of <%= name %> clears this flag. Dismiss it if the board is right.</p>
   <%= link_to "Edit the board", game_position_path(game.public_id, phase.number), class: "button button--secondary" %>
-  <%= button_to "Dismiss", game_dismiss_board_flag_path(game.public_id, phase.number, flag.id), class: "button button--secondary" %>
+  <%= button_to "Dismiss", game_dismiss_board_flag_path(game.public_id, phase.number, flag.id), class: "button button--secondary",
+                params: (local_assigns[:return_to] ? { return_to: "reveal" } : {}) %>
 </section>

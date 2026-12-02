@@ -1,7 +1,7 @@
 # Feature 022: The phase lifecycle, open until the host reveals
 
 **Status:** Approved
-**Version:** 1.19.0
+**Version:** 1.20.0
 **Created:** 2026-11-26
 **Last Updated:** 2026-12-01
 **Issue:** #22
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.20.0 | 2026-12-01 | Amended by #171 (a warning on the reveal screen when a board flag is open). **FR-7, FR-10 and the route table:** the reveal confirmation page begins its body with a section, "The board may not match the table", when the open phase has an open board flag: a sentence and one block for each flag, with the power, the player's note, a link to the position editor and a Dismiss button that brings the host back to this page. The reveal itself is unchanged and never ends a flag. The page now sends `Cache-Control: no-store` and the Turbo no-cache meta, set after the host and open-phase checks, because it can hold a note. Nothing else changes |
 | 1.19.0 | 2026-12-01 | Amended by spec 044 (claiming a guest seat, #44). **D9:** a reissue clears the seat's claim with its token, in the same transaction, and the reissue confirmation says so when the seat is claimed | 
 | 1.18.0 | 2026-12-01 | Amended by spec 043 (host accounts, #43).<br>• **FR-9:** the route table's row for the host link ("they set a cookie and redirect") now reads: a signed-in account that hosts the game is redirected to its host page, a signed-in account with the right proof gets the claim page, and everyone else gets the stranger response. It sets no cookie.<br>• **AC-2.12 and AC-4.4:** "the host cookie" and "the host's phone with the host cookie only" read as the signed-in account that hosts the game; the host cookie proves nothing on those routes. No behaviour of theirs changes. |
 | 1.17.0 | 2026-12-01 | Amended by spec 050 (the game history and ending a game, #50).<br>• **D1 and the lifecycle sentences:** an open phase is also removed, with everything in it, when the host declares a draw: its saved orders and submissions go, its step-ins, reissues and board changes are moved into the draw's record, and the game has no open phase, so it is over. A reveal is no longer the only way a phase stops being open.<br>• **AC-4.12:** the route list also gains `GET` and `POST /games/:public_id/host/phases/:number/draw`; the draw removes the open phase, never a revealed one.<br>• **FR-9:** the route table gains the four routes of spec 050: `GET /games/:id/history`, `GET /games/:id/phases/:n/replaced/:reopening`, and `GET` and `POST /games/:id/host/phases/:n/draw`. The history and the replaced results show no order; the draw's confirmation shows one count, to the host. Everything else stands |
@@ -119,7 +120,7 @@ All under `/games/:public_id`, `format: false`, as in spec 021. The existing rou
 | `GET /host` | host | Existing page, now with the phase header, a "Reveal" button, the history and any dislodged units |
 | `GET /phases/:number/orders` | seat | The plain orders form for an open phase. A revealed phase gives the refusal page (409) |
 | `PUT /phases/:number/orders` | seat | Saves orders, optionally with `submit=1`. Parameters: `orders` (province to the order's JSON, or blank to clear), `submit` |
-| `GET /host/phases/:number/reveal` | host | The confirmation page |
+| `GET /host/phases/:number/reveal` | host | The confirmation page. With an open board flag it also warns above the button (#171), and it is `no-store` |
 | `POST /host/phases/:number/reveal` | host | The reveal |
 
 The number is matched strictly in the controller (digits only, no leading zero: `1` is a number, `01` and `1abc` are not), not by a route constraint. A number that names no phase of the game, a phase later than the open one, or is not a number, gives the stranger response (404).
