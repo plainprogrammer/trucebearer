@@ -1,0 +1,56 @@
+# How to Play with Trucebearer: storyboard
+
+Format: one scrolling page. Each chapter = title, 1–2 sentence summary, numbered steps, one short video (6–20 s, phone frame, tap dots, caption strip). Videos autoplay muted and loop when in view; controls shown.
+
+Filming: the real app through its system-spec harness, at phone width (390 CSS pixels), with the demo game "Friday Night" hosted by England. `README.md` has the steps.
+
+## Opening
+
+- **What Trucebearer does.** Your group plays on a real board. Everyone enters orders secretly on their phone, the host reveals them all at once, and the app works out what happened. No map on screen: the board on the table stays the truth.
+- **What you need.** One phone per player, a physical board, and one person with an account to host.
+- Video 0 (about 7 s): montage of join by QR, an order, the reveal and the results.
+
+## Part 1 - For everyone
+
+1. **Join a game.** Scan the host's QR code (or open /join and type the six-letter code). Tap your power. Keep the page: it's your seat.
+   - Video: camera-scan cutaway → join page → tap a power tile → seat page.
+2. **Enter your orders.** Tap a unit, choose what it does (hold, move, support, convoy), choose where. Repeat; a unit with no order holds. Tap Submit when you're done. You can change your mind until the reveal; changing an order un-submits you.
+   - Video: order screen → unit row → picker steps → back to the list with "2 of 3 units ordered" → Submit.
+3. **Wait for the table.** The status list shows who's submitted, live, without anyone's orders.
+   - Video: status rows flipping to "Submitted" as other seats finish.
+4. **Read the results.** When the host reveals, every phone refreshes to the results: each order and what happened to it, plus dislodged units. Move the pieces on the board to match.
+   - Video: seat page sitting → reveal arrives → results list scroll.
+5. **Retreats and builds.** After some phases you'll be asked to retreat a dislodged unit, or to build or disband after Fall. Same screens, fewer choices; if you have nothing to do, the page says why.
+   - Video: retreat picker; adjustment "Build 1" with home centers.
+6. **Flag the board.** If the pieces on the table don't match the app, tap "The board doesn't match" and add a note. The host sees it right away.
+   - Video: seat flags → (side panel) host banner appears live (#170).
+7. **Keep your seat (optional).** Sign in to claim your seat, so you can come back on any phone, and see your games on the home page.
+   - Video: claim callout → sign in → home page listing the game.
+
+## Part 2 - Hosting
+
+8. **Create a game.** Sign in, tap New game, optionally name it, take your own power. You land on the host page.
+   - Video: home → New game → power tile → host page.
+9. **Get everyone in.** Show the QR code on your phone (or the shared display). Close joining when the table is full; powers nobody took stay open for stepping in.
+   - Video: host page QR card → seats filling → Close joining.
+10. **Run a phase.** Watch the status list. When the table is ready, reveal: a warning appears if a board flag is open. Results go to every phone at once.
+    - Video: host status list → Reveal → confirmation → results on host + one seat.
+11. **Help a player.** Reissue a seat's link if a phone is lost, or step into a power nobody holds to enter its orders.
+    - Video: seat row → Reissue → new QR; step-in banner.
+12. **Fix the board.** Dismiss a flag, or use the position editor to correct a unit, an owner or the date when the table and the app disagree.
+    - Video: banner → Dismiss; editor: move a unit, save, history row.
+13. **Undo and end.** Reopen the last revealed phase if something went wrong. When the table agrees on a draw, declare it; a solo win ends the game on its own. Everyone sees final standings and the full history.
+    - Video: reopen confirmation; draw → final standings; history page.
+
+## Closing
+
+- Short "Quick reference" card: the three things a player does every phase, the three things a host does.
+- Footer: About / self-hosting link. Plain body text only describes the game it supports; no board art, no rulebook text (rule sections cited by number where needed).
+
+## Decisions
+
+- Two audiences, in two parts: everyone first, then the host (2 December 2026).
+- Clips show a plain, generic phone frame, with a ring where each tap lands and a caption under the phone.
+- The demo game is "Friday Night", and the host plays England. The opening montage stays.
+- The board-flag chapter shows the seat's and the host's phones side by side, so the live banner is visible. It is filmed once live flags reach the host page (#170).
+- Retreat and build clips use fixture positions, so they follow whichever power the fixture needs.
