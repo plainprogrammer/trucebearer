@@ -4,7 +4,7 @@ require "trucebearer/adjudicator"
 require_relative "../../support/board"
 require_relative "../../support/adjusting"
 
-# TA.adjustment_counts. The first example is the first spec of the feature.
+# TA.adjustment_counts. The first example comes first.
 RSpec.describe "TA.adjustment_counts" do
   let(:six_j_one) do
     adjustment_board(units: [Board.unit(:france, :army, "par"), Board.unit(:france, :army, "pic")],

@@ -10,14 +10,14 @@ The engine asks the same few questions of a board in many places, so each is ans
 
 - **`Reach`** (`reach.rb`) answers where a unit can step, which coasts of a province a fleet can enter from the coast it stands on, whether a convoy chain joins two coastal provinces, and whether a fleet belongs to a minimal chain. It is worked out once from the map when the file loads, so the map data stays the only place adjacency is written.
 - **`Check.reason_for`** decides whether an order is legal. `TA.check`, `TA.legal_orders` and `TA.adjudicate` all call it, so a rule of checking is never written a second time and the three can't disagree. An order that gives a reason is void.
-- **`Retreats.options`** is the only place the retreat rule lives. Checking judges a retreat with it, the legal orders are a `Disband` and one `Retreat` per option, and adjudication resolves with the same call.
+- **`Retreats.destination_reason`** is the only place the retreat rule lives. `Retreats.options`, the checking of a `Retreat` and the legal orders (a `Disband` and one `Retreat` per option) all use it, and adjudication resolves with the same options, so the four can't disagree.
 - **`Adjustments`** holds the counts, the capture of centers after a fall, and the legal builds. Adjudicating an adjustment phase judges each order alone with `Check.reason_for`, then carries the legal ones out in the order given while the power's allowance lasts; the later legal ones are `:ignored`, and a build or a disband never uses a place that an earlier carried-out order used.
 
 ## Which orders a unit follows
 
 Orders are sorted out one unit at a time before anything is decided:
 
-1. Three things raise `TA::InvalidInput`, tried in this order: an argument of the wrong class, a position in the wrong phase, and one power giving two orders that name the same province in `at` (4.D.3), whether or not a unit stands there. Nothing else raises, and a rule failure never does.
+1. Two things raise `TA::InvalidInput`, tried in this order: an argument of the wrong class, and, in a movement or retreat phase only, one power giving two orders that name the same province in `at` (4.D.3), whether or not a unit stands there. An adjustment phase raises for neither of the second kind: the later legal order is `:ignored`. Nothing else raises, and a rule failure never does.
 2. An order is **void** when `Check.reason_for` gives a reason: it failed checking, its power doesn't own the unit, or no unit stands there.
 3. A unit **follows** its owner's legal order, or an **implied hold** when its owner gave none. Orders from two powers for one unit never raise: the owner's order stands and the other is void.
 
@@ -42,7 +42,7 @@ Every decision (does this move succeed, is this support cut, is this unit dislod
 
 Every decision starts unresolved. Each strength is kept as a range, from the least to the most it can still turn out to be given what is already decided, and a decision is made as soon as its range settles it, whatever else is unresolved. That repeats until nothing more can be decided. If moves remain, they depend on one another in circles: circular movement decides the circles whose routes are all sure, and the loop runs again. Whatever remains after that is the **residue**, and it is a convoy paradox (below). When nothing is undecided, every outcome, the next position and the standoffs are read from the decisions. The result never depends on the order of the orders.
 
-**Standoffs.** `standoffs` lists every province that, after the moves, holds no unit and that at least two moves into it entered on equal terms: each had a route, neither lost a head-to-head battle, and they shared the greatest prevent strength. A province that was entered, one whose own unit stays, and one whose attackers were stopped by a stronger unit or a lost head-to-head battle are not standoffs. The retreat phase needs this (6.H.6, 6.H.9, 6.H.17), and the DATC has no definition in these words, so `ruleset.md` records it.
+**Standoffs.** `standoffs` lists the provinces the retreat phase must treat as closed (6.H.6, 6.H.9, 6.H.17). The definition, which the DATC doesn't give in these words, is the row for 6.H.6 in `ruleset.md`; it is read from the same strengths: prevent strength decides whether two entries were on equal terms.
 
 ## Convoys
 
@@ -70,15 +70,15 @@ A **loop** is a set of open decisions that read one another all the way round (a
 
 **The rounds.** Find the core, turn all its core fleets into holds at once (so second-order, tied and ring paradoxes, 6.F.22 to 6.F.24 and 6.F.28, and two separate loops, 6.F.27, take one step), and go back to deciding. A turned fleet carries no move from then on. If a residue appears again, repeat. Each round turns at least one fleet that wasn't a hold, and there are finitely many fleets, so it ends. If a round finds no fleet to turn, which the sweep says never happens, the moves still undecided fail so the engine never raises.
 
-**Results of a flagged board.** A move with a lost route is `:no_route`. The convoy order of a core fleet is `:disrupted` whether or not the fleet was dislodged, and its `dislodged` flag is true only when a move dislodged it; a fleet of the same route that isn't a core fleet keeps `:given`, or `:disrupted` when a move dislodged it. A support is `:cut` or `:given` as the decisions say, so a support attacked by a convoyed move with no route is not cut by it. `paradox` stays true. For a board with `paradox` false the rule is never reached, which keeps 6.F.19, 6.F.20, 6.F.21, 6.F.25 and 6.F.29 as they are. The rule was chosen over the printed rulebook's rule (no answer for the betrayal, second-order and ring cases), the 1982 rule (it changes the five cases just named) and the all-hold rule (it fails the whole loop and never dislodges the fleet, so it differs already at 6.F.14).
+**Results of a flagged board.** A move with a lost route is `:no_route`. The convoy order of a core fleet is `:disrupted` whether or not the fleet was dislodged, and its `dislodged` flag is true only when a move dislodged it; a fleet of the same route that isn't a core fleet keeps `:given`, or `:disrupted` when a move dislodged it. A support is `:cut` or `:given` as the decisions say, so a support attacked by a convoyed move with no route is not cut by it. `paradox` stays true. For a board with `paradox` false the rule is never reached, which keeps 6.F.19, 6.F.20, 6.F.21, 6.F.25 and 6.F.29 as they are. Why this rule and not another is the row for 4.A.2 in `ruleset.md`.
 
 ## Legal orders
 
 A unit has 11,482 order values to choose from (a hold, a move to each of 81 locations, a move via convoy and a support to hold for each of 75 provinces, and a support to move and a convoy for each of 75 × 75 pairs), so `TA.legal_orders` can't try them all on every call. Filtering every candidate through `TA.check` takes 1.1 s for the starting position, and writing each rule again as a generator would let the two drift. So the generator **narrows, then checks**: it builds only candidates that could possibly be legal and keeps those `Check.reason_for` accepts. It may drop a candidate only by these four necessary conditions, each of which `Check` applies anyway:
 
-1. A move goes only to a location the unit reaches in one step, or, for an army on a coastal province, to any coastal province (a chain is then possible), since every convoy chain joins two coastal provinces.
-2. A move via convoy is for an army, and only to a province it reaches by land.
-3. A support to hold is only for a province that holds a unit; a support to move is only from a province that holds a unit and to a province the supporter reaches in one step.
-4. A convoy is only for a fleet in a sea province, from a province that holds an army, to a coastal province.
+N1. A move goes only to a location the unit reaches in one step, or, for an army on a coastal province, to any coastal province (a chain is then possible), since every convoy chain joins two coastal provinces.
+N2. A move via convoy is for an army, and only to a province it reaches by land.
+N3. A support to hold is only for a province that holds a unit; a support to move is only from a province that holds a unit and to a province the supporter reaches in one step.
+N4. A convoy is only for a fleet in a sea province, from a province that holds an army, to a coastal province.
 
 Nothing is listed without a call to `Check.reason_for`, so the list agrees with checking by construction in one direction. A narrowing that is too tight would silently drop a legal order, which is what the agreement spec exists to catch (see [`testing.md`](testing.md)). Adding or changing a narrowing is a change to this page, and that spec has to keep passing. The generator adds nothing to the rules: it only chooses which orders are worth asking `Check` about.

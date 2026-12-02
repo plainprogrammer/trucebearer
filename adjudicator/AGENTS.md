@@ -61,6 +61,7 @@ Every public class and method that `docs/interface.md` names carries YARD tags (
 Anything in `docs/interface.md` is a promise to the app.
 
 - If a pull request changes it, update `docs/interface.md`, add an entry under "Changed" in `CHANGELOG.md`, and open an Issue with the "Interface change" template so the app side knows what to do at the next upgrade.
+- `format` goes up only when an existing hash form changes. A new member of an existing set (an order type, a result symbol, a rejection reason) is an addition and leaves it at 1; a value that uses the new member can't be read by an older release of the gem.
 - Additions go under "Added". They don't need an Issue for the app.
 
 ## Releases

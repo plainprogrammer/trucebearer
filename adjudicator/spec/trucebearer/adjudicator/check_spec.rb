@@ -4,8 +4,7 @@ require "trucebearer/adjudicator"
 require_relative "../../support/board"
 require_relative "../../support/reasons_table"
 
-# TA.check: what every order needs. The first example is the first spec
-# of the feature: the starting position, England's hold and France's hold.
+# TA.check: what every order needs. The first example comes first: the starting position, England's hold and France's hold.
 RSpec.describe "TA.check" do
   let(:start) { TA::Map.classic.starting_position }
 

@@ -5,7 +5,7 @@ require_relative "../../support/board"
 require_relative "../../support/retreating"
 
 # TA.retreat_options: where a dislodged unit may retreat.
-# The first example of docs/interface.md `## Retreats` is the first spec of the feature.
+# The first example of docs/interface.md `## Retreats` comes first.
 RSpec.describe "TA.retreat_options" do
   # The movement phase of 6.H.11: France's army in Gascony takes Marseilles by convoy.
   let(:after_movement) do

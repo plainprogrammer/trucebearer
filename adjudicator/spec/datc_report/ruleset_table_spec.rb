@@ -47,7 +47,7 @@ RSpec.describe DatcReportTools::RulesetTable do
       expect(described_class.cases_named("6.H.6, 6.H.9, 6.H.17")).to eq(%w[6.H.6 6.H.9 6.H.17])
       expect(described_class.cases_named("Rulebook, 6.I.3 to 6.I.6")).to eq(%w[6.I.3 6.I.4 6.I.5 6.I.6])
       expect(described_class.cases_named("4.A.3, 5.B.9")).to eq([])
-      expect(described_class.cases_named("Our own contract choice (next phase)")).to eq([])
+      expect(described_class.cases_named("Our own contract choice (#38)")).to eq([])
     end
   end
 

@@ -273,3 +273,17 @@ RSpec.describe Trucebearer::Adjudicator::Position do
     end
   end
 end
+
+RSpec.describe "TA::Position#year" do
+  it "accepts any Integer and refuses anything else" do
+    [0, 1, 1901, 99_999, -5].each do |year|
+      position = Trucebearer::Adjudicator::Position.new(map: "classic", season: :spring, year: year, phase: :movement,
+                                                        units: [], ownership: {}, dislodged_units: [], standoffs: [])
+      expect(position.year).to eq(year)
+    end
+    expect do
+      Trucebearer::Adjudicator::Position.new(map: "classic", season: :spring, year: 1901.0, phase: :movement,
+                                             units: [], ownership: {}, dislodged_units: [], standoffs: [])
+    end.to raise_error(Trucebearer::Adjudicator::InvalidInput, /year/)
+  end
+end

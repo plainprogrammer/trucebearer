@@ -45,12 +45,14 @@ module Trucebearer
     def self.check(position, order) = Check.call(position, order)
 
     # Lists every order that is legal for one unit, in a fixed order (docs/interface.md,
-    # "Legal orders"). Empty when the position isn't in a movement phase or the unit isn't on
-    # the board.
+    # "Legal orders"). In a movement phase that is a hold, moves, supports and convoys; in a retreat
+    # phase the disband and the retreats of a dislodged unit; in an adjustment phase the disband of
+    # a unit that must go. Empty when the unit isn't on the board (or isn't one of the dislodged
+    # units of a retreat position) or has no legal order in that phase.
     #
     # @param position [Position] the position to list orders in
-    # @param unit [Unit] a unit that stands on the board in +position+
-    # @return [Array<Order>] the legal orders of +unit+, hold first; each one passes {check}
+    # @param unit [Unit] a unit that stands on the board in +position+ (a dislodged unit, in a retreat position)
+    # @return [Array<Order>] the legal orders of +unit+ in the documented order; each one passes {check}; a new Array the caller owns
     # @raise [InvalidInput] when +position+ is not a {Position} or +unit+ is not a {Unit}
     def self.legal_orders(position, unit) = LegalOrders.call(position, unit)
 

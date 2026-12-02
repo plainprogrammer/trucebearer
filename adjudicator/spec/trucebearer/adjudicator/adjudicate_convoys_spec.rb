@@ -3,7 +3,7 @@
 require "trucebearer/adjudicator"
 require_relative "../../support/adjudicating"
 
-# Convoys in TA.adjudicate : routes, disruption, the results of
+# Convoys in TA.adjudicate: routes, disruption, the results of
 # convoy orders, by_convoy, circular movement with convoys and the paradox flag. The DATC cases
 # are in spec/datc/; this file holds the small hand-built positions that show one rule each.
 RSpec.describe "TA.adjudicate: convoys" do

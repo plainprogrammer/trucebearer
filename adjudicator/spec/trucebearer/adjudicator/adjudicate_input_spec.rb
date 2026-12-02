@@ -10,7 +10,7 @@ RSpec.describe "TA.adjudicate: input, void orders and implied holds" do
   let(:adjustment) { TA::Position.from_h(start.to_h.merge("phase" => "adjustment")) }
 
   describe "what it refuses" do
-    it "no longer raises for an adjustment position" do
+    it "does not raise for an adjustment position" do
       expect { TA.adjudicate(adjustment, []) }.not_to raise_error
     end
 

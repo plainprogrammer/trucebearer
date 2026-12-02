@@ -5,8 +5,8 @@ require "trucebearer/adjudicator"
 require_relative "../../support/board"
 
 # Every Ruby example under `## Adjudicating a movement phase`, `### TA::Outcome` and
-# `### TA::Adjudication` of docs/interface.md, with the same expected values. The first example is the first spec of the feature. The
-# two examples that need a working convoy are real specs since #15.
+# `### TA::Adjudication` of docs/interface.md, with the same expected values. The first example comes first. The
+# two examples that need a working convoy are included.
 RSpec.describe "TA.adjudicate: the examples of docs/interface.md" do
   let(:start) { TA::Map.classic.starting_position }
 

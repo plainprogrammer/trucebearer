@@ -48,7 +48,7 @@ For every phase there is a slow reference in `spec/support/` that writes the rul
 
 ## Legal orders: agreement and speed
 
-- **Agreement in both directions**, over the full candidate space (11,482 orders for a unit) and not over the generator's own candidates: every listed order passes `TA.check`, and every order `TA.check` accepts is listed. It runs on sampled positions (the starting position, split coasts, a convoy chain, a non-movement phase) and on fixed-seed random boards. It runs with the ordinary suite, at about a second per 22 units.
+- **Agreement in both directions**, over the full candidate space (11,482 orders for a unit) and not over the generator's own candidates: every listed order passes `TA.check`, and every order `TA.check` accepts is listed. It runs on sampled positions (the starting position, split coasts, a convoy chain, a non-movement phase, the stress position below) and on fixed-seed random boards. It runs with the ordinary suite, at about a second per 22 units.
 - **Speed.** Targets on a development laptop: the starting position's 22 units under 100 ms, a 34-unit mid-game board under 250 ms, and a stress position (a fleet in each of the 19 seas and an army in each of the first 20 coastal provinces, 39 units) under 1 s. Absolute timings differ by machine, so the specs use coarse ceilings that can't flake (1 s and 5 s) and one relative guard in the same example: filtering every candidate through `TA.check` for the 22 starting units takes at least ten times as long as `TA.legal_orders`. That guard is what catches a fall back to filtering every candidate, and it holds on any machine. Timing uses `Process.clock_gettime(Process::CLOCK_MONOTONIC)` and the standard library only.
 
 ## The interface examples

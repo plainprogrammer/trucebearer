@@ -89,7 +89,7 @@ RSpec.describe "docs/interface.md examples: retreats" do
     expect(both.position.units).to eq([])
   end
 
-  it "no longer raises for a retreat position" do
+  it "does not raise for a retreat position" do
     expect(TA.adjudicate(retreat, []).position.dislodged_units).to eq([])
   end
 end

@@ -5,7 +5,7 @@ require_relative "../../support/board"
 require_relative "../../support/legal_positions"
 
 # TA.legal_orders: the list of the legal orders of one unit.
-# The first example of docs/interface.md `## Legal orders` is the first spec of the feature.
+# The first example of docs/interface.md `## Legal orders` comes first.
 RSpec.describe "TA.legal_orders" do
   let(:start) { TA::Map.classic.starting_position }
   let(:london_fleet) { Board.unit(:england, :fleet, "lon") }
@@ -218,10 +218,8 @@ RSpec.describe "TA.legal_orders" do
   end
 
   describe "the public surface" do
-    # #14 added adjudicate, Outcome and Adjudication;
-    # #36 added retreat_options;
-    # #37 adds the adjustment entry points;
-    # #38 adds next_phase and NextPhase.
+    # The entry points are check, legal_orders, adjudicate, retreat_options, the adjustment entry points
+    # and next_phase (docs/interface.md).
     it "adds only the entry points of 0.1.0 to 0.3.0, and keeps the generator private" do
       expect(TA.singleton_methods(false)).to contain_exactly(:check, :legal_orders, :adjudicate, :retreat_options, :adjustment_counts,
                                                       :capture_centers, :legal_builds, :next_phase)
