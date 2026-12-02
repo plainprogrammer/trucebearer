@@ -4,7 +4,11 @@
 <div class="stack">
   <h1>Edit the board</h1>
   <%= render "phases/header", phase: @phase %>
-  <p>Retreats, builds and fixes by hand. Changing where units stand clears every seat's saved orders for this phase; changing a supply center's owner, or the season and year, keeps them. Fix the board before the players order.</p>
+  <% if owner_edit_clears_orders?(@phase) %>
+    <p>Retreats, builds and fixes by hand. Changing where units stand or a supply center's owner clears every seat's saved orders for this phase; changing the season and year keeps them. Fix the board before the players order.</p>
+  <% else %>
+    <p>Retreats, builds and fixes by hand. Changing where units stand clears every seat's saved orders for this phase; changing a supply center's owner, or the season and year, keeps them. Fix the board before the players order.</p>
+  <% end %>
 
   <section class="stack" aria-labelledby="units-heading">
     <h2 id="units-heading">Units</h2>

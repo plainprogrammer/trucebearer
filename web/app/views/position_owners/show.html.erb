@@ -14,7 +14,7 @@
       <label class="field__label" for="owner-power">Owner</label>
       <%= select_tag "owner[power]", options_for_select([ [ "Choose an owner", "" ] ] + power_options + [ [ "Nobody", "nobody" ] ], field(:owner, :power)), id: "owner-power", class: "control" %>
     </div>
-    <%= render "positions/clears_note", clears: false %>
+    <%= render "positions/clears_note", clears: owner_edit_clears_orders?(@phase) %>
     <%= button_tag "Set owner", type: "submit", class: "button" %>
   <% end %>
 </div>
