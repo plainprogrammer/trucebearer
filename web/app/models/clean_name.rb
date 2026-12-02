@@ -6,8 +6,13 @@ module CleanName
   LIMIT = 40 # characters, counted after cleaning
   CONTROLS = /[\p{Cc}\p{Cf}&&[^[:space:]\u200C\u200D]]/ # control and format characters, except whitespace and the two joiners
   SPACES = /[[:space:]\u115F\u1160\u3164\uFFA0\u2800]+/ # whitespace and the blank-looking fillers
+  # A character that counts as visible: a letter, number, punctuation mark or symbol.
   VISIBLE = /[\p{L}\p{N}\p{P}\p{S}]/
 
+  # Cleans a name a person typed (see the class comment for the steps).
+  #
+  # @param value [Object] what was typed; anything but a String is no name
+  # @return [String, nil] the cleaned name, or nil for no name
   def self.call(value)
     return nil unless value.is_a?(String)
 

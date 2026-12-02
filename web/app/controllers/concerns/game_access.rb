@@ -1,10 +1,17 @@
-# Cookies, verification, the stranger response and the rate-limit helpers for every game page (docs/behavior/access.md, "Seat tokens and cookies"; docs/behavior/secrecy.md, "The stranger response").
+# Cookies, verification, the stranger response and the rate-limit helpers for every game page.
+# See docs/behavior/access.md, "Seat tokens and cookies", and docs/behavior/secrecy.md, "The stranger response".
+#
+# Included by the application controller. Its methods are private helpers of the controllers: they decide who is the host
+# (`host?`), which seat a request holds (`seat_of`), what a request without a right is shown (`stranger!`), and the cookie and
+# client-key rules the pages share. All of its methods are private, so this reference documents the module and its constants only; the methods are described by the comments above them in the source. A request is never trusted from a cookie alone; every answer is the same for a stranger.
 module GameAccess
   extend ActiveSupport::Concern
 
   included { helper_method :orders_path_for, :picker_path_for, :own_seat_target }
 
+  # The kinds of cookie a game page may hold (a host cookie now only proves a claim).
   KINDS = %i[host seat].freeze
+  # The shape of a game's public id as it appears in a path and in a cookie name: 12 letters and digits.
   PUBLIC_ID_SHAPE = /\A[A-Za-z0-9]{12}\z/
 
   private

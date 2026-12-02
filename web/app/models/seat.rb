@@ -9,7 +9,7 @@ class Seat < ApplicationRecord
   class Refusal < StandardError; end # the message is the sentence the player sees
   class Stale < StandardError; end # the seat's token digest changed while a save was running
 
-  # %{things} is a count with its noun: "1 build", "2 disbands". %{unit} is a noun phrase for the unit the order is about, and %{Unit} the same with a capital: "the army in LON" for a move, "the
+  # `%{things}` is a count with its noun: "1 build", "2 disbands". `%{unit}` is a noun phrase for the unit the order is about, and `%{Unit}` the same with a capital: "the army in LON" for a move, "the
   # dislodged army in VIE" for a retreat and "a fleet in STP" for a build. A sentence that must be true
   # for all three says nothing of moving.
   REASONS = {
@@ -33,10 +33,13 @@ class Seat < ApplicationRecord
     too_many_builds: "You have only %{things} due.",
     too_many_disbands: "You have only %{things} due."
   }.freeze
+  # The sentence for a reason the table of reasons does not list.
   GENERIC = "That order isn't legal.".freeze
+  # The sentence for an order that could not be read.
   UNREADABLE = "That order couldn't be read.".freeze
   NOTHING_TO_ORDER = "You have nothing to order in this phase.".freeze # a Submit from a seat that has nothing to order
 
+  # What a save did: whether any stored order changed, and whether the seat is submitted afterward.
   Saved = Data.define(:changed, :submitted)
 
   def claimed? = account_id.present?
@@ -78,6 +81,10 @@ class Seat < ApplicationRecord
 
   # How many units this seat has an order for, without reading or parsing the orders. among: limits it to the orders saved for those
   # provinces, so an order for a unit the seat could not be asked about (a dislodged unit with only a disband) is not counted.
+  #
+  # @param phase [Phase] the phase
+  # @param among [Array<String>, nil] the provinces to count, or every order of the seat when nil
+  # @return [Integer] how many of the seat's own orders are saved (never shown to anyone else)
   def ordered_count(phase, among: nil)
     rows = saved_orders.where(phase_id: phase.id)
     rows = rows.where(province: among) if among
@@ -87,6 +94,15 @@ class Seat < ApplicationRecord
   # Saves a set of orders and, if asked, marks the seat submitted. entries is { province => the order's JSON text, or a
   # blank to clear that unit's order }; provinces not named keep what they have. All of one call is one transaction,
   # and either every change is stored or none is.
+  #
+  # @param phase [Phase] the open phase the page was drawn for
+  # @param entries [Hash{String => String, nil}] province to the order's JSON, or blank to clear
+  # @param submit [Boolean] whether to record the seat's submission after the orders
+  # @return [Saved] whether any stored order changed, and whether the seat is submitted
+  # @raise [Refusal] with the sentence the player sees, when an entry is refused (nothing is stored)
+  # @raise [Stale] when the seat's token digest changed while the save ran
+  # @raise [Phase::Revealed] when the phase has been revealed
+  # @raise [Phase::Gone] when a reopening removed the phase
   def save_orders!(phase, entries, submit: false)
     before = nil
     saved = Phase.transaction do
@@ -130,6 +146,10 @@ class Seat < ApplicationRecord
 
   # Deletes this seat's saved orders and its submission for the phase (a reissue, docs/behavior/access.md, "Seat links and reissue"). The caller holds the phase lock.
   # Returns whether a submission was removed, which is what the status stream is told about.
+  #
+  # @param phase [Phase] the open phase
+  # @return [Boolean] whether a submission was removed
+  # @raise [Phase::Revealed] when the phase has been revealed (a guard refuses)
   def clear_orders!(phase)
     orders = saved_orders.where(phase_id: phase.id).destroy_all
     withdrawn = submissions.where(phase_id: phase.id).destroy_all

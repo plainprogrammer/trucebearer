@@ -1,3 +1,8 @@
+# One game: its host account, its seats, its phases, and everything that changes them (docs/behavior/).
+#
+# Every writer of a phase takes the phase lock first, so a reveal, a save, a reissue, a position edit, a reopening and a draw end
+# one after another. The class methods start a game and find one by its code; the instance methods read the phase, the history and
+# the standings, and write through the named transactions.
 class Game < ApplicationRecord
   # The shape of a public id, as Game.start! generates it with SecureRandom.alphanumeric(12). The channels parse stream names with it.
   PUBLIC_ID_PATTERN = /[A-Za-z0-9]{12}/
@@ -11,7 +16,9 @@ class Game < ApplicationRecord
   # destroyed anyway: a saved order of a revealed phase refuses to be destroyed.
   has_many :phases, -> { order(:number) }, dependent: :destroy
 
+  # Raised when the power a phone asked for is already held.
   class SeatTaken < StandardError; end
+  # Raised when joining is closed.
   class NotOpen < StandardError; end
   class Over < StandardError; end # the game has no open phase
 
@@ -44,8 +51,10 @@ class Game < ApplicationRecord
     end
   end
 
+  # A game just started: the game and the host's seat token, shown once.
   Started = Data.define(:game, :seat_token)
 
+  # How many times a new game tries a join code before it gives up.
   CODE_TRIES = 5
 
   NAME_LIMIT = CleanName::LIMIT # characters, counted after cleaning; the games_name_is_none_or_1_to_40 check says the same
@@ -74,6 +83,12 @@ class Game < ApplicationRecord
 
   # Makes a game hosted by the account, and the host's own seat, in one step. There is no host token. A clash on the
   # join code (or the public id) is retried (docs/behavior/games-and-joining.md, "The join code").
+  #
+  # @param power [String] the host's power id
+  # @param host [Account] the signed-in account that hosts the game
+  # @param name [String, nil] the cleaned game name, or nil
+  # @return [Started] the game and the host's seat token (shown once)
+  # @raise [ActiveRecord::RecordNotUnique] when a join code or public id still clashes after {CODE_TRIES} tries
   def self.start!(power:, host:, name: nil)
     tries = 0
     begin
@@ -92,6 +107,9 @@ class Game < ApplicationRecord
   end
 
   # The one open game that holds this code, or nil. Unknown, closed and malformed codes are all nil (docs/behavior/games-and-joining.md, "Joining a game").
+  #
+  # @param input [String, nil] what a person typed or scanned
+  # @return [Game, nil] the one open game with that code, or nil for an unknown, closed or malformed code
   def self.open_by_code(input)
     code = JoinCode.normalize(input)
     code && where(joining_closed_at: nil).find_by(join_code: code)
@@ -101,12 +119,16 @@ class Game < ApplicationRecord
 
   # The phase players are playing, or nil once the game is over. Every writer (the reveal, a save, a reissue, a position
   # edit, a step-in) uses this one, so none of them can touch a revealed phase. A new game has one from the moment it is created.
+  #
+  # @return [Phase, nil] the phase being played, or nil once the game is over
   def open_phase = phases.find_by(revealed_at: nil)
 
   # A game with no open phase is over: every reveal opens the next phase in its own transaction except the one that ends the game, so "over" needs no column.
   def over? = !phases.exists?(revealed_at: nil)
 
   # The phase a page draws its header from: the open phase, or the last revealed one when the game is over, so a page never meets nil.
+  #
+  # @return [Phase] the open phase, or the last revealed one when the game is over
   def current_phase = open_phase || phases.last
 
   Victory = Data.define(:power, :centers) # the winner's power id and the centers it holds after the fall
@@ -218,10 +240,15 @@ class Game < ApplicationRecord
   def draw_history = Draw.joins(:phase).where(phases: { game_id: id }).includes(:phase).order(:id)
 
   # One flag as a history entry: the shape #50 reads, and no note. The note column is never selected, so no entry can carry it.
+  #
+  # @!attribute [r] flag
+  #   @return [BoardFlag] the flag the entry wraps
   BoardFlagEntry = Data.define(:flag) do
     delegate :id, :phase, :created_at, :cleared_at, :cleared_by, :kind, to: :flag
 
+    # @return [String] the id of the power that raised the flag
     def power = flag.seat.power
+    # @return [nil] a flag's note is never part of a history entry
     def note = nil
     def host_only? = false
     def left_open? = cleared_at.nil? && !phase.open?
@@ -260,8 +287,11 @@ class Game < ApplicationRecord
   # One reveal as a row of the history: it answers what the other rows answer, so the partial names no constant. It holds
   # the phase and nothing else, and only a revealed phase is ever wrapped.
   RevealEntry = Data.define(:phase) do
+    # @return [Symbol] always :reveal
     def kind = :reveal
+    # @return [Time] when the phase was revealed
     def created_at = phase.revealed_at
+    # @return [Integer] the phase's id
     def id = phase.id
     def host_only? = false
   end
@@ -274,6 +304,9 @@ class Game < ApplicationRecord
       .sort_by { |entry| [ entry.created_at, SEAT_HISTORY_ORDER.fetch(entry.kind), entry.id ] }
   end
 
+  # The revealed phases as history rows, oldest first.
+  #
+  # @return [Array<RevealEntry>]
   def reveal_entries = history.map { |revealed| RevealEntry.new(phase: revealed) }
 
   # The reopenings, each carrying its number among its phase's reopenings (1 for the first): the rank that orders it against a draw and
@@ -299,6 +332,9 @@ class Game < ApplicationRecord
     PositionEdit.where(phase_id: phase.id).select { |edit| edit.clears_orders?(kind) }.map(&:created_at).max
   end
 
+  # Closes joining for good; closing a closed game changes nothing.
+  #
+  # @return [void]
   def close_joining!
     update!(joining_closed_at: Time.current) if open?
   end
@@ -307,11 +343,19 @@ class Game < ApplicationRecord
 
   # Compares against every seat (seven at most) and never looks one up by digest (docs/behavior/access.md, "Seat tokens and cookies"). An unheld seat has no token, so it is
   # skipped and no value can match it.
+  #
+  # @param token [String, nil] a presented seat token
+  # @return [Seat, nil] the held seat the token matches, compared on digests
   def seat_for(token)
     seats.to_a.find { |seat| seat.held? && Token.match?(token, seat.token_digest) }
   end
 
   # Takes a power for a new phone. Returns [seat, token]. Joining is checked inside the transaction (docs/behavior/games-and-joining.md, "Joining a game").
+  #
+  # @param power [String] the power id a phone asked for
+  # @return [Array(Seat, String)] the new seat and its token
+  # @raise [NotOpen] when joining is closed
+  # @raise [SeatTaken] when the power is already held
   def take_seat!(power)
     token = Token.generate
     seat = transaction do
@@ -330,6 +374,10 @@ class Game < ApplicationRecord
   # phase go with it, so the host can't read them by opening the new seat link. The phase lock comes first, as in a
   # save, so a save from the old phone can't slip in between; the seat is read again under it, so two reissues of one unheld seat
   # never write held_since twice. Returns the new token.
+  #
+  # @param seat [Seat] the seat to hand to a new phone
+  # @return [String] the new token, shown once
+  # @raise [Over] when the game has no open phase
   def reissue_seat!(seat)
     token = Token.generate
     became_held = false

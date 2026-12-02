@@ -2,8 +2,10 @@
 class Account < ApplicationRecord
   # ASCII only, one @, a dotted domain; matched from \A to \z, so a newline anywhere is refused.
   EMAIL_SHAPE = /\A[A-Za-z0-9.!#$%&'*+\/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+\z/
+  # The longest email address an account holds, in characters.
   EMAIL_LIMIT = 254
 
+  # How many passkeys one account may hold.
   PASSKEY_LIMIT = 10
 
   has_many :sessions, dependent: :delete_all

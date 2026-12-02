@@ -75,6 +75,11 @@ end
 group :development do
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem "web-console"
+
+  # API reference of the rules engine, the models and the access concerns (docs/README.md, "API reference"). Documentation tooling
+  # only: development-only, so the production image (which installs without the development group) never has it, and its output is
+  # never committed. The coverage spec runs wherever the development group is installed, as it is locally and in CI.
+  gem "yard", "~> 0.9.46", require: false
 end
 
 group :test do
