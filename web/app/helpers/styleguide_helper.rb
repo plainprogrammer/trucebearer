@@ -94,7 +94,8 @@ module StyleguideHelper
     ResumableGames::Entry.new(game: SAMPLE_CARD_GAME, phase: nil, power: "england", host: false, href: "#"),
     ResumableGames::Entry.new(game: SAMPLE_CARD_GAME, phase: nil, power: "germany", host: true, href: "#"),
     ResumableGames::Entry.new(game: SAMPLE_CARD_GAME, phase: nil, power: nil, host: true, href: "#"),
-    ResumableGames::Entry.new(game: SAMPLE_NAMED_CARD_GAME, phase: nil, power: "france", host: false, href: "#")
+    ResumableGames::Entry.new(game: SAMPLE_NAMED_CARD_GAME, phase: nil, power: "france", host: false, href: "#"),
+    ResumableGames::Entry.new(game: SAMPLE_CARD_GAME, phase: nil, power: nil, host: false, href: "#", claim: true)
   ].freeze
 
   # A dislodged Austrian army in Vienna, driven out by a German army that came from Bohemia (spec 046 AC-8.1), and a Russian position in the

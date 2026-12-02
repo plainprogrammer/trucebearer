@@ -3,7 +3,7 @@ require_relative "../support/stylesheets"
 
 RSpec.describe "Style guide", type: :request do
   components = %w[button link list field choice power-badge heading-text unit-icon supply-center-icon mono-text
-                join-code qr-card power-tile host-section callout phase-header banner confirm adjust-count unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer board-check drift-flag notice-page glyph changed-marker timeline event-log sc-table empty-state]
+                join-code qr-card power-tile host-section callout phase-header banner confirm adjust-count unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer board-check drift-flag notice-page glyph changed-marker timeline event-log sc-table empty-state app-frame]
   # The documented pairs other than the power pairs (spec FR-3).
   non_power_pair_count = Contrast::DOCUMENTED_PAIRS.size
 
@@ -71,14 +71,31 @@ RSpec.describe "Style guide", type: :request do
       end
     end
 
-    it "shows the game card in four forms, the fourth with a name (spec 028 AC-8.1, spec 121 AC-6.1)" do
+    it "shows the game card in five forms: the fourth with a name, the fifth the claim card of #181 (spec 028 AC-8.1, spec 121 AC-6.1, #83)" do
       cards = page.css("section[data-component=game-card] a.game-card")
 
-      expect(cards.size).to eq(4)
+      expect(cards.size).to eq(5)
       expect(cards.map { |card| card.text.squish }.join(" ")).to include("You host this game")
       expect(cards.count { |card| card.at_css(".power-badge") }).to eq(3)
-      expect(cards.map { |card| card.at_css(".game-card__title").text.squish }).to eq([ "Started 21 Nov 2026" ] * 3 + [ "Friday group" ])
-      expect(cards.last.at_css(".game-card__note").text.squish).to eq("Started 21 Nov 2026")
+      expect(cards.map { |card| card.at_css(".game-card__title").text.squish }).to eq([ "Started 21 Nov 2026" ] * 3 + [ "Friday group", "Started 21 Nov 2026" ])
+      expect(cards[3].at_css(".game-card__note").text.squish).to eq("Started 21 Nov 2026")
+      expect(cards.last.css(".game-card__note").map { |note| note.text.squish }).to eq([ "Claim it to keep hosting it." ])
+      expect(page.css("section[data-component=game-card] ul.game-cards").size).to eq(1) # the list wrapper the home page uses
+    end
+
+    it "shows the page frame: a header copy that is not a landmark, with the name link and the account link (#83)" do
+      section = page.at_css("section[data-component=app-frame]")
+      frame = section.at_css("div.app-header")
+
+      expect(frame).to be_present
+      expect(section.css("header")).to be_empty # one banner landmark on the page, the real one
+      expect(frame.css(".app-column > a.app-header__name").map { |link| link.text.strip }).to eq([ "Trucebearer" ])
+      expect(frame.css(".app-column > a.app-header__link").map { |link| link.text.strip }).to eq([ "Sign in" ])
+    end
+
+    it "says the choices and the field error are base parts that no screen uses yet (#83)" do
+      expect(page.at_css("section[data-component=choice]").text.squish).to include("no screen uses")
+      expect(page.at_css("section[data-component=field]").text.squish).to include("no screen uses")
     end
 
     it "shows the empty state as one muted sentence in a paragraph, with no link and no glyph (spec 043 AC-9.2)" do
@@ -188,6 +205,14 @@ RSpec.describe "Style guide", type: :request do
       expect(shown).to include("Succeeded", "Bounced", "Support cut", "Dislodged", "Not a legal order", "Disbanded")
       expect(OutcomeHelper::OUTCOME_WORDS.values).to include(*shown) # every tag shown is a word of the table
       expect(section.at_css(".practice-note")).to be_nil
+    end
+
+    it "shows the absence note at the head of a result group, through its partial (spec 048 D6, #83)" do
+      notes = page.css("section[data-component=results] .result-group > .absence-note")
+
+      expect(notes.size).to eq(1)
+      expect(notes.first.next_element.name).to eq("ul") # it leads the group's rows
+      expect(notes.first.text.squish).to be_present
     end
 
     it "shows a bounced retreat with its note, a build and an implied disband in the results (spec 046 AC-8.1)" do

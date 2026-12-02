@@ -62,6 +62,7 @@
 
   <section data-component="field" class="stack" aria-labelledby="sg-field">
     <h2 id="sg-field">Form fields</h2>
+    <p class="text-muted">The error line under the code field is a base part that no screen uses yet. Screens say what went wrong in a banner.</p>
     <div class="field">
       <label class="field__label" for="sg-name">Name</label>
       <input class="control" id="sg-name" type="text" autocomplete="off" aria-describedby="sg-name-hint">
@@ -103,6 +104,7 @@
 
   <section data-component="choice" class="stack" aria-labelledby="sg-choice">
     <h2 id="sg-choice">Choices</h2>
+    <p class="text-muted">A base part: no screen uses it yet.</p>
     <fieldset class="choices">
       <legend>Pick any</legend>
       <label class="choice"><input type="checkbox"> First option</label>
@@ -228,7 +230,7 @@
 
   <section data-component="game-card" class="stack" aria-labelledby="sg-game-card">
     <h2 id="sg-game-card">Game card</h2>
-    <p>One link to a game on the home page: its name, or when it started if it has none, the open phase, and your power. A named card also says when it started. A host sees the words "You host this game"; a host with no seat has no badge.</p>
+    <p>One link to a game on the home page: its name, or when it started if it has none, the open phase, and your power. A named card also says when it started. A host sees the words "You host this game"; a host with no seat has no badge. The last card is the one under "Claim your games" on the home page: a playtest game this browser's old host cookie can claim, with no power and a line that says to claim it.</p>
     <ul class="game-cards">
       <% StyleguideHelper::SAMPLE_ENTRIES.each do |entry| %>
         <li><%= render "home/game_card", entry: entry.with(phase: sample_phase) %></li>
@@ -271,6 +273,17 @@
     <h2 id="sg-app-footer">Footer</h2>
     <p>The layout draws the real footer at the bottom of every page, this one included. This copy shows the same markup in the page flow.</p>
     <div class="app-footer"><a href="#sg-app-footer">About this instance</a></div>
+  </section>
+
+  <section data-component="app-frame" class="stack" aria-labelledby="sg-app-frame">
+    <h2 id="sg-app-frame">App frame</h2>
+    <p>Every page sits in the layout: the header at the top, the footer after the content and, when a page has actions, the sticky action area at the foot of the screen. This page is drawn in the real ones, so look at its own header, its footer and the Back and Send buttons. The header has the name link and, at the end, a link that says "Sign in" or, once someone is signed in, "Account". This copy shows that header in the page flow, as a div, so the page keeps one banner. Inside the page it also pads for the top safe area.</p>
+    <div class="app-header">
+      <div class="app-column">
+        <a class="app-header__name" href="#sg-app-frame">Trucebearer</a>
+        <a class="app-header__link" href="#sg-app-frame">Sign in</a>
+      </div>
+    </div>
   </section>
 
   <section data-component="notice-page" class="stack" aria-labelledby="sg-notice-page">
@@ -419,9 +432,9 @@
   <% player_group, reading_group, outcomes_group = sample_result_groups %>
   <section data-component="results" class="stack" aria-labelledby="sg-results">
     <h2 id="sg-results">Results</h2>
-    <p>One power's orders and what became of each, after the reveal. Every outcome is words in a tag, and a dislodged unit comes first. The host's reading variant is larger.</p>
+    <p>One power's orders and what became of each, after the reveal. Every outcome is words in a tag, and a dislodged unit comes first. The host's reading variant is larger, and it opens with the note that says the host entered that power's orders.</p>
     <%= render "results/group", group: player_group, reading: false %>
-    <%= render "results/group", group: reading_group, reading: true %>
+    <%= render "results/group", group: reading_group, reading: true, note: Absence::Note.new("france", :host, nil, nil) %>
     <p>After a retreat or an adjustment phase a row says what the order did: a retreat that bounced was disbanded, a build adds a unit, and a disband nobody ordered is noted.</p>
     <%= render "results/group", group: outcomes_group, reading: false %>
   </section>

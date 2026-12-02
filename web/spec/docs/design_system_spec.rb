@@ -187,4 +187,32 @@ RSpec.describe "The design-system document (AC-9.1, 9.2)" do
     expect(doc.index("**Account link (#42):**")).to be < doc.index("**Empty state (#43):**")
     expect(doc.index("**Empty state (#43):**")).to be < doc.index("### Playtest screens")
   end
+
+  it "names the page frame's parts and the style guide's App frame section in the shell line (#83)" do
+    shell = doc.lines.find { |l| l.start_with?("**Already built, restyled by the re-theme:**") }
+
+    expect(shell).to include("`.app-column`", "`.app-header__name`", "`.app-header__link`", "`.app-actions__inner`", "App frame")
+  end
+
+  it "marks the choices and the field error as base parts that no screen uses yet (#83)" do
+    line = doc.lines.find { |l| l.start_with?("**Base parts no screen uses yet (#83):**") }
+
+    expect(line).not_to be_nil, "no paragraph marks the unused base parts"
+    expect(line).to include("`.choices`", "`.choice`", "`.choice--disabled`", "`.field__error`")
+  end
+
+  it "folds the game cards list and the claim card into the game card row (#83)" do
+    line = doc.lines.find { |l| l.include?("`.game-card`") && l.include?("#28") }
+
+    expect(line).to include("`.game-cards`").and include("#181").and include("Claim it to keep hosting it.")
+  end
+
+  it "says the absence note is shown in the Results section, and that the notes-only partials add no component (#83)" do
+    note = doc.lines.find { |l| l.include?("`.absence-note`") && l.include?("#48") }
+    expect(note).to include("Results section")
+
+    paragraph = doc.lines.find { |l| l.start_with?("**Built from catalogued parts (#83):**") }
+    expect(paragraph).not_to be_nil, "no paragraph names the partials that add no component"
+    expect(paragraph).to include("shared/_game_over", "shared/_lost_seat", "hosts/_seat_row", "step_ins/_entry", "histories/_removed_lines")
+  end
 end
