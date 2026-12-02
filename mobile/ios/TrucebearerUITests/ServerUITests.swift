@@ -32,14 +32,15 @@ final class ServerUITests: XCTestCase {
     let origin = server.origin
     server.stop()
     let app = launch(on: origin)
-    XCTAssertTrue(app.staticTexts["Can't reach \(origin)."].waitForExistence(timeout: 15))
+    waitForFirstScreen(app.staticTexts["Can't reach \(origin)."], in: app, server: nil)
     return (app, origin)
   }
 
-  /// Opens the Server screen from the start page and returns its field.
+  /// Waits for the start page the app launched on, opens the Server screen from it, and
+  /// returns its field.
   @MainActor
-  private func openServerScreen(_ app: XCUIApplication) -> XCUIElement {
-    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: 15))
+  private func openServerScreen(_ app: XCUIApplication, from server: FixtureServer) -> XCUIElement {
+    waitForFirstScreen(app.navigationBars["Fixture start"], in: app, server: server)
     app.buttons["server-button"].tap()
     let field = app.textFields["server-field"]
     XCTAssertTrue(field.waitForExistence(timeout: 5))
@@ -88,8 +89,9 @@ final class ServerUITests: XCTestCase {
     replaceText(in: field, with: other.origin)
     app.buttons["server-save"].tap()
 
+    // The new server's start page is the first page this launch loads.
     let bar = app.navigationBars["Other start"]
-    XCTAssertTrue(bar.waitForExistence(timeout: 15))
+    waitForFirstScreen(bar, in: app, server: other)
     XCTAssertTrue(bar.buttons["server-button"].exists)
     XCTAssertFalse(app.buttons["error-try-again"].exists)
   }
@@ -100,13 +102,14 @@ final class ServerUITests: XCTestCase {
     let second = try startServer(startTitle: "Other start")
     let app = launch(on: first.origin)
 
-    let field = openServerScreen(app)
+    let field = openServerScreen(app, from: first)
     XCTAssertEqual(field.value as? String, first.origin)
     replaceText(in: field, with: second.origin)
     app.buttons["server-save"].tap()
 
+    // Switching builds a new navigator, so this is its first page.
     let other = app.navigationBars["Other start"]
-    XCTAssertTrue(other.waitForExistence(timeout: 15))
+    waitForFirstScreen(other, in: app, server: second)
     XCTAssertTrue(other.buttons["server-button"].exists)
     XCTAssertFalse(app.navigationBars["Server"].exists)
     XCTAssertFalse(app.textFields["server-field"].exists)
@@ -119,7 +122,7 @@ final class ServerUITests: XCTestCase {
     second.healthStatus = 404
     let app = launch(on: first.origin)
 
-    let field = openServerScreen(app)
+    let field = openServerScreen(app, from: first)
     replaceText(in: field, with: second.origin)
     app.buttons["server-save"].tap()
 
@@ -139,7 +142,7 @@ final class ServerUITests: XCTestCase {
     let server = try startServer()
     let app = launch(on: server.origin)
 
-    let field = openServerScreen(app)
+    let field = openServerScreen(app, from: server)
     app.buttons["server-use-default"].tap()
 
     XCTAssertEqual(field.value as? String, "play.trucebearer.app")

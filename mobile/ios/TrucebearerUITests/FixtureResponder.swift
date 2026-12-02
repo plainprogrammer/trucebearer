@@ -11,14 +11,22 @@ import os
 /// `GET /` is the start page, titled with the start title. `/page` and `/games/new` are the
 /// pages it links to, `/turbo.js` is the Turbo build every page loads, and `/up` answers with
 /// `healthStatus` and no body. Anything else is a 404.
+///
+/// It keeps a log of every connection and request, so a test whose first page never appears
+/// can say whether the app reached the server at all.
 final class FixtureResponder: Sendable {
   var healthStatus: Int {
     get { health.withLock { $0 } }
     set { health.withLock { $0 = newValue } }
   }
 
+  /// One line per event, each stamped with the seconds since the responder was made.
+  var log: [String] { events.withLock { $0 } }
+
   private let queue: DispatchQueue
   private let health = OSAllocatedUnfairLock(initialState: 200)
+  private let events = OSAllocatedUnfairLock<[String]>(initialState: [])
+  private let started = Date()
   private let routes: [String: Route]
 
   private struct Route: Sendable {
@@ -41,6 +49,7 @@ final class FixtureResponder: Sendable {
   }
 
   func serve(_ connection: NWConnection) {
+    record("connection accepted")
     connection.start(queue: queue)
     receive(on: connection, buffered: Data())
   }
@@ -65,6 +74,8 @@ final class FixtureResponder: Sendable {
       if data.range(of: Data("\r\n\r\n".utf8)) != nil {
         self.respond(to: data, on: connection)
       } else if isComplete || error != nil || data.count > 65536 {
+        self.record(
+          "connection closed before a full request (\(error.map { "\($0)" } ?? "no error"))")
         connection.cancel()
       } else {
         self.receive(on: connection, buffered: data)
@@ -93,9 +104,19 @@ final class FixtureResponder: Sendable {
       response = Self.response(status: 404)
     }
 
+    let status = String(decoding: response.prefix(12).dropFirst(9), as: UTF8.self)
+    record("\(requestLine) -> \(status)")
     connection.send(
       content: response,
-      completion: .contentProcessed { _ in connection.cancel() })
+      completion: .contentProcessed { error in
+        if let error { self.record("sending the answer to \(requestLine) failed: \(error)") }
+        connection.cancel()
+      })
+  }
+
+  func record(_ event: String) {
+    let seconds = String(format: "%.2f", Date().timeIntervalSince(started))
+    events.withLock { $0.append("\(seconds)s \(event)") }
   }
 
   private static func response(

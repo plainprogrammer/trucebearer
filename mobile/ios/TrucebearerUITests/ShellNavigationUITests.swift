@@ -6,7 +6,8 @@ import XCTest
 
 /// The shell against the fixture server: the start page, a pushed page and a sheet.
 final class ShellNavigationUITests: XCTestCase {
-  /// Starts a fixture server for this test and launches the app pointed at it.
+  /// Starts a fixture server for this test, launches the app pointed at it, and waits for the
+  /// start page.
   @MainActor
   private func launchAgainstFixture() throws -> XCUIApplication {
     continueAfterFailure = false
@@ -16,6 +17,7 @@ final class ShellNavigationUITests: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = ["-ServerOrigin", server.origin]
     app.launch()
+    waitForFirstScreen(app.navigationBars["Fixture start"], in: app, server: server)
     return app
   }
 
@@ -24,7 +26,6 @@ final class ShellNavigationUITests: XCTestCase {
     let app = try launchAgainstFixture()
 
     let start = app.navigationBars["Fixture start"]
-    XCTAssertTrue(start.waitForExistence(timeout: 15))
     XCTAssertTrue(start.buttons["server-button"].exists)
     XCTAssertEqual(start.buttons["server-button"].label, "Server")
   }
@@ -32,7 +33,6 @@ final class ShellNavigationUITests: XCTestCase {
   @MainActor
   func testALinkPushesAndBackReturns() throws {
     let app = try launchAgainstFixture()
-    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: 15))
 
     app.links["Second page"].tap()
 
@@ -51,7 +51,6 @@ final class ShellNavigationUITests: XCTestCase {
   @MainActor
   func testAFormOpensAsASheet() throws {
     let app = try launchAgainstFixture()
-    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: 15))
 
     app.links["New game"].tap()
 

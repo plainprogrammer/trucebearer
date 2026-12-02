@@ -25,6 +25,9 @@ final class FixtureServer: Sendable {
     set { responder.healthStatus = newValue }
   }
 
+  /// What the server has seen so far (`FixtureResponder.log`).
+  var log: [String] { responder.log }
+
   private let listener: NWListener
   private let responder: FixtureResponder
 
@@ -41,6 +44,8 @@ final class FixtureServer: Sendable {
     let ready = DispatchSemaphore(value: 0)
     let outcome = OSAllocatedUnfairLock<Result<Void, FixtureServerError>?>(initialState: nil)
     listener.stateUpdateHandler = { state in
+      // Every change is logged, so a listener that fails after it was ready shows up too.
+      responder.record("listener \(state)")
       switch state {
       case .ready:
         outcome.withLock { $0 = $0 ?? .success(()) }
