@@ -182,8 +182,8 @@ class Game < ApplicationRecord
   def history = phases.where.not(revealed_at: nil)
 
   # Tells every open seat page and host page which seats have submitted. One snapshot of the seven states, rendered from
-  # Phase#seat_statuses and nothing else, on a stream of its own that only the seat and host pages subscribe to (docs/behavior/live-updates.md, "Live status"). The message is built by seat_status_message, which SeatStatusChannel also sends to a subscriber as it arrives, so a broadcast and a catch-up cannot differ. With broadcast_results_refresh below, it is one of the only two places the
-  # app sends to the cable; spec/models/status_broadcast_scan_spec.rb enforces that. The render is outside the rescue so a broken
+  # Phase#seat_statuses and nothing else, on a stream of its own that only the seat and host pages subscribe to (docs/behavior/live-updates.md, "Live status"). The message is built by seat_status_message, which SeatStatusChannel also sends to a subscriber as it arrives, so a broadcast and a catch-up cannot differ. With broadcast_results_refresh and broadcast_host_flags_refresh below, it is one of the only three places
+  # the app sends to the cable; spec/models/status_broadcast_scan_spec.rb enforces that. The render is outside the rescue so a broken
   # template raises everywhere; the cable call is inside it so a stored save is never answered with an error.
   def broadcast_seat_status
     message = seat_status_message
@@ -210,14 +210,41 @@ class Game < ApplicationRecord
   # and the pages' access checks decide what each phone then sees. Only Phase#reveal!, Game#reopen_latest! and Game#declare_draw! call it, and
   # spec/models/status_broadcast_scan_spec.rb enforces that. A failed cable call never fails a reveal, a reopening or a draw that has already been stored.
   def broadcast_results_refresh
-    Turbo::StreamsChannel.broadcast_stream_to(:results, public_id, content: results_refresh_message)
+    Turbo::StreamsChannel.broadcast_stream_to(:results, public_id, content: refresh_message)
   rescue StandardError => error
     Rails.logger.warn("results broadcast failed: #{error.class}")
   end
 
-  # The one refresh message: what a reveal broadcasts, and what ResultsChannel sends a page that missed it.
-  def results_refresh_message
+  # The one refresh message: what a reveal and a change to the open board flags broadcast, and what ResultsChannel and HostFlagsChannel send a page that missed one.
+  def refresh_message
     Turbo::StreamsChannel.turbo_stream_refresh_tag(request_id: nil)
+  end
+
+  # Tells every open host page of the game that its set of open board flags changed, so each reloads itself through its own authorized
+  # request. The same message as the reveal's, with nothing about the flag in it. Only flag_board!, dismiss_board_flag! and edit_position! call it,
+  # after their commit, and only when a flag was written or ended (spec/models/status_broadcast_scan_spec.rb enforces that). A failed cable call never
+  # fails a write that has been stored.
+  def broadcast_host_flags_refresh
+    Turbo::StreamsChannel.broadcast_stream_to(:host_flags, public_id, content: refresh_message)
+  rescue StandardError => error
+    Rails.logger.warn("board flag broadcast failed: #{error.class}")
+  end
+
+  # Whether `account_id` is this game's host account, for the host-flag channel. False for no account, and for a game with no host account
+  # (a playtest game not yet claimed has no host, and nil never equals nil here).
+  def hosted_by?(account_id) = account_id.present? && host_account_id == account_id
+
+  # The one format of a marker, for the name the host page draws and for the current one: "0" when there is no id, else the ids ascending
+  # joined by a hyphen.
+  def self.flag_marker(ids) = ids.empty? ? "0" : ids.sort.join("-")
+
+  # What a host page shows now, as the name of the stream carries it: the ids of the open phase's open flags in ascending order joined by a hyphen,
+  # "0" when there is none, and nil when no phase is open (an over game), which no page's marker equals.
+  def open_flag_marker
+    open = open_phase
+    return nil unless open
+
+    Game.flag_marker(BoardFlag.where(phase_id: open.id, cleared_at: nil).ids)
   end
 
   # The host's own seat: the lowest id. Game.start! makes it in the game's own transaction and no path deletes a seat.
@@ -430,6 +457,7 @@ class Game < ApplicationRecord
   def edit_position!(number, intent)
     withdrew = false
     duties_move = false
+    ended_flag = false
     row = transaction do
       phase = phases.lock.find_by(revealed_at: nil) || raise(Over) # read under the lock, so a reveal can't slip in between
       raise(number > phase.number ? Phase::Gone : Phase::Revealed) unless phase.number == number # a later number is a phase a reopening removed
@@ -440,12 +468,13 @@ class Game < ApplicationRecord
       kind = phase.position.phase
       phase.update!(position: result.position)
       entry = PositionEdit.create!(phase: phase, detail: result.detail)
-      BoardFlag.end_open!(phase, powers: entry.powers, by: "edit", at: entry.created_at) # the ending stands or falls with the edit
+      ended_flag = BoardFlag.end_open!(phase, powers: entry.powers, by: "edit", at: entry.created_at).any? # the ending stands or falls with the edit
       withdrew = seats.map { |seat| seat.clear_orders!(phase) }.any? if entry.clears_orders?(kind)
       duties_move = kind != :movement
       entry
     end
     broadcast_seat_status if withdrew || duties_move
+    broadcast_host_flags_refresh if ended_flag # a banner on an open host page is gone
     row
   end
   # The seat's flag that the board in the app does not match the table. Under the phase lock, as a save, a reissue and
@@ -453,7 +482,7 @@ class Game < ApplicationRecord
   # a later phase. Returns the new row. Raises Phase::Gone (a reopening took the phase back), Phase::Revealed, Over, or AlreadyFlagged.
   def flag_board!(seat, number, note)
     phase_id = nil
-    transaction do
+    row = transaction do
       phase = phases.lock.find_by(revealed_at: nil) || raise(Over)
       raise(number > phase.number ? Phase::Gone : Phase::Revealed) unless phase.number == number
 
@@ -463,6 +492,8 @@ class Game < ApplicationRecord
 
       BoardFlag.create!(phase: phase, seat: seat, note: note)
     end
+    broadcast_host_flags_refresh # a new flag is a banner on every open host page
+    row
   rescue ActiveRecord::RecordNotUnique # the index is the backstop for a second writer; the row is looked up in the phase the transaction locked
     raise AlreadyFlagged.new(BoardFlag.where(phase_id: phase_id, seat_id: seat.id, cleared_at: nil).order(:id).last)
   end
@@ -471,14 +502,16 @@ class Game < ApplicationRecord
   # only if that row, by id, belongs to the locked open phase and has not ended; otherwise it writes nothing and returns nil. Returns the
   # ended flag.
   def dismiss_board_flag!(number, id)
-    transaction do
+    flag = transaction do
       phase = phases.lock.find_by(revealed_at: nil) || raise(Over)
       raise(number > phase.number ? Phase::Gone : Phase::Revealed) unless phase.number == number
 
-      flag = BoardFlag.where(phase_id: phase.id, cleared_at: nil).find_by(id: id)
-      flag&.end!("dismissed", Time.current)
-      flag
+      found = BoardFlag.where(phase_id: phase.id, cleared_at: nil).find_by(id: id)
+      found&.end!("dismissed", Time.current)
+      found
     end
+    broadcast_host_flags_refresh if flag # only a flag that ended changes what a host page shows
+    flag
   end
 
   Preview = Data.define(:orders, :step_ins, :reissued, :board_changes, :title) # the reopening's warning; built from the next phase

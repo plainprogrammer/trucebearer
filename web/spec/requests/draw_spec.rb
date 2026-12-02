@@ -288,7 +288,7 @@ RSpec.describe "Declaring a draw", type: :request do
       expect(raw("results").size).to eq(before.first + 1)
       expect(raw("seat_status").size).to eq(before.last)
       expect(raw("results").last).to eq(raw("results").first) # the reveal's message, the same bytes
-      expect(raw("results").last).to eq(ActiveSupport::JSON.encode(game.results_refresh_message))
+      expect(raw("results").last).to eq(ActiveSupport::JSON.encode(game.refresh_message))
       expect(raw("results").last).not_to match(/Spring|Fall|\blon\b|\bpar\b|saved order/)
       after_draw = [ raw("results").size, raw("seat_status").size ]
       host.post draw_path # refused: the game is over

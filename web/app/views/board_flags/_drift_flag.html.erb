@@ -6,6 +6,6 @@
   <% if flag.note %><p>Note: "<%= flag.note %>"</p><% end %>
   <p class="text-muted">Fixing a unit or supply center of <%= name %> clears this flag. Dismiss it if the board is right.</p>
   <%= link_to "Edit the board", game_position_path(game.public_id, phase.number), class: "button button--secondary" %>
-  <%= button_to "Dismiss", game_dismiss_board_flag_path(game.public_id, phase.number, flag.id), class: "button button--secondary",
+  <%= button_to "Dismiss", game_dismiss_board_flag_path(game.public_id, phase.number, flag.id), class: "button button--secondary", form: { data: { turbo: false } },
                 params: (local_assigns[:return_to] ? { return_to: "reveal" } : {}) %>
 </section>

@@ -3,7 +3,7 @@ require "rails_helper"
 # Who writes submissions, who calls the broadcast, who may name the cable. A text scan is a
 # tripwire, not a proof: review still matters.
 RSpec.describe "Who writes and broadcasts the status" do
-  channels = %w[app/channels/seat_status_channel.rb app/channels/results_channel.rb]
+  channels = %w[app/channels/seat_status_channel.rb app/channels/results_channel.rb app/channels/host_flags_channel.rb]
   files = Dir.glob(Rails.root.join("{app,lib}/**/*")).select { |f| File.file?(f) && !f.match?(/\.(png|svg|woff2?|ico)\z/) }
   text = ->(path) { File.binread(path).force_encoding("UTF-8").scrub }
   rel = ->(path) { path.delete_prefix("#{Rails.root}/") }
@@ -48,13 +48,24 @@ RSpec.describe "Who writes and broadcasts the status" do
     expect(calls).to eq("app/models/phase.rb" => 1, "app/models/game.rb" => 3) # in Game: the definition, the reopening and the draw
   end
 
-  it "names the cable only in Game's message and broadcast methods and in the two channels, which send a subscriber the same messages " do
-    cable = /Turbo::StreamsChannel|Turbo::Broadcastable|ActionCable|\bbroadcasts\w*|\.broadcast\b|\bbroadcast_(?!seat_status\b|results_refresh\b)\w+/
+  it "calls broadcast_host_flags_refresh only from flag_board!, dismiss_board_flag! and edit_position!, once each" do
+    game = text.call(Rails.root.join("app/models/game.rb").to_s)
+
+    expect(named.call(/broadcast_host_flags_refresh/)).to eq(%w[app/models/game.rb])
+    %w[flag_board! dismiss_board_flag! edit_position!].each do |name|
+      expect(game[/def #{Regexp.escape(name)}.*?\n  end\n/m]).to include("broadcast_host_flags_refresh"), name
+    end
+    expect(code.call(Rails.root.join("app/models/game.rb").to_s).scan("broadcast_host_flags_refresh").size).to eq(4) # the definition and the three calls
+  end
+
+  it "names the cable only in Game's message and broadcast methods and in the three channels, which send a subscriber the same messages" do
+    cable = /Turbo::StreamsChannel|Turbo::Broadcastable|ActionCable|\bbroadcasts\w*|\.broadcast\b|\bbroadcast_(?!seat_status\b|results_refresh\b|host_flags_refresh\b)\w+/
     naming = files.select { |f| code.call(f).match?(cable) }.map(&rel)
     outside = code.call(Rails.root.join("app/models/game.rb").to_s)
-    %w[broadcast_seat_status seat_status_message broadcast_results_refresh results_refresh_message].each { |name| outside = outside.sub(/def #{name}.*?\n  end\n/m, "") }
+    %w[broadcast_seat_status seat_status_message broadcast_results_refresh broadcast_host_flags_refresh refresh_message].each { |name| outside = outside.sub(/def #{name}.*?\n  end\n/m, "") }
 
-    expect(naming).to match_array(%w[app/models/game.rb] + channels)
+    expect(naming).to match_array(%w[app/models/game.rb app/channels/application_cable/connection.rb] + channels) # the connection names ActionCable as its parent only
+    expect(code.call(Rails.root.join("app/channels/application_cable/connection.rb").to_s)).not_to match(/Turbo|\bbroadcast\w*|\btransmit\b|\bstream_\w+/)
     expect(outside).not_to match(cable)
     channels.each do |path|
       channel = code.call(Rails.root.join(path).to_s)
@@ -63,27 +74,34 @@ RSpec.describe "Who writes and broadcasts the status" do
     end
   end
 
-  it "sends to a subscriber (transmit) only from the two channels, once each" do
+  it "reads the account cookie in the access concern and the cable connection only" do
+    readers = files.select { |f| code.call(f).match?(/account_session|Authentication::COOKIE|\bCOOKIE\b/) && !f.end_with?(".erb") }.map(&rel)
+
+    expect(readers).to match_array(%w[app/controllers/concerns/authentication.rb app/channels/application_cable/connection.rb])
+  end
+
+  it "sends to a subscriber (transmit) only from the three channels, once each" do
     expect(files.select { |f| code.call(f).match?(/\btransmit\b/) }.map(&rel)).to match_array(channels)
     channels.each { |path| expect(code.call(Rails.root.join(path).to_s).scan(/\btransmit\b/).size).to eq(1), path }
   end
 
-  it "starts a stream for a subscriber only in the two channels" do
+  it "starts a stream for a subscriber only in the three channels" do
     stream = /\bstream_(?:from|for)\b|\bstream_or_reject_for\b/
     expect(files.select { |f| code.call(f).match?(stream) }.map(&rel)).to match_array(channels)
     expect("stream_from name").to match(stream) # control
   end
 
   it "defines the two messages only in Game" do
-    expect(named.call(/def (?:seat_status_message|results_refresh_message)\b/)).to eq([ "app/models/game.rb" ])
+    expect(named.call(/def (?:seat_status_message|refresh_message)\b/)).to eq([ "app/models/game.rb" ])
   end
 
   it "control: the patterns do catch the macros and writes they are there to stop" do
-    cable = /Turbo::StreamsChannel|Turbo::Broadcastable|ActionCable|\bbroadcasts\w*|\.broadcast\b|\bbroadcast_(?!seat_status\b|results_refresh\b)\w+/
+    cable = /Turbo::StreamsChannel|Turbo::Broadcastable|ActionCable|\bbroadcasts\w*|\.broadcast\b|\bbroadcast_(?!seat_status\b|results_refresh\b|host_flags_refresh\b)\w+/
     [ "broadcasts_to ->(s) { [:x] }", "broadcasts_refreshes", "broadcasts", "include Turbo::Broadcastable", "ActionCable.server.broadcast(a, b)",
       "broadcast_refresh_to(x)", "Turbo::StreamsChannel.broadcast_refresh_to(:results, id)" ].each { |line| expect(line).to match(cable), line }
     expect("game.broadcast_seat_status").not_to match(cable)
     expect("game.broadcast_results_refresh").not_to match(cable)
+    expect("game.broadcast_host_flags_refresh").not_to match(cable)
     # The ways a third sender would show itself: a transmit outside the channels, a channel class in another file.
     [ "transmit game.seat_status_message", "transmit(x)" ].each { |line| expect(line).to match(/\btransmit\b/), line }
     expect("class OtherChannel < Turbo::StreamsChannel").to match(cable)
@@ -103,8 +121,10 @@ RSpec.describe "Who writes and broadcasts the status" do
                     source.call("app/models/game.rb", /def broadcast_seat_status.*?\n  end\n/m),
                     source.call("app/models/game.rb", /def seat_status_message.*?\n  end\n/m),
                     source.call("app/models/game.rb", /def broadcast_results_refresh.*?\n  end\n/m),
-                    source.call("app/models/game.rb", /def results_refresh_message.*?\n  end\n/m),
-                    source.call("app/channels/seat_status_channel.rb"), source.call("app/channels/results_channel.rb"),
+                    source.call("app/models/game.rb", /def broadcast_host_flags_refresh.*?\n  end\n/m),
+                    source.call("app/models/game.rb", /def open_flag_marker.*?\n  end\n/m),
+                    source.call("app/models/game.rb", /def refresh_message.*?\n  end\n/m),
+                    source.call("app/channels/seat_status_channel.rb"), source.call("app/channels/results_channel.rb"), source.call("app/channels/host_flags_channel.rb"),
                     source.call("app/models/phase.rb", /def seat_statuses.*?\n  end\n/m) ]
 
     expect(status_code).to all(be_present)

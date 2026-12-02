@@ -52,6 +52,7 @@ RSpec.describe "Passkeys in the browser", type: :system, localhost: true do
 
       visit "/account"
       click_button "Sign out"
+      expect(page).to have_link("Sign in") # signing out is a full page load: wait for it before visiting another page
       visit "/sign-in"
       click_button "Sign in with a passkey"
       expect(page).to have_content("That was cancelled")

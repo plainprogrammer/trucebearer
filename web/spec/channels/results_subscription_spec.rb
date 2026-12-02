@@ -31,8 +31,8 @@ RSpec.describe ResultsChannel, type: :channel do
   end
 
   it "is the same message a reveal broadcasts: one element with the one attribute action" do
-    expect(game.results_refresh_message).to eq(%(<turbo-stream action="refresh"></turbo-stream>))
-    expect(Nokogiri::HTML5.fragment(game.results_refresh_message).children.first.attributes.keys).to eq([ "action" ])
+    expect(game.refresh_message).to eq(%(<turbo-stream action="refresh"></turbo-stream>))
+    expect(Nokogiri::HTML5.fragment(game.refresh_message).children.first.attributes.keys).to eq([ "action" ])
   end
 
   {

@@ -24,8 +24,8 @@ RSpec.describe "Board flags and secrecy", type: :request do
     end
   end
 
-  it "sends nothing over the cable for a flag or a dismissal" do
-    expect(Turbo::StreamsChannel).not_to receive(:broadcast_stream_to)
+  it "sends only the content-free host-flag refresh over the cable, once for a flag and once for a dismissal" do
+    expect(Turbo::StreamsChannel).to receive(:broadcast_stream_to).with(:host_flags, id, content: game.refresh_message).twice
 
     france.post "/games/#{id}/phases/1/board-flag", params: { flag: { note: note } }
     host.post "/games/#{id}/host/phases/1/board-flags/#{BoardFlag.sole.id}/dismiss"
@@ -33,12 +33,12 @@ RSpec.describe "Board flags and secrecy", type: :request do
 
   it "does not change the status snapshot or the results refresh by a flag" do
     status = game.seat_status_message
-    refresh = game.results_refresh_message
+    refresh = game.refresh_message
 
     france.post "/games/#{id}/phases/1/board-flag", params: { flag: { note: note } }
 
     expect(game.reload.seat_status_message).to eq(status)
-    expect(game.results_refresh_message).to eq(refresh)
+    expect(game.refresh_message).to eq(refresh)
   end
 
   it "puts the note only on the host page, the host's reveal screen and the flagging seat's own page" do

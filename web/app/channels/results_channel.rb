@@ -2,7 +2,7 @@
 # the phase the page was drawn for. The channel streams from the game's results stream (which is unchanged: results:<public id>) and,
 # when that phase has been revealed by now, sends the reveal's own content-free refresh to this subscriber, so a phone that slept
 # through the reveal is redrawn when it reconnects. A page drawn for a phase that a reopening has since removed (a number above the game's
-# latest phase) is behind too and is sent the same refresh. A page that is current is sent nothing. The message is Game#results_refresh_message;
+# latest phase) is behind too and is sent the same refresh. A page that is current is sent nothing. The message is Game#refresh_message;
 # this class renders nothing and reads the game, the phase's revealed time and the game's latest phase number only.
 class ResultsChannel < Turbo::StreamsChannel
   NAME = /\Aresults:(?<id>#{Game::PUBLIC_ID_PATTERN}):(?<number>[1-9]\d*)\z/
@@ -17,6 +17,6 @@ class ResultsChannel < Turbo::StreamsChannel
     return reject unless phase || behind
 
     stream_from "results:#{game.public_id}"
-    transmit game.results_refresh_message if behind || phase&.revealed_at
+    transmit game.refresh_message if behind || phase&.revealed_at
   end
 end
