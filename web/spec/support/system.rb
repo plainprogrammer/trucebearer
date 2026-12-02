@@ -28,6 +28,20 @@ module ViewportHelper
       # The browser is gone; keep the original failure rather than hide it.
     end
   end
+
+  # Runs the block with the browser sending this user agent (a native shell's, for example), and clears the override afterwards.
+  # Give an agent the browser check lets through (Safari 17.2 or Chrome 120 and later).
+  def with_user_agent(agent)
+    browser = page.driver.browser
+    browser.execute_cdp("Emulation.setUserAgentOverride", userAgent: agent)
+    yield
+  ensure
+    begin
+      browser&.execute_cdp("Emulation.setUserAgentOverride", userAgent: "")
+    rescue Selenium::WebDriver::Error::WebDriverError
+      # The browser is gone; keep the original failure rather than hide it.
+    end
+  end
 end
 
 # A virtual authenticator for the passkey specs: headless Chrome plays the phone's part, so the browser's own JSON
@@ -92,3 +106,15 @@ end
 require "capybara/selenium/driver"
 require "capybara/selenium/driver_specializations/chrome_driver"
 Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeResetWithoutWildcardOrigin)
+
+# The user agents the native shells send. The marker is the application name, so the iOS agent has no Version/ or Safari/ token.
+module NativeAgents
+  IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Hotwire Native iOS; Turbo Native iOS; bridge-components: []"
+  ANDROID = "Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP2A.240805.005; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36 Hotwire Native Android; Turbo Native Android; bridge-components: []"
+  LEGACY = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Turbo Native iOS"
+  OLD_IOS = IOS.sub("17_2", "16_0")
+  OLD_ANDROID = ANDROID.sub("Chrome/131", "Chrome/100")
+  CHROME = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+  OLD_CHROME = CHROME.sub("Chrome/131", "Chrome/100")
+  LOOKALIKE = "#{CHROME} Native Browser"
+end
