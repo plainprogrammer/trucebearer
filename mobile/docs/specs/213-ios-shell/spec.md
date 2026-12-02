@@ -66,6 +66,7 @@ Earlier decisions, as James made them:
 ```
 mobile/
 ├── AGENTS.md                  this side's instructions
+├── CLAUDE.md                  one line that imports AGENTS.md, as on the other sides
 ├── README.md                  build, run and check instructions
 ├── CHANGELOG.md
 ├── LICENSE                    MPL-2.0 text
@@ -84,7 +85,7 @@ Each Swift file starts with the MPL-2.0 file notice (the license's Exhibit A). F
 ### The iOS app
 
 - Swift, UIKit app lifecycle, Hotwire Native iOS added through Swift Package Manager and pinned by `Package.resolved` (1.3.1 is the latest release today). It is MIT-licensed; `NOTICE` credits it.
-- Minimum iOS 17.0. *(my call: same phones as iOS 18, and old enough for a table of mixed phones)*
+- Minimum iOS 17.2. The web app turns away browsers older than Safari 17.2 (`allow_browser versions: :modern`), and a web view reports the system's version, so an older phone would get the web app's refusal page. *(my call)*
 - Bundle identifier `app.trucebearer.ios`, display name "Trucebearer". *(my call)*
 - Signing is automatic. The team ID comes from an untracked `ios/Local.xcconfig`; a checked-in `Local.xcconfig.example` shows the one line. CI builds for the simulator and needs no signing.
 - The app icon is rendered from `assets/brand/masters/` (the iOS masters are already there). The rendered copies in `mobile/ios/` stay CC BY-SA 4.0, and `NOTICE` says so.

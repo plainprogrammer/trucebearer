@@ -12,9 +12,10 @@
 
 ## Global Constraints
 
-- Work only inside `mobile/`. Never change `web/`, `adjudicator/` or root files. Issue #212 (root registration, including `.github/workflows/mobile-ios.yml` and the `NOTICE` credits) is a separate pull request and must be merged before this one opens.
+- Work only inside `mobile/`. Never change `web/`, `adjudicator/` or root files. Issue #212 (root registration, including `.github/workflows/mobile-ios.yml` and the `NOTICE` credits) is a separate pull request. Task 1 starts only after #212 is closed; rebase this branch on `main` first.
 - Rename this branch to `mobile/213-ios-shell` before the first push.
-- Minimum iOS 17.0. iPhone only (`TARGETED_DEVICE_FAMILY = 1`).
+- Minimum iOS 17.2 (the web app refuses older Safari). iPhone only (`TARGETED_DEVICE_FAMILY = 1`).
+- Swift 6 language mode (`SWIFT_VERSION = 6`).
 - Bundle identifier `app.trucebearer.ios`; display name `Trucebearer`. Test bundles: `app.trucebearer.ios.tests`, `app.trucebearer.ios.uitests`.
 - Default server: `https://play.trucebearer.app`.
 - No dependency other than Hotwire Native, pinned at 1.3.1 by `Package.resolved` (committed).
@@ -42,7 +43,7 @@
 
 ```
 mobile/
-├── AGENTS.md, README.md, CHANGELOG.md, LICENSE          Task 1 (README and docs finished in Task 7)
+├── AGENTS.md, CLAUDE.md, README.md, CHANGELOG.md, LICENSE   Task 1 (README and docs finished in Task 7)
 ├── path-configuration.json                              Task 4
 ├── android/README.md                                    Task 1
 ├── docs/navigation.md, server.md, android.md            Task 7
@@ -52,7 +53,8 @@ mobile/
     ├── Trucebearer.xcodeproj/                           Task 1
     ├── Trucebearer/                                     app target (folder-synced)
     │   ├── AppDelegate.swift, SceneDelegate.swift       Task 1, grown in Task 5
-    │   ├── Info.plist, Assets.xcassets/                 Task 1; icon and colors in Task 7
+    │   ├── Assets.xcassets/                             Task 1; icon and colors in Task 7
+    ├── Info.plist                                       Task 1 (beside the project, outside the synced folder)
     │   ├── Server/ServerAddress.swift                   Task 2
     │   ├── Server/ServerStore.swift, ServerChecker.swift Task 3
     │   ├── Server/ServerForm.swift, ServerViewController.swift  Task 6
@@ -67,22 +69,22 @@ mobile/
 ### Task 1: The project builds, launches and has a CI script
 
 **Files:**
-- Create: `mobile/LICENSE` (the MPL-2.0 text, fetched unmodified from `https://www.mozilla.org/media/MPL/2.0/index.txt`), `mobile/AGENTS.md`, `mobile/README.md`, `mobile/CHANGELOG.md`, `mobile/android/README.md`
+- Create: `mobile/LICENSE` (the MPL-2.0 text, fetched unmodified from `https://www.mozilla.org/media/MPL/2.0/index.txt`), `mobile/AGENTS.md`, `mobile/CLAUDE.md` (the one line `@AGENTS.md`), `mobile/README.md`, `mobile/CHANGELOG.md`, `mobile/android/README.md`
 - Create: `mobile/ios/Trucebearer.xcodeproj/project.pbxproj`, a shared scheme `Trucebearer`, `Shared.xcconfig`, `Local.xcconfig.example`, `mobile/ios/.gitignore`
-- Create: `mobile/ios/Trucebearer/AppDelegate.swift`, `SceneDelegate.swift`, `Info.plist`, `Assets.xcassets`
-- Create: `mobile/ios/TrucebearerTests/SmokeTests.swift`, `mobile/ios/bin/ci`
+- Create: `mobile/ios/Info.plist`, `mobile/ios/Trucebearer/AppDelegate.swift`, `SceneDelegate.swift`, `Assets.xcassets` (with an empty `AppIcon` set, filled in Task 7)
+- Create: `mobile/ios/TrucebearerTests/SmokeTests.swift`, `mobile/ios/TrucebearerUITests/LaunchUITests.swift`, `mobile/ios/bin/ci`
 
 **Interfaces:**
 - Produces: scheme `Trucebearer` with targets `Trucebearer`, `TrucebearerTests` (hosted by the app), `TrucebearerUITests`; `mobile/ios/bin/ci`.
 
-- [ ] **Step 1: Write `bin/ci` first.** It runs from `mobile/ios/`, stops on the first failure, and does three things in order: (a) fails, naming the file, if any `*.swift` under `mobile/ios/` does not start with the three-line MPL notice; (b) `swift format lint --strict --recursive .`; (c) `xcodebuild test -project Trucebearer.xcodeproj -scheme Trucebearer -destination "${IOS_DESTINATION:-platform=iOS Simulator,name=iPhone 17}" CODE_SIGNING_ALLOWED=NO`.
+- [ ] **Step 1: Write `bin/ci` first.** It changes to `mobile/ios/` itself (its own folder's parent), stops on the first failure, and does three things in order: (a) fails, naming the file, if any `*.swift` under `mobile/ios/` does not start with the three-line MPL notice; (b) `swift format lint --strict --recursive .`; (c) `xcodebuild test -project Trucebearer.xcodeproj -scheme Trucebearer -destination "${IOS_DESTINATION:-platform=iOS Simulator,name=iPhone 17}" CODE_SIGNING_ALLOWED=NO`.
 - [ ] **Step 2: Run it.** Expected: FAIL at (c), no project.
-- [ ] **Step 3: Write the project file by hand** in the `objectVersion = 77` format, with one `PBXFileSystemSynchronizedRootGroup` per target folder, so adding a Swift file never edits the project. Both configurations are based on `Shared.xcconfig`, which sets the constraints above and ends with `#include? "Local.xcconfig"`. `Local.xcconfig.example` holds the one line `DEVELOPMENT_TEAM = YOURTEAMID`; `.gitignore` ignores `Local.xcconfig`, `xcuserdata/` and `DerivedData/`. Add the Hotwire Native package at exact version 1.3.1.
-- [ ] **Step 4: Write the smallest app:** `SceneDelegate` makes a `Navigator(configuration: .init(name: "main", startLocation: URL(string: "https://play.trucebearer.app")!))`, sets its `rootViewController` as the window's root, and calls `start()`. `Info.plist` sets `NSAppTransportSecurity > NSAllowsLocalNetworking = true` and nothing looser.
-- [ ] **Step 5: Write `SmokeTests`:** one Swift Testing test, `appBundleIdentifier`, expecting `Bundle.main.bundleIdentifier == "app.trucebearer.ios"`.
-- [ ] **Step 6: Run `bin/ci`.** Expected: PASS, one test. Run `xcodebuild -list` and confirm the three targets.
+- [ ] **Step 3: Write the project file by hand** in the `objectVersion = 77` format, with one `PBXFileSystemSynchronizedRootGroup` per target folder, so adding a Swift file never edits the project. Both configurations are based on `Shared.xcconfig`, which sets the constraints above and ends with `#include? "Local.xcconfig"`. `Local.xcconfig.example` holds the one line `DEVELOPMENT_TEAM = YOURTEAMID`; `.gitignore` ignores `Local.xcconfig`, `xcuserdata/` and `DerivedData/`. Add the Hotwire Native package at exact version 1.3.1. The shared scheme's Test action passes the arguments `-ServerOrigin http://127.0.0.1:59999`, so the app that hosts the unit tests never loads the hosted instance.
+- [ ] **Step 4: Write the smallest app:** `SceneDelegate` makes a `Navigator(configuration: .init(name: "main", startLocation: URL(string: "https://play.trucebearer.app")!))`, sets its `rootViewController` as the window's root, and calls `start()`. `Info.plist` (set through `INFOPLIST_FILE`, with `GENERATE_INFOPLIST_FILE = NO`) holds the standard bundle keys, a `UIApplicationSceneManifest` naming `SceneDelegate` with no storyboard, an empty `UILaunchScreen`, `NSAppTransportSecurity > NSAllowsLocalNetworking = true` and nothing looser, and `NSLocalNetworkUsageDescription` = "Trucebearer connects to a server on your own network when you choose one."
+- [ ] **Step 5: Write `SmokeTests`:** one Swift Testing test, `appBundleIdentifier`, expecting `Bundle.main.bundleIdentifier == "app.trucebearer.ios"`. Write `LaunchUITests` with one test, `theAppLaunches`, that launches with the same `-ServerOrigin` argument and expects the app to be running in the foreground; it keeps the UI test target non-empty until Task 5.
+- [ ] **Step 6: Run `bin/ci`.** Expected: PASS, two tests. Run `xcodebuild -list` and confirm the three targets. If the hand-written project cannot be made to build after a reasonable effort, stop and report; do not add a project generator.
 - [ ] **Step 7: Write the side's documents.** `mobile/AGENTS.md` follows the shape of `web/AGENTS.md`: what this side is, the stack, the Global Constraints above as standing rules, how to run `bin/ci`, and that anything needed from the web app is an Issue with the "Web request" template. `mobile/README.md` says how to build and run in the simulator and how to set `Local.xcconfig` for a phone. `mobile/android/README.md` is two lines pointing at `mobile/docs/android.md` and Issue #214. `CHANGELOG.md` starts with an "Unreleased" heading and an "Added" line for the iOS shell.
-- [ ] **Step 8: Commit.**
+- [ ] **Step 8: Commit, push, and open a draft pull request.** Confirm the `mobile-ios` workflow from #212 runs `bin/ci` and passes. If the workflow itself needs a change (runner image, Xcode version, simulator name), that is a `repo` pull request, not an edit here.
 
 ### Task 2: Server addresses
 
@@ -120,6 +122,7 @@ mobile/
   | `http://172.16.4.1:3000` | `http://172.16.4.1:3000` |
   | `http://mac.local:3000` | `http://mac.local:3000` |
   | `http://127.0.0.1:8123` | `http://127.0.0.1:8123` |
+  | `http://[::1]:3000` | `http://[::1]:3000` |
 
   | Input | Error |
   |---|---|
@@ -147,16 +150,15 @@ mobile/
   final class ServerStore {
       static let key = "ServerOrigin"
       init(defaults: UserDefaults = .standard)
-      var current: ServerAddress { get }      // the stored one, or .default
-      func save(_ address: ServerAddress)
-      func reset()                             // back to the default
+      private(set) var current: ServerAddress  // read from defaults once, at init: the stored one, or .default
+      func save(_ address: ServerAddress)      // updates `current` and writes to defaults
   }
   protocol ServerChecking: Sendable { func answers(_ address: ServerAddress) async -> Bool }
   struct ServerChecker: ServerChecking { init(session: URLSession = .shared) }
   ```
 
-- [ ] **Step 1: Write the failing store tests**, each on its own `UserDefaults(suiteName:)`: nothing stored gives `.default`; `save` then a new `ServerStore` on the same suite gives the saved address; `reset` gives `.default`; a stored `""`, `"garbage"` or `42` gives `.default`; a string put under `ServerStore.key` by hand (as a launch argument would) is honored.
-- [ ] **Step 2: Write the failing checker tests** with a `URLProtocol` stub in an ephemeral session: 200 from `healthURL` is `true`; 404, 500, a 302 to another address, a thrown `URLError(.serverCertificateUntrusted)` and a thrown `URLError(.timedOut)` are each `false`; the request made is a `GET` of exactly `address.healthURL` with a 10 second timeout.
+- [ ] **Step 1: Write the failing store tests**, each on its own `UserDefaults(suiteName:)`: nothing stored gives `.default`; `save` then a new `ServerStore` on the same suite gives the saved address; after `save`, the same store's `current` is the saved address even when a value registered in the argument domain (`setVolatileDomain(_:forName: UserDefaults.argumentDomain)`) still shadows the key, which is what a launch argument does; a stored `""`, `"garbage"` or `42` gives `.default`; a string put under `ServerStore.key` by hand (as a launch argument would) is honored.
+- [ ] **Step 2: Write the failing checker tests** with a `URLProtocol` stub in an ephemeral session: 200 from `healthURL` is `true`; 404, 500, a 302 to another address, a thrown `URLError(.serverCertificateUntrusted)` and a thrown `URLError(.timedOut)` are each `false` (the stub reports the redirect with `wasRedirectedTo` and would answer 200 at the target, so the case fails if redirects are followed); the suite is `.serialized`; the request made is a `GET` of exactly `address.healthURL` with a 10 second timeout.
 - [ ] **Step 3: Run.** Expected: FAIL, types not found.
 - [ ] **Step 4: Implement both.** The checker does not follow redirects: only a direct 200 counts.
 - [ ] **Step 5: Run.** Expected: PASS.
@@ -171,7 +173,7 @@ mobile/
 **Interfaces:**
 - Produces: the bundled resource `path-configuration.json`; rule properties `context` (`default` or `modal`) and `presentation`.
 
-- [ ] **Step 1: Write the failing test.** Load the bundled file with Hotwire Native's `PathConfiguration(sources: [.file(url)])` and assert `properties(for:)` over this table (`g` stands for `/games/abc123`):
+- [ ] **Step 1: Write the failing test.** The suite is `@MainActor`: the library hands a file's rules over synchronously only on the main thread. Load the bundled file with Hotwire Native's `PathConfiguration(sources: [.file(url)])` and assert `properties(for:)` over this table (`g` stands for `/games/abc123`):
 
   | Path | Expect |
   |---|---|
@@ -179,14 +181,14 @@ mobile/
   | `/games/new`, `/games/new?from=home`, `/games/new/` | context `modal` |
   | `g/host/close`, `g/host/phases/3/reveal`, `g/host/phases/3/reopen`, `g/host/phases/3/draw` | `modal` |
   | `g/host/seats/france/phases/3/step-in`, `g/host/seats/france/reissue` | `modal` |
-  | `g/phases/3/orders/par`, `g/host/seats/france/phases/3/orders/par` | `modal` |
+  | `g/phases/3/orders/par`, `g/phases/3/orders/par?draft=abc`, `g/host/seats/france/phases/3/orders/par` | `modal` |
   | `g/host/phases/3/position/units/new` | `modal` |
   | `/account/passkeys/new`, `/account/passkeys/7/remove`, `/account/seats/abc123/release` | `modal` |
-  | `g`, `g/host`, `g/history`, `g/phases/3/orders`, `g/phases/3/results`, `g/host/phases/3/position`, `g/host/phases/3/position/units/par`, `g/host/seats/france/qr` | context default, no presentation override |
-  | `/sign-in`, `/sign-in/check`, `/account`, `/about`, `/join`, `/join/XYZ`, `/anything/unknown` | context default |
+  | `g`, `g/host`, `g/history`, `g/phases/3/orders`, `g/phases/3/results`, `g/host/phases/3/position`, `g/host/phases/3/position/units/par`, `g/host/phases/3/position/owners`, `g/host/phases/3/position/date`, `g/host/seats/france/qr`, `g/host-link`, `g/seat-link`, `g/host/phases/3/results`, `g/phases/3/replaced/1` | context default, no presentation override |
+  | `/sign-in`, `/sign-in/check`, `/sign-in/link`, `/sign-in?return_to=/games/new`, `/account`, `/about`, `/join`, `/join/XYZ`, `/anything/unknown` | context default |
 
 - [ ] **Step 2: Run.** Expected: FAIL, resource missing.
-- [ ] **Step 3: Write the file.** `settings` is empty. Rules, in order: a catch-all `.*` with `context: default` and `pull_to_refresh_enabled: true`; `^/$` with `presentation: replace_root`; then one rule with `context: modal` and `pull_to_refresh_enabled: false` whose patterns are the sheet rows above. Every sheet pattern ends with `/?(\\?.*)?$`, because the library matches the query string too.
+- [ ] **Step 3: Write the file.** `settings` is empty. Rules, in order: a catch-all `.*` with `context: default` and `pull_to_refresh_enabled: true`; `^/$` with `presentation: replace_root`; then one rule with `context: modal` and `pull_to_refresh_enabled: false` whose patterns are the sheet rows above. Every sheet pattern starts with `^` (game pages as `^/games/[^/]+/…`) and ends with `/?(\\?.*)?$`, because the library matches the query string too. Add the file to the app target's resources in `project.pbxproj`, by a reference to `../path-configuration.json`.
 - [ ] **Step 4: Run.** Expected: PASS.
 - [ ] **Step 5: Commit.**
 
@@ -210,22 +212,25 @@ mobile/
   }
   // app
   @MainActor final class ShellCoordinator: NavigatorDelegate {
+      // declared as `@preconcurrency NavigatorDelegate`
       init(window: UIWindow, store: ServerStore, checker: ServerChecking)
       func start()                                // builds a Navigator for store.current and shows it
       func switchServer(to address: ServerAddress) // saves, builds a fresh Navigator, replaces the window's root
       func showServerScreen()                     // empty until Task 6
   }
-  final class StartPageViewController: HotwireWebViewController   // adds the "Server" bar button
+  final class StartPageViewController: HotwireWebViewController {  // adds the "Server" bar button
+      init(url: URL, onServer: @escaping () -> Void)
+  }
   ```
   Accessibility identifiers later tasks use: the bar button is `server-button`.
 
-- [ ] **Step 1: Write the fixture server** with `NWListener`: it answers `GET /` with `index.html` (its `<title>` is `startTitle`), `/page` with `page.html` (title "Second page"), `/games/new` with `games-new.html` (title "New game"), `/turbo.js`, `/up` with `healthStatus` and an empty body, and anything else with 404. `index.html` links to `/page` and `/games/new`; every page loads `/turbo.js`. `turbo.js` is the unmodified Turbo build shipped in the `turbo-rails` 2.0.23 gem the web app already locks (copy the file from the installed gem; do not edit it).
+- [ ] **Step 1: Write the fixture server** with `NWListener`: it answers `GET /` with `index.html` (its `<title>` is `startTitle`), `/page` with `page.html` (title "Second page"), `/games/new` with `games-new.html` (title "New game"), `/turbo.js`, `/up` with `healthStatus` and an empty body, and anything else with 404. `index.html` links to `/page` and `/games/new`; every page loads it with `<script type="module" src="/turbo.js">`, because the file is an ES module. Pages are served as `text/html` and the script as `text/javascript`. `turbo.js` is the unmodified Turbo build shipped in the `turbo-rails` 2.0.23 gem the web app already locks (copy the file from the installed gem; do not edit it), with Turbo's MIT license text beside it as `Fixtures/TURBO-LICENSE`.
 - [ ] **Step 2: Write the failing UI tests.** Each starts a `FixtureServer` and launches with `launchArguments = ["-ServerOrigin", server.origin]`:
   - `launchShowsTheStartPage`: the navigation bar titled "Fixture start" exists, and so does the button `server-button`.
   - `aLinkPushesAndBackReturns`: tap the link "Second page"; the bar "Second page" exists with a Back button and no `server-button`; tap Back; the bar "Fixture start" exists.
   - `aFormOpensAsASheet`: tap "New game"; the bar "New game" exists while "Fixture start" is still in the hierarchy underneath; dismissing the sheet leaves "Fixture start".
 - [ ] **Step 3: Run.** Expected: FAIL: the app loads the hosted default, not the fixture.
-- [ ] **Step 4: Implement.** `AppDelegate` calls `Hotwire.loadPathConfiguration(from: [.file(bundled URL)])` before any scene connects. `SceneDelegate` only builds the `ShellCoordinator` with `ServerStore()` and `ServerChecker()` and calls `start()`. In `handle(proposal:from:)` the coordinator returns `.acceptCustom(StartPageViewController(url:))` when the proposal's URL is `store.current.startURL`, and `.accept` otherwise. The bar button's title and accessibility label are "Server"; it calls `showServerScreen()`.
+- [ ] **Step 4: Implement.** `AppDelegate` calls `Hotwire.loadPathConfiguration(from: [.file(bundled URL)])` before any scene connects. `SceneDelegate` only builds the `ShellCoordinator` with `ServerStore()` and `ServerChecker()` and calls `start()`. In `handle(proposal:from:)` the coordinator returns `.acceptCustom(StartPageViewController(url:))` when the proposal's URL is `store.current.startURL`, and `.accept` otherwise. The bar button's title and accessibility label are "Server"; it calls `onServer`, which the coordinator sets to `showServerScreen()`.
 - [ ] **Step 5: Run.** Expected: PASS, all three.
 - [ ] **Step 6: Commit.**
 
@@ -261,28 +266,28 @@ mobile/
 
 - [ ] **Step 1: Write the failing `ServerFormTests`** with a fake `ServerChecking`: a good address the checker accepts gives `.success` and leaves the store unchanged; one the checker refuses gives `.failure(.noAnswer)` and leaves the store unchanged; each `ServerAddressError` comes back wrapped without the checker being called; each error has the message above.
 - [ ] **Step 2: Write the failing UI tests:**
-  - `anUnreachableServerOffersAChange`: launch with `-ServerOrigin http://127.0.0.1:9`; "Can't reach http://127.0.0.1:9." and both buttons exist.
+  - `anUnreachableServerOffersAChange`: start a `FixtureServer`, keep its origin, `stop()` it, and launch with `-ServerOrigin <that origin>`; "Can't reach <that origin>." and both buttons exist.
   - `cancellingTheChangeKeepsTheErrorScreen`: from there tap `error-change-server`, then "Cancel"; `error-try-again` still exists.
-  - `changingTheServerLoadsItsStartPage`: two fixture servers, the second with `startTitle: "Other start"`; launch on the first; tap `server-button`; the field holds the first server's `displayText`; replace it with the second's origin; tap `server-save`; the bar "Other start" exists and the sheet is gone.
+  - `changingTheServerLoadsItsStartPage`: two fixture servers, the second with `startTitle: "Other start"`; launch on the first; tap `server-button`; the field holds the first server's `displayText`; replace it with the second's origin; tap `server-save`; the bar "Other start" exists, `server-button` exists on it, and the sheet is gone.
   - `aServerThatDoesNotAnswerIsNotSaved`: the second server has `healthStatus = 404`; after `server-save`, `server-message` reads "No server answered at that address." and, after "Cancel", the bar "Fixture start" is still shown.
   - `useTheDefaultFillsTheField`: tap `server-use-default`; the field reads `play.trucebearer.app`. (It does not save, so the test never touches the network.)
 - [ ] **Step 3: Run.** Expected: FAIL.
-- [ ] **Step 4: Implement.** `ServerViewController` is presented by the coordinator inside its own `UINavigationController` as a sheet, with "Cancel" on the leading side. Save disables itself and shows a spinner while `submit` runs; on success it calls `onSaved`, and the coordinator dismisses the sheet and calls `switchServer(to:)`. The coordinator's `visitableDidFailRequest` shows `ConnectionErrorView` in place of the page for a failure that is not an HTTP status from the server; "Try again" calls the retry handler, "Change server" calls `showServerScreen()`. Other failures keep the library's own error view. The field uses the URL keyboard, no autocorrection and no capitalization.
+- [ ] **Step 4: Implement.** `ServerViewController` is presented by the coordinator inside its own `UINavigationController` as a sheet, with "Cancel" on the leading side. Save disables itself and shows a spinner while `submit` runs; on success it calls `onSaved`, and the coordinator dismisses the sheet and calls `switchServer(to:)`. The coordinator's `visitableDidFailRequest` shows `ConnectionErrorView` in place of the page for the library's `.web` errors only (the server could not be reached); "Try again" removes the view and calls the retry handler, "Change server" calls `showServerScreen()`. Other failures keep the library's own error view. The field uses the URL keyboard, no autocorrection and no capitalization.
 - [ ] **Step 5: Run.** Expected: PASS.
 - [ ] **Step 6: Commit.**
 
 ### Task 7: Icon, colors, documents and the manual check
 
 **Files:**
-- Modify: `mobile/ios/Trucebearer/Assets.xcassets` (the `AppIcon` set and two named colors)
+- Modify: `mobile/ios/Trucebearer/Assets.xcassets` (the `AppIcon` set and two named colors), `AppDelegate.swift`
 - Create: `mobile/docs/navigation.md`, `mobile/docs/server.md`, `mobile/docs/android.md`
 - Modify: `mobile/README.md`, `mobile/AGENTS.md`, `mobile/CHANGELOG.md`
 - Delete: `mobile/docs/specs/213-ios-shell/` (last step)
 
-- [ ] **Step 1: Icon and colors.** Render the app icon from `assets/brand/masters/mark-tile.svg`, `ios-dark.svg` and `ios-tinted.svg` into the three appearances of one 1024-point `AppIcon`. Read the header's background and text colors from `assets/brand/tokens/` and set them as named colors `BarBackground` and `BarText`, applied through `UINavigationBarAppearance` in `AppDelegate`. Run `bin/ci`. Expected: PASS.
+- [ ] **Step 1: Icon and colors.** Render the app icon with `rsvg-convert` from `assets/brand/masters/mark-square.svg` (the square master, for places that round the corners themselves), `ios-dark.svg` and `ios-tinted.svg` into the three appearances of one 1024-point `AppIcon`. The web header's background is `--color-ice` in `web/app/assets/stylesheets/layout.css`; find the matching brand tokens for that background and its text in `assets/brand/tokens/` and set them as named colors `BarBackground` and `BarText`, applied through `UINavigationBarAppearance` in `AppDelegate`. Run `bin/ci`. Expected: PASS.
 - [ ] **Step 2: Write `mobile/docs/navigation.md` and `server.md`** as present-tense rules with their reasons, platform-neutral, from the spec's "Navigation" and "The Server screen" sections and the exact copy and tables in Tasks 2, 4 and 6. Add one pointer comment in `NavigationRulesTests` and `ServerAddressTests` to the document and heading each one pins.
 - [ ] **Step 3: Write `mobile/docs/android.md`** from the spec's "Android" section: Kotlin, Hotwire Native Android, Gradle, package `app.trucebearer.android`, the same JSON file, the same Server screen rules and copy, the Homebrew environment steps, and what the Android pull request must show.
 - [ ] **Step 4: Write the manual check in `mobile/README.md`:** start `web/` locally, point the simulator at `http://localhost:3000`, and walk: create a game, join as a guest, enter orders with the picker, reveal, results, history, sign in with the typed code, try a passkey, change server and back. Then the same on an iPhone against the hosted instance.
-- [ ] **Step 5: Walk the simulator half of the check.** Record in `navigation.md` what a sheet does when its page redirects to sign-in, and fix any rule in `path-configuration.json` (with its test row) that the real pages show to be wrong.
+- [ ] **Step 5: Walk the simulator half of the check**, driving the Simulator window with the `orca computer` tool; if that tool can't reach it, hand this half to James as well and say so. Save a screenshot of the start page, a pushed page, a sheet and the Server screen with `xcrun simctl io booted screenshot`. Record in `navigation.md` what a sheet does when its page redirects to sign-in, and fix any rule in `path-configuration.json` (with its test row) that the real pages show to be wrong.
 - [ ] **Step 6: Hand the iPhone half to James.** It needs his `Local.xcconfig` and phone. Post what the passkey and the typed code did as a comment on Issue #217.
-- [ ] **Step 7: Retire the spec.** Confirm everything lasting in `spec.md` is in `mobile/docs/`, delete `mobile/docs/specs/213-ios-shell/`, run `bin/ci`, commit, and open the pull request for #213 with the `mobile/` side checked and simulator screenshots of the start page, a pushed page, a sheet and the Server screen.
+- [ ] **Step 7: Retire the spec.** Confirm everything lasting in `spec.md` is in `mobile/docs/`, delete `mobile/docs/specs/213-ios-shell/`, run `bin/ci`, commit, and and mark the pull request for #213 ready, with the `mobile/` side checked. Publish the four screenshots to a folder for this pull request on the orphan `pr-media` branch, by hand in a temporary worktree (`web/bin/pr-media` only handles web captures), and link them in the description. No media is committed to this branch.
