@@ -1,0 +1,125 @@
+# Drawing data for the classic map (authored 2026-12-01; see PROVENANCE.md).
+# seed: a lon/lat point inside the area, used to name the face it falls in.
+# islands: lon/lat points on islands that belong to the area.
+# Every value here was chosen from real geography; no published board was used.
+
+land_patches:
+  # The Sea of Marmara and both straits lie wholly inside Constantinople, so they
+  # are drawn as part of that province; fleets pass through the province itself.
+  - id: marmara
+    basis: Bosporus, Sea of Marmara and Dardanelles filled as part of Constantinople
+    polygon: [[26.15, 40.0], [26.55, 40.62], [27.4, 41.0], [28.95, 41.08], [29.05, 41.24],
+              [29.2, 41.24], [29.25, 40.95], [30.0, 40.8], [30.0, 40.6], [29.0, 40.3], [28.0, 40.2],
+              [26.85, 39.98], [26.2, 39.93]]
+  # The Danish straits are closed so that the Skagerrak and the Baltic don't touch.
+  - id: little-belt
+    basis: Little Belt closed between Jutland and Funen
+    polygon: [[9.55, 55.0], [10.0, 55.0], [10.0, 55.62], [9.6, 55.62]]
+  - id: great-belt
+    basis: Great Belt closed between Funen and Zealand
+    polygon: [[10.6, 54.85], [11.2, 54.85], [11.2, 55.72], [10.75, 55.72]]
+  - id: oresund
+    basis: Oresund closed between Zealand and Scania (Denmark and Sweden share a border here)
+    polygon: [[12.4, 55.25], [13.15, 55.25], [13.05, 55.7], [12.8, 56.12], [12.45, 56.1]]
+
+areas:
+  # Land
+  alb: {seed: [20.0, 41.2]}
+  ank: {seed: [33.5, 41.0]}
+  apu: {seed: [15.8, 41.3]}
+  arm: {seed: [41.5, 39.8]}
+  bel: {seed: [4.5, 50.6]}
+  ber: {seed: [13.5, 53.0]}
+  boh: {seed: [15.0, 49.8]}
+  bre: {seed: [-1.5, 48.0]}
+  bud: {seed: [20.5, 47.0]}
+  bul: {seed: [25.0, 42.7]}
+  bur: {seed: [4.8, 47.5]}
+  cly: {seed: [-5.0, 57.2]}
+  con: {seed: [27.3, 41.5]}
+  den: {seed: [9.2, 56.0], islands: [[11.5, 54.75], [11.9, 54.8], [12.3, 54.95]]}
+  edi: {seed: [-3.0, 57.0]}
+  fin: {seed: [26.0, 63.0]}
+  gal: {seed: [23.0, 49.5]}
+  gas: {seed: [0.0, 44.5]}
+  gre: {seed: [22.0, 39.5], islands: [[23.8, 38.6]]}
+  hol: {seed: [5.5, 52.3]}
+  kie: {seed: [9.5, 53.0]}
+  lon: {seed: [0.0, 51.8]}
+  lvn: {seed: [25.0, 57.5]}
+  lvp: {seed: [-2.8, 54.0]}
+  mar: {seed: [5.0, 44.0]}
+  mos: {seed: [36.0, 55.5]}
+  mun: {seed: [11.0, 49.5]}
+  naf: {seed: [0.0, 34.0]}
+  nap: {seed: [16.2, 39.2], islands: [[14.0, 37.5]]}
+  nwy: {seed: [9.0, 61.0]}
+  par: {seed: [2.0, 48.0]}
+  pic: {seed: [2.5, 49.8]}
+  pie: {seed: [8.5, 45.3]}
+  por: {seed: [-8.0, 39.5]}
+  pru: {seed: [20.5, 54.0]}
+  rom: {seed: [12.8, 42.0]}
+  ruh: {seed: [7.3, 50.6]}
+  rum: {seed: [26.5, 44.6]}
+  ser: {seed: [21.0, 43.8]}
+  sev: {seed: [40.5, 48.5]}
+  sil: {seed: [17.0, 51.3]}
+  smy: {seed: [30.5, 38.0]}
+  spa: {seed: [-3.5, 40.0]}
+  stp: {seed: [33.0, 63.0]}
+  swe: {seed: [15.5, 62.0]}
+  syr: {seed: [37.5, 35.0]}
+  tri: {seed: [16.0, 44.5]}
+  tun: {seed: [9.5, 34.0]}
+  tus: {seed: [11.2, 43.3]}
+  tyr: {seed: [12.0, 47.0]}
+  ukr: {seed: [31.0, 49.5]}
+  ven: {seed: [11.5, 45.4]}
+  vie: {seed: [15.5, 47.8]}
+  wal: {seed: [-3.6, 52.3]}
+  war: {seed: [21.0, 52.2]}
+  yor: {seed: [-1.2, 53.9]}
+  swi: {seed: [8.2, 46.8]}
+  # Sea
+  adr: {seed: [15.5, 43.0]}
+  aeg: {seed: [25.0, 38.5]}
+  bal: {seed: [18.0, 55.5]}
+  bar: {seed: [35.0, 70.5], islands: [[54.35, 68.5]]}  # the Pechora Sea, cut off by the frame
+  bla: {seed: [34.0, 43.0]}
+  bot: {seed: [20.0, 62.0]}
+  eas: {seed: [31.0, 34.0]}
+  eng: {seed: [-2.0, 50.0]}
+  hel: {seed: [7.5, 54.3]}
+  ion: {seed: [18.5, 37.0]}
+  iri: {seed: [-7.0, 51.0]}
+  gol: {seed: [5.0, 42.0]}
+  mao: {seed: [-12.0, 42.0]}
+  nao: {seed: [-20.0, 58.0]}
+  nth: {seed: [3.0, 55.5]}
+  nwg: {seed: [2.0, 66.0]}
+  ska: {seed: [9.0, 57.9]}
+  tys: {seed: [12.0, 39.5]}
+  wes: {seed: [3.0, 38.0]}
+
+# Split coasts. Each coast's seas come from the reference fleet adjacency; a clip
+# (lon/lat polygon) picks which stretch of a sea shared by both coasts belongs to
+# which: Spain's Atlantic coast is the north coast in Galicia, the south coast
+# in the Gulf of Cadiz.
+coasts:
+  spa-nc: {clip: [[-11, 41.0], [1.0, 41.0], [1.0, 45], [-11, 45]]}
+  spa-sc: {clip: [[-11, 35], [5, 35], [5, 44], [1.0, 44], [1.0, 41.0], [-11, 41.0]]}
+
+# Realistic style only: local magnifying lenses so every area holds a 44 pt
+# circle at the working zoom. Centre lon/lat, radius km, strength s (centre
+# magnified 1 + s). Each is logged with its reason in PROVENANCE.md.
+lenses:
+  - {id: west-britain, center: [-3.7, 55.2], radius_km: 470, strength: 1.05, reason: "Clyde and Liverpool below 44 pt at 5x"}
+  - {id: south-italy, center: [15.8, 40.4], radius_km: 320, strength: 0.75, reason: "Naples and Apulia below 44 pt at 5x"}
+
+# Geometric style only: water carved out of land before snapping, so straits the
+# game treats as open stay open on a coarse grid.
+geometric_sea_patches:
+  - id: gibraltar
+    basis: Strait of Gibraltar widened so the Mid-Atlantic and Western Mediterranean keep a border
+    polygon: [[-6.4, 35.55], [-4.9, 35.55], [-4.9, 36.3], [-6.4, 36.3]]

@@ -1,0 +1,341 @@
+# Classic map topology: areas, supply centers, army and fleet adjacency.
+# Authored 2026-12-01 from public knowledge of the game's topology (a functional
+# dataset; see 02-legal-guardrails.md). Stand-in for the adjudicator gem's map
+# file until plan Task 12 reconciles the two. Coast IDs: <province>-nc|sc|ec.
+areas:
+- {id: alb, abbr: ALB, kind: land}
+- {id: ank, abbr: ANK, kind: land, sc: true}
+- {id: apu, abbr: APU, kind: land}
+- {id: arm, abbr: ARM, kind: land}
+- {id: bel, abbr: BEL, kind: land, sc: true}
+- {id: ber, abbr: BER, kind: land, sc: true}
+- {id: boh, abbr: BOH, kind: land}
+- {id: bre, abbr: BRE, kind: land, sc: true}
+- {id: bud, abbr: BUD, kind: land, sc: true}
+- {id: bul, abbr: BUL, kind: land, sc: true}
+- {id: bur, abbr: BUR, kind: land}
+- {id: cly, abbr: CLY, kind: land}
+- {id: con, abbr: CON, kind: land, sc: true}
+- {id: den, abbr: DEN, kind: land, sc: true}
+- {id: edi, abbr: EDI, kind: land, sc: true}
+- {id: fin, abbr: FIN, kind: land}
+- {id: gal, abbr: GAL, kind: land}
+- {id: gas, abbr: GAS, kind: land}
+- {id: gre, abbr: GRE, kind: land, sc: true}
+- {id: hol, abbr: HOL, kind: land, sc: true}
+- {id: kie, abbr: KIE, kind: land, sc: true}
+- {id: lon, abbr: LON, kind: land, sc: true}
+- {id: lvn, abbr: LVN, kind: land}
+- {id: lvp, abbr: LVP, kind: land, sc: true}
+- {id: mar, abbr: MAR, kind: land, sc: true}
+- {id: mos, abbr: MOS, kind: land, sc: true}
+- {id: mun, abbr: MUN, kind: land, sc: true}
+- {id: naf, abbr: NAF, kind: land}
+- {id: nap, abbr: NAP, kind: land, sc: true}
+- {id: nwy, abbr: NWY, kind: land, sc: true}
+- {id: par, abbr: PAR, kind: land, sc: true}
+- {id: pic, abbr: PIC, kind: land}
+- {id: pie, abbr: PIE, kind: land}
+- {id: por, abbr: POR, kind: land, sc: true}
+- {id: pru, abbr: PRU, kind: land}
+- {id: rom, abbr: ROM, kind: land, sc: true}
+- {id: ruh, abbr: RUH, kind: land}
+- {id: rum, abbr: RUM, kind: land, sc: true}
+- {id: ser, abbr: SER, kind: land, sc: true}
+- {id: sev, abbr: SEV, kind: land, sc: true}
+- {id: sil, abbr: SIL, kind: land}
+- {id: smy, abbr: SMY, kind: land, sc: true}
+- {id: spa, abbr: SPA, kind: land, sc: true}
+- {id: stp, abbr: STP, kind: land, sc: true}
+- {id: swe, abbr: SWE, kind: land, sc: true}
+- {id: syr, abbr: SYR, kind: land}
+- {id: tri, abbr: TRI, kind: land, sc: true}
+- {id: tun, abbr: TUN, kind: land, sc: true}
+- {id: tus, abbr: TUS, kind: land}
+- {id: tyr, abbr: TYR, kind: land}
+- {id: ukr, abbr: UKR, kind: land}
+- {id: ven, abbr: VEN, kind: land, sc: true}
+- {id: vie, abbr: VIE, kind: land, sc: true}
+- {id: wal, abbr: WAL, kind: land}
+- {id: war, abbr: WAR, kind: land, sc: true}
+- {id: yor, abbr: YOR, kind: land}
+- {id: adr, abbr: ADR, kind: sea}
+- {id: aeg, abbr: AEG, kind: sea}
+- {id: bal, abbr: BAL, kind: sea}
+- {id: bar, abbr: BAR, kind: sea}
+- {id: bla, abbr: BLA, kind: sea}
+- {id: bot, abbr: BOT, kind: sea}
+- {id: eas, abbr: EAS, kind: sea}
+- {id: eng, abbr: ENG, kind: sea}
+- {id: hel, abbr: HEL, kind: sea}
+- {id: ion, abbr: ION, kind: sea}
+- {id: iri, abbr: IRI, kind: sea}
+- {id: gol, abbr: GOL, kind: sea}
+- {id: mao, abbr: MAO, kind: sea}
+- {id: nao, abbr: NAO, kind: sea}
+- {id: nth, abbr: NTH, kind: sea}
+- {id: nwg, abbr: NWG, kind: sea}
+- {id: ska, abbr: SKA, kind: sea}
+- {id: tys, abbr: TYS, kind: sea}
+- {id: wes, abbr: WES, kind: sea}
+- {id: spa-nc, abbr: nc, kind: coast, province: spa}
+- {id: spa-sc, abbr: sc, kind: coast, province: spa}
+- {id: stp-nc, abbr: nc, kind: coast, province: stp}
+- {id: stp-sc, abbr: sc, kind: coast, province: stp}
+- {id: bul-ec, abbr: ec, kind: coast, province: bul}
+- {id: bul-sc, abbr: sc, kind: coast, province: bul}
+- {id: swi, abbr: SWI, kind: impassable}
+army:
+- [alb, gre]
+- [alb, ser]
+- [alb, tri]
+- [ank, arm]
+- [ank, con]
+- [ank, smy]
+- [apu, nap]
+- [apu, rom]
+- [apu, ven]
+- [arm, sev]
+- [arm, smy]
+- [arm, syr]
+- [bel, bur]
+- [bel, hol]
+- [bel, pic]
+- [bel, ruh]
+- [ber, kie]
+- [ber, mun]
+- [ber, pru]
+- [ber, sil]
+- [boh, gal]
+- [boh, mun]
+- [boh, sil]
+- [boh, tyr]
+- [boh, vie]
+- [bre, gas]
+- [bre, par]
+- [bre, pic]
+- [bud, gal]
+- [bud, rum]
+- [bud, ser]
+- [bud, tri]
+- [bud, vie]
+- [bul, con]
+- [bul, gre]
+- [bul, rum]
+- [bul, ser]
+- [bur, gas]
+- [bur, mar]
+- [bur, mun]
+- [bur, par]
+- [bur, pic]
+- [bur, ruh]
+- [cly, edi]
+- [cly, lvp]
+- [con, smy]
+- [den, kie]
+- [den, swe]
+- [edi, lvp]
+- [edi, yor]
+- [fin, nwy]
+- [fin, stp]
+- [fin, swe]
+- [gal, rum]
+- [gal, sil]
+- [gal, ukr]
+- [gal, vie]
+- [gal, war]
+- [gas, mar]
+- [gas, par]
+- [gas, spa]
+- [gre, ser]
+- [hol, kie]
+- [hol, ruh]
+- [kie, mun]
+- [kie, ruh]
+- [lon, wal]
+- [lon, yor]
+- [lvn, mos]
+- [lvn, pru]
+- [lvn, stp]
+- [lvn, war]
+- [lvp, wal]
+- [lvp, yor]
+- [mar, pie]
+- [mar, spa]
+- [mos, sev]
+- [mos, stp]
+- [mos, ukr]
+- [mos, war]
+- [mun, ruh]
+- [mun, sil]
+- [mun, tyr]
+- [naf, tun]
+- [nap, rom]
+- [nwy, stp]
+- [nwy, swe]
+- [par, pic]
+- [pie, tus]
+- [pie, tyr]
+- [pie, ven]
+- [por, spa]
+- [pru, sil]
+- [pru, war]
+- [rom, tus]
+- [rom, ven]
+- [rum, ser]
+- [rum, sev]
+- [rum, ukr]
+- [ser, tri]
+- [sev, ukr]
+- [sil, war]
+- [smy, syr]
+- [tri, tyr]
+- [tri, ven]
+- [tri, vie]
+- [tus, ven]
+- [tyr, ven]
+- [tyr, vie]
+- [ukr, war]
+- [wal, yor]
+fleet:
+- [adr, alb]
+- [adr, apu]
+- [adr, ion]
+- [adr, tri]
+- [adr, ven]
+- [aeg, bul-sc]
+- [aeg, con]
+- [aeg, eas]
+- [aeg, gre]
+- [aeg, ion]
+- [aeg, smy]
+- [alb, gre]
+- [alb, ion]
+- [alb, tri]
+- [ank, arm]
+- [ank, bla]
+- [ank, con]
+- [apu, ion]
+- [apu, nap]
+- [apu, ven]
+- [arm, bla]
+- [arm, sev]
+- [bal, ber]
+- [bal, bot]
+- [bal, den]
+- [bal, kie]
+- [bal, lvn]
+- [bal, pru]
+- [bal, swe]
+- [bar, nwg]
+- [bar, nwy]
+- [bar, stp-nc]
+- [bel, eng]
+- [bel, hol]
+- [bel, nth]
+- [bel, pic]
+- [ber, kie]
+- [ber, pru]
+- [bla, bul-ec]
+- [bla, con]
+- [bla, rum]
+- [bla, sev]
+- [bot, fin]
+- [bot, lvn]
+- [bot, stp-sc]
+- [bot, swe]
+- [bre, eng]
+- [bre, gas]
+- [bre, mao]
+- [bre, pic]
+- [bul-ec, con]
+- [bul-ec, rum]
+- [bul-sc, con]
+- [bul-sc, gre]
+- [cly, edi]
+- [cly, lvp]
+- [cly, nao]
+- [cly, nwg]
+- [con, smy]
+- [den, hel]
+- [den, kie]
+- [den, nth]
+- [den, ska]
+- [den, swe]
+- [eas, ion]
+- [eas, smy]
+- [eas, syr]
+- [edi, nth]
+- [edi, nwg]
+- [edi, yor]
+- [eng, iri]
+- [eng, lon]
+- [eng, mao]
+- [eng, nth]
+- [eng, pic]
+- [eng, wal]
+- [fin, stp-sc]
+- [fin, swe]
+- [gas, mao]
+- [gas, spa-nc]
+- [gre, ion]
+- [hel, hol]
+- [hel, kie]
+- [hel, nth]
+- [hol, kie]
+- [hol, nth]
+- [ion, nap]
+- [ion, tun]
+- [ion, tys]
+- [iri, lvp]
+- [iri, mao]
+- [iri, nao]
+- [iri, wal]
+- [lon, nth]
+- [lon, wal]
+- [lon, yor]
+- [lvn, pru]
+- [lvn, stp-sc]
+- [lvp, nao]
+- [lvp, wal]
+- [gol, mar]
+- [gol, pie]
+- [gol, spa-sc]
+- [gol, tus]
+- [gol, tys]
+- [gol, wes]
+- [mao, naf]
+- [mao, nao]
+- [mao, por]
+- [mao, spa-nc]
+- [mao, spa-sc]
+- [mao, wes]
+- [mar, pie]
+- [mar, spa-sc]
+- [naf, tun]
+- [naf, wes]
+- [nao, nwg]
+- [nap, rom]
+- [nap, tys]
+- [nth, nwg]
+- [nth, nwy]
+- [nth, ska]
+- [nth, yor]
+- [nwg, nwy]
+- [nwy, ska]
+- [nwy, stp-nc]
+- [nwy, swe]
+- [pie, tus]
+- [por, spa-nc]
+- [por, spa-sc]
+- [rom, tus]
+- [rom, tys]
+- [rum, sev]
+- [ska, swe]
+- [smy, syr]
+- [spa-sc, wes]
+- [tri, ven]
+- [tun, tys]
+- [tun, wes]
+- [tus, tys]
+- [tys, wes]

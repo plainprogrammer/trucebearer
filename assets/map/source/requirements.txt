@@ -1,0 +1,8 @@
+# Pinned: the geometric map depends on numerical results (FFT, rounding to the grid).
+numpy==2.5.*
+scipy==1.18.*
+shapely==2.2.*
+pyproj==3.8.*
+pyyaml
+pytest
+playwright
