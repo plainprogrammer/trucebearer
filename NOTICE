@@ -20,6 +20,10 @@ Each part of this repository carries its own LICENSE file.
     and the base maps with their
     generator)
   docs/                                  CC BY-SA 4.0
+  guide/ (the player and host guide:     CC BY-SA 4.0
+    its text, page and clips)
+  guide/capture/ (the scripts that film  AGPL-3.0-or-later
+    the app for the guide)
 
 The additional term in web/NOTICE requires a modified version of the web
 app to say, in its interface, that it has been modified and how.

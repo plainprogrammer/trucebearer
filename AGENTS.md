@@ -1,22 +1,23 @@
 # Trucebearer: instructions for agents
 
-Trucebearer is a mobile-first web app that helps a group around a physical board enter secret orders on their phones and have each turn adjudicated. This repository holds two separate projects that share only a name and a Ruby version.
+Trucebearer is a mobile-first web app that helps a group around a physical board enter secret orders on their phones and have each turn adjudicated. This repository holds three separate projects that share only a name and a Ruby version: the gem, the app, and a guide to playing with the app.
 
 | Folder | What it is | Its instructions |
 |---|---|---|
 | `adjudicator/` | The `trucebearer-adjudicator` gem: the rules engine, in plain Ruby | `adjudicator/AGENTS.md` |
 | `web/` | The Rails app that players and hosts use | `web/AGENTS.md` |
+| `guide/` | "How to Play with Trucebearer": the player and host guide, its filmed clips, and the scripts that film the app | `guide/AGENTS.md` |
 
 ## Work on one side only
 
-- Start every task inside `adjudicator/` or `web/` and read that folder's `AGENTS.md` before doing anything else.
+- Start every task inside `adjudicator/`, `web/` or `guide/` and read that folder's `AGENTS.md` before doing anything else.
 - Never change files in the other side's folder. If you need something from the other side, open an Issue with the matching template in `.github/ISSUE_TEMPLATE/` and carry on with what you can do.
 - A pull request touches one side only. Changes to root files (this file, `docs/`, `.github/`, license files) go in their own pull request.
-- The app depends on a tagged release of the gem, never on the gem's working copy. See `docs/repository-layout.md`.
+- The app depends on a tagged release of the gem, never on the gem's working copy. The guide films the app through the app's own test harness and never changes `web/`. See `docs/repository-layout.md`.
 
 ## Choosing an Issue
 
-- Work only on Issues labeled for your side: `adjudicator` or `web`. Root files are labeled `repo`.
+- Work only on Issues labeled for your side: `adjudicator`, `web` or `guide`. Root files are labeled `repo`.
 - Take an Issue only when every Issue listed under its "Needs" heading, and in GitHub's "blocked by" list, is closed.
 - Never work on `decision` Issues. People settle those in planning.
 - Leave `blocked` Issues alone until the release they wait for exists.
@@ -44,6 +45,6 @@ Trucebearer is a mobile-first web app that helps a group around a physical board
 ## Where decisions live
 
 - `docs/architecture.md`: the technical decisions both sides build on, and the boundary between the gem and the app.
-- `docs/repository-layout.md`: how this repository is organized and how work moves between the two sides.
+- `docs/repository-layout.md`: how this repository is organized and how work moves between the sides.
 
 If something you find contradicts a decision there, say so in the Issue or pull request. Don't quietly work around it.
