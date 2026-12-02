@@ -6,6 +6,17 @@ module Trucebearer
     Position = Data.define(:map, :season, :year, :phase, :units, :ownership, :dislodged_units, :standoffs) do
       include Shape::Marshalable
 
+      # Builds the state of the board at one moment. Lists are sorted into their canonical order and frozen; the arguments are copied.
+      #
+      # @param map [String] the map identifier, +"classic"+
+      # @param season [Symbol] +:spring+ or +:fall+
+      # @param year [Integer] the year, such as 1901
+      # @param phase [Symbol] +:movement+, +:retreat+ or +:adjustment+
+      # @param units [Array<Unit>] the units on the board, at most one to a province
+      # @param ownership [Hash{Symbol => Symbol}] supply center to owning power; an unowned center is absent
+      # @param dislodged_units [Array<DislodgedUnit>] always empty in a movement phase
+      # @param standoffs [Array<Symbol>] provinces left empty by a standoff, always empty in a movement phase
+      # @raise [InvalidInput] when a field has the wrong type or the position cannot exist (docs/interface.md, "Impossible objects")
       def initialize(map:, season:, year:, phase:, units:, ownership:, dislodged_units:, standoffs:)
         map = Shape.map!(map)
         Shape.symbol_of(season, Shape::SEASONS, "season", "season")
@@ -23,6 +34,9 @@ module Trucebearer
               dislodged_units: dislodged_units, standoffs: standoffs)
       end
 
+      # Converts the object to its hash form, which can be written as JSON (docs/interface.md, "Value objects").
+      #
+      # @return [Hash{String => Object}] the hash form; it carries a +"format"+ key
       def to_h
         { "format" => Shape::FORMAT, "map" => map, "season" => season.to_s, "year" => year, "phase" => phase.to_s,
           "units" => units.map(&:to_h),
@@ -31,6 +45,11 @@ module Trucebearer
           "standoffs" => standoffs.map(&:to_s) }
       end
 
+      # Rebuilds a Position from its hash form, the shape +JSON.parse+ returns (docs/interface.md, "Value objects").
+      #
+      # @param hash [Hash] exactly the hash form +to_h+ gives, with string keys and string identifiers
+      # @return [Position]
+      # @raise [InvalidInput] when the hash is malformed, has a missing or unknown key or +format+, or describes an impossible object
       def self.from_h(hash)
         Shape.format!(hash)
         Shape.keys!(hash, %w[format map season year phase units ownership dislodged_units standoffs])

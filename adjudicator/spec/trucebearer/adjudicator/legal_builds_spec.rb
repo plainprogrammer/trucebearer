@@ -6,19 +6,19 @@ require_relative "../../support/board"
 require_relative "../../support/adjusting"
 require_relative "../../support/adjustment_boards"
 
-# TA.legal_builds, TA.legal_orders in an adjustment position, and their agreement with TA.check (Story 5 of spec 037).
+# TA.legal_builds, TA.legal_orders in an adjustment position, and their agreement with TA.check.
 RSpec.describe "legal builds and legal disbands" do
   let(:russia) { adjustment_board(ownership: { mos: :russia, sev: :russia, stp: :russia, war: :russia }) }
   let(:samples) { AdjustmentBoards.positions(count: 120, seed: 371) }
 
-  it "lists the builds of a power with four builds due, in the order of the interface (AC-5.1)" do
+  it "lists the builds of a power with four builds due, in the order of the interface" do
     expect(TA.legal_builds(russia, :russia)).to eq(
       [bd(:russia, :mos, :army), bd(:russia, :sev, :army), bd(:russia, :sev, :fleet), bd(:russia, :stp, :army),
        bd(:russia, :stp, :fleet, :nc), bd(:russia, :stp, :fleet, :sc), bd(:russia, :war, :army)]
     )
   end
 
-  it "lists exactly the builds that pass TA.check, over every center, unit type and coast (AC-5.2)" do
+  it "lists exactly the builds that pass TA.check, over every center, unit type and coast" do
     space = lambda do |power|
       Board.map.supply_centers.flat_map do |center|
         coasts = Board.map.coasts(center)
@@ -33,7 +33,7 @@ RSpec.describe "legal builds and legal disbands" do
     end
   end
 
-  it "lists the disband of each unit exactly when it passes TA.check, and every listed order passes (AC-5.3)" do
+  it "lists the disband of each unit exactly when it passes TA.check, and every listed order passes" do
     samples.each_with_index do |position, index|
       position.units.each do |unit|
         order = O::Disband.new(power: unit.power, at: unit.location.province)
@@ -43,7 +43,7 @@ RSpec.describe "legal builds and legal disbands" do
     end
   end
 
-  it "holds no duplicate, names the power, and is sorted: province, army before fleet, coast (AC-5.4)" do
+  it "holds no duplicate, names the power, and is sorted: province, army before fleet, coast" do
     samples.each do |position|
       Board.powers.each do |power|
         list = TA.legal_builds(position, power)
@@ -54,7 +54,7 @@ RSpec.describe "legal builds and legal disbands" do
     end
   end
 
-  it "gives the same list for the same position and power, built twice or rebuilt from the hash form, and changes nothing (AC-5.5)" do
+  it "gives the same list for the same position and power, built twice or rebuilt from the hash form, and changes nothing" do
     position = samples.first
     again = TA::Position.from_h(JSON.parse(JSON.generate(position.to_h)))
     before = position.to_h
@@ -62,7 +62,7 @@ RSpec.describe "legal builds and legal disbands" do
     expect(position.to_h).to eq(before)
   end
 
-  it "is empty outside an adjustment phase, for a power with no builds due, and for a unit that needn't go (AC-5.6)" do
+  it "is empty outside an adjustment phase, for a power with no builds due, and for a unit that needn't go" do
     movement = Board.position(Board.unit(:russia, :army, "mos"))
     expect(TA.legal_builds(movement, :russia)).to eq([])
     expect(TA.legal_builds(TA::Position.from_h(russia.to_h.merge("phase" => "retreat")), :russia)).to eq([])
@@ -75,7 +75,7 @@ RSpec.describe "legal builds and legal disbands" do
     expect(TA.legal_orders(over, Board.unit(:france, :fleet, "bre"))).to eq([])
   end
 
-  it "refuses arguments of the wrong class, naming them (AC-5.7)" do
+  it "refuses arguments of the wrong class, naming them" do
     expect { TA.legal_builds(nil, :russia) }.to raise_error(TA::InvalidInput, /position/)
     expect { TA.legal_builds(russia, :nobody) }.to raise_error(TA::InvalidInput, /nobody/)
     expect { TA.legal_builds(russia, "russia") }.to raise_error(TA::InvalidInput, /"russia"/)

@@ -8,6 +8,11 @@ module Trucebearer
     Location = Data.define(:province, :coast) do
       include Shape::Marshalable
 
+      # Builds a place on the board. Checked against the classic map; +new+ takes symbols.
+      #
+      # @param province [Symbol] the province identifier, such as +:spa+
+      # @param coast [Symbol, nil] a coast of that province (+:nc+, +:sc+ or +:ec+), or nil
+      # @raise [InvalidInput] when an argument has the wrong type, the province is unknown, or the province has no such coast
       def initialize(province:, coast: nil)
         raise InvalidInput, "province must be a Symbol, got #{province.inspect}" unless province.is_a?(Symbol)
         raise InvalidInput, "coast must be a Symbol or nil, got #{coast.inspect}" unless coast.nil? || coast.is_a?(Symbol)
@@ -20,10 +25,18 @@ module Trucebearer
         super
       end
 
+      # Converts the object to its hash form, which can be written as JSON (docs/interface.md, "Value objects").
+      #
+      # @return [Hash{String => Object}] the hash form; it carries no +"format"+ key, since it only appears nested
       def to_h
         { "province" => province.to_s, "coast" => coast&.to_s }
       end
 
+      # Rebuilds a Location from its hash form, the shape +JSON.parse+ returns (docs/interface.md, "Value objects").
+      #
+      # @param hash [Hash] exactly the hash form +to_h+ gives, with string keys and string identifiers
+      # @return [Location]
+      # @raise [InvalidInput] when the hash is malformed, has a missing or unknown key, or describes an impossible object
       def self.from_h(hash)
         raise InvalidInput, "expected a Hash, got #{hash.inspect}" unless hash.is_a?(Hash)
 

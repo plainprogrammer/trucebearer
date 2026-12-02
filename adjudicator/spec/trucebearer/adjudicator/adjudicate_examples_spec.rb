@@ -5,9 +5,8 @@ require "trucebearer/adjudicator"
 require_relative "../../support/board"
 
 # Every Ruby example under `## Adjudicating a movement phase`, `### TA::Outcome` and
-# `### TA::Adjudication` of docs/interface.md, with the same expected values (AC-1.1 to
-# AC-1.3). The first example is the first spec of the feature. The two examples that need
-# a working convoy are real specs since #15.
+# `### TA::Adjudication` of docs/interface.md, with the same expected values. The first example comes first. The
+# two examples that need a working convoy are included.
 RSpec.describe "TA.adjudicate: the examples of docs/interface.md" do
   let(:start) { TA::Map.classic.starting_position }
 
@@ -19,7 +18,7 @@ RSpec.describe "TA.adjudicate: the examples of docs/interface.md" do
                              TA::Unit.new(power: :england, type: :fleet, location: L.new(province: :nth))])
   end
 
-  it "adjudicates England's London to the North Sea and Germany's Kiel to Holland (AC-1.1)" do
+  it "adjudicates England's London to the North Sea and Germany's Kiel to Holland" do
     orders = [O::Move.new(power: :england, at: :lon, destination: L.new(province: :nth)),
               O::Move.new(power: :germany, at: :kie, destination: L.new(province: :hol))]
     result = TA.adjudicate(start, orders)
@@ -107,14 +106,14 @@ RSpec.describe "TA.adjudicate: the examples of docs/interface.md" do
     expect(TA::Adjudication.from_h(JSON.parse(JSON.generate(adjudication.to_h)))).to eq(adjudication)
   end
 
-  # AC-1.1 and AC-1.2 of spec 015: the two examples that need convoys.
+  # The two examples that need convoys.
   it "sends an army by sea when a fleet convoys it (the by_sea example)" do
     by_sea = TA.adjudicate(ln, [O::Move.new(power: :england, at: :lon, destination: L.new(province: :yor)),
                                 O::Convoy.new(power: :england, at: :nth, from: :lon, to: :yor)])
     expect(by_sea.outcomes.map(&:result)).to eq(%i[succeeded given])
   end
 
-  it "flags the convoy paradox of the paradox_pos example and settles it (AC-5.4 of spec 039)" do
+  it "flags the convoy paradox of the paradox_pos example and settles it" do
     paradox_pos = TA::Position.new(map: "classic", season: :spring, year: 1901, phase: :movement, ownership: {},
                                    dislodged_units: [], standoffs: [],
                                    units: [TA::Unit.new(power: :england, type: :fleet, location: L.new(province: :lon)),

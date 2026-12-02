@@ -16,7 +16,7 @@ require_relative "board"
 # A case with `after:` is adjudicated (spec/datc/datc_adjudicate_spec.rb). Every order of such
 # a case carries a `check:` and a `result:`, and the implied holds are worked out from the
 # checks, so the expectation doesn't depend on the engine. A case with `paradox: true` holds a
-# convoy paradox, settled by Szykman's rule (docs/specs/039-convoy-paradoxes/spec.md): it has an
+# convoy paradox, settled by Szykman's rule (docs/algorithm.md, "Convoy paradoxes"): it has an
 # `after:` and a `result:` on every order like any adjudicated case, and the flag must be set.
 module Datc
   class FormatError < StandardError; end

@@ -4,7 +4,7 @@ require "json"
 require "trucebearer/adjudicator"
 require_relative "../../support/board"
 
-# Every Ruby example in docs/interface.md under "## Retreats" (AC-9.1), built as the document builds it.
+# Every Ruby example in docs/interface.md under "## Retreats", built as the document builds it.
 RSpec.describe "docs/interface.md examples: retreats" do
   let(:vienna) do
     TA::Position.new(map: "classic", season: :spring, year: 1901, phase: :movement, ownership: {},
@@ -89,7 +89,7 @@ RSpec.describe "docs/interface.md examples: retreats" do
     expect(both.position.units).to eq([])
   end
 
-  it "no longer raises for a retreat position" do
+  it "does not raise for a retreat position" do
     expect(TA.adjudicate(retreat, []).position.dislodged_units).to eq([])
   end
 end

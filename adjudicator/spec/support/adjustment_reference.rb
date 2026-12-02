@@ -2,7 +2,7 @@
 
 require_relative "board"
 
-# A slow, independent reference for an adjustment phase (Story 8 of spec 037). It writes the rules of
+# A slow, independent reference for an adjustment phase. It writes the rules of
 # docs/interface.md `## Adjustments` again from the map and the position, and it works the civil-disorder
 # distances out by Floyd-Warshall over every pair of provinces, where the gem searches from the centers.
 module AdjustmentReference

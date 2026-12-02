@@ -3,16 +3,16 @@
 require "trucebearer/adjudicator"
 require_relative "../../support/next_phase_fixtures"
 
-# The hand-written scenarios of spec 038 (Story 8). The DATC has no cases for the step between phases.
+# The hand-written scenarios of the step between phases (docs/testing.md, "DATC fixtures"). The DATC has no cases for the step between phases.
 RSpec.describe "spec/next_phase fixtures" do
-  it "holds the 25 scenarios, each named by a number and a slug (AC-8.1)" do
+  it "holds the 25 scenarios, each named by a number and a slug" do
     expect(NextPhaseFixtures.files.size).to eq(25)
     expect(NextPhaseFixtures.files.map { File.basename(_1) }).to all(match(/\A\d\d-[a-z0-9-]+\.yml\z/))
     expect(NextPhaseFixtures.files.map { File.basename(_1)[0, 2].to_i }).to eq((1..25).to_a)
   end
 
   NextPhaseFixtures.load_all.each do |scenario|
-    it "gives the expected next position, winner and skipped phase: #{scenario.name} (AC-8.1)" do
+    it "gives the expected next position, winner and skipped phase: #{scenario.name}" do
       step = TA.next_phase(scenario.given)
       expect(step.position.to_h).to eq(scenario.expected_position.to_h)
       expect(step.winner).to eq(scenario.winner)
@@ -20,7 +20,7 @@ RSpec.describe "spec/next_phase fixtures" do
     end
   end
 
-  describe "the loader (AC-8.2)" do
+  describe "the loader" do
     good = { "summary" => "s", "given" => { "season" => "spring", "year" => 1901, "phase" => "retreat", "units" => [], "ownership" => {} },
              "expect" => { "position" => "same", "winner" => nil, "skipped" => nil } }
 

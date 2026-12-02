@@ -4,7 +4,7 @@ require_relative "adjudicating"
 
 # The conditions of the DATC's section 5 (DATC 5.B), written again here, in the spec, from the
 # contract and the DATC and not from the resolver: given the orders and the result that
-# TA.adjudicate gave, does every result satisfy them? (spec 014, AC-12.3.) It is read from the
+# TA.adjudicate gave, does every result satisfy them? It is read from the
 # final results only, so it checks a solution and doesn't pick one: it can't tell which of
 # several consistent solutions a circle should have, which is what the circle specs are for.
 #
@@ -152,7 +152,7 @@ module Conditions
     problems
   end
 
-  # An empty province that two or more moves entered on equal terms (spec 014, "Standoffs").
+  # An empty province that two or more moves entered on equal terms (docs/algorithm.md, "How the conditions are resolved").
   def standoff_problems(position, adjudication, entries, at, into)
     occupied = adjudication.position.units.map { |unit| unit.location.province }
     expected = into.filter_map do |province, moves|

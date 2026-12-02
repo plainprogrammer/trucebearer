@@ -4,18 +4,17 @@ require "json"
 require "trucebearer/adjudicator"
 require_relative "../../support/board"
 
-# Every Ruby example in docs/interface.md that is about the value objects built by
-# issue #10 (Location, Unit, DislodgedUnit, Position, Order and its six classes,
-# Canonical order, Impossible objects, Map#starting_position, and the from_h examples
-# under Errors), run as a spec. Each example is built as the document builds it.
+# Every Ruby example in docs/interface.md that is about the value objects (Location, Unit,
+# DislodgedUnit, Position, Order and its classes, Canonical order, Impossible objects,
+# Map#starting_position, and the from_h examples under Errors), run as a spec. Each example
+# is built as the document builds it.
 #
-# Excluded, because they belong to later issues (AC-7.3):
-#   - the TA::Outcome and TA::Adjudication examples (#14);
-#   - the TA.adjudicate calls in its own section (#14).
-# The TA::CheckResult examples, the three CheckResult lines at the end of "Impossible
-# objects" and the TA.check examples run in check_examples_spec.rb (#11). The
-# TA.legal_orders examples run in legal_orders_examples_spec.rb (#12). The retreat examples (`## Retreats`)
-# run in retreat_examples_spec.rb (#36).
+# The other sections' examples run in their own files: the TA::CheckResult examples, the three
+# CheckResult lines at the end of "Impossible objects" and the TA.check examples in
+# check_examples_spec.rb; TA.legal_orders in legal_orders_examples_spec.rb; TA::Outcome,
+# TA::Adjudication and TA.adjudicate in adjudicate_examples_spec.rb; the retreat examples in
+# retreat_examples_spec.rb; the adjustment examples in adjustment_examples_spec.rb; the next-phase
+# examples in next_phase_examples_spec.rb.
 RSpec.describe "docs/interface.md examples" do
   describe "TA::Location, TA::Unit and TA::DislodgedUnit" do
     it "gives the hash forms the document shows" do
@@ -132,7 +131,7 @@ RSpec.describe "docs/interface.md examples" do
     end
   end
 
-  describe "the Impossible objects list names the two stricter rules (AC-8.7)" do
+  describe "the Impossible objects list names the two stricter rules" do
     let(:interface) { File.read(File.expand_path("../../../docs/interface.md", __dir__)) }
     let(:impossible) { interface[/^### Impossible objects\n(.*?)^## Checking an order/m, 1] }
 
@@ -153,7 +152,7 @@ RSpec.describe "docs/interface.md examples" do
     end
   end
 
-  describe "constructions in the excluded sections that need only these objects (AC-7.5)" do
+  describe "constructions in the excluded sections that need only these objects" do
     # Every unit and order those sections build, so that #11 and #14 can use the examples as they stand.
     unit = ->(power, type, province, coast = nil) { TA::Unit.new(power: power, type: type, location: L.new(province: province, coast: coast)) }
     move = ->(power, at, to, coast = nil) { O::Move.new(power: power, at: at, destination: L.new(province: to, coast: coast)) }

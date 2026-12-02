@@ -5,8 +5,8 @@ require "set"
 module Trucebearer
   module Adjudicator
     # Internal: decides every move of a movement phase, following the decision-based approach
-    # of Kruijswijk's "The Math of Adjudication" (docs/specs/014-adjudicate-movement/spec.md,
-    # "How the conditions are resolved"; convoys: docs/specs/015-convoys/spec.md). Not part of
+    # of Kruijswijk's "The Math of Adjudication" (docs/algorithm.md, "How the conditions are
+    # resolved" and "Convoys"). Not part of
     # docs/interface.md.
     #
     # It is given one followed order for each unit. A move's decision starts unknown. Each
@@ -16,23 +16,34 @@ module Trucebearer
     # open route widens the ranges. When nothing more can be decided, circular movement decides
     # the circles, and whatever is still undecided is a convoy paradox: `paradox` is set, and
     # Szykman's rule turns the fleets of the paradox loop into holds (docs/ruleset.md, 4.A.2;
-    # docs/specs/039-convoy-paradoxes/spec.md), which takes their armies' routes away, and the
+    # docs/algorithm.md, "Convoy paradoxes"), which takes their armies' routes away, and the
     # deciding goes on.
+    #
+    # @private
     class Resolver
+      # One unit with the order it follows.
+      # @private
       Entry = Data.define(:order, :unit) do
+        # The province the unit stands in.
         def province = unit.location.province
+
+        # The power that owns the unit.
         def power = unit.power
+
+        # True when the order is a move or a move via convoy.
         def move? = order.is_a?(Order::Move) || order.is_a?(Order::MoveViaConvoy)
+
+        # The province a move goes to.
         def destination = order.is_a?(Order::Move) ? order.destination.province : order.to
       end
 
       # True when moves were left undecided after the ranges and circular movement: the orders
-      # hold a convoy paradox (docs/specs/015-convoys/spec.md, "Detecting a paradox").
+      # hold a convoy paradox (docs/algorithm.md, "Convoy paradoxes").
       attr_reader :paradox
 
       # How many times the paradox rule turned fleets into holds, and whether the safety net of
       # `fail_residue` was reached (it should never be). Both are for the specs
-      # (docs/specs/039-convoy-paradoxes/spec.md, AC-3.6 and AC-5.6).
+      # (the sweep records whether a board needs a second round, and that none reaches the net).
       attr_reader :rounds, :safety_net
 
       def initialize(position, orders)
@@ -240,8 +251,8 @@ module Trucebearer
         end
       end
 
-      # Only reached when the paradox rule finds no fleet to turn, which the argument of spec 015
-      # and the seeded boards say does not happen. The moves still undecided fail, so the engine
+      # Only reached when the paradox rule finds no fleet to turn, which the argument in
+      # docs/algorithm.md ("Convoy paradoxes") and the seeded boards say does not happen. The moves still undecided fail, so the engine
       # never raises.
       def fail_residue
         @safety_net = true
@@ -300,7 +311,7 @@ module Trucebearer
         other if other&.move? && @state[other].nil?
       end
 
-      # ---- the paradox rule (docs/specs/039-convoy-paradoxes/spec.md, "The rule") ----
+      # ---- the paradox rule (docs/algorithm.md, "Convoy paradoxes") ----
 
       # Szykman's rule: turn the fleets of the paradox loops into holds, all at once. True when it
       # turned at least one more fleet, so the deciding can go on.

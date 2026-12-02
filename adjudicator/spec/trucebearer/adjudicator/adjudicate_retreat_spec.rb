@@ -5,7 +5,7 @@ require "trucebearer/adjudicator"
 require_relative "../../support/board"
 require_relative "../../support/retreating"
 
-# TA.adjudicate for the retreat phase (Story 5 of spec 036).
+# TA.adjudicate for the retreat phase.
 RSpec.describe "TA.adjudicate for a retreat phase" do
   # Austria's army in Vienna dislodged from Bohemia, Germany's army in Munich dislodged from Silesia
   # and Italy's army in Venice dislodged from Trieste. Germany holds Bohemia and Silesia, Austria
@@ -22,7 +22,7 @@ RSpec.describe "TA.adjudicate for a retreat phase" do
   def kinds(result) = result.outcomes.map { |o| [o.order.class.name.split("::").last, o.order.at, o.result, o.submitted] }
   def provinces(result) = result.position.units.map { |unit| unit.location.province }
 
-  it "places a unit whose retreat nobody else shares (AC-5.1)" do
+  it "places a unit whose retreat nobody else shares" do
     result = TA.adjudicate(position, [rt(:austria, :vie, "gal")])
     expect(result.outcomes.first).to eq(TA::Outcome.new(order: rt(:austria, :vie, "gal"), result: :succeeded, submitted: true, dislodged: false))
     expect(result.position.units).to include(u(:austria, :army, "gal"))
@@ -30,13 +30,13 @@ RSpec.describe "TA.adjudicate for a retreat phase" do
     expect(apart.outcomes.map(&:result)).to all(eq(:succeeded))
   end
 
-  it "places a fleet on the coast it names (AC-5.1)" do
+  it "places a fleet on the coast it names" do
     fleet = retreat_board(units: [], dislodged: [dislodged_unit(:france, :fleet, "por", :mao)])
     result = TA.adjudicate(fleet, [rt(:france, :por, "spa/sc")])
     expect(result.position.units).to eq([u(:france, :fleet, "spa/sc")])
   end
 
-  it "bounces every legal retreat to one province, whatever the coasts (AC-5.2)" do
+  it "bounces every legal retreat to one province, whatever the coasts" do
     two = TA.adjudicate(position, [rt(:austria, :vie, "tyr"), rt(:germany, :mun, "tyr")])
     expect(two.outcomes.first(2).map(&:result)).to eq(%i[bounced bounced])
     expect(provinces(two)).to match_array(%i[boh sil tri bud])
@@ -49,32 +49,32 @@ RSpec.describe "TA.adjudicate for a retreat phase" do
     expect(split.position.units).to eq([])
   end
 
-  it "disbands a unit with no order, one whose order is illegal, and one that asked to (AC-5.3)" do
+  it "disbands a unit with no order, one whose order is illegal, and one that asked to" do
     result = TA.adjudicate(position, [rt(:austria, :vie, "boh"), db(:italy, :ven)])
     expect(kinds(result)).to eq([["Retreat", :vie, :void, true], ["Disband", :ven, :disbanded, true],
                                  ["Disband", :mun, :disbanded, false], ["Disband", :vie, :disbanded, false]])
     expect(provinces(result)).to match_array(%i[boh sil tri bud])
   end
 
-  it "voids movement orders in a retreat phase and leaves the other units where they stood (AC-5.4)" do
+  it "voids movement orders in a retreat phase and leaves the other units where they stood" do
     result = TA.adjudicate(position, [O::Hold.new(power: :germany, at: :boh), O::Hold.new(power: :austria, at: :vie)])
     expect(kinds(result).first(2)).to eq([["Hold", :boh, :void, true], ["Hold", :vie, :void, true]])
     expect(provinces(result)).to include(:boh)
     expect(kinds(result).drop(2).map { |row| row.values_at(0, 2, 3) }.uniq).to eq([["Disband", :disbanded, false]])
   end
 
-  it "voids an order from a power that doesn't own the unit, and keeps the owner's (AC-5.5)" do
+  it "voids an order from a power that doesn't own the unit, and keeps the owner's" do
     result = TA.adjudicate(position, [rt(:france, :vie, "gal"), rt(:austria, :vie, "tyr")])
     expect(kinds(result).first(2)).to eq([["Retreat", :vie, :void, true], ["Retreat", :vie, :succeeded, true]])
   end
 
-  it "doesn't make a retreat illegal because another unit retreats to the same province (AC-5.6)" do
+  it "doesn't make a retreat illegal because another unit retreats to the same province" do
     orders = [rt(:austria, :vie, "tyr"), rt(:germany, :mun, "tyr")]
     expect(orders.map { |order| TA.check(position, order).legal }).to eq([true, true])
     expect(TA.adjudicate(position, orders).outcomes.first(2).map(&:result)).to eq(%i[bounced bounced])
   end
 
-  it "builds a settled position and sets no paradox (AC-5.7)" do
+  it "builds a settled position and sets no paradox" do
     owned = TA::Position.from_h(position.to_h.merge("ownership" => { "bud" => "austria" }))
     result = TA.adjudicate(owned, [rt(:austria, :vie, "gal")])
     after = result.position
@@ -87,7 +87,7 @@ RSpec.describe "TA.adjudicate for a retreat phase" do
     expect(TA::Adjudication.from_h(JSON.parse(JSON.generate(result.to_h)))).to eq(result)
   end
 
-  it "resolves a settled position to itself, with no outcomes (AC-5.8)" do
+  it "resolves a settled position to itself, with no outcomes" do
     [[], [:gal]].each do |standoffs|
       settled = retreat_board(units: [u(:germany, :army, "boh")], dislodged: [], standoffs: standoffs)
       result = TA.adjudicate(settled, [])
@@ -96,7 +96,7 @@ RSpec.describe "TA.adjudicate for a retreat phase" do
     end
   end
 
-  it "raises for the inputs it refuses (AC-5.9)" do
+  it "raises for the inputs it refuses" do
     expect { TA.adjudicate(position, [db(:austria, :vie), db(:austria, :vie)]) }.to raise_error(TA::InvalidInput, /austria.*vie/)
     expect { TA.adjudicate(position, [rt(:austria, :vie, "gal"), db(:austria, :vie)]) }.to raise_error(TA::InvalidInput, /austria.*vie/)
     expect { TA.adjudicate(position, [O::Hold.new(power: :austria, at: :vie), rt(:austria, :vie, "gal")]) }.to raise_error(TA::InvalidInput, /austria.*vie/)
@@ -105,7 +105,7 @@ RSpec.describe "TA.adjudicate for a retreat phase" do
     expect { TA.adjudicate(nil, []) }.to raise_error(TA::InvalidInput, /position/)
   end
 
-  it "voids a retreat order given in a movement phase and changes nothing else (AC-5.10)" do
+  it "voids a retreat order given in a movement phase and changes nothing else" do
     start = TA::Map.classic.starting_position
     orders = [O::Move.new(power: :england, at: :lon, destination: L.new(province: :nth))]
     stray = [rt(:england, :wal, "yor"), db(:france, :par)]
@@ -116,7 +116,7 @@ RSpec.describe "TA.adjudicate for a retreat phase" do
     expect(with.position).to eq(plain.position)
   end
 
-  it "lets a legal retreat succeed beside an illegal one to the same province, in either order (AC-5.11)" do
+  it "lets a legal retreat succeed beside an illegal one to the same province, in either order" do
     kiel = retreat_board(
       units: [u(:germany, :army, "kie"), u(:germany, :army, "mun"), u(:russia, :army, "pru"), u(:russia, :army, "sil")],
       dislodged: [dislodged_unit(:england, :army, "kie", :ber), dislodged_unit(:germany, :army, "pru", :war)]

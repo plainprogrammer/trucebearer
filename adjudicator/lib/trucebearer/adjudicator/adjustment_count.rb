@@ -6,6 +6,14 @@ module Trucebearer
     # it has, and the builds or disbands that follow. A read-only query result derived from a
     # position (docs/interface.md, "Adjustments"): it has no hash form and no format.
     AdjustmentCount = Data.define(:power, :centers, :units, :builds, :disbands) do
+      # Builds one power's count. +builds+ and +disbands+ must follow from +centers+ and +units+.
+      #
+      # @param power [Symbol] the power
+      # @param centers [Integer] the supply centers it owns
+      # @param units [Integer] the units it has on the board
+      # @param builds [Integer] centers minus units when positive, else 0
+      # @param disbands [Integer] units minus centers when positive, else 0
+      # @raise [InvalidInput] when a field has the wrong type, is negative, or builds and disbands don't follow from centers and units
       def initialize(power:, centers:, units:, builds:, disbands:)
         Shape.symbol_of(power, Shape::POWERS, "power", "power")
         { centers: centers, units: units, builds: builds, disbands: disbands }.each do |name, value|

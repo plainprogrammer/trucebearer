@@ -4,7 +4,7 @@ require "trucebearer/adjudicator"
 require_relative "../support/board"
 require_relative "../support/datc_retreat"
 
-# Runs every retreat fixture of spec/datc/retreat/ (Story 6 of spec 036): the movement phase is
+# Runs every retreat fixture of spec/datc/retreat/: the movement phase is
 # adjudicated first, and the retreat position it gives must be the one the fixture says, so the
 # standoffs and the by-convoy flags of 6.H.6, 6.H.9, 6.H.11, 6.H.12, 6.H.17 and 6.F.7 come from the
 # engine. The expectation is read from the fixture alone (DatcRetreat.expected_outcomes).
@@ -20,7 +20,7 @@ RSpec.describe "DATC retreat fixtures" do
       let(:movement) { TA.adjudicate(kase.position, kase.orders) }
       let(:retreat_position) { movement.position }
 
-      it "ends the movement phase in the retreat position the fixture says (AC-6.2)" do
+      it "ends the movement phase in the retreat position the fixture says" do
         expect(movement.paradox).to be(false)
         expect(retreat_position.dislodged_units).to eq(kase.dislodged.map(&:entry))
         expect(retreat_position.standoffs).to eq(kase.standoffs)
@@ -45,7 +45,7 @@ RSpec.describe "DATC retreat fixtures" do
         expect(result.paradox).to be(false)
       end
 
-      it "lists exactly the retreat and disband orders that pass TA.check, for each dislodged unit (AC-4.1)" do
+      it "lists exactly the retreat and disband orders that pass TA.check, for each dislodged unit" do
         retreat_position.dislodged_units.each do |entry|
           unit = entry.unit
           at = unit.location.province

@@ -3,14 +3,14 @@
 require "trucebearer/adjudicator"
 require_relative "../../support/board"
 
-# The internal helpers of FR-3. They are private to the gem, so the spec reaches
-# them through const_get (AC-9.6).
+# The internal board questions of checking and legal orders (docs/algorithm.md, "One board question, one place"). They are private to the gem, so the spec reaches
+# them through const_get.
 RSpec.describe "TA::Reach (internal)" do
   let(:reach) { TA.const_get(:Reach) }
   let(:fleet) { ->(at) { Board.unit(:france, :fleet, at) } }
   let(:army) { ->(at) { Board.unit(:france, :army, at) } }
 
-  it "is not reachable from outside the module (AC-9.6)" do
+  it "is not reachable from outside the module" do
     expect { TA::Reach }.to raise_error(NameError, /private constant/)
     expect { TA::Check }.to raise_error(NameError)
   end

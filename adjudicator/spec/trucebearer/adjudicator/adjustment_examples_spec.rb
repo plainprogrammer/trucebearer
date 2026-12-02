@@ -4,7 +4,7 @@ require "json"
 require "trucebearer/adjudicator"
 require_relative "../../support/board"
 
-# Every Ruby example in docs/interface.md under "## Adjustments" (AC-10.1), built as the document builds it.
+# Every Ruby example in docs/interface.md under "## Adjustments", built as the document builds it.
 RSpec.describe "docs/interface.md examples: adjustments" do
   let(:board) do
     ->(units, owned) { TA::Position.new(map: "classic", season: :fall, year: 1901, phase: :adjustment, units: units, ownership: owned, dislodged_units: [], standoffs: []) }

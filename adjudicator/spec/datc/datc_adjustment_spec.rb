@@ -4,12 +4,12 @@ require "trucebearer/adjudicator"
 require_relative "../support/board"
 require_relative "../support/datc_adjustment"
 
-# Runs every adjustment fixture of spec/datc/adjustment/ (Story 7 of spec 037). The expectation is read
+# Runs every adjustment fixture of spec/datc/adjustment/. The expectation is read
 # from the fixture alone (DatcAdjustment.expected_outcomes, expected_position).
 RSpec.describe "DATC adjustment fixtures" do
   cases = DatcAdjustment.load_all
 
-  it "holds exactly the 20 cases: 6.I.1 to 6.I.7, 6.J.1 to 6.J.12 and 6.B.14 (AC-7.1)" do
+  it "holds exactly the 20 cases: 6.I.1 to 6.I.7, 6.J.1 to 6.J.12 and 6.B.14" do
     expect(cases.map(&:id)).to eq(DatcAdjustment::IDS)
   end
 
@@ -35,7 +35,7 @@ RSpec.describe "DATC adjustment fixtures" do
         expect(result.paradox).to be(false)
       end
 
-      it "lists exactly the builds and disbands that pass TA.check (AC-5.2, AC-5.3)" do
+      it "lists exactly the builds and disbands that pass TA.check" do
         Board.powers.each do |power|
           space = Board.map.supply_centers.flat_map do |center|
             [O::Build.new(power: power, at: center, unit_type: :army)] +

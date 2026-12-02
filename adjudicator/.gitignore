@@ -6,3 +6,7 @@
 *.gem
 /pkg/
 /tmp/
+
+# YARD output (never committed)
+/doc/
+/.yardoc/
