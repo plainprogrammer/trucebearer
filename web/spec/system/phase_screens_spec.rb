@@ -46,7 +46,7 @@ RSpec.describe "Screens of the phase lifecycle", type: :system do
         measure_screen("the seat page", width)
 
         click_link "Enter orders"
-        expect(page).to have_css("h1", text: "Your orders") # the seat page now has unit rows of its own (spec 049), so wait for the orders page first
+        expect(page).to have_css("h1", text: "Your orders") # the seat page now has unit rows of its own, so wait for the orders page first
         expect(page).to have_css(".unit-row", count: 3)
         measure_screen("the orders page", width)
 

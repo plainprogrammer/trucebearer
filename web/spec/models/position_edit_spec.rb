@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 027 D4, AC-6.1, AC-6.5, AC-6.7: the record of one hand edit, and what building one asks of the engine.
+# The record of one hand edit, and what building one asks of the engine.
 RSpec.describe PositionEdit do
   include RulesHelpers
 

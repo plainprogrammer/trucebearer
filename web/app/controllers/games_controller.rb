@@ -35,7 +35,7 @@ class GamesController < ApplicationController
       @duties = Duties.for(@phase.position, @seat.power)
       @units = @duties.total
       @ordered = @seat.ordered_count(@phase, among: @duties.order_provinces)
-      @flag = BoardFlag.latest_for(@seat, @phase) # the seat's own flag, for the board check (spec 049 D6)
+      @flag = BoardFlag.latest_for(@seat, @phase) # the seat's own flag, for the board check
     end
     no_store # the page can carry the orders of a revealed phase; set after the access checks above
     latest = @game.history.last

@@ -1,4 +1,4 @@
-# One hand edit of the open phase's position by the host (spec 027 D4). It never changes and is never deleted. It holds board facts
+# One hand edit of the open phase's position by the host. It never changes and is never deleted. It holds board facts
 # only: no order, no count of orders, nothing about who had ordered.
 class PositionEdit < ApplicationRecord
   SHAPES = {
@@ -21,7 +21,7 @@ class PositionEdit < ApplicationRecord
   def kind = :position_edit
   def host_only? = false
 
-  # Whether this edit clears the seats' orders: it moved units (spec 027 D3), or it set an owner in an adjustment phase, where owners
+  # Whether this edit clears the seats' orders: it moved units, or it set an owner in an adjustment phase, where owners
   # decide the builds and disbands due and a saved order could then exceed them. It follows from the action and the kind
   # of phase the edit was made in; the kind is the phase's own, which an edit never changes.
   def clears_orders?(phase_kind = nil)
@@ -30,7 +30,7 @@ class PositionEdit < ApplicationRecord
     CLEARING.include?(detail["action"]) || (detail["action"] == "owner_set" && phase_kind == :adjustment)
   end
 
-  # The powers this edit touches (spec 049 D5): the unit's power, or both owners of a supply center; none for the season and year.
+  # The powers this edit touches: the unit's power, or both owners of a supply center; none for the season and year.
   def powers
     return [] unless detail.is_a?(Hash)
 

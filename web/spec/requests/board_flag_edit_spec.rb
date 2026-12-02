@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 049 Story 4 over HTTP: what the host and the flagging seat see after the host fixes the board through the editor.
+# Over HTTP: what the host and the flagging seat see after the host fixes the board through the editor.
 RSpec.describe "Fixing the board ends the flag", type: :request do
   around { |example| with_passphrase { example.run } }
 
@@ -19,7 +19,7 @@ RSpec.describe "Fixing the board ends the flag", type: :request do
   def flag_for(session) = session.post("/games/#{id}/phases/1/board-flag", params: { flag: { note: "x" } })
   def add(power, province) = host.post("#{base}/units", params: { unit: { power: power, type: "army", province: province, coast: "" } })
 
-  it "removes the banner, says so on the seat's page and brings the form back (AC-4.1)" do
+  it "removes the banner, says so on the seat's page and brings the form back" do
     flag_for(france)
     host.get "/games/#{id}/host"
     expect(page(host).css(".drift-flag").size).to eq(1)
@@ -36,7 +36,7 @@ RSpec.describe "Fixing the board ends the flag", type: :request do
     expect(BoardFlag.sole.cleared_at).to eq(PositionEdit.sole.created_at)
   end
 
-  it "keeps the banner and the open state when the edit touches another power, or only the date (AC-4.3)" do
+  it "keeps the banner and the open state when the edit touches another power, or only the date" do
     flag_for(france)
 
     add("england", "wal")
@@ -49,7 +49,7 @@ RSpec.describe "Fixing the board ends the flag", type: :request do
     expect(page(france).at_css("section.board-check form")).to be_nil
   end
 
-  it "ends only the flags of the powers touched by an owner edit (AC-4.2)" do
+  it "ends only the flags of the powers touched by an owner edit" do
     flag_for(france)
     flag_for(england)
 
@@ -59,7 +59,7 @@ RSpec.describe "Fixing the board ends the flag", type: :request do
     expect(page(host).css(".drift-flag .banner").map { |banner| banner.text.squish[/\AWarning: (\w+)/, 1] }).to eq([ "England" ])
   end
 
-  it "keeps the flag when the edit is refused (AC-4.4)" do
+  it "keeps the flag when the edit is refused" do
     flag_for(france)
 
     add("france", "par") # Paris already holds a unit

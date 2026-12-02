@@ -89,12 +89,12 @@ module RulesEngine
     end
   end
 
-  # ---- Editing a position (spec 027) ----
+  # ---- Editing a position ----
   # The host's hand edits of the open phase's position. Each builds a new position through the gem, which decides what is possible. A
   # refusal is explained from what the gem documents (the stage that raised, and the map's province types and coasts), never from the
-  # text of its messages (spec 027 D5). One contiguous block, because #29 edits this file too.
+  # text of its messages. One contiguous block, because #29 edits this file too.
 
-  # A hand edit the gem refused or the app could not apply. The reason is a symbol of spec 027 D8 and the message is the symbol's
+  # A hand edit the gem refused or the app could not apply. The reason is a symbol whose sentence is in docs/behavior/board.md, "The position editor"; the message is the symbol's
   # name: neither carries the gem's message, a position or an order.
   class EditRefused < StandardError
     attr_reader :reason
@@ -164,7 +164,7 @@ module RulesEngine
 
     def taken?(position, province) = position.units.any? { |u| u.location.province.to_s == province }
 
-    # Stage 0 (an unknown identifier) is :other; stage 1 builds the location; stage 2 builds the unit (spec 027 D5).
+    # Stage 0 (an unknown identifier) is :other; stage 1 builds the location; stage 2 builds the unit.
     def build_unit(power, type, province, coast)
       text!(power)
       text!(type)

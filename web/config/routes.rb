@@ -40,10 +40,10 @@ Rails.application.routes.draw do
     get "host/seats/:power/phases/:number/orders/:province", to: "order_pickers#show", as: :game_step_in_picker,
                                                              constraints: { number: %r{[^/]+}, province: %r{[^/]+} }
 
-    # A seat's flag that the board does not match the table (spec 049 D2). The number is the phase the form was drawn for.
+    # A seat's flag that the board does not match the table. The number is the phase the form was drawn for.
     post "phases/:number/board-flag", to: "board_flags#create", as: :game_board_flag, constraints: { number: %r{[^/]+} }
 
-    # The host dismisses one open flag, by its id (spec 049 D5, D9). The number is the phase the banner was drawn for.
+    # The host dismisses one open flag, by its id. The number is the phase the banner was drawn for.
     post "host/phases/:number/board-flags/:id/dismiss", to: "board_flag_dismissals#create", as: :game_dismiss_board_flag,
                                                          constraints: { number: %r{[^/]+}, id: %r{[^/]+} }
 
@@ -67,7 +67,7 @@ Rails.application.routes.draw do
     get "host/phases/:number/draw", to: "draws#show", as: :game_draw, constraints: { number: %r{[^/]+} }
     post "host/phases/:number/draw", to: "draws#create", as: nil, constraints: { number: %r{[^/]+} }
 
-    # The host's position editor (spec 027). Host only; the phase number is matched in the controller, as the reveal's is.
+    # The host's position editor. Host only; the phase number is matched in the controller, as the reveal's is.
     scope "host/phases/:number/position", constraints: { number: %r{[^/]+} } do
       get "/", to: "positions#show", as: :game_position
       get "units/new", to: "position_units#new", as: :new_game_position_unit

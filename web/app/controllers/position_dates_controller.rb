@@ -1,4 +1,4 @@
-# Setting the season and year of the open phase (spec 027 D1, D6).
+# Setting the season and year of the open phase.
 class PositionDatesController < ApplicationController
   include PositionEditing
 

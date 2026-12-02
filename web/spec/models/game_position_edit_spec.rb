@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/rules_helpers"
 require_relative "../support/results_fixtures"
 
-# Spec 027 Stories 5 and 6: Game#edit_position!, what it clears, what it records and what it tells the status stream.
+# Game#edit_position!, what it clears, what it records and what it tells the status stream.
 RSpec.describe Game, "#edit_position!" do
   include RulesHelpers
   include ResultsFixtures

@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/rules_helpers"
 require_relative "../support/results_fixtures"
 
-# Spec 049 Story 1: the seat page lists the power's pieces as the app holds them, and nothing a seat has ordered.
+# The seat page lists the power's pieces as the app holds them, and nothing a seat has ordered.
 RSpec.describe "Check the board", type: :request do
   include RulesHelpers
   include ResultsFixtures
@@ -19,7 +19,7 @@ RSpec.describe "Check the board", type: :request do
   def section = page.at_css("section.board-check")
   def units = section.css(".unit-row__unit").map { |unit| unit.text.squish }
 
-  it "lists the seat's own units and supply centers, and no other power's (AC-1.1)" do
+  it "lists the seat's own units and supply centers, and no other power's" do
     france.get "/games/#{id}"
 
     expect(section.at_css("h2").text).to eq("Check the board")
@@ -32,7 +32,7 @@ RSpec.describe "Check the board", type: :request do
     expect(text).not_to include("London")
   end
 
-  it "reads the open phase's position when the page is drawn (AC-1.2)" do
+  it "reads the open phase's position when the page is drawn" do
     france.get "/games/#{id}"
     expect(units.size).to eq(3)
 
@@ -44,7 +44,7 @@ RSpec.describe "Check the board", type: :request do
     expect(section.text.squish).to include("4 units and 3 supply centers.")
   end
 
-  it "says which coast a fleet is on (AC-1.3)" do
+  it "says which coast a fleet is on" do
     phase.update_columns(position: rules_position(units: [ [ :france, :fleet, :spa, :sc ], [ :france, :army, :par ] ], ownership: { par: :france }))
 
     france.get "/games/#{id}"
@@ -53,7 +53,7 @@ RSpec.describe "Check the board", type: :request do
     expect(section.text.squish).to include("2 units and 1 supply center.")
   end
 
-  describe "in a retreat phase (AC-1.4)" do
+  describe "in a retreat phase" do
     before do
       phase.update_columns(position: rules_position(units: [ [ :france, :army, :par ], [ :germany, :army, :bur ] ], ownership: { par: :france },
                                                     phase: "retreat", dislodged: [ [ :france, :army, :mar, :bur ], [ :england, :army, :lon, :yor ] ]))
@@ -69,7 +69,7 @@ RSpec.describe "Check the board", type: :request do
     end
   end
 
-  describe "in an adjustment phase (AC-1.4)" do
+  describe "in an adjustment phase" do
     it "lists the units and centers and the counts, and no other power's" do
       phase.update_columns(position: rules_position(units: [ [ :france, :army, :par ], [ :england, :army, :lon ] ], phase: "adjustment", season: "fall",
                                                     ownership: { par: :france, mar: :france, bre: :france, lon: :england }))
@@ -82,7 +82,7 @@ RSpec.describe "Check the board", type: :request do
     end
   end
 
-  it "says so when the power has no units and owns no supply centers, and does not fail (AC-1.5)" do
+  it "says so when the power has no units and owns no supply centers, and does not fail" do
     phase.update_columns(position: rules_position(units: [ [ :germany, :army, :ber ] ]))
 
     france.get "/games/#{id}"
@@ -92,7 +92,7 @@ RSpec.describe "Check the board", type: :request do
     expect(section.text.squish).to include("0 units and 0 supply centers.").and include("You have no units.").and include("You own no supply centers.")
   end
 
-  it "draws no section in a game that is over (AC-1.6)" do
+  it "draws no section in a game that is over" do
     centers = RulesEngine.supply_centers.first(RulesEngine.victory_centers).map(&:to_sym)
     reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: centers.to_h { |center| [ center, :germany ] })
 
@@ -102,7 +102,7 @@ RSpec.describe "Check the board", type: :request do
     expect(page.at_css("section.board-check")).to be_nil
   end
 
-  it "is the same for a seat that has saved and submitted orders and one that has not (AC-1.7)" do
+  it "is the same for a seat that has saved and submitted orders and one that has not" do
     before = (france.get "/games/#{id}"; section.to_html)
     seat = game.seats.find_by(power: "france")
     seat.save_orders!(phase, { "par" => json_of(rules_order(:hold, :france, :par)) }, submit: true)
@@ -112,7 +112,7 @@ RSpec.describe "Check the board", type: :request do
     expect(section.to_html).to eq(before)
   end
 
-  it "draws its icons only through unit_icon and supply_center_icon (AC-1.8)" do
+  it "draws its icons only through unit_icon and supply_center_icon" do
     france.get "/games/#{id}"
 
     expect(section.css(".unit-row").size).to eq(3)

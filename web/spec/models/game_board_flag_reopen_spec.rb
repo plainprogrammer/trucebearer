@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/rules_helpers"
 require_relative "../support/results_fixtures"
 
-# Spec 049 Story 5 (D5, D10): what a reveal and a reopening do to flags, and what the reopening's record keeps.
+# What a reveal and a reopening do to flags, and what the reopening's record keeps.
 RSpec.describe "Board flags across a reveal and a reopening", type: :model do
   include RulesHelpers
   include ResultsFixtures
@@ -14,7 +14,7 @@ RSpec.describe "Board flags across a reveal and a reopening", type: :model do
 
   def reveal_first! = first_phase.reveal!
 
-  it "writes nothing at a reveal: the flag is only no longer open, and the history reports it left open (AC-5.1)" do
+  it "writes nothing at a reveal: the flag is only no longer open, and the history reports it left open" do
     flag = game.flag_board!(france, 1, "x")
 
     reveal_first!
@@ -26,7 +26,7 @@ RSpec.describe "Board flags across a reveal and a reopening", type: :model do
     expect(BoardFlag.open_in(game.open_phase)).to be_empty
   end
 
-  it "leaves the reopened phase's flags as they were: an open one is open again, an ended one stays ended (AC-5.2)" do
+  it "leaves the reopened phase's flags as they were: an open one is open again, an ended one stays ended" do
     open = game.flag_board!(france, 1, nil)
     ended = game.flag_board!(england, 1, nil)
     ended.end!("dismissed", Time.utc(2026, 12, 1, 20, 50))
@@ -41,7 +41,7 @@ RSpec.describe "Board flags across a reveal and a reopening", type: :model do
     expect(game.board_flag_history.map(&:left_open?)).to eq([ false, false ])
   end
 
-  describe "a reopening that removes the next phase (AC-5.3)" do
+  describe "a reopening that removes the next phase" do
     before do
       reveal_first!
       game.flag_board!(france, 2, "secret words")
@@ -66,7 +66,7 @@ RSpec.describe "Board flags across a reveal and a reopening", type: :model do
     end
   end
 
-  it "reads a reopening row written before this feature, with no drift_flags key, and takes one for a game that is over (AC-5.3a)" do
+  it "reads a reopening row written before this feature, with no drift_flags key, and takes one for a game that is over" do
     reveal_first!
     old = Reopening.new(phase: first_phase, results: first_phase.adjudication, position: first_phase.position, revealed_at: first_phase.revealed_at,
                         discarded: { "phase" => nil, "step_ins" => [], "seat_reissues" => [], "board_changes" => [] })
@@ -79,7 +79,7 @@ RSpec.describe "Board flags across a reveal and a reopening", type: :model do
                          discarded: { "phase" => nil, "step_ins" => [], "seat_reissues" => [], "board_changes" => [] })).not_to be_valid
   end
 
-  it "records an empty drift_flags list when a game that is over is reopened (AC-5.3a)" do
+  it "records an empty drift_flags list when a game that is over is reopened" do
     centers = RulesEngine.supply_centers.first(RulesEngine.victory_centers).map(&:to_sym)
     reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: centers.to_h { |center| [ center, :england ] })
     expect(game).to be_over

@@ -1,4 +1,4 @@
-# A seat's "This doesn't match the table" flag (spec 049 D2, D3). Seat only: the cookie's own seat, never a stepped-in one.
+# A seat's "This doesn't match the table" flag. Seat only: the cookie's own seat, never a stepped-in one.
 class BoardFlagsController < ApplicationController
   before_action :require_seat
   before_action :no_store

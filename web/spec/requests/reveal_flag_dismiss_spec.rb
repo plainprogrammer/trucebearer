@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# Spec 171 Story 3: a Dismiss pressed on the reveal screen returns to the reveal screen. `return_to` is a switch with one honored value.
+# A Dismiss pressed on the reveal screen returns to the reveal screen. `return_to` is a switch with one honored value.
 RSpec.describe "Dismissing a flag from the reveal screen", type: :request do
   include ResultsFixtures
 
@@ -27,7 +27,7 @@ RSpec.describe "Dismissing a flag from the reveal screen", type: :request do
   def open_flag = BoardFlag.where(cleared_at: nil).order(:id).last
   def back_to(path) = expect(URI(host.response.location).then { |uri| [ uri.path, uri.query ] }).to eq([ path, nil ])
 
-  it "puts the form field on the reveal screen's Dismiss and nowhere else (AC-1.1, AC-3.6)" do
+  it "puts the form field on the reveal screen's Dismiss and nowhere else" do
     flag_for(france)
 
     host.get reveal_path
@@ -39,7 +39,7 @@ RSpec.describe "Dismissing a flag from the reveal screen", type: :request do
     expect(page.css(".drift-flag input[name=return_to]")).to be_empty
   end
 
-  it "returns to the reveal screen with the banner and the other flag's block only (AC-3.1)" do
+  it "returns to the reveal screen with the banner and the other flag's block only" do
     flag_for(france)
     flag_for(england)
 
@@ -53,7 +53,7 @@ RSpec.describe "Dismissing a flag from the reveal screen", type: :request do
     expect(blocks.map { |block| block.at_css(".banner").text.squish[/\AWarning: (\w+)/, 1] }).to eq(%w[England])
   end
 
-  it "leaves no section when the last flag is dismissed from the reveal screen (AC-3.2)" do
+  it "leaves no section when the last flag is dismissed from the reveal screen" do
     flag_for(france, "Check Brest")
 
     host.post dismiss_path(BoardFlag.sole), params: { return_to: "reveal" }
@@ -64,7 +64,7 @@ RSpec.describe "Dismissing a flag from the reveal screen", type: :request do
     expect(host.response.body).not_to include("Check Brest")
   end
 
-  it "goes to the host page for any other return_to, and leaves nothing of it in the redirect (AC-3.3)" do
+  it "goes to the host page for any other return_to, and leaves nothing of it in the redirect" do
     [ nil, "", "host", "https://evil.example/", "//evil.example", "/games/x", "reveal ", "Reveal", [ "reveal" ], { "a" => "reveal" } ].each do |value|
       flag_for(france)
       flag = open_flag
@@ -77,7 +77,7 @@ RSpec.describe "Dismissing a flag from the reveal screen", type: :request do
     end
   end
 
-  it "answers a flag already ended from the reveal screen, writing nothing (AC-3.4)" do
+  it "answers a flag already ended from the reveal screen, writing nothing" do
     flag_for(france)
     flag = BoardFlag.sole
     flag.end!("edit", Time.current)
@@ -90,7 +90,7 @@ RSpec.describe "Dismissing a flag from the reveal screen", type: :request do
     expect(flag.reload.cleared_by).to eq("edit")
   end
 
-  it "answers a revealed phase, a removed phase and an over game as spec 049 does, whatever return_to says (AC-3.5)" do
+  it "answers a revealed phase, a removed phase and an over game as the host page's dismissal does, whatever return_to says" do
     flag_for(france)
     flag = BoardFlag.sole
 
@@ -118,7 +118,7 @@ RSpec.describe "Dismissing a flag from the reveal screen", type: :request do
     expect(flag.reload.cleared_at).to be_nil
   end
 
-  it "is the stranger response for a seat, a stranger, another game's host, a bad id and a later number, writing nothing (AC-3.5)" do
+  it "is the stranger response for a seat, a stranger, another game's host, a bad id and a later number, writing nothing" do
     flag_for(france)
     flag = BoardFlag.sole
     other = create_game(power: "italy")
@@ -134,7 +134,7 @@ RSpec.describe "Dismissing a flag from the reveal screen", type: :request do
     expect(flag.reload.cleared_at).to be_nil
   end
 
-  it "keeps the host page's own Dismiss as spec 049 gives it (AC-3.6)" do
+  it "keeps the host page's own Dismiss as it was" do
     flag_for(france)
 
     host.post dismiss_path(BoardFlag.sole)

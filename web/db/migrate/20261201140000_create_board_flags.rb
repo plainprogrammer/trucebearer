@@ -1,4 +1,4 @@
-# One "This doesn't match the table" flag from a seat (spec 049 D9). Append-only but for one ending: cleared_at and cleared_by, set once.
+# One "This doesn't match the table" flag from a seat. Append-only but for one ending: cleared_at and cleared_by, set once.
 class CreateBoardFlags < ActiveRecord::Migration[8.1]
   def change
     create_table :board_flags do |t|

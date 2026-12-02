@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 027 Stories 5 and 6: what a seat is told when the host moves units, and how the host page lists an edit.
+# What a seat is told when the host moves units, and how the host page lists an edit.
 RSpec.describe "The board-changed notice and the history row", type: :request do
   include RulesHelpers
   include ActiveSupport::Testing::TimeHelpers

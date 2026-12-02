@@ -25,7 +25,7 @@ class Reopening < ApplicationRecord
   private
 
   # {"phase" => {"number" => 2, "title" => "…"} or nil, "step_ins" => [{"power", "at"}], "seat_reissues" => [{"power", "at"}],
-  #  "board_changes" => [{"detail", "at"}], "drift_flags" => [{"power", "at", "ended_at", "ended_by"}]} (spec 049 D10; a row written before it has no such key). The keys avoid the names of the tables they come from on purpose: the boundary scans read
+  #  "board_changes" => [{"detail", "at"}], "drift_flags" => [{"power", "at", "ended_at", "ended_by"}]} (docs/behavior/board.md, "Board drift flags"; a row written before it has no such key). The keys avoid the names of the tables they come from on purpose: the boundary scans read
   # views and helpers for those words.
   def discarded_has_its_shape
     ok = discarded.is_a?(Hash) && discarded.keys.sort == DISCARDED_KEYS && DISCARDED_LISTS.all? { |key| discarded[key].is_a?(Array) }

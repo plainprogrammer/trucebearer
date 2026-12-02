@@ -1,4 +1,4 @@
-# Words for the seat page's "Check the board" section (spec 049 D1, D14). Everything is read from the position through the readers the
+# Words for the seat page's "Check the board" section. Everything is read from the position through the readers the
 # position editor's helpers already use; no order, no submitted state and no flag is read here.
 module BoardCheckHelper
   # "3 units and 3 supply centers."

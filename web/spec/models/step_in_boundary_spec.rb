@@ -58,7 +58,7 @@ RSpec.describe "The step-in boundary" do
 
   position_edit_pattern = /\bPositionEdit(?:\.|::|\s*<)/
 
-  it "names the PositionEdit constant only in its own file and Game (spec 027 AC-6.7)" do
+  it "names the PositionEdit constant only in its own file and Game" do
     users = files.select { |path| File.binread(path).force_encoding("UTF-8").scrub.match?(position_edit_pattern) }.map { |path| path.delete_prefix("#{root}/") }
 
     expect(users).to match_array(%w[app/models/position_edit.rb app/models/game.rb])
@@ -71,7 +71,7 @@ RSpec.describe "The step-in boundary" do
     expect("module PositionEditing").not_to match(position_edit_pattern)
   end
 
-  it "holds no order and no through association, and nothing else reads the table (spec 027 AC-6.7)" do
+  it "holds no order and no through association, and nothing else reads the table" do
     expect(File.read(File.join(root, "app/models/position_edit.rb"))).not_to match(/saved_order|SavedOrder|orders_for/i)
     expect(File.read(File.join(root, "app/models/game.rb"))).not_to match(/through:\s*:?position_edits/)
     readers = Dir.glob(File.join(root, "app/{views,controllers,helpers}/**/*")).select do |path|
@@ -81,7 +81,7 @@ RSpec.describe "The step-in boundary" do
     expect(readers).to be_empty, "reads the position_edits table outside the boundary: #{readers.join(', ')}"
   end
 
-  it "keeps province, coast and supply-center lists in RulesEngine (spec 027 AC-8.3)" do
+  it "keeps province, coast and supply-center lists in RulesEngine" do
     list = /(?:%w\[|\[)\s*(?:"?[a-z]{3}"?[,\s]+){5,}/
     holders = Dir.glob(File.join(root, "app/**/*")).select { |path| File.file?(path) && !path.end_with?("app/models/rules_engine.rb") && !path.match?(/\.(png|svg|woff2?|ico)\z/) }
                  .select { |path| File.binread(path).force_encoding("UTF-8").scrub.match?(list) }.map { |path| path.delete_prefix("#{root}/") }

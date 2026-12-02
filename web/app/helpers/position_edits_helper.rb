@@ -1,4 +1,4 @@
-# Words and lists for the position editor (spec 027 D8, AC-6.3): the sentences of a refusal, the record of a change in words, and the
+# Words and lists for the position editor: the sentences of a refusal, the record of a change in words, and the
 # options of the forms. The lists come from RulesEngine, so no map is written here.
 module PositionEditsHelper
   def refusal_text(reason, province: nil, coast: nil)
@@ -11,7 +11,7 @@ module PositionEditsHelper
       .fetch(reason, "That isn't possible on the map.")
   end
 
-  # The record of one change as plain text (spec 027 AC-6.3): "France's army added in BUR", "Italy's fleet moved from NAP to ION".
+  # The record of one change as plain text: "France's army added in BUR", "Italy's fleet moved from NAP to ION".
   def position_edit_text(detail)
     case detail["action"]
     when "unit_added" then "#{unit_words(detail)} added in #{spot(detail['province'], detail['coast'])}"

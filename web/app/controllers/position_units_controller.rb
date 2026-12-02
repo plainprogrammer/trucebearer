@@ -1,4 +1,4 @@
-# Adding, moving and removing a unit (spec 027 D1, D6).
+# Adding, moving and removing a unit.
 class PositionUnitsController < ApplicationController
   include PositionEditing
 

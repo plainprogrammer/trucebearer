@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 171 Story 4: the reveal screen's flag warning at 360 pixels, with no sideways scroll and controls of at least 44 pixels, above the
+# The reveal screen's flag warning at 360 pixels, with no sideways scroll and controls of at least 44 pixels, above the
 # reveal button; and a Dismiss that comes back to the reveal screen, from which the host reveals.
 RSpec.describe "The reveal screen's flag warning", type: :system do
   let(:started) { Game.start!(host: host_account, power: "germany") }
@@ -22,7 +22,7 @@ RSpec.describe "The reveal screen's flag warning", type: :system do
 
   def rect_of(script) = evaluate_script(script)
 
-  it "draws the warning above Reveal orders with one flag and with two (AC-4.1)" do
+  it "draws the warning above Reveal orders with one flag and with two" do
     with_viewport(360) do
       sign_in_as_host(started)
       game.flag_board!(france.first, 1, "My fleet is in Gascony")
@@ -42,7 +42,7 @@ RSpec.describe "The reveal screen's flag warning", type: :system do
     end
   end
 
-  it "comes back to the reveal screen after Dismiss, and then reveals (AC-4.2)" do
+  it "comes back to the reveal screen after Dismiss, and then reveals" do
     with_viewport(360) do
       sign_in_as_host(started)
       game.flag_board!(france.first, 1, nil)
@@ -66,7 +66,7 @@ RSpec.describe "The reveal screen's flag warning", type: :system do
     end
   end
 
-  it "reveals with a flag still open (AC-2.1)" do
+  it "reveals with a flag still open" do
     with_viewport(360) do
       sign_in_as_host(started)
       game.flag_board!(france.first, 1, "My fleet is in Gascony")

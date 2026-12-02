@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 027 D7, AC-7.13: a revealed phase's position is what it was adjudicated from, so it can't change.
+# A revealed phase's position is what it was adjudicated from, so it can't change.
 RSpec.describe Phase, "position guard" do
   include RulesHelpers
 

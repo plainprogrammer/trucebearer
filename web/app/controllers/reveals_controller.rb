@@ -3,12 +3,12 @@
 class RevealsController < ApplicationController
   before_action :require_host
   before_action :find_open_or_redirect
-  before_action :no_store # the page can hold a flag's note (spec 171 D5); after the two checks above, so the stranger response and the redirects are untouched
+  before_action :no_store # the page can hold a flag's note; after the two checks above, so the stranger response and the redirects are untouched
 
   def show
     @pending = @phase.pending
     @nothing_to_order = @phase.seat_statuses.all?(&:idle) # no power is waited for, and the table still sees the results
-    @flags = BoardFlag.open_in(@phase) # the open flags, as the host page reads them (spec 049 D4; the warning is spec 171)
+    @flags = BoardFlag.open_in(@phase) # the open flags, as the host page reads them (docs/behavior/board.md, "The reveal warning")
   end
 
   def create

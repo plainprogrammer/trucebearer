@@ -1,4 +1,4 @@
-<%# The seat page's "Check the board" section (spec 049 D1, D2, D6). It reads the position only. locals: position, power, title,
+<%# The seat page's "Check the board" section. It reads the position only. locals: position, power, title,
     dislodged (units), flag (a flag row or nil), form_path, id_prefix (optional: the page draws it once and the style guide several
     times, so every id carries a prefix) %>
 <% ids = local_assigns.fetch(:id_prefix, "board-check") %>
@@ -25,7 +25,7 @@
   <% else %>
     <ul class="list"><li><div class="list__row"><%= supply_center_icon(power, size: 32, decorative: true) %> <span>Supply centers: <%= board_centers_words(centers) %></span></div></li></ul>
   <% end %>
-  <%# The flag's three states (spec 049 D6). Each banner sits in a bare div: .banner sets its own margin, which would beat the stack's spacing. %>
+  <%# The flag's three states. Each banner sits in a bare div: .banner sets its own margin, which would beat the stack's spacing. %>
   <% if flag && flag.cleared_at.nil? %>
     <div><%= render "shared/banner", kind: "info", text: safe_join([ "You told the host at ", table_time(flag.created_at), " that this doesn't match the table." ]) %></div>
     <% if flag.note %><p class="text-muted">Your note: "<%= flag.note %>"</p><% end %>

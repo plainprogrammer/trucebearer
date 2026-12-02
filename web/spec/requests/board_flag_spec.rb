@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# Spec 049 Story 2: a seat raises the "This doesn't match the table" flag, and sees what became of it.
+# A seat raises the "This doesn't match the table" flag, and sees what became of it.
 RSpec.describe "Raising a board flag", type: :request do
   include ResultsFixtures
 
@@ -20,7 +20,7 @@ RSpec.describe "Raising a board flag", type: :request do
   def banners(session = france) = page(session).css(".banner").map { |banner| banner.text.squish }
   def raise_flag(note = "My fleet is in Gascony", session: france) = session.post(path, params: { flag: { note: note } })
 
-  it "writes one open flag for the seat and the open phase, and the page then says so, with no form (AC-2.1)" do
+  it "writes one open flag for the seat and the open phase, and the page then says so, with no form" do
     raise_flag
 
     expect(france.response).to have_http_status(:see_other)
@@ -34,7 +34,7 @@ RSpec.describe "Raising a board flag", type: :request do
     expect(section.at_css("form")).to be_nil
   end
 
-  it "shows the form, with its label, hint and button, when no flag is open (AC-2.1)" do
+  it "shows the form, with its label, hint and button, when no flag is open" do
     france.get "/games/#{id}"
 
     form = section.at_css("form")
@@ -47,7 +47,7 @@ RSpec.describe "Raising a board flag", type: :request do
     expect(form.at_css("button").text.squish).to eq("This doesn't match the table")
   end
 
-  it "stores no note for a blank one and a one-line note for a many-line one (AC-2.2)" do
+  it "stores no note for a blank one and a one-line note for a many-line one" do
     raise_flag("   ")
     expect(BoardFlag.last.note).to be_nil
 
@@ -60,7 +60,7 @@ RSpec.describe "Raising a board flag", type: :request do
     expect(BoardFlag.last.note).to be_nil
   end
 
-  it "refuses a note of 141 characters in a danger banner, writes nothing and does not echo it, and takes 140 (AC-2.3)" do
+  it "refuses a note of 141 characters in a danger banner, writes nothing and does not echo it, and takes 140" do
     raise_flag("x" * 141)
     expect(france.response).to have_http_status(:see_other)
     france.follow_redirect!
@@ -73,7 +73,7 @@ RSpec.describe "Raising a board flag", type: :request do
     expect(BoardFlag.count).to eq(1)
   end
 
-  it "refuses a second flag while one is open, from a double tap or a forged form, and a new one after an ending (AC-2.4)" do
+  it "refuses a second flag while one is open, from a double tap or a forged form, and a new one after an ending" do
     raise_flag
     raise_flag("again")
     france.follow_redirect!
@@ -87,7 +87,7 @@ RSpec.describe "Raising a board flag", type: :request do
     expect(BoardFlag.count).to eq(2)
   end
 
-  it "answers a phase revealed since the page was drawn, and an over game, with the revealed sentence and writes nothing (AC-2.5)" do
+  it "answers a phase revealed since the page was drawn, and an over game, with the revealed sentence and writes nothing" do
     game.current_phase.reveal!
 
     raise_flag
@@ -98,7 +98,7 @@ RSpec.describe "Raising a board flag", type: :request do
     expect(BoardFlag.count).to eq(0)
   end
 
-  it "answers a flag in an over game with the revealed sentence, on the page that says Game over (AC-2.5)" do
+  it "answers a flag in an over game with the revealed sentence, on the page that says Game over" do
     centers = RulesEngine.supply_centers.first(RulesEngine.victory_centers).map(&:to_sym)
     reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: centers.to_h { |center| [ center, :germany ] })
 
@@ -111,7 +111,7 @@ RSpec.describe "Raising a board flag", type: :request do
     expect(BoardFlag.count).to eq(0)
   end
 
-  it "answers a phase a reopening removed after the check with the taken-back sentence (AC-2.5)" do
+  it "answers a phase a reopening removed after the check with the taken-back sentence" do
     allow_any_instance_of(Game).to receive(:flag_board!).and_raise(Phase::Gone) # rubocop:disable RSpec/AnyInstance
 
     raise_flag
@@ -121,7 +121,7 @@ RSpec.describe "Raising a board flag", type: :request do
     expect(BoardFlag.count).to eq(0)
   end
 
-  it "is the stranger response for a number above the latest phase, an unknown one and a malformed one (AC-2.5)" do
+  it "is the stranger response for a number above the latest phase, an unknown one and a malformed one" do
     %w[2 9 01 1.5 abc].each do |number|
       france.post "/games/#{id}/phases/#{number}/board-flag", params: { flag: { note: "x" } }
       expect(france.response).to have_http_status(:not_found), number
@@ -129,7 +129,7 @@ RSpec.describe "Raising a board flag", type: :request do
     expect(BoardFlag.count).to eq(0)
   end
 
-  it "is the stranger response for a stranger, a host browser with no seat, and another game's seat, and writes nothing (AC-2.6)" do
+  it "is the stranger response for a stranger, a host browser with no seat, and another game's seat, and writes nothing" do
     other = create_game(power: "italy")
     host_only = sign_in_session(created.account).first
     sessions = [ open_session, host_only, other.session ]
@@ -141,7 +141,7 @@ RSpec.describe "Raising a board flag", type: :request do
     expect(BoardFlag.count).to eq(0)
   end
 
-  it "sends a host browser that holds a foreign seat's cookie to the step-in page and writes nothing (AC-2.6)" do
+  it "sends a host browser that holds a foreign seat's cookie to the step-in page and writes nothing" do
     both = open_session # the seat cookie first, then the host account: a browser that is the host's and holds France's seat
     both.get "/games/#{id}/seat-link", params: { token: france_and_token.last }
     sign_in_session(created.account, session: both)
@@ -153,7 +153,7 @@ RSpec.describe "Raising a board flag", type: :request do
     expect(BoardFlag.count).to eq(0)
   end
 
-  it "escapes a note that holds markup (AC-2.7)" do
+  it "escapes a note that holds markup" do
     raise_flag("<script>alert(1)</script>")
     france.follow_redirect!
 
@@ -161,14 +161,14 @@ RSpec.describe "Raising a board flag", type: :request do
     expect(section.text).to include("<script>alert(1)</script>")
   end
 
-  it "raises the host's own seat's flag like any seat's (AC-2.9)" do
+  it "raises the host's own seat's flag like any seat's" do
     host.post path, params: { flag: { note: "mine" } }
 
     expect(BoardFlag.sole.seat).to eq(game.host_seat)
     expect(BoardFlag.sole.power).to eq("germany")
   end
 
-  it "filters the note from the log (AC-2.10)" do
+  it "filters the note from the log" do
     seen = nil
     callback = ->(*, payload) { seen = payload[:params] }
 

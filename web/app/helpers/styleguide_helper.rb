@@ -81,7 +81,7 @@ module StyleguideHelper
   # Stand-ins for the game and phase the order screen's partials build their links from.
   SAMPLE_GAME = Struct.new(:public_id).new("sample").freeze
   SAMPLE_PHASE = Struct.new(:number).new(1).freeze
-  # The board check and the drift flag (spec 049), with no database: a flag is the few fields the two partials read.
+  # The board check and the drift flag, with no database: a flag is the few fields the two partials read.
   SAMPLE_FLAG = Struct.new(:created_at, :cleared_at, :cleared_by, :note, :power, :id)
   SAMPLE_OPEN_FLAG = SAMPLE_FLAG.new(Time.utc(2026, 12, 1, 20, 42), nil, nil, "My fleet is in Gascony", "france", 1).freeze
   SAMPLE_BARE_FLAG = SAMPLE_FLAG.new(Time.utc(2026, 12, 1, 20, 42), nil, nil, nil, "france", 2).freeze

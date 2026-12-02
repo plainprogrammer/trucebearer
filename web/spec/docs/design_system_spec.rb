@@ -85,7 +85,7 @@ RSpec.describe "The design-system document" do
     expect(line).to include("home/_game_card").and include("game_started").and include("#121").and include("Name or start date, phase header, your power")
   end
 
-  it "lists the segmented toggle of Issue 27 as built, with its class and partial (spec 027 AC-10.6)" do
+  it "lists the segmented toggle of Issue 27 as built, with its class and partial" do
     line = doc.lines.find { |l| l.include?("`.segmented`") && l.include?("#27") && l.match?(/built/i) }
 
     expect(line).not_to be_nil, "no catalog line names .segmented with #27 and built"
@@ -133,7 +133,7 @@ RSpec.describe "The design-system document" do
     end
   end
 
-  it "lists the board check and the drift flag of Issue 49 as built, with their partials, and the 1.0 table no longer holds the drift row (spec 049 AC-9.1)" do
+  it "lists the board check and the drift flag of Issue 49 as built, with their partials, and the 1.0 table no longer holds the drift row" do
     check = doc.lines.find { |l| l.include?("`.board-check`") && l.include?("#49") && l.match?(/built/i) }
     flag = doc.lines.find { |l| l.include?("`.drift-flag`") && l.include?("#49") && l.match?(/built/i) }
     static = doc.lines.find { |l| l.include?("`.unit-row--static`") && l.include?("#49") && l.match?(/built/i) }

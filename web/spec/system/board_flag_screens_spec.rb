@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 049 Story 8: the seat page's board check and the host's flag banners at 360 pixels, with no sideways scroll, controls of at least 44
+# The seat page's board check and the host's flag banners at 360 pixels, with no sideways scroll, controls of at least 44
 # pixels, the note field reached by its label, and the keyboard order note then button.
 RSpec.describe "The board flag screens", type: :system do
   let(:started) { Game.start!(host: host_account, power: "germany") }
@@ -20,7 +20,7 @@ RSpec.describe "The board flag screens", type: :system do
     expect(small).to be_empty, "#{label}: controls under 44 by 44: #{small.join(', ')}"
   end
 
-  it "shows France the list and the form, then each state of its flag, and the host one banner and then two (AC-8.1)" do
+  it "shows France the list and the form, then each state of its flag, and the host one banner and then two" do
     with_viewport(360) do
       visit "/games/#{id}/seat-link?token=#{france.last}"
       visit "/games/#{id}"
@@ -89,7 +89,7 @@ RSpec.describe "The board flag screens", type: :system do
     end
   end
 
-  it "shows France that the host changed the board after the host fixes it in the editor (AC-8.1)" do
+  it "shows France that the host changed the board after the host fixes it in the editor" do
     with_viewport(360) do
       visit "/games/#{id}/seat-link?token=#{france.last}"
       visit "/games/#{id}"

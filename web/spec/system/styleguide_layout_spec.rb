@@ -12,7 +12,7 @@ RSpec.describe "Style guide layout", type: :system do
   tolerance = 0.5
 
   [ 360, 768 ].each do |width|
-    it "shows a focus ring on the keyboard-focused segmented option at #{width} pixels wide (spec 027 AC-9.4)" do
+    it "shows a focus ring on the keyboard-focused segmented option at #{width} pixels wide" do
       with_viewport(width) do
         visit "/styleguide"
         find("section[data-component=segmented] input[value=army]", match: :first, visible: :all).send_keys(:tab)
