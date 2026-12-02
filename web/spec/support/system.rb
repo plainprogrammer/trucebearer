@@ -28,6 +28,20 @@ module ViewportHelper
       # The browser is gone; keep the original failure rather than hide it.
     end
   end
+
+  # Runs the block with the browser sending this user agent (a native shell's, for example), and clears the override afterwards.
+  # Give a Chrome 120 or later agent, so the browser check lets the page through.
+  def with_user_agent(agent)
+    browser = page.driver.browser
+    browser.execute_cdp("Emulation.setUserAgentOverride", userAgent: agent)
+    yield
+  ensure
+    begin
+      browser&.execute_cdp("Emulation.setUserAgentOverride", userAgent: "")
+    rescue Selenium::WebDriver::Error::WebDriverError
+      # The browser is gone; keep the original failure rather than hide it.
+    end
+  end
 end
 
 # A virtual authenticator for the passkey specs: headless Chrome plays the phone's part, so the browser's own JSON

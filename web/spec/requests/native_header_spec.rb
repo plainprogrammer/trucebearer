@@ -108,8 +108,8 @@ RSpec.describe "The native header", type: :request do
     def strip(html, path)
       doc = Nokogiri::HTML5(html)
       doc.css("body > header.app-header").each(&:remove)
-      row = "main > .stack > a.button--secondary:last-of-type"
-      doc.css("#{row}[href='/account'], #{row}[href='/sign-in']").each(&:remove) if path == "/"
+      row = "main > .stack > div > a.button--secondary"
+      doc.css("#{row}[href='/account'], #{row}[href='/sign-in']").each { |link| link.parent.remove } if path == "/"
       doc.to_html.gsub(/\s+/, " ")
     end
 
