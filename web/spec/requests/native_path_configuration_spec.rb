@@ -58,9 +58,11 @@ RSpec.describe "The native path configuration", type: :request do
     it "gives a browser with a live session cookie and a pending flash the stranger's tag and no Set-Cookie" do
       created = create_game(power: "germany")
       host = created.session
-      host.post "/games/#{created.game.public_id}/phases/1/board-flag", params: { note: "x" } # sets the banner flash, not followed
-      expect(host.response).to have_http_status(:see_other).or have_http_status(:found)
-      expect(host.cookies.to_hash.keys.grep(/session/)).not_to be_empty
+      # A note that is too long is refused with a banner flash, and the redirect is not followed, so the flash is still pending.
+      host.post "/games/#{created.game.public_id}/phases/1/board-flag", params: { flag: { note: "x" * (BoardFlag::NOTE_LIMIT + 1) } }
+      expect(host.response).to have_http_status(:see_other)
+      expect(host.flash[:banner]).to be_present
+      expect(host.cookies[Rails.application.config.session_options[:key]]).to be_present # the live Rails session cookie
       stranger = open_session.tap { |session| session.get address }
 
       host.get address
@@ -103,10 +105,10 @@ RSpec.describe "The native path configuration", type: :request do
 
     it "reads nothing under the native shells' folder and points at nothing there" do
       folder = "mob" + "ile/" # built from pieces, so this file does not hold the word it forbids
-      files = %w[app/controllers/native_path_configurations_controller.rb config/native/path-configuration.v1.json config/routes.rb
-                 spec/support/native_pages.rb docs/behavior/native-shell*.md].flat_map { |path| Dir.glob(Rails.root.join(path)) }.map { |path| Pathname(path) }
+      own = %w[spec/support/native_pages.rb docs/behavior/native-shell*.md].flat_map { |path| Dir.glob(Rails.root.join(path)) }
+      files = (own + Dir.glob(Rails.root.join("{app,config,lib,bin}/**/*"))).select { |path| File.file?(path) }.map { |path| Pathname(path) }
 
-      expect(files.size).to eq(5)
+      expect(own.size).to eq(2)
       expect(files.select { |path| path.read.include?(folder) }).to be_empty
     end
   end
@@ -136,9 +138,11 @@ RSpec.describe "The native path configuration", type: :request do
     it "uses only regular-expression syntax both platforms read the same way" do
       patterns = document["rules"].flat_map { |rule| rule["patterns"] }
 
+      forbidden = { "look-around, a named group or an inline flag" => /\(\?[^:]/, "a back-reference or an escape the platforms do not share" => /\\[1-9AzZpPhHRGk]/,
+                    "a counted quantifier" => /\{\d/, "a lazy or possessive quantifier" => /[*+}][?+]/ }
       patterns.each do |pattern|
         expect { Regexp.new(pattern) }.not_to raise_error
-        expect(pattern).not_to match(/\(\?[^:]/), "look-around, named groups and inline flags are not shared: #{pattern}"
+        forbidden.each { |what, syntax| expect(pattern).not_to match(syntax), "#{what} is not shared by both platforms: #{pattern}" }
       end
     end
   end
@@ -182,12 +186,12 @@ RSpec.describe "The native path configuration", type: :request do
 
     it "answers HEAD with 200, the same headers and no body" do
       get address
-      tag = response.headers["ETag"]
+      from_get = response.headers.values_at("ETag", "Cache-Control", "Content-Type")
 
       head address
 
       expect(response).to have_http_status(:ok)
-      expect(response.headers["ETag"]).to eq(tag)
+      expect(response.headers.values_at("ETag", "Cache-Control", "Content-Type")).to eq(from_get)
       expect(response.body).to be_empty
     end
   end

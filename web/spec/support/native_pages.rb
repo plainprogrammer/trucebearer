@@ -52,7 +52,7 @@ module NativePages
 
   # The GET routes of the app as pages. The framework's routes and the cable mount are not pages (SecrecyRoutes::FRAMEWORK).
   def self.app_pages(router = Rails.application.routes)
-    router.routes.select { |route| route.verb == "GET" }.filter_map do |route|
+    router.routes.select { |route| route.verb.split("|").include?("GET") }.filter_map do |route|
       key = SecrecyRoutes.key_for(route)
       next if SecrecyRoutes::FRAMEWORK.any? { |pattern, _why| key.match?(pattern) }
 
@@ -110,12 +110,17 @@ module NativePages
     (table.keys - pages.map(&:key)).map { |key| "#{key} is in spec/support/native_pages.rb but no such GET route exists: follow the rename or remove the line" }
   end
 
-  # A pattern, or one alternative of it, that matches the path of no GET route. The catch-all and the start page's rule are exempt.
-  def self.dead_patterns(pages, rules)
-    paths = pages.map(&:path)
-    rules.flat_map { |rule| rule["patterns"] }.reject { |pattern| [ CATCH_ALL, START ].flatten.include?(pattern) }.flat_map do |pattern|
-      expand(pattern).reject { |variant| paths.any? { |path| Regexp.new(variant).match?(path) } }
-                     .map { |variant| "the pattern #{variant} (in #{pattern}) matches no GET route: a route was renamed or removed, or the pattern is wrong" }
+  # A pattern, or one alternative of it, that matches the path of no GET route; a sheet rule's pattern must match the path of a sheet.
+  # The catch-all and the start page's rule are exempt.
+  def self.dead_patterns(pages, rules, table = PAGES)
+    sheets = pages.select { |page| table[page.key] == :sheet }.map(&:path)
+    everything = pages.map(&:path)
+    rules.flat_map do |rule|
+      paths = rule["properties"]["context"] == "modal" ? sheets : everything
+      rule["patterns"].reject { |pattern| [ CATCH_ALL, START ].flatten.include?(pattern) }.flat_map do |pattern|
+        expand(pattern).reject { |variant| paths.any? { |path| Regexp.new(variant).match?(path) } }
+                       .map { |variant| "the pattern #{variant} (in #{pattern}) matches no GET route that the table calls a sheet: a route was renamed or removed, or the pattern is wrong" }
+      end
     end
   end
 
@@ -135,6 +140,6 @@ module NativePages
   end
 
   def self.problems(pages:, rules:, table: PAGES)
-    unclassified(pages, table) + stale(pages, table) + dead_patterns(pages, rules) + misresolved(pages, rules, table)
+    unclassified(pages, table) + stale(pages, table) + dead_patterns(pages, rules, table) + misresolved(pages, rules, table)
   end
 end

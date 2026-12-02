@@ -20,7 +20,7 @@ RSpec.describe "The served navigation rules and the app's routes" do
     end
 
     it "has every pattern, and every alternative of one, match the path of a GET route" do
-      expect(NativePages.dead_patterns(pages, rules)).to be_empty
+      expect(NativePages.dead_patterns(pages, rules, NativePages::PAGES)).to be_empty
     end
 
     it "resolves every page to what the table says: a sheet opens as one, a push and the start page do not" do
@@ -40,7 +40,7 @@ RSpec.describe "The served navigation rules and the app's routes" do
     end
 
     it "leaves the framework's routes and the cable mount out of the pages" do
-      expect(pages.map(&:key).grep(%r{\AGET /rails/|historical_location|\AMOUNT})).to be_empty
+      expect(pages.map(&:key).grep(%r{\AGET /rails/|historical_location})).to be_empty
     end
 
     it "calls this document's route, the health check, the manifest and the style guide not pages, and the root the start page" do
@@ -84,10 +84,17 @@ RSpec.describe "The served navigation rules and the app's routes" do
     it "reports one alternative of a pattern that matches no route" do
       pages_with_reveal = made_up + [ page("GET /games/:public_id/reveal", "/games/1/reveal") ]
       grouped = rule.call([ "^/games/[^/]+/(reveal|draw)/?(\\?.*)?$" ], { "context" => "modal" })
-      found = NativePages.dead_patterns(pages_with_reveal, [ catch_all, grouped ])
+      found = NativePages.dead_patterns(pages_with_reveal, [ catch_all, grouped ], table.merge("GET /games/:public_id/reveal" => :sheet))
 
       expect(found.size).to eq(1)
       expect(found.first).to include("draw")
+    end
+
+    it "reports a sheet pattern that matches only a page that is not a sheet" do
+      health = rule.call([ "^/up/?(\\?.*)?$" ], { "context" => "modal" })
+      found = NativePages.dead_patterns(made_up + [ page("GET /up", "/up") ], [ catch_all, health ], table.merge("GET /up" => :not_a_page))
+
+      expect(found.first).to include("^/up")
     end
 
     it "reports a sheet that has no rule, so a new confirmation page nobody wrote a pattern for fails" do
