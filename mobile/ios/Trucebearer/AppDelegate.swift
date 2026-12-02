@@ -16,6 +16,26 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     if let rules = Bundle.main.url(forResource: "path-configuration", withExtension: "json") {
       Hotwire.loadPathConfiguration(from: [.file(rules)])
     }
+    styleNavigationBars()
     return true
+  }
+
+  /// Gives every navigation bar the web header's colors, so the bar and the header beneath it
+  /// read as one surface (mobile/README.md, "Icon and colors").
+  private func styleNavigationBars() {
+    let text = UIColor(named: "BarText")!
+    let appearance = UINavigationBarAppearance()
+    appearance.configureWithOpaqueBackground()
+    appearance.backgroundColor = UIColor(named: "BarBackground")
+    appearance.shadowColor = nil
+    appearance.titleTextAttributes = [.foregroundColor: text]
+    appearance.largeTitleTextAttributes = [.foregroundColor: text]
+
+    let bar = UINavigationBar.appearance()
+    bar.standardAppearance = appearance
+    bar.scrollEdgeAppearance = appearance
+    bar.compactAppearance = appearance
+    bar.compactScrollEdgeAppearance = appearance
+    bar.tintColor = text
   }
 }
