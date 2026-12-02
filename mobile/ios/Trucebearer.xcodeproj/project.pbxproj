@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		7B1E00000000000000000041 /* HotwireNative in Frameworks */ = {isa = PBXBuildFile; productRef = 7B1E00000000000000000052 /* HotwireNative */; };
+		7B1E00000000000000000042 /* path-configuration.json in Resources */ = {isa = PBXBuildFile; fileRef = 7B1E00000000000000000017 /* path-configuration.json */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -34,6 +35,7 @@
 		7B1E00000000000000000014 /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
 		7B1E00000000000000000015 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		7B1E00000000000000000016 /* Local.xcconfig.example */ = {isa = PBXFileReference; lastKnownFileType = text; path = Local.xcconfig.example; sourceTree = "<group>"; };
+		7B1E00000000000000000017 /* path-configuration.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = "path-configuration.json"; path = "../path-configuration.json"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -86,6 +88,7 @@
 				7B1E00000000000000000014 /* Shared.xcconfig */,
 				7B1E00000000000000000016 /* Local.xcconfig.example */,
 				7B1E00000000000000000015 /* Info.plist */,
+				7B1E00000000000000000017 /* path-configuration.json */,
 				7B1E00000000000000000021 /* Trucebearer */,
 				7B1E00000000000000000022 /* TrucebearerTests */,
 				7B1E00000000000000000023 /* TrucebearerUITests */,
@@ -227,6 +230,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7B1E00000000000000000042 /* path-configuration.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
