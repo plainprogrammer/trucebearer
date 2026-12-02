@@ -104,9 +104,9 @@ RSpec.describe "The native path configuration", type: :request do
     it "reads nothing under the native shells' folder and points at nothing there" do
       folder = "mob" + "ile/" # built from pieces, so this file does not hold the word it forbids
       files = %w[app/controllers/native_path_configurations_controller.rb config/native/path-configuration.v1.json config/routes.rb
-                 spec/support/native_pages.rb docs/behavior/native-shells.md].map { |path| Rails.root.join(path) }.select(&:file?)
+                 spec/support/native_pages.rb docs/behavior/native-shell*.md].flat_map { |path| Dir.glob(Rails.root.join(path)) }.map { |path| Pathname(path) }
 
-      expect(files.size).to be >= 3
+      expect(files.size).to eq(5)
       expect(files.select { |path| path.read.include?(folder) }).to be_empty
     end
   end
