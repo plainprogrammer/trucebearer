@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Adding a passkey to a signed-in account (spec 042 D3, Story 4). The fake authenticator is the gem's own, so real verification runs.
+# Adding a passkey to a signed-in account. The fake authenticator is the gem's own, so real verification runs.
 RSpec.describe "Adding a passkey", type: :request do
   include ActiveSupport::Testing::TimeHelpers
 
@@ -9,7 +9,7 @@ RSpec.describe "Adding a passkey", type: :request do
 
   def refused?(browser) = browser.response.status == 422 && json(browser) == { "error" => "refused" }
 
-  it "stores one passkey for the account, labelled with the day, and the account page lists it (AC-4.1)" do
+  it "stores one passkey for the account, labelled with the day, and the account page lists it" do
     travel_to Time.utc(2026, 11, 30, 12) do
       register_passkey(browser)
     end
@@ -24,7 +24,7 @@ RSpec.describe "Adding a passkey", type: :request do
     expect(browser.response.body).to include("Added 30 Nov 2026").and include("Not used yet")
   end
 
-  it "asks for a discoverable credential with user verification, no attestation, the account's own handle and the existing ones excluded (AC-4.2)" do
+  it "asks for a discoverable credential with user verification, no attestation, the account's own handle and the existing ones excluded" do
     existing = register_passkey(browser)
     browser.post "/account/passkeys/options", as: :json
     options = json(browser)
@@ -37,7 +37,7 @@ RSpec.describe "Adding a passkey", type: :request do
     expect(options["excludeCredentials"].map { |c| c["id"] }).to eq([ existing.external_id ])
   end
 
-  it "refuses the same authenticator registered twice (AC-4.3)" do
+  it "refuses the same authenticator registered twice" do
     register_passkey(browser)
     _options, again = passkey_attestation(browser, client: fake_client)
     post_passkey(browser, again) # a different credential from the same authenticator is a new passkey
@@ -52,7 +52,7 @@ RSpec.describe "Adding a passkey", type: :request do
     expect(account.passkeys.count).to eq(2)
   end
 
-  it "refuses an attestation made for another origin, one without user verification, and rubbish, storing nothing (AC-4.3)" do
+  it "refuses an attestation made for another origin, one without user verification, and rubbish, storing nothing" do
     other_origin = WebAuthn::FakeClient.new("https://evil.example", encoding: :base64url)
     _o, wrong_origin = passkey_attestation(browser, client: other_origin, rp_id: "evil.example")
     _o, unverified = passkey_attestation(browser, user_verified: false)
@@ -73,7 +73,7 @@ RSpec.describe "Adding a passkey", type: :request do
   end
 
   describe "the challenge" do
-    it "is spent by the first answer, so the same cookie and attestation presented twice work once (AC-4.3)" do
+    it "is spent by the first answer, so the same cookie and attestation presented twice work once" do
       browser.post "/account/passkeys/options", as: :json
       cookie = browser.cookies["passkey_nonce"]
       options = json(browser)
@@ -88,7 +88,7 @@ RSpec.describe "Adding a passkey", type: :request do
       expect(account.passkeys.count).to eq(1)
     end
 
-    it "is refused for the signing-in ceremony's challenge, another account's, an expired one and none (AC-4.3)" do
+    it "is refused for the signing-in ceremony's challenge, another account's, an expired one and none" do
       other = sign_in_session(make_account(email: "bob@example.org")).first
       cases = {
         "a sign-in challenge" => -> { browser.post("/sign-in/passkey/options", as: :json) },
@@ -110,7 +110,7 @@ RSpec.describe "Adding a passkey", type: :request do
     end
   end
 
-  it "stops at 10 passkeys per account, refusing the eleventh (D3)" do
+  it "stops at 10 passkeys per account, refusing the eleventh" do
     10.times do
       register_passkey(browser)
       Rails.cache.clear # twenty requests in three minutes is the limit; this example makes more
@@ -122,7 +122,7 @@ RSpec.describe "Adding a passkey", type: :request do
     expect(account.passkeys.count).to eq(10)
   end
 
-  it "sends a signed-out browser 401 JSON on both routes, and a signed-out page to sign in (AC-4.3)" do
+  it "sends a signed-out browser 401 JSON on both routes, and a signed-out page to sign in" do
     signed_out = open_session
     signed_out.post "/account/passkeys/options", as: :json
     expect(signed_out.response).to have_http_status(:unauthorized)
@@ -133,7 +133,7 @@ RSpec.describe "Adding a passkey", type: :request do
     expect(Passkey.count).to eq(0)
   end
 
-  it "gives a 429 with a JSON body before it would give a 401 (D6)" do
+  it "gives a 429 with a JSON body before it would give a 401" do
     signed_out = open_session
     20.times { signed_out.post "/account/passkeys/options", as: :json }
     signed_out.post "/account/passkeys/options", as: :json
@@ -143,7 +143,7 @@ RSpec.describe "Adding a passkey", type: :request do
     expect(signed_out.response.headers["Cache-Control"]).to include("no-store")
   end
 
-  it "shows the add page with a Not now link home, the same page the account page's link opens (AC-4.8)" do
+  it "shows the add page with a Not now link home, the same page the account page's link opens" do
     browser.get "/account"
     add = Nokogiri::HTML5(browser.response.body).at_css("a[href='/account/passkeys/new']")
     expect(add).to be_present

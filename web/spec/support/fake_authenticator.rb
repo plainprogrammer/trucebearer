@@ -1,7 +1,7 @@
 require "webauthn/fake_client"
 
 # Request specs for passkeys use the gem's own fake client as the authenticator, so the real verification runs: nothing is stubbed at
-# the gem boundary (spec 042 AC-3.1). The request spec host is www.example.com, so that is the origin and the relying-party id.
+# the gem boundary. The request spec host is www.example.com, so that is the origin and the relying-party id.
 module FakeAuthenticator
   ORIGIN = "http://www.example.com".freeze
   RP_ID = "www.example.com".freeze

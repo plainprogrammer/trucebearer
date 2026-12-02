@@ -2,7 +2,7 @@ class Game < ApplicationRecord
   # The shape of a public id, as Game.start! generates it with SecureRandom.alphanumeric(12). The channels parse stream names with it (spec 024 D10).
   PUBLIC_ID_PATTERN = /[A-Za-z0-9]{12}/
 
-  # The account that hosts the game (spec 043 D1). A playtest game has none until it is claimed, and keeps its host token digest
+  # The account that hosts the game. A playtest game has none until it is claimed, and keeps its host token digest
   # until then; the games_have_one_host_or_one_link check says a game has exactly one of the two.
   belongs_to :host_account, class_name: "Account", optional: true, inverse_of: :hosted_games
 
@@ -50,7 +50,7 @@ class Game < ApplicationRecord
 
   NAME_LIMIT = CleanName::LIMIT # characters, counted after cleaning; the games_name_is_none_or_1_to_40 check says the same
 
-  # A game's name is cleaned in CleanName, which an account's name shares (spec 042 D1): the rules are in docs/behavior/games-and-joining.md, "The game name".
+  # A game's name is cleaned in CleanName, which an account's name shares: the rules are in docs/behavior/games-and-joining.md, "The game name".
   def self.clean_name(value) = CleanName.call(value)
 
   # Active Record turns an array assigned to a string attribute into text before this runs, so the controller cleans the raw
@@ -60,7 +60,7 @@ class Game < ApplicationRecord
 
   def claimable? = host_account_id.nil? && host_token_digest.present?
 
-  # The one atomic write of spec 043 D3: only if no account has claimed the game and the digest is still the one the token matched.
+  # The one atomic write of a claim (docs/behavior/access.md, "Playtest games and claiming"): only if no account has claimed the game and the digest is still the one the token matched.
   # True when this call attached the game, false when the token is wrong or another claim won.
   def self.claim!(game, account, token)
     return false unless game.claimable? && game.host_token?(token)
@@ -69,10 +69,10 @@ class Game < ApplicationRecord
       .update_all(host_account_id: account.id, host_token_digest: nil) == 1
   end
 
-  # The maintainer's write (spec 043 D8): attaches or reassigns a game, whether it has a host account or not.
+  # The maintainer's write: attaches or reassigns a game, whether it has a host account or not.
   def self.assign_host!(game, account) = game.update_columns(host_account_id: account.id, host_token_digest: nil)
 
-  # Makes a game hosted by the account, and the host's own seat, in one step. There is no host token (spec 043 D1). A clash on the
+  # Makes a game hosted by the account, and the host's own seat, in one step. There is no host token. A clash on the
   # join code (or the public id) is retried (docs/behavior/games-and-joining.md, "The join code").
   def self.start!(power:, host:, name: nil)
     tries = 0
@@ -338,7 +338,7 @@ class Game < ApplicationRecord
       phase = phases.lock.find_by(revealed_at: nil) || raise(Over) # read under the lock, so a reveal can't slip in between; an over game has no phase to reissue in
       seat.reload
       became_held = !seat.held?
-      seat.account_id_will_change! # a claim ends with the token (spec 044 D7): the NULL is written with the new digest, never left to change tracking
+      seat.account_id_will_change! # a claim ends with the token: the NULL is written with the new digest, never left to change tracking
       seat.update!(token_digest: Token.digest(token), held_since: seat.held_since || Time.current, account_id: nil)
       withdrawn = seat.clear_orders!(phase)
       Reissue.record!(phase: phase, seat: seat) # the reissue and its record stand or fall together

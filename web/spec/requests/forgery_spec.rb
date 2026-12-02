@@ -55,13 +55,13 @@ RSpec.describe "Forgery protection", type: :request do
     post_without_token "/games/#{id}/host/seats/england/reissue"
   end
 
-  it "refuses claiming a seat without a token, from a signed-in holder (spec 044 Security)" do
+  it "refuses claiming a seat without a token, from a signed-in holder" do
     created.session.cookies["account_session"] = sign_in_session(make_account).first.cookies["account_session"]
     post_without_token "/games/#{id}/seat/claim"
     expect(game.seats.pluck(:account_id)).to all(be_nil)
   end
 
-  it "refuses releasing a seat without a token, from the account that holds it (spec 044 Security)" do
+  it "refuses releasing a seat without a token, from the account that holds it" do
     holder = make_account
     created.game.seats.first.claim_by(holder)
     created.session.cookies["account_session"] = sign_in_session(holder).first.cookies["account_session"]
@@ -88,7 +88,7 @@ RSpec.describe "Forgery protection", type: :request do
     expect(game.current_phase.number).to eq(1)
   end
 
-  describe "claiming a playtest game (spec 043 AC-3.7, AC-4.4)" do
+  describe "claiming a playtest game" do
     let(:legacy) { legacy_game }
     let(:link) { "/games/#{legacy.game.public_id}/host-link" }
 

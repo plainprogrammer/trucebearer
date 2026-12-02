@@ -1,4 +1,4 @@
-# Adding, listing and removing the passkeys of the signed-in account (spec 042 D3, D9).
+# Adding, listing and removing the passkeys of the signed-in account.
 class PasskeysController < ApplicationController
   include PasskeyCeremonies
 
@@ -23,7 +23,7 @@ class PasskeysController < ApplicationController
 
   def remove; end
 
-  # A lost phone may still be signed in, so removing a passkey ends every other session of the account (D9).
+  # A lost phone may still be signed in, so removing a passkey ends every other session of the account.
   def destroy
     @passkey.destroy
     Current.account.sessions.where.not(id: Current.session.id).delete_all

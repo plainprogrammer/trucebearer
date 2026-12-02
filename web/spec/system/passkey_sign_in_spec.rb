@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 042 Story 3 and Story 4, in headless Chrome with a virtual authenticator, served on localhost: the browser's own JSON helpers,
+# In headless Chrome with a virtual authenticator, served on localhost: the browser's own JSON helpers,
 # the one Stimulus controller and the routes, together.
 RSpec.describe "Passkeys in the browser", type: :system, localhost: true do
   # Removes the helpers (or the whole object) before the page's own scripts run, and collects script errors so a spec can say there
@@ -18,7 +18,7 @@ RSpec.describe "Passkeys in the browser", type: :system, localhost: true do
     browser.execute_cdp("Page.removeScriptToEvaluateOnNewDocument", identifier: id) if id
   end
 
-  it "adds a passkey, signs out, and signs in with it, with no email typed (AC-3.7, AC-4.7)" do
+  it "adds a passkey, signs out, and signs in with it, with no email typed" do
     with_virtual_authenticator do
       sign_in_by_email_link("ann@example.org")
 
@@ -39,7 +39,7 @@ RSpec.describe "Passkeys in the browser", type: :system, localhost: true do
     end
   end
 
-  it "shows a short message and keeps the email route when the person cancels (AC-3.9, AC-4.15)" do
+  it "shows a short message and keeps the email route when the person cancels" do
     with_virtual_authenticator(user_verified: false) do
       sign_in_by_email_link("ann@example.org")
 
@@ -60,7 +60,7 @@ RSpec.describe "Passkeys in the browser", type: :system, localhost: true do
     end
   end
 
-  it "shows a short message when the server refuses, and the email form still works (AC-3.9)" do
+  it "shows a short message when the server refuses, and the email form still works" do
     with_virtual_authenticator do
       visit "/sign-in"
       evaluate_async_script(<<~JS)
@@ -78,7 +78,7 @@ RSpec.describe "Passkeys in the browser", type: :system, localhost: true do
   end
 
   [ :helpers, :object ].each do |kind|
-    it "hides the passkey button, shows the email form and throws no script error when the browser lacks #{kind == :helpers ? 'the JSON helpers' : 'passkeys altogether'} (AC-3.8)" do
+    it "hides the passkey button, shows the email form and throws no script error when the browser lacks #{kind == :helpers ? 'the JSON helpers' : 'passkeys altogether'}" do
       with_browser_lacking(kind) do
         visit "/sign-in"
 
@@ -91,7 +91,7 @@ RSpec.describe "Passkeys in the browser", type: :system, localhost: true do
       end
     end
 
-    it "says in a sentence that this browser can't make a passkey, on the add page (AC-3.8, #{kind})" do
+    it "says in a sentence that this browser can't make a passkey, on the add page (#{kind})" do
       with_browser_lacking(kind) do
         sign_in_by_email_link("ann@example.org")
         visit "/account/passkeys/new"

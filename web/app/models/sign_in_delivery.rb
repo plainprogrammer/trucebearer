@@ -1,6 +1,6 @@
-# The one place that decides whether a sign-in link goes by mail or into the log (spec 042 D11). Delivery is made in the request, never
+# The one place that decides whether a sign-in link goes by mail or into the log. Delivery is made in the request, never
 # through a job: the token and code exist only now, and queue arguments are logged. A failing mail server is one error line and the
-# same answer for the person (D10); the row stays and simply expires.
+# same answer for the person; the row stays and simply expires.
 class SignInDelivery
   # Returns the new row. The token is escaped in the link: it is base64 and can hold + / and =.
   def self.call(email, request:)

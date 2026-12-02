@@ -19,7 +19,7 @@ gem "jbuilder"
 # Draws the join and seat QR codes on the server as inline SVG, no JavaScript
 gem "rqrcode", "~> 3.2"
 
-# Passkeys: verifies registration and sign-in (spec 042 D13). The one gem sign-in adds; Rails has no passkeys of its own yet.
+# Passkeys: verifies registration and sign-in. The one gem sign-in adds; Rails has no passkeys of its own yet.
 # Only app/models/passkey.rb and app/controllers/concerns/passkey_ceremonies.rb name it.
 gem "webauthn", "~> 3.5"
 

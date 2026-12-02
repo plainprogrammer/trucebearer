@@ -17,8 +17,8 @@ RSpec.describe "The footer link", type: :request do
     expect(footers.first.next_element).to eq(actions), "#{label}: the footer is not before the action area" if actions
   end
 
-  it "is on the home page, the forms, the style guide and the About page itself (AC-5.1)" do
-    phone = sign_in_session(make_account).first # the new-game form needs an account (spec 043 D2)
+  it "is on the home page, the forms, the style guide and the About page itself" do
+    phone = sign_in_session(make_account).first # the new-game form needs an account
     %w[/ /games/new /join /styleguide /about].each do |path|
       phone.get path
       expect(phone.response).to have_http_status(:ok)
@@ -26,7 +26,7 @@ RSpec.describe "The footer link", type: :request do
     end
   end
 
-  it "is on a seat page, the host page and the stranger response (AC-5.1, AC-5.2)" do
+  it "is on a seat page, the host page and the stranger response" do
     created = create_game
     id = created.game.public_id
 
@@ -40,7 +40,7 @@ RSpec.describe "The footer link", type: :request do
     end
   end
 
-  it "is on every page the invariance sweep requests that the layout draws (AC-5.1)" do
+  it "is on every page the invariance sweep requests that the layout draws" do
     created = create_game
     game = created.game
     context = SecrecyRoutes::Context.new(id: game.public_id, code: game.join_code, host_account: created.account, france_token: "unused")
@@ -57,7 +57,7 @@ RSpec.describe "The footer link", type: :request do
     expect(checked).to be >= 12
   end
 
-  it "is on the results pages of a revealed phase (AC-5.1)" do
+  it "is on the results pages of a revealed phase" do
     created = create_game
     id = created.game.public_id
     created.game.current_phase.update_columns(adjudication: RulesEngine.adjudicate(RulesEngine.starting_position, []), revealed_at: Time.current)
@@ -70,7 +70,7 @@ RSpec.describe "The footer link", type: :request do
     end
   end
 
-  it "is on `/` and `/about` under any setting of the About page's variables (AC-5.4)" do
+  it "is on `/` and `/about` under any setting of the About page's variables" do
     [ {}, { "TRUCEBEARER_VERSION" => "0.3.1", "TRUCEBEARER_COMMIT" => "a" * 40, "TRUCEBEARER_MODIFICATIONS" => "x" },
       { "TRUCEBEARER_SOURCE_URL" => "nope", "TRUCEBEARER_MODIFIED_ON" => "x" } ].each do |env|
       allow(InstanceInfo).to receive(:current).and_return(InstanceInfo.build(env))
@@ -81,7 +81,7 @@ RSpec.describe "The footer link", type: :request do
     end
   end
 
-  it "is rendered once in the layout, after main and before the action area, outside every condition (AC-5.3)" do
+  it "is rendered once in the layout, after main and before the action area, outside every condition" do
     lines = Rails.root.join("app/views/layouts/application.html.erb").read.lines
     index = lines.index { |line| line.include?("shared/footer") }
 

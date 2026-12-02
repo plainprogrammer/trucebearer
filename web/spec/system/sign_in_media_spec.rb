@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Issue #162 media for the sign-in pull request (#161): the flows of spec 042 at phone width. Tagged media: true, so it runs only
+# Issue #162 media for the sign-in pull request (#161): the sign-in flows at phone width. Tagged media: true, so it runs only
 # with MEDIA=1 (bin/pr-media --only spec/system/sign_in_media_spec.rb 161); a normal run and CI skip it. Served on localhost, as the
 # passkey specs are, so the browser accepts the relying-party id. Mail is on only around the click that asks for a link: mail on
 # sets TRUCEBEARER_HOST, which would change the passkey origin.

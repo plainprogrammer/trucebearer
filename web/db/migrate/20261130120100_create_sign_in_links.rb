@@ -1,4 +1,4 @@
-# One issued sign-in: the digest of a signed token, an HMAC of a typed code, and when each use is allowed (spec 042 D4, FR-1).
+# One issued sign-in: the digest of a signed token, an HMAC of a typed code, and when each use is allowed.
 class CreateSignInLinks < ActiveRecord::Migration[8.1]
   def change
     create_table :sign_in_links do |t|

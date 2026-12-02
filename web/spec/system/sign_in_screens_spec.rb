@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 042 Story 9: the sign-in pages at 360 pixels. SCREENSHOTS=<dir> also writes the screenshots of AC-9.6.
+# The sign-in pages at 360 pixels. SCREENSHOTS=<dir> also writes the screenshots of the sign-in pages.
 RSpec.describe "The sign-in pages on a phone", type: :system do
   def screenshot(name)
     dir = ENV["SCREENSHOTS"]
@@ -67,7 +67,7 @@ RSpec.describe "The sign-in pages on a phone", type: :system do
     screenshot(name)
   end
 
-  it "fits the sign-in page, the check page and the link page, with the longest address (AC-9.1)" do
+  it "fits the sign-in page, the check page and the link page, with the longest address" do
     long = "#{'a' * 60}@#{'b' * 60}.example.org"
     with_viewport(360, 900) do
       visit "/sign-in"
@@ -92,7 +92,7 @@ RSpec.describe "The sign-in pages on a phone", type: :system do
     end
   end
 
-  it "fits the account page with a passkey and a name, the add page and the removal page (AC-9.1)" do
+  it "fits the account page with a passkey and a name, the add page and the removal page" do
     account = make_account_in_browser
     account.passkeys.create!(external_id: "x", public_key: "y", label: "Added 30 Nov 2026", last_used_at: Time.utc(2026, 12, 1))
     with_viewport(360, 1100) do

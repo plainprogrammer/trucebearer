@@ -1,4 +1,4 @@
-# The sign-in email: the link, the code, how long they last (spec 042 D4, D11).
+# The sign-in email: the link, the code, how long they last.
 class SignInMailer < ApplicationMailer
   def link(email, url, code)
     @url = url

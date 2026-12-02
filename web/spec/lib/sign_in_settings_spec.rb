@@ -1,9 +1,9 @@
 require "rails_helper"
 
-# The sign-in settings (spec 042 D11, D12): when mail is on, the SMTP hash, and the passkey origin.
+# The sign-in settings: when mail is on, the SMTP hash, and the passkey origin.
 RSpec.describe SignInSettings do
   describe "mail" do
-    it "is on only when the server, the From address and the host are all set and not blank (AC-7.1)" do
+    it "is on only when the server, the From address and the host are all set and not blank" do
       with_mail_on { expect(SignInSettings.mail_on?).to be(true) }
 
       with_env("TRUCEBEARER_SMTP_ADDRESS" => "smtp.example.org", "TRUCEBEARER_MAIL_FROM" => "  ", "TRUCEBEARER_HOST" => "play.example.org") do
@@ -13,7 +13,7 @@ RSpec.describe SignInSettings do
       with_env { expect(SignInSettings.missing_mail_variables).to eq(SignInSettings::MAIL_VARIABLES) }
     end
 
-    it "warns of a half-set configuration, and of nothing when only the host is set, as every deploy sets it (AC-7.9)" do
+    it "warns of a half-set configuration, and of nothing when only the host is set, as every deploy sets it" do
       with_env("TRUCEBEARER_SMTP_ADDRESS" => "smtp.example.org", "TRUCEBEARER_HOST" => "play.example.org") do
         expect(SignInSettings.partly_configured?).to be(true)
       end
@@ -21,7 +21,7 @@ RSpec.describe SignInSettings do
       with_mail_on { expect(SignInSettings.partly_configured?).to be(false) }
     end
 
-    it "words the boot warning, naming what is missing, only for a half-set configuration (AC-7.9)" do
+    it "words the boot warning, naming what is missing, only for a half-set configuration" do
       with_env("TRUCEBEARER_SMTP_ADDRESS" => "smtp.example.org", "TRUCEBEARER_HOST" => "play.example.org") do
         expect(SignInSettings.boot_warning).to include("Sign-in mail is off").and include("TRUCEBEARER_MAIL_FROM")
         expect(SignInSettings.boot_warning).not_to include("TRUCEBEARER_HOST")
@@ -29,12 +29,12 @@ RSpec.describe SignInSettings do
       with_env("TRUCEBEARER_HOST" => "play.example.org") { expect(SignInSettings.boot_warning).to be_nil }
     end
 
-    it "builds the emailed link from the host, over https, never from a request (AC-7.3)" do
+    it "builds the emailed link from the host, over https, never from a request" do
       with_mail_on(host: " play.example.org ") { expect(SignInSettings.mail_link_base).to eq("https://play.example.org") }
     end
   end
 
-  describe ".smtp_settings (AC-7.1, AC-7.10)" do
+  describe ".smtp_settings" do
     def settings(vars) = SignInSettings.smtp_settings({ "TRUCEBEARER_SMTP_ADDRESS" => "smtp.example.org" }.merge(vars))
 
     it "defaults to port 587 with STARTTLS required, verified certificates and 5 second timeouts" do
@@ -55,7 +55,7 @@ RSpec.describe SignInSettings do
     end
   end
 
-  describe "the passkey origin (AC-3.5, AC-7.9)" do
+  describe "the passkey origin" do
     let(:request) { instance_double(ActionDispatch::Request, base_url: "http://localhost:3000") }
 
     it "is the setting when there is one" do

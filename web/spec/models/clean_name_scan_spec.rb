@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# The cleaning rules live in one file, so the two kinds of name can never drift (spec 042 AC-11.3).
+# The cleaning rules live in one file, so the two kinds of name can never drift.
 RSpec.describe "Where a name is cleaned" do
   root = Rails.root
   rules = /\\p\{Cf\}|\\u115F|\\u3164|\\uFFA0|\\u2800|\\u200C/

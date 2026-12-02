@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 044 Story 1, Story 5 (the post half): the claim route answers in the order of D2 and writes one column.
+# (the post half): the claim route answers in the order of D2 and writes one column.
 RSpec.describe "Claiming a seat", type: :request do
   include RulesHelpers
 
@@ -117,7 +117,7 @@ RSpec.describe "Claiming a seat", type: :request do
       expect(seat_rows).to eq(before)
     end
 
-    it "stores this game's own page as the return after sign-in, and nothing else (spec 043 D12)" do
+    it "stores this game's own page as the return after sign-in, and nothing else" do
       phone = france_phone
       phone.post path
 

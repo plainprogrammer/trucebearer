@@ -1,6 +1,6 @@
 require "spec_helper"
 
-# Spec 043 AC-11.2 and FR-5: the README says how hosting works now that the host is an account.
+# The README says how hosting works now that the host is an account.
 RSpec.describe "The Hosting a game note in the README" do
   readme = File.read(File.expand_path("../../README.md", __dir__))
   section = readme[/^## Hosting a game\n.*?(?=^## |\z)/m].to_s
@@ -33,7 +33,7 @@ RSpec.describe "The Hosting a game note in the README" do
     expect(section).to include("no longer grants host rights")
   end
 
-  it "says what a host who signs in on a player's phone sees (AC-3.6)" do
+  it "says what a host who signs in on a player's phone sees" do
     expect(section).to include("player's phone").and include("step-in")
     expect(section).to include("seat cookie")
   end

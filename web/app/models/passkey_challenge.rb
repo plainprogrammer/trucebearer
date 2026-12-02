@@ -1,4 +1,4 @@
-# The challenge of one passkey ceremony, kept on the server and spent by one delete (spec 042 D3). It is made for a purpose
+# The challenge of one passkey ceremony, kept on the server and spent by one delete. It is made for a purpose
 # (registering or signing in) and, for registering, for the account that asked. The browser holds only a random nonce, in an
 # encrypted cookie; the row holds the nonce's digest. This file does not name the gem: the ceremonies live in Passkey and
 # PasskeyCeremonies.

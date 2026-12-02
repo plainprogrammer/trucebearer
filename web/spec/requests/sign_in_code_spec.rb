@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# The typed code, "Send again" and what the pending cookie binds (spec 042 D4, D5, D6, Story 2).
+# The typed code, "Send again" and what the pending cookie binds.
 RSpec.describe "Signing in with a typed code", type: :request do
   include ActiveSupport::Testing::TimeHelpers
 
@@ -14,7 +14,7 @@ RSpec.describe "Signing in with a typed code", type: :request do
   def wrong(code) = (code.to_i + 1).to_s.rjust(8, "0")
   def didnt_work?(browser = self) = browser.response.status == 422 && Nokogiri::HTML5(browser.response.body).at_css("[role=alert]")&.text == "That code didn't work."
 
-  it "signs in as the link does, from the browser that asked (AC-2.1)" do
+  it "signs in as the link does, from the browser that asked" do
     with_mail_on do
       ask
       type code_in(mail)
@@ -26,7 +26,7 @@ RSpec.describe "Signing in with a typed code", type: :request do
     expect(response).to have_http_status(:ok)
   end
 
-  it "goes home, and makes no second account, for an address that has one (AC-1.2)" do
+  it "goes home, and makes no second account, for an address that has one" do
     existing = make_account
     with_mail_on do
       ask
@@ -37,7 +37,7 @@ RSpec.describe "Signing in with a typed code", type: :request do
     expect(Account.where(email: "ann@example.org")).to contain_exactly(existing)
   end
 
-  it "accepts the code with spaces or a hyphen in it, and counts letters or the wrong length as wrong (AC-2.6)" do
+  it "accepts the code with spaces or a hyphen in it, and counts letters or the wrong length as wrong" do
     with_mail_on do
       ask
       code = code_in(mail)
@@ -51,7 +51,7 @@ RSpec.describe "Signing in with a typed code", type: :request do
     expect(response).to have_http_status(:see_other)
   end
 
-  describe "a wrong code (AC-2.2)" do
+  describe "a wrong code" do
     it "shows \"That code didn't work\" with 422 and adds one try to the newest listed row" do
       with_mail_on do
         ask
@@ -84,7 +84,7 @@ RSpec.describe "Signing in with a typed code", type: :request do
       end
     end
 
-    it "refuses the right code of a fresh row too, once the address has used its ten tries, while the new link works (AC-2.3a)" do
+    it "refuses the right code of a fresh row too, once the address has used its ten tries, while the new link works" do
       with_mail_on do
         ask
         right = code_in(mail)
@@ -117,7 +117,7 @@ RSpec.describe "Signing in with a typed code", type: :request do
     end
   end
 
-  it "signs in a signed-in browser as the account just proved, replacing its old session (AC-1.10)" do
+  it "signs in a signed-in browser as the account just proved, replacing its old session" do
     old, old_row, = sign_in_session(make_account(email: "bob@example.org"))
     with_mail_on do
       ask("ann@example.org", browser: old)
@@ -128,7 +128,7 @@ RSpec.describe "Signing in with a typed code", type: :request do
     expect(Session.last.account.email).to eq("ann@example.org")
   end
 
-  describe "the browser that did not ask (AC-2.3, AC-2.3b)" do
+  describe "the browser that did not ask" do
     it "fails the right code with no pending cookie, a tampered one, or another browser's, like a wrong code" do
       with_mail_on do
         ask
@@ -152,7 +152,7 @@ RSpec.describe "Signing in with a typed code", type: :request do
       end
     end
 
-    it "counts a post with no valid pending cookie toward the client limit only, and no row's tries (AC-2.3b, AC-2.7)" do
+    it "counts a post with no valid pending cookie toward the client limit only, and no row's tries" do
       SignInLink.issue!("ann@example.org")
       one_client = { "REMOTE_ADDR" => "203.0.113.7" }
 
@@ -179,7 +179,7 @@ RSpec.describe "Signing in with a typed code", type: :request do
     end
   end
 
-  describe "the right code that is too late or already used (AC-2.4)" do
+  describe "the right code that is too late or already used" do
     it "fails after 15 minutes" do
       with_mail_on do
         ask
@@ -217,7 +217,7 @@ RSpec.describe "Signing in with a typed code", type: :request do
     end
   end
 
-  describe "Send again (AC-1.5, AC-1.11, AC-2.3a)" do
+  describe "Send again" do
     it "emails a new link to the address of the pending row, and both emails' codes then work from this browser" do
       with_mail_on do
         ask
@@ -262,7 +262,7 @@ RSpec.describe "Signing in with a typed code", type: :request do
       expect(response).to have_http_status(:too_many_requests)
     end
 
-    it "gives the same check page for an address with an account and one without, and a code for the first makes the account (AC-2.5)" do
+    it "gives the same check page for an address with an account and one without, and a code for the first makes the account" do
       make_account(email: "has@example.org")
       with_mail_on do
         known = open_session
@@ -281,7 +281,7 @@ RSpec.describe "Signing in with a typed code", type: :request do
     end
   end
 
-  it "shows the code field with the right input hints (AC-9.4)" do
+  it "shows the code field with the right input hints" do
     with_mail_on { ask }
     get "/sign-in/check"
     field = Nokogiri::HTML5(response.body).at_css("input[name=sign_in_code]")

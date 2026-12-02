@@ -1,4 +1,4 @@
-# Signs a system spec's browser in without the real sign-in pages (spec 043): a live session of the account is started and its
+# Signs a system spec's browser in without the real sign-in pages: a live session of the account is started and its
 # account_session cookie, signed the way the app signs it, is added to the browser. Specs of the sign-in pages themselves use
 # SignInUi instead.
 module SignInBrowser
@@ -18,7 +18,7 @@ module SignInBrowser
     visit holds_hosts_own_seat?(started.game) ? "/games/#{started.game.public_id}" : "/games/#{started.game.public_id}/host"
   end
 
-  # A browser holding only the host cookie a playtest game's host held (spec 043 D5): a valid claim proof and never a right.
+  # A browser holding only the host cookie a playtest game's host held: a valid claim proof and never a right.
   def legacy_cookie(legacy)
     visit "/"
     name = "host_#{legacy.game.public_id}"

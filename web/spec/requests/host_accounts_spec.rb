@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 043 Story 3: hosting is the account. Every host-only route gives the account its page and every other browser the one
+# Hosting is the account. Every host-only route gives the account its page and every other browser the one
 # stranger 404, and a cookie, a link or a step-in never grants a right.
 RSpec.describe "Hosting is the account", type: :request do
   HOST_ONLY = [

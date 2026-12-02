@@ -5,7 +5,7 @@ RSpec.describe "The host page and host links", type: :request do
 
   let(:label) { "QR code to join the game" }
 
-  describe "no host link (spec 043 D1, AC-1.1)" do
+  describe "no host link" do
     it "shows no host link and sets no host cookie when an account makes a game" do
       phone = sign_in_session(make_account).first
       phone.post "/games", params: { passphrase: GameFlow::PASSPHRASE, power: "england" }
@@ -24,7 +24,7 @@ RSpec.describe "The host page and host links", type: :request do
     end
   end
 
-  describe "opening the old host link (spec 043 D4 check 1)" do
+  describe "opening the old host link" do
     it "sends the game's host account to its host page and sets no host cookie, with any token or none" do
       created = create_game
       id = created.game.public_id

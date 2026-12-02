@@ -1,7 +1,7 @@
-# The claim page and the claim of a playtest game (spec 043 D3, D4, D5). The host link and the host cookie only prove a claim; the right
-# to host is the account (D1). The GET and the POST run the same ordered checks, so they cannot disagree.
+# The claim page and the claim of a playtest game. The host link and the host cookie only prove a claim; the right
+# to host is the account. The GET and the POST run the same ordered checks, so they cannot disagree.
 class HostLinksController < ApplicationController
-  # Declared before the rate limit, so a 429 carries it too, and every outcome looks alike (spec D4).
+  # Declared before the rate limit, so a 429 carries it too, and every outcome looks alike.
   before_action { response.set_header("Referrer-Policy", "no-referrer") }
   before_action :no_store
   rate_limit to: 20, within: 1.minute, scope: :links, by: -> { client_key }, with: -> { too_many_tries }
@@ -12,7 +12,7 @@ class HostLinksController < ApplicationController
 
   private
 
-  # The ordered checks of D4: the game's own host account, the proof, signed out, then signed in.
+  # The ordered checks (docs/behavior/access.md, "Playtest games and claiming"): the game's own host account, the proof, signed out, then signed in.
   def answer(game, claim: false)
     return redirect_to(own_seat_target(game), status: :see_other) if game && host?(game)
 
@@ -42,7 +42,7 @@ class HostLinksController < ApplicationController
 
   def render_claim(game, token)
     @game = game
-    @token = params.key?(:token) ? token : nil # on the cookie path no token enters the page (D5)
+    @token = params.key?(:token) ? token : nil # on the cookie path no token enters the page
     render :show
   end
 end

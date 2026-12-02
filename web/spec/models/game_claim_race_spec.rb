@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Two claims at once, on two real database connections (spec 043 D3): exactly one account wins. The fixture transaction is
+# Two claims at once, on two real database connections: exactly one account wins. The fixture transaction is
 # switched off (with it on, both threads would share one connection and never wait), so the example cleans up after itself.
 RSpec.describe Game, "claimed under concurrent requests" do
   self.use_transactional_tests = false

@@ -1,5 +1,5 @@
 module SeatsHelper
-  # The callout's state for a seat page (spec 044 D3). "Held by another account" wins over "holds another seat here" when both are true.
+  # The callout's state for a seat page. "Held by another account" wins over "holds another seat here" when both are true.
   def callout_state(seat)
     return :held_by_you if signed_in? && seat.account_id == Current.account.id
     return :held_by_other if seat.claimed?
@@ -15,6 +15,6 @@ module SeatsHelper
     other && power_name(other.power)
   end
 
-  # A game's name or, with none, "Started <date>", as plain text (spec 044 D15; the home page's card says the same).
+  # A game's name or, with none, "Started <date>", as plain text (the account page's seat list; the home page's card says the same).
   def seat_game_title(game) = game.name || "Started #{game.created_at.in_time_zone(table_zone).strftime('%-d %b %Y')}"
 end

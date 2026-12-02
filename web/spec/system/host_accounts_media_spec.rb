@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 043 pull request media: phone-width screenshots of the empty home, the host page and the home with a game, and a short clip of
+# Pull request media: phone-width screenshots of the empty home, the host page and the home with a game, and a short clip of
 # a signed-in account creating its first game; then the claim page of a playtest game and the home after claiming it. Tagged
 # media: true, so it runs only with MEDIA=1 (bin/pr-media). The same flows are proved on every run in host_accounts_screens_spec.rb.
 RSpec.describe "Pull request media: hosting with an account", type: :system, media: true do

@@ -1,4 +1,4 @@
-# The settings the sign-in feature reads from the environment (spec 042 D11, D12). A developer's exported shell must never change
+# The settings the sign-in feature reads from the environment. A developer's exported shell must never change
 # mail mode or the passkey origin, so every example starts with all of them unset.
 module SignInEnv
   VARIABLES = %w[

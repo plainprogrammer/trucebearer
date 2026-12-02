@@ -20,18 +20,18 @@ module GameAccess
 
   def find_game = Game.find_by(public_id: params[:public_id])
 
-  # The one access check of a host (spec 043 D1): the signed-in account is the game's host account. A host link or a host cookie never
+  # The one access check of a host: the signed-in account is the game's host account. A host link or a host cookie never
   # grants this; it only proves a claim (cookie_proof).
   def host?(game) = Current.account.present? && game.host_account_id == Current.account.id
 
-  # The token a valid host_<id> cookie holds, or nil (spec 043 D5): the cookie is still a claim proof only while the game is claimable
+  # The token a valid host_<id> cookie holds, or nil: the cookie is still a claim proof only while the game is claimable
   # and the token matches. This is the one reader of that cookie besides the home list.
   def cookie_proof(game)
     token = cookies.signed[cookie_name(:host, game.public_id)]
     token if token.present? && game.claimable? && game.host_token?(token)
   end
 
-  # The one proof of a claim (spec 043 D4 check 2), as the token it proves, or nil. A present token parameter is the only proof
+  # The one proof of a claim (docs/behavior/access.md, "Playtest games and claiming"), as the token it proves, or nil. A present token parameter is the only proof
   # considered, so a blank, array or hash token is a wrong one even beside a valid cookie; with none, a valid host_ cookie is the proof.
   def claim_proof(game)
     return nil unless game&.claimable?
@@ -47,13 +47,13 @@ module GameAccess
   def forget_host_cookie(game) = cookies.delete(cookie_name(:host, game.public_id))
 
   # The seat this request's cookie names, and nothing else. The cleanup of a cookie that fails verification (stranger!) and the claim
-  # route read it, because neither may be answered by the account (spec 044 D2, D5).
+  # route read it, because neither may be answered by the account.
   def cookie_seat_of(game)
     token = cookies.signed[cookie_name(:seat, game.public_id)]
     token.present? ? game.seat_for(token) : nil
   end
 
-  # The cookie's seat, else the seat this request's signed-in account holds in the game (spec 044 D5). A valid cookie always wins, so a
+  # The cookie's seat, else the seat this request's signed-in account holds in the game. A valid cookie always wins, so a
   # browser behaves as before and the account only adds a way in. Nothing is stored or set: the access lasts as long as the session.
   def seat_of(game)
     cookie_seat_of(game) || (Current.account && game.seats.to_a.find { |seat| seat.account_id == Current.account.id })
@@ -61,7 +61,7 @@ module GameAccess
 
   # The one answer for every request that has no right to a page (docs/behavior/secrecy.md, "The stranger response"). A presented cookie is deleted only
   # when it fails verification for that id; an unknown game counts as a failure. A cookie that verifies is kept. A host_ cookie
-  # verifies only while it is still a claim proof (spec 043 D5).
+  # verifies only while it is still a claim proof.
   def stranger!(game = nil)
     @step_in = @stepped_in_page = nil # a stranger page is one answer for everyone: no bar
     public_id = params[:public_id].to_s

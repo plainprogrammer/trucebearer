@@ -8,8 +8,8 @@ module GameFlow
   Created = Struct.new(:game, :account, :session)
 
   # A fresh account signs in on a fresh phone, posts the new-game form and follows the redirect to the host page. The host is the
-  # account (spec 043 D1), so no token comes back: only the game, the account and the session (which holds the account session
-  # cookie and the host's own seat cookie). The passphrase is sent always: an instance with none set ignores it (spec 043 D2).
+  # account, so no token comes back: only the game, the account and the session (which holds the account session
+  # cookie and the host's own seat cookie). The passphrase is sent always: an instance with none set ignores it.
   def create_game(power: "england", host: nil, https: false, name: nil)
     account = make_account(email: unique_email)
     session = open_session
@@ -50,7 +50,7 @@ module GameFlow
     created.session.tap { |session| session.cookies.delete("account_session") }
   end
 
-  # A phone holding only the host cookie a playtest game's host held (spec 043 D5): a valid claim proof and never a right.
+  # A phone holding only the host cookie a playtest game's host held: a valid claim proof and never a right.
   def legacy_cookie_session(legacy)
     name = "host_#{legacy.game.public_id}"
     open_session.tap { |phone| phone.cookies[name] = signed_cookie_value(name, legacy.host_token) }
@@ -58,7 +58,7 @@ module GameFlow
 
   # The host records a step-in into France from a phone of its own (signed in as the host account, so it does not matter what became
   # of the creator's session), then only the raw step_in_<id> cookie is copied into a fresh phone: a signed-out copy of a real step-in
-  # cookie (spec 043 AC-3.2, AC-3.5).
+  # cookie.
   def step_in_cookie_only_session(created)
     id = created.game.public_id
     created.game.take_seat!("france") unless created.game.seats.exists?(power: "france")

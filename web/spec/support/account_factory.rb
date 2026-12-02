@@ -1,4 +1,4 @@
-# Accounts and cookie values for every kind of spec (spec 043): model, request and system specs all need an account to host a
+# Accounts and cookie values for every kind of spec: model, request and system specs all need an account to host a
 # game, and a spec that crafts a cookie needs the text the app would have written.
 module AccountFactory
   def make_account(email: "ann@example.org", **attributes) = Account.create!(email: email, **attributes)

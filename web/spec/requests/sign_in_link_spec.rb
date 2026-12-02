@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Signing in by emailed link, which also makes the account (spec 042 D2, D4, D5, D11, Story 1).
+# Signing in by emailed link, which also makes the account.
 RSpec.describe "Signing in by emailed link", type: :request do
   include ActiveSupport::Testing::TimeHelpers
 
@@ -12,7 +12,7 @@ RSpec.describe "Signing in by emailed link", type: :request do
 
   before { ActionMailer::Base.deliveries.clear }
 
-  it "sends a link, shows a confirmation page, and the button makes the account and the session (AC-1.1)" do
+  it "sends a link, shows a confirmation page, and the button makes the account and the session" do
     with_mail_on do
       post "/sign-in/email", params: { email: "Ann@Example.org " }
       expect(response).to redirect_to("/sign-in/check")
@@ -34,7 +34,7 @@ RSpec.describe "Signing in by emailed link", type: :request do
     end
   end
 
-  it "does not make a second account, and goes home, for an address that has one (AC-1.2)" do
+  it "does not make a second account, and goes home, for an address that has one" do
     existing = make_account
     with_mail_on do
       ask
@@ -45,7 +45,7 @@ RSpec.describe "Signing in by emailed link", type: :request do
     expect(Account.where(email: "ann@example.org")).to contain_exactly(existing)
   end
 
-  it "lets one of two posts of the same link win, and shows the other \"didn't work\" with a way to ask again (AC-1.3)" do
+  it "lets one of two posts of the same link win, and shows the other \"didn't work\" with a way to ask again" do
     with_mail_on do
       ask
       token = token_in(mail)
@@ -61,7 +61,7 @@ RSpec.describe "Signing in by emailed link", type: :request do
     end
   end
 
-  it "shows the same page, status 422, for an old, tampered, pruned or empty link, and signs nobody in (AC-1.4)" do
+  it "shows the same page, status 422, for an old, tampered, pruned or empty link, and signs nobody in" do
     with_mail_on do
       ask
       token = token_in(mail)
@@ -91,7 +91,7 @@ RSpec.describe "Signing in by emailed link", type: :request do
     end
   end
 
-  it "lets both links of two requests work, once each, because a request voids nothing (AC-1.5)" do
+  it "lets both links of two requests work, once each, because a request voids nothing" do
     with_mail_on do
       ask
       first = token_in(mail)
@@ -108,7 +108,7 @@ RSpec.describe "Signing in by emailed link", type: :request do
     end
   end
 
-  it "does not spend a link on a GET, however many times a scanner opens it (AC-1.6)" do
+  it "does not spend a link on a GET, however many times a scanner opens it" do
     with_mail_on do
       ask
       3.times { get link_in(mail) }
@@ -119,7 +119,7 @@ RSpec.describe "Signing in by emailed link", type: :request do
     end
   end
 
-  it "refuses what is not an email shape with the form again, status 422, one message, no row, no email (AC-1.7)" do
+  it "refuses what is not an email shape with the form again, status 422, one message, no row, no email" do
     with_mail_on do
       [ "", "ann", "a nn@example.org", "ann@example.org\nBcc: x@y.z", "ann@exämple.org", "#{'a' * 260}@example.org" ].each do |bad|
         post "/sign-in/email", params: { email: bad }
@@ -137,7 +137,7 @@ RSpec.describe "Signing in by emailed link", type: :request do
     end
   end
 
-  it "builds the emailed link from the configured host, whatever Host header the request carries (AC-7.3)" do
+  it "builds the emailed link from the configured host, whatever Host header the request carries" do
     with_mail_on(host: "play.example.org") do
       post "/sign-in/email", params: { email: "ann@example.org" }, headers: { "Host" => "evil.example" }
 
@@ -146,7 +146,7 @@ RSpec.describe "Signing in by emailed link", type: :request do
     end
   end
 
-  describe "with no mail server (AC-7.2)" do
+  describe "with no mail server" do
     it "sends nothing and writes one info line holding the address, the link and the code" do
       lines = []
       allow(Rails.logger).to receive(:info) { |line| lines << line.to_s }
@@ -159,7 +159,7 @@ RSpec.describe "Signing in by emailed link", type: :request do
       expect(lines.grep(/Sign-in link/).first).to match(%r{http://www\.example\.com/sign-in/link\?token=\S+ code: \d{8}\z})
     end
 
-    it "gives the same page as when mail is on (D10)" do
+    it "gives the same page as when mail is on" do
       post "/sign-in/email", params: { email: "ann@example.org" }
       log_mode = [ response.status, response.location ]
       follow_redirect!
@@ -175,7 +175,7 @@ RSpec.describe "Signing in by emailed link", type: :request do
     end
   end
 
-  describe "when the mail server fails (AC-7.4, AC-7.10)" do
+  describe "when the mail server fails" do
     it "gives the normal answer, logs one error line with no link and no code, and leaves the row to expire" do
       errors = []
       allow(Rails.logger).to receive(:error) { |line| errors << line.to_s }
@@ -196,7 +196,7 @@ RSpec.describe "Signing in by emailed link", type: :request do
     end
   end
 
-  describe "signing in while signed in (AC-1.10)" do
+  describe "signing in while signed in" do
     it "replaces the old session with a new one for the account just proved" do
       old_browser, old_row, = sign_in_session(make_account(email: "bob@example.org"))
       with_mail_on do
@@ -210,7 +210,7 @@ RSpec.describe "Signing in by emailed link", type: :request do
     end
   end
 
-  describe "the pages around it (AC-1.11, AC-1.12)" do
+  describe "the pages around it" do
     it "sends /sign-in/check back to /sign-in with no cookie, a tampered one, or no live row" do
       get "/sign-in/check"
       expect(response).to redirect_to("/sign-in")
@@ -243,7 +243,7 @@ RSpec.describe "Signing in by emailed link", type: :request do
       expect(response).to redirect_to("/sign-in")
     end
 
-    it "keeps the pending cookie encrypted, httponly, lax and 15 minutes long, holding no row id in the clear (AC-1.12)" do
+    it "keeps the pending cookie encrypted, httponly, lax and 15 minutes long, holding no row id in the clear" do
       with_mail_on { ask }
       line = cookie_line(response, "sign_in_pending")
 
@@ -284,7 +284,7 @@ RSpec.describe "Signing in by emailed link", type: :request do
     end
   end
 
-  it "keeps the pending cookie Secure under force_ssl (AC-1.12)" do
+  it "keeps the pending cookie Secure under force_ssl" do
     allow(Rails.configuration).to receive(:force_ssl).and_return(true)
     https!
     with_mail_on { ask }
@@ -292,7 +292,7 @@ RSpec.describe "Signing in by emailed link", type: :request do
     expect(cookie_line(response, "sign_in_pending")).to match(/secure/i)
   end
 
-  describe "the session cookie (AC-5.4, AC-5.5)" do
+  describe "the session cookie" do
     it "is signed, permanent, httponly and lax, holds a token whose digest is the row's, and is secure under force_ssl" do
       allow(Rails.configuration).to receive(:force_ssl).and_return(true)
       https! # Rails does not write a Secure cookie on a plain connection

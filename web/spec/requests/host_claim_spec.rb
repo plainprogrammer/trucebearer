@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# The claim page and the claim of a playtest game (spec 043 D3, D4, D5; ACs 4.1 to 4.8, 4.14, 4.15, 5.1, 5.3, 5.4).
+# The claim page and the claim of a playtest game (docs/behavior/access.md, "Playtest games and claiming").
 RSpec.describe "Claiming a playtest game", type: :request do
   let(:ann) { make_account }
   let(:bob) { make_account(email: "bob@example.org") }
@@ -296,7 +296,7 @@ RSpec.describe "Claiming a playtest game", type: :request do
     end
   end
 
-  it "sends the headers of AC-4.7 on every answer" do
+  it "sends the no-referrer and no-store headers on every answer" do
     phone = phone_for(ann)
     signed_out = open_session
     answers = [

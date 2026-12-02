@@ -2,10 +2,10 @@ require "rails_helper"
 
 # An optional name for a game, from the create form to the host page (docs/behavior/games-and-joining.md, "The game name").
 RSpec.describe "Naming a game", type: :request do
-  # The passphrase variable is set, so the form has the field and the wrong-passphrase examples apply (spec 043 D2).
+  # The passphrase variable is set, so the form has the field and the wrong-passphrase examples apply.
   around { |example| with_passphrase { example.run } }
 
-  # Creating a game needs an account (spec 043 D2): a fresh account signed in on a fresh phone.
+  # Creating a game needs an account: a fresh account signed in on a fresh phone.
   def signed_in_phone = sign_in_session(make_account(email: unique_email)).first
 
   def post_game(name:, power: "england", passphrase: GameFlow::PASSPHRASE, session: signed_in_phone)

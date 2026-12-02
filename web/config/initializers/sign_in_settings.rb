@@ -1,4 +1,4 @@
-# The sign-in settings are checked once, at boot (spec 042 D11, D12). lib/ is autoloaded only after the initializers have run,
+# The sign-in settings are checked once, at boot. lib/ is autoloaded only after the initializers have run,
 # so the file is required here, the way production.rb requires lib/cable_origins.
 require_relative "../../lib/sign_in_settings"
 

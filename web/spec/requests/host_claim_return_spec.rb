@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Signing in and coming back to the claim page (spec 043 D12 with D4; ACs 4.5, 4.9 to 4.12, 5.2). Here the claim page itself stores
+# Signing in and coming back to the claim page (docs/behavior/access.md, "Accounts and signing in"). Here the claim page itself stores
 # the cookie, so each example is end to end: the signed-out page, the sign-in, the landing and the claim.
 RSpec.describe "Returning to the claim page after sign-in", type: :request do
   include ActiveSupport::Testing::TimeHelpers
@@ -37,13 +37,13 @@ RSpec.describe "Returning to the claim page after sign-in", type: :request do
     phone.get phone.response.location
     expect(phone.response).to have_http_status(:ok)
     expect(Nokogiri::HTML5(phone.response.body).at_css("button").text).to eq("Claim this game")
-    expect(legacy.game.reload).to be_claimable # signing in alone claims nothing (D4)
+    expect(legacy.game.reload).to be_claimable # signing in alone claims nothing
 
     phone.post link, params: { token: legacy.host_token }
     expect(legacy.game.reload.host_account_id).to eq(Account.find_by!(email: "ann@example.org").id)
   end
 
-  describe "a signed-out GET and POST store the claim path (AC-4.5)" do
+  describe "a signed-out GET and POST store the claim path" do
     it "stores the path with the token after a GET with a token, and the bare path on the cookie path" do
       phone = visited_link
       expect(decrypted_cookie_value(phone, "sign_in_return")).to eq(claim_path)
@@ -67,7 +67,7 @@ RSpec.describe "Returning to the claim page after sign-in", type: :request do
     end
   end
 
-  describe "the three landings (AC-4.9)" do
+  describe "the three landings" do
     it "returns to the claim page after an emailed link" do
       phone = visited_link
       sign_in_by_link(phone, "ann@example.org")
@@ -118,7 +118,7 @@ RSpec.describe "Returning to the claim page after sign-in", type: :request do
     end
   end
 
-  it "returns a new account to the claim page and not to add-a-passkey (AC-4.10)" do
+  it "returns a new account to the claim page and not to add-a-passkey" do
     phone = visited_link
     sign_in_by_link(phone, "new-host@example.org")
 
@@ -127,7 +127,7 @@ RSpec.describe "Returning to the claim page after sign-in", type: :request do
     expect(phone.response.location).not_to include("passkeys")
   end
 
-  describe "the cookie (AC-4.11)" do
+  describe "the cookie" do
     it "is encrypted, httponly, lax, expires in 30 minutes and holds one path" do
       freeze_time do
         phone = visited_link
@@ -179,7 +179,7 @@ RSpec.describe "Returning to the claim page after sign-in", type: :request do
     end
   end
 
-  describe "when no cookie is set (AC-4.12)" do
+  describe "when no cookie is set" do
     it "sets none for a signed-in browser or on any failure, and signing out deletes it" do
       signed_in = sign_in_session(make_account).first
       signed_in.get link, params: { token: legacy.host_token }
@@ -206,7 +206,7 @@ RSpec.describe "Returning to the claim page after sign-in", type: :request do
     end
   end
 
-  it "claims end to end by the cookie the browser already holds (AC-5.2)" do
+  it "claims end to end by the cookie the browser already holds" do
     phone = legacy_cookie_session(legacy)
     phone.get link
     expect(page_links(phone)).to include("/sign-in")

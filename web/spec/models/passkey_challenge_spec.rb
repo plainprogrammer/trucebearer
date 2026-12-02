@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# A challenge is made for one purpose and, when registering, one account; it is spent by one delete (spec 042 D3, FR-2).
+# A challenge is made for one purpose and, when registering, one account; it is spent by one delete.
 RSpec.describe PasskeyChallenge do
   include ActiveSupport::Testing::TimeHelpers
 

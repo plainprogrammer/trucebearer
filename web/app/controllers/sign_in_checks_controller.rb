@@ -1,4 +1,4 @@
-# The "Check your email" page (spec 042 D5, D10). Only the browser that asked has the cookie that opens it.
+# The "Check your email" page. Only the browser that asked has the cookie that opens it.
 class SignInChecksController < ApplicationController
   include SignInPending
 

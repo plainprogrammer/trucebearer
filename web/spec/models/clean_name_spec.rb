@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# One implementation cleans a game's name and an account's (spec 042 D1, AC-4.10, AC-11.3; the rules are in docs/behavior/games-and-joining.md, "The game name").
+# One implementation cleans a game's name and an account's (the rules are in docs/behavior/games-and-joining.md, "The game name").
 RSpec.describe CleanName do
   # Inputs of the game name's own examples, so the move changes no behaviour.
   cleaned = {

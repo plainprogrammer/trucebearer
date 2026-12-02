@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 044 Story 9: a claim changes how a seat is opened and nothing about who sees its orders.
+# A claim changes how a seat is opened and nothing about who sees its orders.
 RSpec.describe "Claimed seats and secrecy", type: :request do
   include RulesHelpers
 
@@ -28,7 +28,7 @@ RSpec.describe "Claimed seats and secrecy", type: :request do
     france.claim_by(ann)
   end
 
-  it "shows an account-opened seat's pages exactly as the cookie-opened seat's, apart from the callout and the header link (AC-9.5)" do
+  it "shows an account-opened seat's pages exactly as the cookie-opened seat's, apart from the callout and the header link" do
     by_cookie = open_session
     by_cookie.get "/games/#{id}/seat-link", params: { token: france_and_token.last }
     by_account = sign_in_session(ann).first
@@ -41,7 +41,7 @@ RSpec.describe "Claimed seats and secrecy", type: :request do
     end
   end
 
-  it "shows an account-opened seat's results page as the cookie-opened seat's, apart from the callout and the header link (AC-9.5)" do
+  it "shows an account-opened seat's results page as the cookie-opened seat's, apart from the callout and the header link" do
     game.open_phase.reveal!
     by_cookie = open_session
     by_cookie.get "/games/#{id}/seat-link", params: { token: france_and_token.last }
@@ -55,7 +55,7 @@ RSpec.describe "Claimed seats and secrecy", type: :request do
     end
   end
 
-  it "gives the host no order of a claimed seat before a step-in into it (AC-9.4; the route sweeps of order_secrecy_spec cover every page)" do
+  it "gives the host no order of a claimed seat before a step-in into it (the route sweeps of order_secrecy_spec cover every page)" do
     host = created.session
     host.get "/games/#{id}/host/seats/france/phases/1/orders"
     expect(host.response).to have_http_status(:not_found)
@@ -64,7 +64,7 @@ RSpec.describe "Claimed seats and secrecy", type: :request do
     expect(host.response).to have_http_status(:not_found)
   end
 
-  it "tells the owner of a claimed seat of a step-in on whichever device the account opens it (AC-9.1)" do
+  it "tells the owner of a claimed seat of a step-in on whichever device the account opens it" do
     host = created.session
     host.post "/games/#{id}/host/seats/france/phases/1/step-in"
     by_account = sign_in_session(ann).first
@@ -73,7 +73,7 @@ RSpec.describe "Claimed seats and secrecy", type: :request do
     expect(page(by_account).css(".banner--warning").text).to include("The host entered your orders")
   end
 
-  it "does not end a step-in when the seat is claimed, because the seat did not become held (AC-9.2)" do
+  it "does not end a step-in when the seat is claimed, because the seat did not become held" do
     host = created.session
     host.post "/games/#{id}/host/seats/france/phases/1/step-in"
     claimer = open_session.tap { |phone| sign_in_session(ann, session: phone) }

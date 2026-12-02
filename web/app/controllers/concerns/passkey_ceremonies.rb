@@ -1,5 +1,5 @@
-# The two passkey ceremonies' plumbing for a controller: which origin and relying-party id are checked (spec 042 D12), and where the
-# challenge lives (D3). With Passkey it is the only code that names the WebAuthn gem.
+# The two passkey ceremonies' plumbing for a controller: which origin and relying-party id are checked, and where the
+# challenge lives. With Passkey it is the only code that names the WebAuthn gem.
 module PasskeyCeremonies
   extend ActiveSupport::Concern
 

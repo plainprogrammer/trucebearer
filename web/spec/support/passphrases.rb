@@ -1,4 +1,4 @@
-# Sets or clears the instance passphrase around a block, for every kind of spec (spec 043 D2): with one set the new-game form asks
+# Sets or clears the instance passphrase around a block, for every kind of spec: with one set the new-game form asks
 # for it and a post must send it; without one the form hides the field and a post's passphrase is ignored.
 module Passphrases
   PASSPHRASE = "open sesame".freeze

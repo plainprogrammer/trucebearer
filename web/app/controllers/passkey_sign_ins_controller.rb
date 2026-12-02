@@ -1,4 +1,4 @@
-# Signing in with a passkey, with no email typed (spec 042 D3). Two JSON routes: the options and a challenge, then the assertion.
+# Signing in with a passkey, with no email typed. Two JSON routes: the options and a challenge, then the assertion.
 class PasskeySignInsController < ApplicationController
   include PasskeyCeremonies
 

@@ -92,7 +92,7 @@ RSpec.describe "The design-system document" do
     expect(line).to include("shared/_segmented")
   end
 
-  it "lists the notice page as built by #42, names the account link in the header, and answers the manifest's revisit note (spec 042 AC-11.2)" do
+  it "lists the notice page as built by #42, names the account link in the header, and answers the manifest's revisit note" do
     row = doc.lines.find { |line| line.start_with?('| "Check your email" page |') }
     expect(row).to include("#42").and include("(built)")
     expect(doc).to include("`.app-header__link`")
@@ -175,7 +175,7 @@ RSpec.describe "The design-system document" do
     expect(line).to include("results/_absence_note").and include("Markup only").and include("text-muted")
   end
 
-  it "lists the empty state of #43 as built, and describes it as a muted sentence in the game card's box with no glyph (spec 043 AC-11.1, D7)" do
+  it "lists the empty state of #43 as built, and describes it as a muted sentence in the game card's box with no glyph" do
     row = doc.lines.find { |l| l.start_with?("| Empty state |") }
     expect(row).to include("`.empty-state`").and include("#43 (built)")
     expect(row).not_to match(/\| #43 \|/)

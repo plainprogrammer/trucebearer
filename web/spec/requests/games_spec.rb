@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 043 Stories 1 and 2: creating a game needs a signed-in account, and the passphrase is an optional setting.
+# Creating a game needs a signed-in account, and the passphrase is an optional setting.
 RSpec.describe "Creating a game", type: :request do
   around do |example|
     original = ENV["TRUCEBEARER_PASSPHRASE"]

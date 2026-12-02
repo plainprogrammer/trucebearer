@@ -1,4 +1,4 @@
-# Accounts and their sessions (spec 042 FR-1). An account is an email address and an optional name; no password column, ever.
+# Accounts and their sessions. An account is an email address and an optional name; no password column, ever.
 class CreateAccountsAndSessions < ActiveRecord::Migration[8.1]
   def change
     create_table :accounts do |t|

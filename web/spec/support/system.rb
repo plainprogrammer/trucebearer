@@ -31,7 +31,7 @@ module ViewportHelper
   end
 end
 
-# A virtual authenticator for the passkey specs (spec 042 D13): headless Chrome plays the phone's part, so the browser's own JSON
+# A virtual authenticator for the passkey specs: headless Chrome plays the phone's part, so the browser's own JSON
 # helpers, the Stimulus controller and the routes run together. `overrides` change what it does: user_verified: false (with user
 # verification required) makes the browser raise NotAllowedError at once, as a person cancelling does; user_consenting: false stalls.
 module VirtualAuthenticatorHelper

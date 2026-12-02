@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# An account is an email address and an optional name; no password is ever stored (spec 042 D1, D15, AC-1.7, AC-1.8).
+# An account is an email address and an optional name; no password is ever stored.
 RSpec.describe Account do
   it "stores the address lowercase with the spaces around it removed" do
     expect(Account.create!(email: "  Ann@Example.ORG ").email).to eq("ann@example.org")
@@ -30,7 +30,7 @@ RSpec.describe Account do
     }.to raise_error(ActiveRecord::StatementInvalid, /accounts_email_is_lowercase/)
   end
 
-  describe ".email_shaped? (AC-1.7)" do
+  describe ".email_shaped?" do
     it "accepts an ordinary address, with the spaces around it" do
       expect(Account.email_shaped?(" Ann@Example.org ")).to be(true)
       expect(Account.email_shaped?("ann+games@mail.example.org")).to be(true)
@@ -45,7 +45,7 @@ RSpec.describe Account do
     end
   end
 
-  it "has no password column and no table with one (D15)" do
+  it "has no password column and no table with one" do
     schema = File.read(Rails.root.join("db/schema.rb"))
 
     expect(schema).not_to match(/password/i)

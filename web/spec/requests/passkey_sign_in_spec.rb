@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Signing in with a passkey, no email typed (spec 042 D3, D12, Story 3). The fake authenticator is the gem's own, so real
+# Signing in with a passkey, no email typed. The fake authenticator is the gem's own, so real
 # verification runs.
 RSpec.describe "Signing in with a passkey", type: :request do
   include ActiveSupport::Testing::TimeHelpers
@@ -12,7 +12,7 @@ RSpec.describe "Signing in with a passkey", type: :request do
   def refused?(browser) = browser.response.status == 422 && json(browser) == { "error" => "refused" }
   def handle(account) = Base64.urlsafe_decode64(account.webauthn_id)
 
-  it "makes a session, answers JSON with where to go, and updates the passkey (AC-3.1)" do
+  it "makes a session, answers JSON with where to go, and updates the passkey" do
     _options, assertion = sign_in_assertion(browser, sign_count: 3)
     post_assertion(browser, assertion)
 
@@ -26,7 +26,7 @@ RSpec.describe "Signing in with a passkey", type: :request do
     expect(browser.response).to have_http_status(:ok)
   end
 
-  it "asks for no email and names no credential, requires user verification and uses the relying-party id (AC-3.4)" do
+  it "asks for no email and names no credential, requires user verification and uses the relying-party id" do
     browser.post "/sign-in/passkey/options", as: :json
     options = json(browser)
 
@@ -36,7 +36,7 @@ RSpec.describe "Signing in with a passkey", type: :request do
     expect(options.to_s).not_to include("ann@example.org")
   end
 
-  it "takes the passkey sign-in of an account with one passkey and of one signed in already, replacing the old session (AC-1.2, AC-1.10)" do
+  it "takes the passkey sign-in of an account with one passkey and of one signed in already, replacing the old session" do
     old, old_row, = sign_in_session(make_account(email: "bob@example.org"))
     _options, assertion = sign_in_assertion(old)
     post_assertion(old, assertion)
@@ -46,7 +46,7 @@ RSpec.describe "Signing in with a passkey", type: :request do
     expect(Session.last.account).to eq(account)
   end
 
-  describe "what is refused, with one generic answer and no session (AC-3.2)" do
+  describe "what is refused, with one generic answer and no session" do
     def expect_refused(browser, assertion)
       post_assertion(browser, assertion)
       expect(refused?(browser)).to be(true)
@@ -62,7 +62,7 @@ RSpec.describe "Signing in with a passkey", type: :request do
       expect_refused browser, assertion
     end
 
-    it "refuses a bad signature, another origin and a missing user-verified flag (another relying-party id is the origin setting's case, AC-3.5)" do
+    it "refuses a bad signature, another origin and a missing user-verified flag (another relying-party id is the origin setting's case)" do
       _o, tampered = sign_in_assertion(browser)
       tampered["response"]["signature"] = tampered["response"]["signature"].reverse
       expect_refused browser, tampered
@@ -142,7 +142,7 @@ RSpec.describe "Signing in with a passkey", type: :request do
     end
   end
 
-  describe "the sign count (AC-3.3)" do
+  describe "the sign count" do
     it "refuses a count that is not higher than a stored count above zero, and accepts a higher one" do
       passkey.update!(sign_count: 5)
 
@@ -165,7 +165,7 @@ RSpec.describe "Signing in with a passkey", type: :request do
     end
   end
 
-  describe "the origin and relying-party id (AC-3.5)" do
+  describe "the origin and relying-party id" do
     it "checks the setting when there is one, https plus the host when only that is set, and the request's own origin otherwise" do
       with_env("TRUCEBEARER_PASSKEY_ORIGIN" => "https://play.example.org") do
         _o, assertion = sign_in_assertion(browser)
@@ -185,7 +185,7 @@ RSpec.describe "Signing in with a passkey", type: :request do
     end
   end
 
-  it "gives 21 requests in 3 minutes from one client over the four JSON routes a 429 with the JSON body on the twenty-first (AC-3.6)" do
+  it "gives 21 requests in 3 minutes from one client over the four JSON routes a 429 with the JSON body on the twenty-first" do
     10.times { browser.post "/sign-in/passkey/options", as: :json }
     10.times { browser.post "/sign-in/passkey", params: { credential: {} }, as: :json }
     browser.post "/sign-in/passkey/options", as: :json
@@ -193,7 +193,7 @@ RSpec.describe "Signing in with a passkey", type: :request do
     expect(json(browser)).to eq("error" => "too_many")
   end
 
-  it "sends no-store with the options and the answer (AC-6.5)" do
+  it "sends no-store with the options and the answer" do
     browser.post "/sign-in/passkey/options", as: :json
     expect(browser.response.headers["Cache-Control"]).to include("no-store")
   end

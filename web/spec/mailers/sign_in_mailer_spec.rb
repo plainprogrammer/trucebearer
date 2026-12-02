@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# The sign-in email: a link, a code, how long it lasts, and what to do if it was not asked for (spec 042 D4, AC-1.9).
+# The sign-in email: a link, a code, how long it lasts, and what to do if it was not asked for.
 RSpec.describe SignInMailer, type: :mailer do
   let(:mail) { SignInMailer.link("ann@example.org", "https://play.example.org/sign-in/link?token=abc%2B", "01234567") }
 

@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Two requests at once present the same challenge: exactly one gets it (spec 042 D3, FR-2). The fixture transaction is off, so the
+# Two requests at once present the same challenge: exactly one gets it. The fixture transaction is off, so the
 # two threads use two real connections, and the example cleans up after itself.
 RSpec.describe PasskeyChallenge, "under concurrent requests" do
   self.use_transactional_tests = false

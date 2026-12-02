@@ -25,7 +25,7 @@
     <header class="app-header">
       <div class="app-column">
         <%= link_to "Trucebearer", root_path, class: "app-header__name" %>
-        <%# Spec 042 D8: the one place sign-in is reached from while no game needs an account. %>
+        <%# The one place sign-in and the account are reached from; no game needs an account to be played. %>
         <%= link_to (signed_in? ? "Account" : "Sign in"), (signed_in? ? account_path : sign_in_path), class: "app-header__link" %>
       </div>
     </header>

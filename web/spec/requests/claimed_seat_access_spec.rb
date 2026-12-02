@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 044 Stories 2, 3, 8 and 9: a claimed seat opens by its account on a browser with no cookie, the cookie keeps working, and no
+# A claimed seat opens by its account on a browser with no cookie, the cookie keeps working, and no
 # other reader gets in.
 RSpec.describe "Opening a claimed seat by its account", type: :request do
   include RulesHelpers

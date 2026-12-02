@@ -26,7 +26,7 @@ RSpec.describe "Style guide", type: :request do
       expect(page.css("section[data-component]").map { |s| s["data-component"] }).to match_array(components)
     end
 
-    it "shows the notice page with a form built from .field and .button (spec 042 AC-9.2)" do
+    it "shows the notice page with a form built from .field and .button" do
       section = page.at_css("section[data-component=notice-page]")
 
       expect(section.at_css(".notice-page h3, .notice-page h1, .notice-page h2")).to be_present
@@ -50,7 +50,7 @@ RSpec.describe "Style guide", type: :request do
       expect(page.css("section[data-component=results] .outcome-tag svg.glyph")).not_to be_empty
     end
 
-    it "shows the callout in each of its five states, with unique ids, one writer and at most one control (spec 044 AC-10.1)" do
+    it "shows the callout in each of its five states, with unique ids, one writer and at most one control" do
       boxes = page.css("section[data-component=callout] section.callout")
 
       expect(boxes.map { |box| box.at_css("h2").text }).to eq([ "Keep this seat", "Keep this seat", "Your account holds this seat", "An account holds this seat", "Keep this seat" ])
@@ -98,7 +98,7 @@ RSpec.describe "Style guide", type: :request do
       expect(page.at_css("section[data-component=field]").text.squish).to include("no screen uses")
     end
 
-    it "shows the empty state as one muted sentence in a paragraph, with no link and no glyph (spec 043 AC-9.2)" do
+    it "shows the empty state as one muted sentence in a paragraph, with no link and no glyph" do
       sample = page.css("section[data-component=empty-state] p.empty-state")
 
       expect(sample.size).to eq(1)

@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# The system-spec helper that signs a browser in (spec 043): headless Chrome must send the cookie and the app must accept it.
+# The system-spec helper that signs a browser in: headless Chrome must send the cookie and the app must accept it.
 RSpec.describe "Signing a browser in for a spec", type: :system do
   it "shows the Account link to a browser signed in as an account" do
     sign_in_browser(make_account)

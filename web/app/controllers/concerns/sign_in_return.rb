@@ -1,4 +1,4 @@
-# The one narrow way back from sign-in (spec 043 D12). The cookie holds a path built by server code and matching a target, whole.
+# The one narrow way back from sign-in. The cookie holds a path built by server code and matching a target, whole.
 module SignInReturn
   extend ActiveSupport::Concern
 

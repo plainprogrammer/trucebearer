@@ -1,12 +1,12 @@
 class GamesController < ApplicationController
   rate_limit to: 10, within: 5.minutes, scope: :games_create, by: -> { client_key }, with: -> { too_many_tries }, only: :create
-  before_action :require_account, only: %i[new create] # after the rate limit, so a 429 comes first (spec 042 D6)
+  before_action :require_account, only: %i[new create] # after the rate limit, so a 429 comes first
 
   def new; end
 
   def create
     # When the instance has a passphrase the comparison always runs, so a missing guess takes the same path.
-    # Without one, creating needs only the account (spec 043 D2).
+    # Without one, creating needs only the account.
     return form_error("That passphrase isn't right.") if Passphrase.configured? && !Passphrase.correct?(params[:passphrase])
 
     power = RulesEngine.powers.find { |candidate| candidate.id.to_s == params[:power].to_s }

@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 044 Story 7 and D9, D15: the account page lists the seats the account holds, and a claim is released from it.
+# The account page lists the seats the account holds, and a claim is released from it.
 RSpec.describe "Your seats and releasing one", type: :request do
   around { |example| with_passphrase { example.run } }
 
@@ -15,7 +15,7 @@ RSpec.describe "Your seats and releasing one", type: :request do
   def stranger?(session) = session.response.status == 404
   def phone(account = ann) = sign_in_session(account).first
 
-  describe "the account page (AC-7.1)" do
+  describe "the account page" do
     it "lists the claimed seats newest game first, each with the game, the power, Open and Release" do
       france_old.first.claim_by(ann)
       italy_new.first.claim_by(ann)
@@ -60,7 +60,7 @@ RSpec.describe "Your seats and releasing one", type: :request do
       expect(two).to eq(one)
     end
 
-    it "does not list a seat a reissue took back (AC-4.2)" do
+    it "does not list a seat a reissue took back" do
       france_old.first.claim_by(ann)
       older.game.reissue_seat!(france_old.first)
       browser = phone
@@ -72,7 +72,7 @@ RSpec.describe "Your seats and releasing one", type: :request do
     end
   end
 
-  describe "the confirmation (AC-7.2)" do
+  describe "the confirmation" do
     it "asks Release France?, says what it does, and offers the release and a way back" do
       france_old.first.claim_by(ann)
       browser = phone
@@ -90,7 +90,7 @@ RSpec.describe "Your seats and releasing one", type: :request do
     end
   end
 
-  describe "releasing (AC-7.3, AC-7.5)" do
+  describe "releasing" do
     it "clears the claim only, and says so on the account page" do
       seat, token = france_old
       seat.claim_by(ann)
@@ -110,11 +110,11 @@ RSpec.describe "Your seats and releasing one", type: :request do
       cookie_phone.get "/games/#{older.game.public_id}/seat-link", params: { token: token }
       cookie_phone.get "/games/#{older.game.public_id}"
       expect(cookie_phone.response).to have_http_status(:ok)
-      expect(page(cookie_phone).at_css("section.callout h2").text).to eq("Keep this seat") # the offer comes back (AC-7.5)
+      expect(page(cookie_phone).at_css("section.callout h2").text).to eq("Keep this seat") # the offer comes back
     end
   end
 
-  describe "what is refused (AC-7.4)" do
+  describe "what is refused" do
     it "gives the same 404 for a game where the account holds no seat and for a game that does not exist, and writes nothing" do
       france_old.first.claim_by(bob)
       browser = phone

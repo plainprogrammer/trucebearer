@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Passkey code stays in one model and one concern, so a later move to Rails' own passkeys is a contained change (spec 042 D13, AC-8.4).
+# Passkey code stays in one model and one concern, so a later move to Rails' own passkeys is a contained change.
 RSpec.describe "The WebAuthn boundary" do
   root = Rails.root
   allowed = %w[ app/models/passkey.rb app/controllers/concerns/passkey_ceremonies.rb ]

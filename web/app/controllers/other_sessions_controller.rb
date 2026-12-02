@@ -1,4 +1,4 @@
-# "Sign out of other devices": every other session of the account ends and this one stays (spec 042 D7, D9).
+# "Sign out of other devices": every other session of the account ends and this one stays.
 class OtherSessionsController < ApplicationController
   before_action :no_store
   before_action :require_account

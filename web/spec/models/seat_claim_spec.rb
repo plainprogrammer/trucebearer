@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 044 D1, D2, D7, D8: a claim is one column on the seat, written in one conditional write; a reissue clears it.
+# A claim is one column on the seat, written in one conditional write; a reissue clears it.
 RSpec.describe "Claiming a seat" do
   let(:game) { Game.start!(host: host_account, power: "england").game }
   let(:france) { game.take_seat!("france").first }
@@ -60,7 +60,7 @@ RSpec.describe "Claiming a seat" do
     expect([ france.claim_by(ann), italy.claim_by(bob) ]).to eq(%i[claimed claimed])
   end
 
-  describe "a reissue (D7)" do
+  describe "a reissue" do
     it "clears the claim with the token, so the seat is new and unclaimed" do
       france.claim_by(ann)
       old_digest = france.reload.token_digest
@@ -82,7 +82,7 @@ RSpec.describe "Claiming a seat" do
       expect(Seat.find(seat.id).account_id).to be_nil
     end
 
-    it "stores neither the new token nor the cleared claim when the reissue's record fails (AC-4.1)" do
+    it "stores neither the new token nor the cleared claim when the reissue's record fails" do
       france.claim_by(ann)
       digest = france.reload.token_digest
       allow(Reissue).to receive(:record!).and_raise(ActiveRecord::RecordInvalid)

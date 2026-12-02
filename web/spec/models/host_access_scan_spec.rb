@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 043 AC-3.8: the host columns and the host cookie have few readers. A "read" is a mention of the identifier in app/ outside the
+# The host columns and the host cookie have few readers. A "read" is a mention of the identifier in app/ outside the
 # allowed files, so a new reader of either has to change this list and say why.
 RSpec.describe "Who reads the host columns and cookie" do
   def mentions(pattern) = Rails.root.glob("app/**/*.{rb,erb}").select { |path| path.read.match?(pattern) }.map { |path| path.relative_path_from(Rails.root).to_s }.sort

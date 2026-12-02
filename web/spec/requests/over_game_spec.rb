@@ -271,7 +271,7 @@ RSpec.describe "A game that is over", type: :request do
       expect(card.at_css(".phase-header__title").text).to eq(game.phases.last.title)
     end
 
-    it "lists the over game to a browser signed in as the host that holds no cookie of the game, as a card to the host page (spec 043 D6)" do
+    it "lists the over game to a browser signed in as the host that holds no cookie of the game, as a card to the host page" do
       phone = sign_in_session(created.account).first
       phone.get "/"
 
@@ -287,7 +287,7 @@ RSpec.describe "A game that is over", type: :request do
       ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { phone.get "/" }
 
       expect(page(phone).css("a.game-card").size).to eq(2)
-      # Three for the cookies' games, seats and phases, plus two more for a signed-in account's own games and their seats (spec 043 D6),
+      # Three for the cookies' games, seats and phases, plus two more for a signed-in account's own games and their seats,
       # plus the games of its claimed seats (none here, so no seats query); the phases are still read in one query for every
       # game of all the sources.
       expect(sql.count { |query| query.include?('FROM "phases"') }).to eq(1), sql.join("\n")
