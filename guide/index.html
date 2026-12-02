@@ -1,0 +1,441 @@
+<title>How to Play with Trucebearer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+  /* Layout: a field guide. Hero with the montage, then two parts; each chapter pairs its directions with a phone clip. */
+  :root {
+    --bg: #eef3f6;
+    --surface: #ffffff;
+    --ink: #22262b;
+    --muted: #4a5560;
+    --accent: #4f7a93;
+    --accent-strong: #3d6178;
+    --ice: #a7c4d4;
+    --rule: #c9d6de;
+    --band: #dde8ee;
+    --clip-ground: #dde8ee;
+    --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+    --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #131518; --surface: #1b1f24; --ink: #e7edf1; --muted: #a8b5bf; --accent: #8fb6cc; --accent-strong: #a7c4d4;
+      --ice: #4c6573; --rule: #2d343c; --band: #181c21; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #131518; --surface: #1b1f24; --ink: #e7edf1; --muted: #a8b5bf; --accent: #8fb6cc; --accent-strong: #a7c4d4;
+    --ice: #4c6573; --rule: #2d343c; --band: #181c21; color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 1.0625rem; line-height: 1.6; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.15; text-wrap: balance; margin: 0; }
+  p { margin: 0; }
+  a { color: var(--accent-strong); text-underline-offset: 3px; }
+  a:focus-visible, video:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+  .eyebrow { font-family: var(--font-mono); font-weight: 500; font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+
+  .draft { background: var(--band); border-bottom: 1px solid var(--rule); font-size: 0.9375rem; color: var(--muted); }
+  .draft .wrap { padding-block: 10px; }
+
+  /* Hero */
+  .hero .wrap { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 48px; align-items: center; padding-block: 56px 40px; }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+  .brand svg { width: 44px; height: 44px; flex: none; }
+  .brand span { font-family: var(--font-display); font-weight: 600; font-size: 1.375rem; }
+  .hero h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); margin-bottom: 18px; }
+  .hero .lead { font-size: 1.1875rem; color: var(--muted); max-width: 34em; }
+  .needs { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 12px; }
+  .needs li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 12px; align-items: baseline; border-top: 1px solid var(--rule); padding-top: 12px; }
+  .needs b { font-family: var(--font-mono); font-weight: 500; font-size: 0.8125rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .parts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  .parts a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 8px; border: 2px solid var(--accent-strong); text-decoration: none; font-weight: 600; }
+  .parts a.primary { background: var(--accent-strong); color: var(--bg); }
+
+  /* Clips */
+  .clip { margin: 0; justify-self: center; width: 100%; max-width: 300px; }
+  .clip .frame { background: var(--clip-ground); border-radius: 22px; overflow: hidden; aspect-ratio: 1 / 2; max-width: 100%; box-shadow: 0 1px 0 var(--rule), 0 18px 40px -24px rgb(19 21 24 / 0.45); }
+  .clip video { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .clip figcaption { font-size: 0.875rem; color: var(--muted); margin-top: 10px; text-align: center; }
+  .clip.pending .frame { display: grid; place-items: center; text-align: center; padding: 24px; border: 2px dashed var(--ice); background: transparent; box-shadow: none; color: var(--muted); font-size: 0.9375rem; }
+
+  /* Parts and chapters */
+  .part-head { background: var(--band); border-block: 1px solid var(--rule); }
+  .part-head .wrap { padding-block: 40px; display: grid; gap: 8px; }
+  .part-head h2 { font-size: clamp(1.75rem, 3.6vw, 2.5rem); }
+  .part-head p { color: var(--muted); max-width: 40em; }
+  .chapter .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 56px; align-items: center; padding-block: 56px; border-bottom: 1px solid var(--rule); }
+  .chapter:nth-of-type(even) .wrap { grid-template-columns: 300px minmax(0, 1fr); }
+  .chapter:nth-of-type(even) .text { order: 2; }
+  .text { display: grid; gap: 14px; max-width: 34em; }
+  .text h3 { font-size: clamp(1.5rem, 2.8vw, 2rem); }
+  .text .summary { font-size: 1.125rem; }
+  .steps { margin: 4px 0 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 10px; }
+  .steps li { counter-increment: step; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 10px; }
+  .steps li::before { content: counter(step); font-family: var(--font-mono); font-weight: 500; font-size: 0.875rem; width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent); display: grid; place-items: center; margin-top: 1px; }
+  .tip { font-size: 0.9375rem; color: var(--muted); border-left: 3px solid var(--ice); padding-left: 12px; }
+  .ui { font-weight: 600; }
+
+  /* Quick reference */
+  .ref .wrap { padding-block: 64px; display: grid; gap: 24px; }
+  .ref h2 { font-size: clamp(1.75rem, 3.6vw, 2.5rem); }
+  .ref-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 24px; display: grid; gap: 12px; align-content: start; }
+  .card h3 { font-size: 1.375rem; }
+  .card ol { margin: 0; padding-left: 1.25rem; display: grid; gap: 6px; }
+  footer .wrap { padding-block: 32px 48px; color: var(--muted); font-size: 0.9375rem; border-top: 1px solid var(--rule); }
+
+  @media (max-width: 760px) {
+    .hero .wrap, .chapter .wrap, .chapter:nth-of-type(even) .wrap { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+    .chapter:nth-of-type(even) .text { order: 0; }
+    .hero .wrap { padding-block: 36px 28px; }
+    .chapter .wrap { padding-block: 40px; }
+    .clip { max-width: 260px; }
+    .ref-grid { grid-template-columns: minmax(0, 1fr); }
+    .needs li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="draft"><div class="wrap">Draft for review. Clips are filmed on the development build; the board-flag clip is still to come.</div></div>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="brand" aria-hidden="true">
+        <svg viewBox="0 0 512 512"><defs><clipPath id="sq"><rect width="512" height="512" rx="96"/></clipPath></defs><g clip-path="url(#sq)"><rect width="512" height="512" fill="#22262B"/><polygon points="-10,-10 504.0,-10 -10,504.0" fill="#A7C4D4"/><polygon points="54.0,440.0 76.5,395.6 118.3,337.1 184.1,266.1 206.0,288.0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="14.0" stroke-linejoin="round"/><polygon points="54.0,440.0 98.4,417.5 156.9,375.7 227.9,309.9 206.0,288.0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="14.0" stroke-linejoin="round"/><polygon points="206.0,288.0 170.7,252.6 172.1,237.1 187.6,235.6 223.0,271.0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="14.0" stroke-linejoin="round"/><polygon points="206.0,288.0 241.4,323.3 256.9,321.9 258.4,306.4 223.0,271.0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="14.0" stroke-linejoin="round"/><polygon points="223.0,271.0 213.1,261.1 304.2,172.9 312.7,181.3" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="14.0" stroke-linejoin="round"/><polygon points="223.0,271.0 232.9,280.9 321.1,189.8 312.7,181.3" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="14.0" stroke-linejoin="round"/><circle cx="318.5" cy="175.5" r="30.0" fill="#FFFFFF"/><polygon points="54.0,440.0 76.5,395.6 118.3,337.1 184.1,266.1 206.0,288.0" fill="#22262B" stroke="#22262B" stroke-width="0.8" stroke-linejoin="round"/><polygon points="54.0,440.0 98.4,417.5 156.9,375.7 227.9,309.9 206.0,288.0" fill="#A7C4D4" stroke="#A7C4D4" stroke-width="0.8" stroke-linejoin="round"/><polygon points="206.0,288.0 170.7,252.6 172.1,237.1 187.6,235.6 223.0,271.0" fill="#A7C4D4" stroke="#A7C4D4" stroke-width="0.8" stroke-linejoin="round"/><polygon points="206.0,288.0 241.4,323.3 256.9,321.9 258.4,306.4 223.0,271.0" fill="#22262B" stroke="#22262B" stroke-width="0.8" stroke-linejoin="round"/><polygon points="223.0,271.0 213.1,261.1 304.2,172.9 312.7,181.3" fill="#22262B" stroke="#22262B" stroke-width="0.8" stroke-linejoin="round"/><polygon points="223.0,271.0 232.9,280.9 321.1,189.8 312.7,181.3" fill="#A7C4D4" stroke="#A7C4D4" stroke-width="0.8" stroke-linejoin="round"/><path d="M334.7,159.3 A23.0,23.0 0 0 0 302.2,191.8 Z" fill="#A7C4D4"/><path d="M302.2,191.8 A23.0,23.0 0 0 0 334.7,159.3 Z" fill="#22262B"/><path d="M310.7,204.5 C350.7,178.5 366.3,234.5 406.3,212.5 S448.0,188.5 482.0,210.5 L424.0,275.4 L482.0,332.2 C442.0,350.2 418.5,302.2 378.5,318.2 S285.0,302.2 235.0,280.2 Z" fill="#FFFFFF"/></g></svg>
+        <span>Trucebearer</span>
+      </div>
+      <h1>How to Play with Trucebearer</h1>
+      <p class="lead">Your group plays on a real board. Everyone enters orders in secret on their own phone, the host reveals them all at once, and Trucebearer works out what happened. There's no map on screen: the board on the table stays the truth.</p>
+      <ul class="needs">
+        <li><b>Players</b><span>One phone each, with a camera to scan a QR code. No app to install and no account needed to play.</span></li>
+        <li><b>The board</b><span>Your own physical board and pieces, set up as usual.</span></li>
+        <li><b>A host</b><span>One person with an account, who creates the game and reveals each phase. The host plays a power too.</span></li>
+      </ul>
+      <nav class="parts" aria-label="Parts of this guide">
+        <a class="primary" href="#everyone">For everyone</a>
+        <a href="#hosting">For the host</a>
+      </nav>
+    </div>
+    <figure class="clip">
+      <div class="frame"><video src="video/00-montage.mp4" poster="video/00-montage.jpg" muted loop playsinline preload="metadata" controls aria-label="Montage: joining with a QR code, entering orders, the host revealing, and the results"></video></div>
+      <figcaption>A phase, start to finish</figcaption>
+    </figure>
+  </div>
+</header>
+
+<main>
+  <section class="part-head" id="everyone" aria-labelledby="everyone-title">
+    <div class="wrap">
+      <span class="eyebrow">Part 1</span>
+      <h2 id="everyone-title">For everyone at the table</h2>
+      <p>Seven short steps cover everything a player does: join once, then order, wait and read the results each phase.</p>
+    </div>
+  </section>
+
+  <section class="chapter" id="join" aria-labelledby="join-title">
+    <div class="wrap">
+      <div class="text">
+        <span class="eyebrow">Chapter 1 · Before the first phase</span>
+        <h3 id="join-title">Join a game</h3>
+        <p class="summary">The host shows a QR code. Scan it, tap the power you're playing, and your phone holds that seat.</p>
+        <ol class="steps">
+          <li><span>Point your phone's camera at the host's QR code and open the link. You can also go to <span class="ui">/join</span> and type the six-letter code.</span></li>
+          <li><span>Tap your power. Powers someone else already took show as <span class="ui">Taken</span>.</span></li>
+          <li><span>You land on your seat page. Keep it open, or come back to it from the same phone.</span></li>
+        </ol>
+      </div>
+      <figure class="clip">
+        <div class="frame"><video src="video/01-join.mp4" poster="video/01-join.jpg" muted loop playsinline preload="none" controls aria-label="Scanning the QR code and taking France"></video></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="chapter" id="orders" aria-labelledby="orders-title">
+    <div class="wrap">
+      <div class="text">
+        <span class="eyebrow">Chapter 2 · Every phase</span>
+        <h3 id="orders-title">Enter your orders</h3>
+        <p class="summary">Give each unit an order by tapping through a few short choices, then submit. Nobody else can see what you entered.</p>
+        <ol class="steps">
+          <li><span>On your seat page, tap <span class="ui">Enter orders</span>.</span></li>
+          <li><span>Tap a unit, choose what it does (hold, move, support or convoy), then choose where.</span></li>
+          <li><span>Repeat for your other units. A unit you leave without an order holds.</span></li>
+          <li><span>Tap <span class="ui">Submit orders</span> when you're done. The button counts how many units have orders.</span></li>
+        </ol>
+        <p class="tip">Every pick saves as you go. You can change an order until the host reveals; changing one after you submit takes your submission back, so submit again.</p>
+      </div>
+      <figure class="clip">
+        <div class="frame"><video src="video/02-orders.mp4" poster="video/02-orders.jpg" muted loop playsinline preload="none" controls aria-label="Ordering Brest to the Mid-Atlantic and Paris to Burgundy, then submitting"></video></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="chapter" id="waiting" aria-labelledby="waiting-title">
+    <div class="wrap">
+      <div class="text">
+        <span class="eyebrow">Chapter 3 · Every phase</span>
+        <h3 id="waiting-title">Wait for the table</h3>
+        <p class="summary">Your seat page shows who has submitted, and it updates live as other players finish.</p>
+        <ol class="steps">
+          <li><span>Look at <span class="ui">Who has submitted</span> on your seat page.</span></li>
+          <li><span>Rows change to <span class="ui">Submitted</span> as players finish. Powers nobody plays show as <span class="ui">Absent</span>.</span></li>
+        </ol>
+        <p class="tip">The list only ever shows who is done, never what anyone ordered.</p>
+      </div>
+      <figure class="clip">
+        <div class="frame"><video src="video/03-waiting.mp4" poster="video/03-waiting.jpg" muted loop playsinline preload="none" controls aria-label="The status list turning to Submitted as Germany and Italy finish"></video></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="chapter" id="results" aria-labelledby="results-title">
+    <div class="wrap">
+      <div class="text">
+        <span class="eyebrow">Chapter 4 · Every phase</span>
+        <h3 id="results-title">Read the results</h3>
+        <p class="summary">When the host reveals, every phone refreshes to the results at the same moment.</p>
+        <ol class="steps">
+          <li><span>Your seat page shows each power's orders and what happened to each one: <span class="ui">Succeeded</span>, <span class="ui">Bounced</span>, <span class="ui">Held</span> and so on.</span></li>
+          <li><span>Move the pieces on the board to match.</span></li>
+          <li><span>The next phase is already open. Tap <span class="ui">Skip to orders</span> when the table is ready.</span></li>
+        </ol>
+      </div>
+      <figure class="clip">
+        <div class="frame"><video src="video/04-results.mp4" poster="video/04-results.jpg" muted loop playsinline preload="none" controls aria-label="Results arriving on France's phone, with a bounce in Burgundy"></video></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="chapter" id="retreats" aria-labelledby="retreats-title">
+    <div class="wrap">
+      <div class="text">
+        <span class="eyebrow">Chapter 5 · Some phases</span>
+        <h3 id="retreats-title">Retreats and builds</h3>
+        <p class="summary">After some phases you retreat a dislodged unit, and after Fall you may build or disband. The screens work the same way, with fewer choices.</p>
+        <ol class="steps">
+          <li><span>In a retreat phase, tap your dislodged unit and choose where it retreats, or disband it. A unit with no order is disbanded.</span></li>
+          <li><span>In an adjustment phase, the screen says how many builds or disbands you have. Tap a free home center and choose what to build.</span></li>
+          <li><span>If you have nothing to do, your seat page says why, and you don't need to submit.</span></li>
+        </ol>
+      </div>
+      <figure class="clip">
+        <div class="frame"><video src="video/05-retreat-build.mp4" poster="video/05-retreat-build.jpg" muted loop playsinline preload="none" controls aria-label="A retreat choice for an army in Vienna, then a build in a home center"></video></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="chapter" id="flag" aria-labelledby="flag-title">
+    <div class="wrap">
+      <div class="text">
+        <span class="eyebrow">Chapter 6 · When something's off</span>
+        <h3 id="flag-title">Flag the board</h3>
+        <p class="summary">If the pieces on the table don't match what the app thinks, tell the host from your phone.</p>
+        <ol class="steps">
+          <li><span>Scroll to <span class="ui">Check the board</span> on your seat page and compare it with the table.</span></li>
+          <li><span>If something is wrong, flag it and add a short note, such as "My fleet is in Gascony, not Brest".</span></li>
+          <li><span>The host sees your flag straight away and can fix the board before anyone orders.</span></li>
+        </ol>
+      </div>
+      <figure class="clip pending">
+        <div class="frame">Clip to come: a flag from France's phone appearing live on the host's.</div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="chapter" id="claim" aria-labelledby="claim-title">
+    <div class="wrap">
+      <div class="text">
+        <span class="eyebrow">Chapter 7 · Optional</span>
+        <h3 id="claim-title">Keep your seat</h3>
+        <p class="summary">Sign in to claim your seat. Then you can open it on any phone, and your games appear on the home page.</p>
+        <ol class="steps">
+          <li><span>On your seat page, tap <span class="ui">Sign in to claim this seat</span>.</span></li>
+          <li><span>Sign in with a passkey, or with a link sent to your email.</span></li>
+          <li><span>Back on your seat, tap <span class="ui">Claim this seat</span>.</span></li>
+        </ol>
+        <p class="tip">Lost your seat without claiming it? Ask the host for a new QR code.</p>
+      </div>
+      <figure class="clip">
+        <div class="frame"><video src="video/07-claim.mp4" poster="video/07-claim.jpg" muted loop playsinline preload="none" controls aria-label="Signing in, claiming France's seat, and the game on the home page"></video></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="part-head" id="hosting" aria-labelledby="hosting-title">
+    <div class="wrap">
+      <span class="eyebrow">Part 2</span>
+      <h2 id="hosting-title">For the host</h2>
+      <p>The host sets the game up, decides when each phase is revealed, and keeps the app in step with the table. You play a power as well, from your own seat.</p>
+    </div>
+  </section>
+
+  <section class="chapter" id="create" aria-labelledby="create-title">
+    <div class="wrap">
+      <div class="text">
+        <span class="eyebrow">Chapter 8 · Before the game</span>
+        <h3 id="create-title">Create a game</h3>
+        <p class="summary">Sign in, start a game, and take your own power.</p>
+        <ol class="steps">
+          <li><span>Sign in, then tap <span class="ui">Create a game</span> on the home page.</span></li>
+          <li><span>Give it a name if you like. Ours is "Friday Night".</span></li>
+          <li><span>Tap the power you'll play. You land on your host page.</span></li>
+        </ol>
+      </div>
+      <figure class="clip">
+        <div class="frame"><video src="video/08-create.mp4" poster="video/08-create.jpg" muted loop playsinline preload="none" controls aria-label="Creating Friday Night and taking England"></video></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="chapter" id="everyone-in" aria-labelledby="everyone-in-title">
+    <div class="wrap">
+      <div class="text">
+        <span class="eyebrow">Chapter 9 · Before the game</span>
+        <h3 id="everyone-in-title">Get everyone in</h3>
+        <p class="summary">Show the QR code to the table, watch the seats fill, then close joining.</p>
+        <ol class="steps">
+          <li><span>Hold up your host page so players can scan the QR code, or read out the join code.</span></li>
+          <li><span>Seats fill under <span class="ui">Seats</span> as players join.</span></li>
+          <li><span>When everyone is in, tap <span class="ui">Close joining</span> and confirm.</span></li>
+        </ol>
+        <p class="tip">Powers nobody took stay empty. Their units hold, and you can step in to order for them (chapter 11).</p>
+      </div>
+      <figure class="clip">
+        <div class="frame"><video src="video/09-everyone-in.mp4" poster="video/09-everyone-in.jpg" muted loop playsinline preload="none" controls aria-label="The host's QR code, seats filling, and closing joining"></video></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="chapter" id="run" aria-labelledby="run-title">
+    <div class="wrap">
+      <div class="text">
+        <span class="eyebrow">Chapter 10 · Every phase</span>
+        <h3 id="run-title">Run a phase</h3>
+        <p class="summary">Watch who has submitted. When the table is ready, reveal, and the results go to every phone at once.</p>
+        <ol class="steps">
+          <li><span>Keep an eye on <span class="ui">Who has submitted</span> on your host page.</span></li>
+          <li><span>Tap <span class="ui">Reveal orders</span>. The next screen warns you if anything needs a look first, such as an open board flag.</span></li>
+          <li><span>Confirm with <span class="ui">Reveal orders</span>. The next phase opens straight away.</span></li>
+        </ol>
+        <p class="tip">You decide when to reveal. Players who haven't submitted keep whatever they saved, and their other units hold.</p>
+      </div>
+      <figure class="clip">
+        <div class="frame"><video src="video/10-run-phase.mp4" poster="video/10-run-phase.jpg" muted loop playsinline preload="none" controls aria-label="The host revealing Spring 1901"></video></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="chapter" id="help" aria-labelledby="help-title">
+    <div class="wrap">
+      <div class="text">
+        <span class="eyebrow">Chapter 11 · When someone needs a hand</span>
+        <h3 id="help-title">Help a player</h3>
+        <p class="summary">Give a player a fresh link if their phone is lost, or step in to order for a power nobody holds.</p>
+        <ol class="steps">
+          <li><span>Under <span class="ui">Seats</span>, tap <span class="ui">Reissue seat</span> next to the power, then confirm. The old phone loses the seat, and the player scans the new code.</span></li>
+          <li><span>To order for an empty power, tap <span class="ui">Step in</span> next to it and confirm. You order for it until you step out.</span></li>
+        </ol>
+      </div>
+      <figure class="clip">
+        <div class="frame"><video src="video/11-help.mp4" poster="video/11-help.jpg" muted loop playsinline preload="none" controls aria-label="Reissuing France's seat, then stepping into Austria"></video></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="chapter" id="fix" aria-labelledby="fix-title">
+    <div class="wrap">
+      <div class="text">
+        <span class="eyebrow">Chapter 12 · When something's off</span>
+        <h3 id="fix-title">Fix the board</h3>
+        <p class="summary">When a player flags the board, or you spot a mismatch yourself, correct the app to match the table.</p>
+        <ol class="steps">
+          <li><span>A flag appears on your host page with the player's note.</span></li>
+          <li><span>Tap <span class="ui">Edit the board</span>, tap the unit that's wrong, and move it, remove it or add one. You can also set a supply center's owner, or the season and year.</span></li>
+          <li><span>Save. The change is recorded in the game history, and fixing the board clears the flag. If nothing needed changing, tap <span class="ui">Dismiss</span>.</span></li>
+        </ol>
+        <p class="tip">Moving a unit clears the saved orders for that phase, so fix the board before players order.</p>
+      </div>
+      <figure class="clip">
+        <div class="frame"><video src="video/12-fix-board.mp4" poster="video/12-fix-board.jpg" muted loop playsinline preload="none" controls aria-label="A board flag, then moving France's fleet from Brest to Gascony"></video></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="chapter" id="end" aria-labelledby="end-title">
+    <div class="wrap">
+      <div class="text">
+        <span class="eyebrow">Chapter 13 · Endings</span>
+        <h3 id="end-title">Undo, and end the game</h3>
+        <p class="summary">Reopen the last phase if something went wrong. When the table agrees on a draw, declare it. A solo win ends the game on its own.</p>
+        <ol class="steps">
+          <li><span>To undo a reveal, tap <span class="ui">Reopen</span> on your host page and confirm. Players' saved orders come back, and they can change them.</span></li>
+          <li><span>To end with a draw, tap <span class="ui">Declare a draw</span> and confirm.</span></li>
+          <li><span>Everyone sees the final standings, and the whole game stays in <span class="ui">Game history</span>.</span></li>
+        </ol>
+      </div>
+      <figure class="clip">
+        <div class="frame"><video src="video/13-undo-end.mp4" poster="video/13-undo-end.jpg" muted loop playsinline preload="none" controls aria-label="The reopen screen, declaring a draw, and the game history"></video></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="ref" id="reference" aria-labelledby="ref-title">
+    <div class="wrap">
+      <span class="eyebrow">Quick reference</span>
+      <h2 id="ref-title">Every phase, in three steps</h2>
+      <div class="ref-grid">
+        <div class="card">
+          <h3>Players</h3>
+          <ol>
+            <li>Enter orders, then submit.</li>
+            <li>Wait for the table to finish.</li>
+            <li>Read the results and move the pieces.</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h3>The host</h3>
+          <ol>
+            <li>Check for board flags and fix the board.</li>
+            <li>Reveal when the table is ready.</li>
+            <li>Reopen if something went wrong.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Trucebearer is free, open-source software you can host yourself. Each instance's About page says who runs it.</div>
+</footer>
+
+<script>
+  (function () {
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var videos = Array.prototype.slice.call(document.querySelectorAll(".clip video"));
+    if (reduce || !("IntersectionObserver" in window)) return;
+    var userPaused = new WeakSet();
+    videos.forEach(function (v) {
+      v.addEventListener("pause", function () { if (!v.dataset.auto) userPaused.add(v); delete v.dataset.auto; });
+      v.addEventListener("play", function () { userPaused.delete(v); });
+    });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        var v = e.target;
+        if (e.isIntersecting && e.intersectionRatio >= 0.5) {
+          if (!userPaused.has(v)) { v.preload = "auto"; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+        } else if (!v.paused) {
+          v.dataset.auto = "1"; v.pause();
+        }
+      });
+    }, { threshold: [0, 0.5] });
+    videos.forEach(function (v) { io.observe(v); });
+  })();
+</script>
