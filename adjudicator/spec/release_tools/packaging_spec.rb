@@ -39,6 +39,14 @@ RSpec.describe "the packaged gem" do
     it "holds no spec, doc or reference copy" do
       expect(gemspec.files.grep(%r{\A(spec|docs)/|datc-v3\.4})).to be_empty
     end
+
+    it "holds no YARD configuration or output" do
+      expect(gemspec.files.grep(%r{\A(\.yardopts|\.yardoc/|doc/)})).to be_empty
+    end
+
+    it "gives YARD no place in the gemspec, so the gem has no dependencies at all" do
+      expect(gemspec.dependencies).to be_empty
+    end
   end
 
   describe "the Ruby requirement" do

@@ -20,14 +20,18 @@ You are working on the rules engine. It is a plain Ruby gem. It takes a position
 |---|---|
 | `lib/trucebearer/adjudicator/` | The engine |
 | `data/maps/` | Map definitions as data files: provinces, coasts, adjacencies, supply centers, home centers, the victory threshold. The classic map comes first. Maps are never code |
-| `spec/` | Unit specs |
+| `spec/` | Unit specs, and the guards of the documents in `spec/docs/` (no reference to a retired spec, YARD coverage of the public interface) |
 | `spec/datc/` | DATC scenarios encoded as original, data-driven fixtures |
 | `spec/next_phase/` | Hand-written scenarios for the step between phases and the solo victory, which the DATC has no cases for |
-| `docs/interface.md` | The public interface the app relies on |
+| `docs/interface.md` | The public interface the app relies on: behavior, hash forms, reasons, results and errors. The types, parameters and raises of each method are YARD tags in `lib/`, built with `bundle exec yard doc`; the two never repeat each other |
 | `docs/ruleset.md` | Every rules choice the engine makes, with the DATC section that decides it |
 | `docs/datc-compliance.md` | The DATC compliance report: every chapter 6 case and its status. Generated from the fixtures by `bin/datc_report`; regenerate it and commit the result whenever a fixture or `docs/ruleset.md` changes. A spec in `bundle exec rspec` fails when it is stale |
+| `docs/map-format.md` | The map data file: its format, how the gem reads it, and where the map data comes from |
+| `docs/algorithm.md` | How the engine decides: the movement conditions, convoys, the paradox rule, and how legal orders are generated. For a person changing the engine; internal |
+| `docs/testing.md` | How the gem is tested: the fixture formats, the independent references, the random boards, the speed targets and the rules of the compliance report |
 | `docs/reference/` | Reading material kept as-is. It holds `datc-v3.4.html`, the DATC v3.4 reference copy |
 | `CHANGELOG.md` | Changes since the last release, under "Unreleased" |
+| `.yardopts` | The YARD options: what `yard doc` reads and where it writes (`doc/`, which is never committed) |
 | `bin/` | Development and release scripts. `bin/release_tools/` is the release script's own code, and `bin/datc_report_tools/` is the DATC report script's; neither is gem code and neither ships |
 
 The gem skeleton was written by hand to fit this layout. It holds the gemspec, `Gemfile`, `Gemfile.lock`, `Rakefile`, `.rspec`, `.gitignore`, the entry point `lib/trucebearer/adjudicator.rb` with its `version.rb`, and `spec/spec_helper.rb`. Don't run `bundle gem` over the folder.
@@ -38,11 +42,19 @@ Run the specs with `bundle exec rspec`; `bundle exec rake` does the same. Develo
 
 1. Pick up Issues labeled `adjudicator`. A request Issue gives example input and expected output. Turn that example into your first failing spec.
 2. Write the test first. For rules behavior, the DATC scenario is the test.
-3. **DATC fixtures** are written by hand from the scenario's position and expected result. Name each one by its DATC section number (for example `6.A.1`). Never copy the document's prose or commentary, not even in a comment.
+3. **DATC fixtures** (format and loaders in `docs/testing.md`) are written by hand from the scenario's position and expected result. Name each one by its DATC section number (for example `6.A.1`). Never copy the document's prose or commentary, not even in a comment.
 
    The reference for those section numbers is the unmodified copy at `docs/reference/datc-v3.4.html` (DATC v3.4). It is for reading only. Write fixtures and `docs/ruleset.md` entries in your own words, and never quote it. Don't edit, reformat or replace the file, and don't add another copy of the DATC anywhere. It never ships in the gem.
 4. Where the DATC leaves a choice open, record the option you chose and why in `docs/ruleset.md`.
 5. The algorithm follows Kruijswijk's approach in "The Math of Adjudication": decision-based resolution with explicit handling of paradoxes. This choice is proposed, not final; raise it in an Issue if it doesn't hold up.
+
+## Specs and documents
+
+A feature gets a spec and a plan while it is built (a folder named for its Issue number, under `specs/` in this gem's `docs/` folder); they are working documents. The pull request that ships the feature folds the spec's lasting rules into the documents above (`docs/interface.md`, `docs/ruleset.md`, `docs/algorithm.md`, `docs/map-format.md`, `docs/testing.md`), states each rule once as a present-tense fact with its reason, and deletes the spec and the plan. Git history and the merged pull requests keep the record. The documents above describe the gem as it is now: never write "spec 044 said X, then spec 181 changed it".
+
+No code comment, test or description cites a spec, a decision number or an acceptance criterion: give the reason itself, or point at a section of a document (for example `docs/algorithm.md, "Convoy paradoxes"`). `spec/docs/retired_specs_spec.rb` fails when one comes back.
+
+Every public class and method that `docs/interface.md` names carries YARD tags (`@param`, `@return`, `@raise`; `@example` where `interface.md` has no example). `bundle exec yard stats --list-undoc` must list nothing for it, `bundle exec yard doc` must build with no warning, and `spec/docs/yard_coverage_spec.rb` checks both. Internal modules are tagged `@private`.
 
 ## Changing the interface
 
