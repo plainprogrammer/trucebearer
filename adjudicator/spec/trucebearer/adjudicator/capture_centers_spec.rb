@@ -4,7 +4,7 @@ require "trucebearer/adjudicator"
 require_relative "../../support/board"
 require_relative "../../support/adjusting"
 
-# TA.capture_centers (Story 2 of spec 037).
+# TA.capture_centers.
 RSpec.describe "TA.capture_centers" do
   let(:fall) do
     adjustment_board(units: [Board.unit(:germany, :army, "bel"), Board.unit(:france, :army, "mun"),
@@ -14,13 +14,13 @@ RSpec.describe "TA.capture_centers" do
     end
   end
 
-  it "gives a center to the power whose unit stands in it (AC-2.1)" do
+  it "gives a center to the power whose unit stands in it" do
     owned = TA.capture_centers(fall).ownership
     expect(owned[:bel]).to eq(:germany)
     expect(owned[:mun]).to eq(:france)
   end
 
-  it "leaves a center without a unit with its owner, and never owns a province that is no center (AC-2.2)" do
+  it "leaves a center without a unit with its owner, and never owns a province that is no center" do
     owned = TA.capture_centers(fall).ownership
     expect([owned[:ber], owned[:par]]).to eq(%i[germany france])
     expect(owned.key?(:boh)).to be(false)
@@ -28,12 +28,12 @@ RSpec.describe "TA.capture_centers" do
     expect(owned.keys.sort).to eq(%i[bel ber mun par])
   end
 
-  it "returns a spring position unchanged (AC-2.3)" do
+  it "returns a spring position unchanged" do
     spring = TA::Position.from_h(fall.to_h.merge("season" => "spring"))
     expect(TA.capture_centers(spring)).to eq(spring)
   end
 
-  it "changes nothing but ownership, and a dislodged unit captures nothing (AC-2.4)" do
+  it "changes nothing but ownership, and a dislodged unit captures nothing" do
     dislodged = TA::DislodgedUnit.new(unit: Board.unit(:austria, :army, "tri"), attacker_from: :ven, by_convoy: false)
     position = TA::Position.new(map: "classic", season: :fall, year: 1901, phase: :retreat,
                                 units: [Board.unit(:italy, :army, "tri")], ownership: { tri: :austria },
@@ -47,7 +47,7 @@ RSpec.describe "TA.capture_centers" do
     expect(position.ownership).to eq(tri: :austria)
   end
 
-  it "feeds the counts after a fall that the movement and retreat phases played (AC-2.5)" do
+  it "feeds the counts after a fall that the movement and retreat phases played" do
     movement = TA::Position.new(map: "classic", season: :fall, year: 1901, phase: :movement,
                                 units: [Board.unit(:france, :army, "bur"), Board.unit(:france, :army, "pic"),
                                         Board.unit(:france, :army, "par"), Board.unit(:france, :fleet, "bre"),
@@ -66,7 +66,7 @@ RSpec.describe "TA.capture_centers" do
     expect([after_counts.centers, after_counts.units, after_counts.builds, after_counts.disbands]).to eq([5, 4, 1, 0])
   end
 
-  it "refuses an argument that isn't a position, naming it (AC-2.6)" do
+  it "refuses an argument that isn't a position, naming it" do
     expect { TA.capture_centers(nil) }.to raise_error(TA::InvalidInput, /position.*nil/)
   end
 end

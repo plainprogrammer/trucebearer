@@ -3,7 +3,7 @@
 require "trucebearer/adjudicator"
 require_relative "../support/datc_retreat"
 
-# The loader of the retreat fixtures (AC-6.4 of spec 036). The fixtures themselves are run in
+# The loader of the retreat fixtures. The fixtures themselves are run in
 # datc_retreat_spec.rb.
 RSpec.describe DatcRetreat do
   let(:good) do
@@ -69,7 +69,7 @@ RSpec.describe DatcRetreat do
     refuses(good.merge("dislodged" => [good["dislodged"][0].merge("by_convoy" => "yes")]), "by_convoy")
   end
 
-  it "reads exactly the 18 fixture files (AC-6.1)" do
+  it "reads exactly the 18 fixture files" do
     expect(DatcRetreat.files.map { |path| File.basename(path, ".yml") }).to eq(DatcRetreat::IDS)
     expect(DatcRetreat::IDS.size).to eq(18)
   end

@@ -5,7 +5,7 @@ require_relative "adjusting"
 require_relative "adjustment_reference"
 
 # Seeded adjustment-phase positions with random orders, for the agreement and reference specs
-# (Stories 5 and 8 of spec 037).
+#.
 module AdjustmentBoards
   MAP = TA::Map.classic
   POWERS = MAP.powers.map(&:id).freeze

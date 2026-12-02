@@ -84,7 +84,7 @@ RSpec.describe DatcReportTools::RulesetTable do
       expect(real.paradox_row.section).to eq("4.A.2")
     end
 
-    it "names these chapter 6 cases in its first column (AC-3.4)" do
+    it "names these chapter 6 cases in its first column" do
       named = real.rows.flat_map { |row| described_class.cases_named(row.section) }.uniq.sort
       expect(named).to eq(%w[6.D.31 6.G.19 6.H.1 6.H.10 6.H.13 6.H.14 6.H.15 6.H.16 6.H.17 6.H.2 6.H.3 6.H.4 6.H.5
                              6.H.6 6.H.7 6.H.8 6.H.9 6.I.3 6.I.4 6.I.5 6.I.6])

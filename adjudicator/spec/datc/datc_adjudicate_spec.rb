@@ -3,25 +3,25 @@
 require "trucebearer/adjudicator"
 require_relative "../support/datc"
 
-# Adjudicates every DATC fixture that has an `after:` (Story 11), and keeps the set of those
-# fixtures exactly Datc::ADJUDICATED (AC-11.2). The expectation is read from the fixture
-# alone (Datc.expected_outcomes), so it doesn't depend on the engine. See spec 014, spec 015
-# and spec 039, "DATC cases", for what is encoded, what is left out and why. The twelve convoy
+# Adjudicates every DATC fixture that has an `after:`, and keeps the set of those
+# fixtures exactly Datc::ADJUDICATED. The expectation is read from the fixture
+# alone (Datc.expected_outcomes), so it doesn't depend on the engine. docs/datc-compliance.md
+# says what is encoded, what is left out and why. The twelve convoy
 # paradoxes (Datc::PARADOX_CASES) are adjudicated like the others, and must set the flag.
 RSpec.describe "DATC fixtures: adjudication" do
   cases = Datc.load_all.select(&:after)
 
-  it "has an after: in exactly the encoded files, and in none of the cases left out (AC-11.2)" do
+  it "has an after: in exactly the encoded files, and in none of the cases left out" do
     expect(Datc::ADJUDICATED.size).to eq(138)
     expect(cases.map(&:id).sort).to eq(Datc::ADJUDICATED)
     expect(Datc.load_all.reject(&:after).map(&:id)).to eq([])
     expect(Datc.load_all.select(&:paradox).map(&:id)).to eq(Datc::PARADOX_CASES)
-    # 6.B.9 is left out; 6.B.14 is a build, encoded in spec/datc/adjustment/ (spec 037).
+    # 6.B.9 is left out; 6.B.14 is a build, encoded in spec/datc/adjustment/.
     left_out = %w[6.B.9 6.B.14]
     expect(cases.map(&:id) & left_out).to eq([])
   end
 
-  it "marks only 6.B.2 and 6.B.12 as departures, and their results are the strict ones (AC-11.3)" do
+  it "marks only 6.B.2 and 6.B.12 as departures, and their results are the strict ones" do
     expect(cases.select(&:departure).map(&:id).sort).to eq(%w[6.B.12 6.B.2])
     %w[6.B.2 6.B.12].each do |id|
       kase = cases.find { _1.id == id }
@@ -31,7 +31,7 @@ RSpec.describe "DATC fixtures: adjudication" do
   end
 
   # Every order of every case, adjudicated in any order. A case of up to five orders is tried
-  # in every order; the others in a few shuffles (AC-9.1).
+  # in every order; the others in a few shuffles.
   def outcomes_by_order(adjudication)
     adjudication.outcomes.to_h { |outcome| [outcome.order, [outcome.result, outcome.submitted, outcome.dislodged]] }
   end
@@ -59,7 +59,7 @@ RSpec.describe "DATC fixtures: adjudication" do
         expect(adjudication.paradox).to be(kase.paradox)
       end
 
-      it "gives the same results for the orders given in any order (AC-9.1)" do
+      it "gives the same results for the orders given in any order" do
         baseline = [outcomes_by_order(adjudication), adjudication.position, adjudication.paradox]
         arrangements = orders.size <= 5 ? orders.permutation.to_a : Array.new(6) { |seed| orders.shuffle(random: Random.new(seed)) }
         arrangements.each do |arranged|

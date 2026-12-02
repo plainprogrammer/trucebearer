@@ -3,7 +3,7 @@
 require "cgi/escape"
 require_relative "../../bin/datc_report_tools/report"
 
-# The check of AC-4.1: no run of eight words of any one cell or line of the page appears in the reference copy.
+# The no-quoting check: no run of eight words of any one cell or line of the page appears in the reference copy.
 module QuotingCheck
   RUN = 8
 
@@ -37,12 +37,12 @@ RSpec.describe "docs/datc-compliance.md" do
   let(:page_path) { File.join(root, "docs/datc-compliance.md") }
   let(:report) { DatcReportTools::Report.for(root) }
 
-  it "is exactly what bin/datc_report writes (AC-2.1)" do
+  it "is exactly what bin/datc_report writes" do
     expect(File.read(page_path, encoding: "UTF-8")).to eq(report.render),
       "docs/datc-compliance.md is out of date; run bin/datc_report and commit the result"
   end
 
-  it "has a row for every case of the reference copy, once each, in order (AC-1.1)" do
+  it "has a row for every case of the reference copy, once each, in order" do
     ids = File.read(page_path, encoding: "UTF-8").scan(/^\| (6\.[A-J]\.\d+) \|/).flatten
     reference = File.read(File.join(root, "docs/reference/datc-v3.4.html"), encoding: "UTF-8")
                     .scan(/\bid="(6\.[A-J]\.\d+)"/).flatten.uniq
@@ -54,11 +54,11 @@ RSpec.describe "docs/datc-compliance.md" do
     let(:reference_path) { File.join(root, "docs/reference/datc-v3.4.html") }
     let(:runs) { QuotingCheck.reference_runs(reference_path) }
 
-    it "finds no run of eight words of the page's prose in the reference copy (AC-4.1)" do
+    it "finds no run of eight words of the page's prose in the reference copy" do
       expect(QuotingCheck.quoted(File.read(page_path, encoding: "UTF-8"), runs)).to eq([])
     end
 
-    it "would find a sentence of eight or more words taken from the reference copy (AC-4.2)" do
+    it "would find a sentence of eight or more words taken from the reference copy" do
       words = QuotingCheck.words(QuotingCheck.reference_html(reference_path))
       sample = words[200, QuotingCheck::RUN + 2].join(" ")
       expect(QuotingCheck.quoted("| 6.A.1 | Preferred | #{sample} | x |\n", runs)).not_to be_empty
@@ -66,7 +66,7 @@ RSpec.describe "docs/datc-compliance.md" do
       expect(QuotingCheck.quoted("| 6.A.1 | Preferred | #{broken} | x |\n", runs)).to eq([])
     end
 
-    it "gives no section description equal to the section's heading in the reference copy, number removed (AC-4.5)" do
+    it "gives no section description equal to the section's heading in the reference copy, number removed" do
       html = File.read(reference_path, encoding: "UTF-8")
       headings = html.scan(/<h3 id="(6\.[A-J])"/).flatten
       expect(headings.size).to eq(10)
@@ -89,7 +89,7 @@ RSpec.describe "docs/datc-compliance.md" do
       headings.map { |text| text.downcase.gsub(/[^\p{Alnum}\s-]/, "").gsub(/\s/, "-") }
     end
 
-    it "points every relative link of the page at a file, and a heading that exists (AC-5.7)" do
+    it "points every relative link of the page at a file, and a heading that exists" do
       page = File.read(page_path, encoding: "UTF-8")
       links = page.scan(/\]\(([^)]+)\)/).flatten.reject { |target| target.start_with?("http") }
       expect(links).not_to be_empty
@@ -101,7 +101,7 @@ RSpec.describe "docs/datc-compliance.md" do
       end
     end
 
-    it "is linked from the README and from the DATC scope of the interface (AC-5.4)" do
+    it "is linked from the README and from the DATC scope of the interface" do
       expect(File.read(File.join(root, "README.md"), encoding: "UTF-8")).to include("docs/datc-compliance.md")
       scope = File.read(File.join(root, "docs/interface.md"), encoding: "UTF-8")[/^### DATC scope\n.*?(?=^## )/m]
       expect(scope).to include("datc-compliance.md")

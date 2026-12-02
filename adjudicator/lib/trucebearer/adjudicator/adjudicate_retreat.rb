@@ -2,7 +2,7 @@
 
 module Trucebearer
   module Adjudicator
-    # Internal: resolves a retreat phase (docs/interface.md `## Retreats`, spec 036). Called by
+    # Internal: resolves a retreat phase (docs/interface.md `## Retreats`). Called by
     # Adjudicate once the input is checked. A legal Retreat succeeds unless another legal Retreat
     # names the same destination province, in which case all of them bounce and their units are
     # disbanded; a dislodged unit with no legal order is disbanded by an implied Disband.

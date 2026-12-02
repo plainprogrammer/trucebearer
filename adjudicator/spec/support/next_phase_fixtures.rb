@@ -4,7 +4,7 @@ require "yaml"
 require "trucebearer/adjudicator"
 require_relative "board"
 
-# Reads the hand-written scenarios in spec/next_phase/ (spec 038, Story 8): one YAML file for each, named
+# Reads the hand-written scenarios in spec/next_phase/: one YAML file for each, named
 # by a number and a slug.
 #
 #   summary                        a sentence in our own words

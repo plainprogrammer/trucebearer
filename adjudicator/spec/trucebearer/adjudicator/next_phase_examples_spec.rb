@@ -4,7 +4,7 @@ require "json"
 require "trucebearer/adjudicator"
 require_relative "../../support/board"
 
-# Every Ruby example in docs/interface.md under "## The next phase" (AC-10.1), built as the document builds it.
+# Every Ruby example in docs/interface.md under "## The next phase", built as the document builds it.
 RSpec.describe "docs/interface.md examples: the next phase" do
   let(:board) do
     ->(units, owned) { TA::Position.new(map: "classic", season: :fall, year: 1901, phase: :adjustment, units: units, ownership: owned, dislodged_units: [], standoffs: []) }
@@ -55,7 +55,7 @@ RSpec.describe "docs/interface.md examples: the next phase" do
     expect(TA.next_phase(adjusted.position).position.year).to eq(1902)
   end
 
-  it "is documented: the section exists, and the old promises are gone (AC-10.2)" do
+  it "is documented: the section exists, and the old promises are gone" do
     text = File.read(File.expand_path("../../../docs/interface.md", __dir__))
     expect(text).to include("## The next phase")
     expect(text).not_to match(/until #38 arrives/i)

@@ -2,8 +2,8 @@
 
 module Trucebearer
   module Adjudicator
-    # Internal: the step between two phases (docs/interface.md `## The next phase`, spec 038). It reads the
-    # position as the end of a phase by the table of D3, and calls the adjustment code for the end of a fall.
+    # Internal: the step between two phases (docs/interface.md `## The next phase`). It reads the
+    # position as the end of a phase by the table "How each phase is read", and calls the adjustment code for the end of a fall.
     module PhaseStep
       module_function
 
@@ -59,7 +59,7 @@ module Trucebearer
         position.ownership.values.tally.find { |_, centers| centers >= threshold }&.first
       end
 
-      # Some power must disband, or is owed a build that it can place (spec 038 D6).
+      # Some power must disband, or is owed a build that it can place (docs/ruleset.md, "When is an adjustment phase skipped?").
       def adjustment_due?(adjustment)
         Adjustments.counts(adjustment).any? do |count|
           count.disbands.positive? ||

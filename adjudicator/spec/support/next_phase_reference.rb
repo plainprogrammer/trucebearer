@@ -2,7 +2,7 @@
 
 require_relative "board"
 
-# A slow, independent reference for the step between phases (spec 038). It writes the rule of D3 to D7 again
+# A slow, independent reference for the step between phases. It writes the rule of docs/interface.md ("The next phase") again
 # from the position and the map data. It doesn't call TA.next_phase, TA.capture_centers, TA.adjustment_counts,
 # TA.legal_builds or Map#victory_centers: it counts centers from `ownership` and units from `units`, finds a free
 # home center from the map, and takes the threshold as half of the supply centers, plus one.

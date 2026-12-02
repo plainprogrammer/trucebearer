@@ -6,7 +6,7 @@ require_relative "../../support/board"
 require_relative "../../support/retreating"
 require_relative "../../support/retreat_boards"
 
-# TA.legal_orders in a retreat position, and its agreement with TA.check (Story 4 of spec 036).
+# TA.legal_orders in a retreat position, and its agreement with TA.check.
 RSpec.describe "TA.legal_orders for dislodged units" do
   let(:marseilles) do
     retreat_board(units: [u(:france, :army, "mar"), u(:france, :army, "bur")],
@@ -14,7 +14,7 @@ RSpec.describe "TA.legal_orders for dislodged units" do
   end
   let(:army) { u(:italy, :army, "mar") }
 
-  it "lists the disband first, then one retreat for each option (AC-1.2, AC-4.2, AC-4.5)" do
+  it "lists the disband first, then one retreat for each option" do
     listed = TA.legal_orders(marseilles, army)
     expect(listed.first).to eq(db(:italy, :mar))
     expect(listed.drop(1)).to all(be_a(O::Retreat))
@@ -25,21 +25,21 @@ RSpec.describe "TA.legal_orders for dislodged units" do
     expect(listed.map(&:at).uniq).to eq([:mar])
   end
 
-  it "lists the disband alone for a unit with no option (AC-1.3)" do
+  it "lists the disband alone for a unit with no option" do
     portugal = retreat_board(units: [u(:france, :fleet, "mao")], dislodged: [dislodged_unit(:england, :fleet, "por", :spa)])
     fleet = u(:england, :fleet, "por")
     expect(TA.retreat_options(portugal, fleet)).to eq([])
     expect(TA.legal_orders(portugal, fleet)).to eq([db(:england, :por)])
   end
 
-  it "is empty where it was empty before, and the movement phase is untouched (AC-4.4)" do
+  it "is empty where it was empty before, and the movement phase is untouched" do
     expect(TA.legal_orders(marseilles, u(:france, :army, "bur"))).to eq([])
     expect(TA.legal_orders(Board.position(army), army)).to include(O::Hold.new(power: :italy, at: :mar))
     adjustment = TA::Position.from_h(marseilles.to_h.merge("phase" => "adjustment"))
     expect(TA.legal_orders(adjustment, army)).to eq([])
   end
 
-  it "gives the same list on every call and from a rebuilt position, and changes nothing (AC-4.3)" do
+  it "gives the same list on every call and from a rebuilt position, and changes nothing" do
     before = marseilles.to_h
     first = TA.legal_orders(marseilles, army)
     expect(TA.legal_orders(marseilles, army)).to eq(first)
@@ -47,7 +47,7 @@ RSpec.describe "TA.legal_orders for dislodged units" do
     expect(marseilles.to_h).to eq(before)
   end
 
-  describe "agreement with TA.check (AC-4.1)" do
+  describe "agreement with TA.check" do
     samples = RetreatBoards.positions(adjudicated: 100, built: 80, seed: 36)
 
     it "lists exactly the retreat and disband orders that pass TA.check, for every dislodged unit" do

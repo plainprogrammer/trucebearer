@@ -4,9 +4,9 @@ require "trucebearer/adjudicator"
 require_relative "../../support/random_boards"
 require_relative "../../support/conditions"
 
-# Correctness beyond the DATC (Story 12): seeded random boards, with the hard shapes built in on
+# Correctness beyond the DATC: seeded random boards, with the hard shapes built in on
 # purpose. Every board is adjudicated, and the result has to satisfy the conditions of the DATC,
-# re-stated in spec/support/conditions.rb (AC-12.1 to AC-12.5).
+# re-stated in spec/support/conditions.rb.
 RSpec.describe "TA.adjudicate on random boards" do
   per_shape = { plain: 120, circle: 40, pure_circle: 40, head_to_head: 40, supporter_attacked: 40, beleaguered: 40 }.freeze
 
@@ -16,7 +16,7 @@ RSpec.describe "TA.adjudicate on random boards" do
   end
   results = boards.map { |shape, index, position, orders| [shape, index, position, orders, TA.adjudicate(position, orders)] }
 
-  it "adjudicates every board, builds a valid position, and keeps every unit once (AC-12.1)" do
+  it "adjudicates every board, builds a valid position, and keeps every unit once" do
     expect(boards.size).to eq(320)
     expect(boards.map { |_, _, position, _| position.units.size }.max).to be <= 34
     results.each do |shape, index, position, orders, adjudication|
@@ -27,7 +27,7 @@ RSpec.describe "TA.adjudicate on random boards" do
     end
   end
 
-  it "holds each hard shape in at least 20 boards, found from the orders and not from the generator (AC-12.1)" do
+  it "holds each hard shape in at least 20 boards, found from the orders and not from the generator" do
     counts = Hash.new(0)
     results.each do |_, _, position, orders, _|
       counts[:circle] += 1 if RandomBoards.circle?(orders)
@@ -38,17 +38,17 @@ RSpec.describe "TA.adjudicate on random boards" do
     expect(counts.values_at(:circle, :head_to_head, :supporter_attacked, :beleaguered).min).to be >= 20, counts.inspect
   end
 
-  it "never sets the paradox flag: without a convoy no move can wait on a route (AC-12.2)" do
+  it "never sets the paradox flag: without a convoy no move can wait on a route" do
     expect(results.map { |*, adjudication| adjudication.paradox }).to all(be(false))
   end
 
-  it "satisfies the conditions of the DATC on every board (AC-12.3)" do
+  it "satisfies the conditions of the DATC on every board" do
     results.each do |shape, index, position, _, adjudication|
       expect(Conditions.violations(position, adjudication)).to eq([]), "#{shape} board #{index}"
     end
   end
 
-  it "moves every unit of a circle that nothing else touches (AC-12.3)" do
+  it "moves every unit of a circle that nothing else touches" do
     results.select { |shape, *| shape == :pure_circle }.each do |_, index, position, orders, adjudication|
       expect(orders.size).to be >= 3
       expect(adjudication.outcomes.map(&:result)).to all(eq(:succeeded)), "pure circle board #{index}"
@@ -56,7 +56,7 @@ RSpec.describe "TA.adjudicate on random boards" do
     end
   end
 
-  it "gives the same results when the orders are shuffled (AC-12.4)" do
+  it "gives the same results when the orders are shuffled" do
     key = lambda do |adjudication|
       [adjudication.outcomes.to_h { |outcome| [outcome.order, [outcome.result, outcome.submitted, outcome.dislodged]] },
        adjudication.position, adjudication.paradox]
@@ -67,7 +67,7 @@ RSpec.describe "TA.adjudicate on random boards" do
     end
   end
 
-  it "adjudicates a position of 34 units in under a second (AC-12.5)" do
+  it "adjudicates a position of 34 units in under a second" do
     rng = Random.new(34)
     position, orders = RandomBoards.board(rng, :plain, size: 34)
     expect(position.units.size).to eq(34)

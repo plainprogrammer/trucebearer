@@ -5,13 +5,13 @@ require_relative "../../support/board"
 require_relative "../../support/next_phase_reference"
 require_relative "../../support/next_phase_walks"
 
-# Whole years on random boards, against an independent reference (Story 9 of spec 038).
+# Whole years on random boards, against an independent reference.
 RSpec.describe "TA.next_phase on whole years" do
   threshold = TA::Map.classic.supply_centers.size / 2 + 1
   walks = NextPhaseWalks.walks(count: 150, seed: 3810) # each: an array of [given, step, from] (from: the phase adjudicated)
   odd = NextPhaseWalks.odd_positions(count: 100, seed: 3811)
 
-  it "gives, at every step, what the reference gives (AC-9.1)" do
+  it "gives, at every step, what the reference gives" do
     expect(walks.size).to eq(150)
     walks.each_with_index do |triples, index|
       triples.each_with_index do |(given, step, _), at|
@@ -23,7 +23,7 @@ RSpec.describe "TA.next_phase on whole years" do
     end
   end
 
-  it "keeps the invariants of a year (AC-9.2)" do
+  it "keeps the invariants of a year" do
     walks.each_with_index do |triples, index|
       triples.each do |given, step, _|
         after = step.position
@@ -44,7 +44,7 @@ RSpec.describe "TA.next_phase on whole years" do
     end
   end
 
-  it "takes the phases and seasons only as D3 allows, and goes on to the spring of 1903 unless a power wins (AC-9.2)" do
+  it "takes the phases and seasons only as the table of how each phase is read allows, and goes on to the spring of 1903 unless a power wins" do
     walks.each_with_index do |triples, index|
       triples.each do |given, step, _|
         shape = [step.position.season, step.position.phase]
@@ -60,14 +60,14 @@ RSpec.describe "TA.next_phase on whole years" do
     end
   end
 
-  it "reaches every kind of step at least five times (AC-9.3)" do
+  it "reaches every kind of step at least five times" do
     seen = NextPhaseWalks.kinds(walks.flatten(1))
     %i[retreat_pending retreat_unneeded adjustment_played skipped_nothing_due skipped_no_free_home winner seventeen_after_capture].each do |kind|
       expect(seen[kind]).to be >= 5, "#{kind}: #{seen[kind]}"
     end
   end
 
-  it "steps an adjudicated adjustment phase on to the spring of the next year (AC-9.4)" do
+  it "steps an adjudicated adjustment phase on to the spring of the next year" do
     played = walks.select { |triples| triples.any? { |_, step, _| step.position.phase == :adjustment } }
     expect(played.size).to be >= 20
     played.each do |triples|
@@ -79,7 +79,7 @@ RSpec.describe "TA.next_phase on whole years" do
     end
   end
 
-  it "answers each odd hand-made position as the reference does, and raises only for a movement position (AC-9.5, AC-6.3)" do
+  it "answers each odd hand-made position as the reference does, and raises only for a movement position" do
     expect(odd.size).to eq(100)
     expect(odd.count { |p| p.phase == :retreat && p.season == :fall && p.dislodged_units.empty? }).to be >= 5
     expect(odd.count { |p| p.phase == :retreat && p.dislodged_units.empty? && !p.standoffs.empty? }).to be >= 3

@@ -21,7 +21,7 @@ RSpec.describe Trucebearer::Adjudicator::Order do
      { "format" => 1, "type" => "convoy", "power" => "england", "at" => "nth", "from" => "lon", "to" => "nwy" }]
   ].freeze
 
-  it "has the six classes, with the fields the interface gives (AC-3.1, AC-3.2)" do
+  it "has the six classes, with the fields the interface gives" do
     expect(cases.map { |klass, _, _| klass.members }).to eq(
       [%i[power at], %i[power at destination], %i[power at to], %i[power at target], %i[power at from to], %i[power at from to]]
     )
@@ -34,7 +34,7 @@ RSpec.describe Trucebearer::Adjudicator::Order do
     describe klass.name.split("::").last do
       let(:order) { klass.new(**keywords) }
 
-      it "is frozen, equal to one with the same contents, and gives its hash form (AC-3.1, AC-3.2)" do
+      it "is frozen, equal to one with the same contents, and gives its hash form" do
         expect(order).to be_frozen
         expect(order).to eq(klass.new(**keywords))
         expect(order.hash).to eq(klass.new(**keywords).hash)
@@ -42,14 +42,14 @@ RSpec.describe Trucebearer::Adjudicator::Order do
         expect(order.to_h.keys).to eq(hash.keys)
       end
 
-      it "round-trips through JSON, through its own from_h and through Order.from_h (AC-3.3)" do
+      it "round-trips through JSON, through its own from_h and through Order.from_h" do
         json = JSON.parse(JSON.generate(order.to_h))
         expect(klass.from_h(json)).to eq(order)
         expect(O.from_h(json)).to eq(order)
         expect(O.from_h(json)).to be_a(klass)
       end
 
-      it "refuses the hash of each other class (AC-3.5)" do
+      it "refuses the hash of each other class" do
         cases.each do |other, _, other_hash|
           next if other == klass
 
@@ -57,7 +57,7 @@ RSpec.describe Trucebearer::Adjudicator::Order do
         end
       end
 
-      it "refuses a missing key, an unknown key, symbol keys and a non-hash (AC-3.11)" do
+      it "refuses a missing key, an unknown key, symbol keys and a non-hash" do
         hash.each_key do |key|
           expect { klass.from_h(hash.reject { |k, _| k == key }) }.to raise_error(TA::InvalidInput, /#{Regexp.escape(key.inspect)}/)
         end
@@ -68,7 +68,7 @@ RSpec.describe Trucebearer::Adjudicator::Order do
         expect { klass.from_h(hash.merge("power" => "atlantis")) }.to raise_error(TA::InvalidInput, /"atlantis"/)
       end
 
-      it "refuses a bad format, naming it (AC-4.2, AC-4.5)" do
+      it "refuses a bad format, naming it" do
         expect { klass.from_h(hash.reject { |k, _| k == "format" }) }.to raise_error(TA::InvalidInput, /"format"/)
         [2, 0, "1", 1.0, nil].each do |bad|
           expect { klass.from_h(hash.merge("format" => bad)) }.to raise_error(TA::InvalidInput, /#{Regexp.escape(bad.inspect)}/)
@@ -76,7 +76,7 @@ RSpec.describe Trucebearer::Adjudicator::Order do
         end
       end
 
-      it "refuses a missing keyword, and a bad power or at, in new (AC-1.10, AC-3.10)" do
+      it "refuses a missing keyword, and a bad power or at, in new" do
         expect { klass.new(**keywords.reject { |k, _| k == :at }) }.to raise_error(ArgumentError)
         expect { klass.new(**keywords, extra: 1) }.to raise_error(ArgumentError)
         expect { klass.new(**keywords.merge(power: "england")) }.to raise_error(TA::InvalidInput, /"england"/)
@@ -85,11 +85,11 @@ RSpec.describe Trucebearer::Adjudicator::Order do
         expect { klass.new(**keywords.merge(at: "lon")) }.to raise_error(TA::InvalidInput, /"lon"/)
       end
 
-      it "refuses an impossible change made with #with (AC-5.11)" do
+      it "refuses an impossible change made with #with" do
         expect { order.with(at: :xyz) }.to raise_error(TA::InvalidInput, /:xyz/)
       end
 
-      it "writes only plain data, with string keys all the way down (AC-4.3)" do
+      it "writes only plain data, with string keys all the way down" do
         plain = lambda do |value|
           case value
           when Hash then value.all? { |k, v| k.is_a?(String) && plain.call(v) }
@@ -102,7 +102,7 @@ RSpec.describe Trucebearer::Adjudicator::Order do
     end
   end
 
-  describe "province fields and location fields (AC-3.6, AC-3.7, AC-3.12)" do
+  describe "province fields and location fields" do
     province_fields = { O::Hold => %w[at], O::Move => %w[at], O::MoveViaConvoy => %w[at to],
                         O::SupportHold => %w[at target], O::SupportMove => %w[at from to], O::Convoy => %w[at from to] }
 
@@ -117,7 +117,7 @@ RSpec.describe Trucebearer::Adjudicator::Order do
       end
     end
 
-    it "refuses a Location or a string in a province field of new, and a non-Location destination (AC-3.7)" do
+    it "refuses a Location or a string in a province field of new, and a non-Location destination" do
       expect { O::Hold.new(power: :england, at: L.new(province: :lon)) }.to raise_error(TA::InvalidInput, /#{Regexp.escape(L.new(province: :lon).inspect)}/)
       expect { O::MoveViaConvoy.new(power: :england, at: :lon, to: "wal") }.to raise_error(TA::InvalidInput, /"wal"/)
       [:spa, nil, { "province" => "spa", "coast" => nil }].each do |bad|
@@ -126,7 +126,7 @@ RSpec.describe Trucebearer::Adjudicator::Order do
       expect(O::Move.new(power: :france, at: :mao, destination: L.new(province: :spa, coast: :nc))).to be_a(O::Move)
     end
 
-    it "refuses a destination that is not exactly a location hash (AC-3.12)" do
+    it "refuses a destination that is not exactly a location hash" do
       valid = cases.find { |k, _, _| k == O::Move }.last
       [["spa", /"spa"/], [nil, /nil/], [:spa, /:spa/], [{ "province" => "spa" }, /"coast"/],
        [{ "province" => "spa", "coast" => nil, "x" => 1 }, /"x"/], [{ "province" => "par", "coast" => "nc" }, /"nc"/]].each do |bad, pattern|
@@ -137,7 +137,7 @@ RSpec.describe Trucebearer::Adjudicator::Order do
   end
 
   describe ".from_h" do
-    it "refuses an unknown, missing or non-string type, and a non-hash (AC-3.4)" do
+    it "refuses an unknown, missing or non-string type, and a non-hash" do
       hold = cases.first.last
       ["teleport", "Hold"].each { |bad| expect { O.from_h(hold.merge("type" => bad)) }.to raise_error(TA::InvalidInput, /#{Regexp.escape(bad.inspect)}/) }
       [:hold, nil, 1].each { |bad| expect { O.from_h(hold.merge("type" => bad)) }.to raise_error(TA::InvalidInput, /#{Regexp.escape(bad.inspect)}/) }
@@ -145,12 +145,12 @@ RSpec.describe Trucebearer::Adjudicator::Order do
       expect { O.from_h("hold") }.to raise_error(TA::InvalidInput, /"hold"/)
     end
 
-    it "checks format and type before the other keys (AC-3.5)" do
+    it "checks format and type before the other keys" do
       hold = cases.first.last
       expect { O::Move.from_h(hold) }.to raise_error(TA::InvalidInput, /"hold"/)
     end
 
-    it "leaves its argument alone, accepts a frozen hash, and holds no reference to it (AC-2.9)" do
+    it "leaves its argument alone, accepts a frozen hash, and holds no reference to it" do
       move = cases.find { |k, _, _| k == O::Move }.last
       parsed = JSON.parse(JSON.generate(move))
       before = Marshal.load(Marshal.dump(parsed))
@@ -165,7 +165,7 @@ RSpec.describe Trucebearer::Adjudicator::Order do
     end
   end
 
-  describe "orders that break a rule of the game (AC-3.8)" do
+  describe "orders that break a rule of the game" do
     it "builds them, with new and with from_h" do
       odd = [
         O::Move.new(power: :england, at: :lon, destination: L.new(province: :lon)),
@@ -178,7 +178,7 @@ RSpec.describe Trucebearer::Adjudicator::Order do
     end
   end
 
-  describe "round trips over every place (AC-3.9)" do
+  describe "round trips over every place" do
     it "round-trips a Move to each of the 81 locations" do
       Board.locations.each do |location|
         order = O::Move.new(power: :france, at: :mao, destination: location)

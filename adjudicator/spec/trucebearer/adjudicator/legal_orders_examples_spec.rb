@@ -3,7 +3,7 @@
 require "trucebearer/adjudicator"
 require_relative "../../support/board"
 
-# Every Ruby example in docs/interface.md under "## Legal orders" (AC-7.1), built as the
+# Every Ruby example in docs/interface.md under "## Legal orders", built as the
 # document builds it.
 RSpec.describe "docs/interface.md examples: legal orders" do
   let(:start) { TA::Map.classic.starting_position }

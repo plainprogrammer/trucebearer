@@ -5,12 +5,12 @@ require "trucebearer/adjudicator"
 require_relative "../../support/board"
 require_relative "../../support/retreating"
 
-# The value objects the retreat phase adds or widens (Story 8 of spec 036).
+# The value objects the retreat phase adds or widens.
 RSpec.describe "retreat value objects" do
   let(:retreat) { O::Retreat.new(power: :italy, at: :mar, destination: L.new(province: :gas)) }
   let(:disband) { O::Disband.new(power: :italy, at: :mar) }
 
-  describe "Order::Retreat and Order::Disband (AC-8.1)" do
+  describe "Order::Retreat and Order::Disband" do
     it "gives the hash forms of the contract" do
       expect(retreat.to_h).to eq("format" => 1, "type" => "retreat", "power" => "italy", "at" => "mar",
                                  "destination" => { "province" => "gas", "coast" => nil })
@@ -44,7 +44,7 @@ RSpec.describe "retreat value objects" do
     end
   end
 
-  describe "TA::Outcome (AC-8.2)" do
+  describe "TA::Outcome" do
     def outcome(order, result, submitted: true, dislodged: false)
       TA::Outcome.new(order: order, result: result, submitted: submitted, dislodged: dislodged)
     end
@@ -76,7 +76,7 @@ RSpec.describe "retreat value objects" do
     end
   end
 
-  describe "TA::Adjudication (AC-8.5)" do
+  describe "TA::Adjudication" do
     let(:position) { retreat_board(units: [], dislodged: []) }
 
     def build(outcomes) = TA::Adjudication.new(outcomes: outcomes, paradox: false, position: position)

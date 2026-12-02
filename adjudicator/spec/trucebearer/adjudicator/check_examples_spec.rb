@@ -6,7 +6,7 @@ require_relative "../../support/board"
 
 # Every Ruby example in docs/interface.md under "### TA::CheckResult" and under
 # "## Checking an order", and the three CheckResult lines at the end of "Impossible
-# objects", run as a spec (AC-9.1).
+# objects", run as a spec.
 RSpec.describe "docs/interface.md examples: checking" do
   def result(legal, reasons) = TA::CheckResult.new(legal: legal, reasons: reasons)
 

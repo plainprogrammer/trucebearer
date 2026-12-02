@@ -5,7 +5,7 @@ require_relative "random_boards"
 require_relative "retreat_boards"
 require_relative "adjustment_boards"
 
-# Seeded whole-year walks for spec 038, Story 9. A walk starts in the spring of 1901 and goes through the phases with
+# Seeded whole-year walks for the step between phases (docs/testing.md, "Independent references"). A walk starts in the spring of 1901 and goes through the phases with
 # orders, calling TA.adjudicate and then TA.next_phase after each, until a winner is found or the spring of 1903 begins.
 # The starts are biased so that the sample reaches every kind of step: two boards in six hold a power at 17 or 18
 # centers with an army on each (so a near miss and a winner), one in six crowds every home center (builds owed and
@@ -150,7 +150,7 @@ module NextPhaseWalks
     from && TA::DislodgedUnit.new(unit: unit, attacker_from: from, by_convoy: false)
   end
 
-  # How many steps are of each kind, for the quota of AC-9.3. `from` tells a retreat phase that was never needed (the
+  # How many steps are of each kind, for the quota of each kind. `from` tells a retreat phase that was never needed (the
   # movement result held no dislodged unit) from one that was played.
   def kinds(triples)
     tally = Hash.new(0)

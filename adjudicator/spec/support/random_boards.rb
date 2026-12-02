@@ -2,7 +2,7 @@
 
 require_relative "adjudicating"
 
-# Random movement positions and orders for the adjudication specs (spec 014, Story 12). Every
+# Random movement positions and orders for the adjudication specs. Every
 # board is made from a seeded Random, so a failure is reproducible. A board is a plain one
 # (units and orders chosen at random) or is built around a hard shape: a circle of moves, a
 # head-to-head battle, a supporter attacked from the province its support aims at, or a unit

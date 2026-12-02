@@ -4,13 +4,13 @@ require "trucebearer/adjudicator"
 require_relative "../../support/board"
 require_relative "../../support/legal_positions"
 
-# TA.legal_orders: the list of the legal orders of one unit (Stories 1 to 4 of spec 012).
+# TA.legal_orders: the list of the legal orders of one unit.
 # The first example of docs/interface.md `## Legal orders` is the first spec of the feature.
 RSpec.describe "TA.legal_orders" do
   let(:start) { TA::Map.classic.starting_position }
   let(:london_fleet) { Board.unit(:england, :fleet, "lon") }
 
-  describe "the first example (AC-1.1, AC-1.2)" do
+  describe "the first example" do
     it "starts with the hold, then the moves to eng and nth, for England's fleet in London" do
       expect(TA.legal_orders(start, london_fleet).first(3)).to eq(
         [O::Hold.new(power: :england, at: :lon),
@@ -33,7 +33,7 @@ RSpec.describe "TA.legal_orders" do
 
   def moves_of(list) = list.grep(O::Move)
 
-  describe "the shape of the list (AC-1.3, AC-3.1)" do
+  describe "the shape of the list" do
     it "starts with the unit's hold and names the unit's owner and province in every order" do
       LegalPositions.start.units.each do |unit|
         list = TA.legal_orders(LegalPositions.start, unit)
@@ -51,7 +51,7 @@ RSpec.describe "TA.legal_orders" do
     end
   end
 
-  describe "an empty list, never an exception (AC-2.1, AC-2.2)" do
+  describe "an empty list, never an exception" do
     it "is empty in the retreat phase, for a unit that is on the board (the adjustment phase is in legal_builds_spec)" do
       unit = Board.unit(:england, :army, "lon")
       %i[retreat].each do |phase|
@@ -68,7 +68,7 @@ RSpec.describe "TA.legal_orders" do
     end
   end
 
-  describe "arguments of the wrong class (AC-2.3)" do
+  describe "arguments of the wrong class" do
     it "raises InvalidInput naming the argument, for a position that is not a position" do
       [nil, start.to_h, :start, london_fleet].each do |bad|
         expect { TA.legal_orders(bad, london_fleet) }
@@ -85,14 +85,14 @@ RSpec.describe "TA.legal_orders" do
   end
 
   describe "what is in the list" do
-    it "includes supports nobody has ordered, for any power's unit (AC-3.2)" do
+    it "includes supports nobody has ordered, for any power's unit" do
       vie = Board.unit(:austria, :army, "vie")
       list = TA.legal_orders(start, vie)
       expect(list).to include(O::SupportMove.new(power: :austria, at: :vie, from: :war, to: :gal))
       expect(list.grep(O::SupportHold).map(&:target)).to eq(%i[bud tri])
     end
 
-    it "gives one move for each coast a fleet can reach, and none without a coast (AC-3.3)" do
+    it "gives one move for each coast a fleet can reach, and none without a coast" do
       spa = ->(position, unit) { moves_of(TA.legal_orders(position, unit)).select { _1.destination.province == :spa } }
       expect(spa.(LegalPositions.at_sea, Board.unit(:france, :fleet, "mao")).map { _1.destination.coast }).to eq(%i[nc sc])
       expect(spa.(LegalPositions.at_sea, Board.unit(:france, :fleet, "gol")).map { _1.destination.coast }).to eq([:sc])
@@ -100,7 +100,7 @@ RSpec.describe "TA.legal_orders" do
       expect(spa.(Board.position(gascony), gascony).map { _1.destination.coast }).to eq([:nc])
     end
 
-    it "judges a fleet's moves from the coast it stands on, and never lists its own province (AC-3.4)" do
+    it "judges a fleet's moves from the coast it stands on, and never lists its own province" do
       [Board.unit(:russia, :fleet, "stp/sc"), Board.unit(:russia, :fleet, "stp/nc"),
        Board.unit(:france, :fleet, "spa/nc"), Board.unit(:france, :fleet, "spa/sc"),
        Board.unit(:turkey, :fleet, "bul/ec"), Board.unit(:turkey, :fleet, "bul/sc")].each do |unit|
@@ -110,7 +110,7 @@ RSpec.describe "TA.legal_orders" do
       end
     end
 
-    it "gives an army one move via convoy only where it can also walk, and a plain move wherever a chain reaches (AC-3.5)" do
+    it "gives an army one move via convoy only where it can also walk, and a plain move wherever a chain reaches" do
       army = Board.unit(:england, :army, "lon")
       list = TA.legal_orders(LegalPositions.ln, army)
       expect(list.grep(O::MoveViaConvoy).map(&:to)).to eq([:yor])
@@ -118,7 +118,7 @@ RSpec.describe "TA.legal_orders" do
       expect(moves_of(list).map { _1.destination.coast }.uniq).to eq([nil])
     end
 
-    it "gives a fleet no move via convoy and no move a chain alone could make, and an inland army none (AC-3.6)" do
+    it "gives a fleet no move via convoy and no move a chain alone could make, and an inland army none" do
       nth = Board.unit(:england, :fleet, "nth")
       list = TA.legal_orders(LegalPositions.ln, nth)
       expect(list.grep(O::MoveViaConvoy)).to eq([])
@@ -132,7 +132,7 @@ RSpec.describe "TA.legal_orders" do
       expect(moves_of(TA.legal_orders(with_fleet, munich)).map { _1.destination.province }).to eq(by_land.sort_by(&:to_s))
     end
 
-    it "gives a convoy exactly to the fleets on a minimal chain (AC-3.7)" do
+    it "gives a convoy exactly to the fleets on a minimal chain" do
       bypassed = LegalPositions.bypassed
       expect(TA.legal_orders(bypassed, Board.unit(:italy, :fleet, "gol")))
         .to include(O::Convoy.new(power: :italy, at: :gol, from: :mar, to: :spa))
@@ -150,7 +150,7 @@ RSpec.describe "TA.legal_orders" do
         .not_to include(O::Convoy.new(power: :england, at: :iri, from: :lon, to: :bel))
     end
 
-    it "depends on the position alone, and changes neither argument (AC-3.8)" do
+    it "depends on the position alone, and changes neither argument" do
       # TA::Position puts its units in a fixed order when it is built, so the reordering half
       # holds because of that guarantee; the half that can fail here is that neither argument changes.
       ln = LegalPositions.ln
@@ -162,7 +162,7 @@ RSpec.describe "TA.legal_orders" do
       expect([ln.to_h, army.to_h]).to eq(before)
     end
 
-    it "gives a lone unit its hold and its moves only (AC-3.9)" do
+    it "gives a lone unit its hold and its moves only" do
       lone = Board.unit(:france, :fleet, "mao")
       list = TA.legal_orders(Board.position(lone), lone)
       expect(list.map(&:class).uniq).to eq([O::Hold, O::Move])
@@ -170,7 +170,7 @@ RSpec.describe "TA.legal_orders" do
     end
   end
 
-  describe "the order of the list (AC-4.1 to AC-4.4)" do
+  describe "the order of the list" do
     def groups = [O::Hold, O::Move, O::MoveViaConvoy, O::SupportHold, O::SupportMove, O::Convoy]
 
     def sort_key(order)
@@ -191,14 +191,14 @@ RSpec.describe "TA.legal_orders" do
       end
     end
 
-    it "puts the six groups in the contract's order, none interleaved (AC-4.1)" do
+    it "puts the six groups in the contract's order, none interleaved" do
       lists.each do |_, list|
         ranks = list.map { |order| groups.index(order.class) }
         expect(ranks).to eq(ranks.sort)
       end
     end
 
-    it "sorts each group as the contract says (AC-4.2)" do
+    it "sorts each group as the contract says" do
       lists.each do |_, list|
         list.group_by(&:class).each_value do |group|
           expect(group.map { sort_key(_1) }).to eq(group.map { sort_key(_1) }.sort)
@@ -206,7 +206,7 @@ RSpec.describe "TA.legal_orders" do
       end
     end
 
-    it "gives the same list on every call and from a rebuilt position, with no duplicate (AC-4.3, AC-4.4)" do
+    it "gives the same list on every call and from a rebuilt position, with no duplicate" do
       lists.each do |position, list|
         unit = position.units.find { |candidate| candidate.location.province == list.first.at }
         rebuilt = TA::Position.from_h(position.to_h)
@@ -217,11 +217,11 @@ RSpec.describe "TA.legal_orders" do
     end
   end
 
-  describe "the public surface (AC-7.5)" do
-    # #14 added adjudicate, Outcome and Adjudication (docs/specs/014-adjudicate-movement/spec.md);
-    # #36 added retreat_options (docs/specs/036-retreats/spec.md);
-    # #37 adds the adjustment entry points (docs/specs/037-adjustments/spec.md);
-    # #38 adds next_phase and NextPhase (docs/specs/038-next-phase/spec.md).
+  describe "the public surface" do
+    # #14 added adjudicate, Outcome and Adjudication;
+    # #36 added retreat_options;
+    # #37 adds the adjustment entry points;
+    # #38 adds next_phase and NextPhase.
     it "adds only the entry points of 0.1.0 to 0.3.0, and keeps the generator private" do
       expect(TA.singleton_methods(false)).to contain_exactly(:check, :legal_orders, :adjudicate, :retreat_options, :adjustment_counts,
                                                       :capture_centers, :legal_builds, :next_phase)

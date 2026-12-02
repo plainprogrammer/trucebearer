@@ -3,8 +3,8 @@
 require_relative "board"
 
 # A slow reference for the conditions of the DATC, written in the spec from the contract
-# (docs/interface.md) and the DATC's section 5, and not from the resolver (spec 015, AC-8.2
-# and AC-8.3). Given a position, orders and a choice of which moves succeed, it works out
+# (docs/interface.md) and the DATC's section 5, and not from the resolver (docs/testing.md,
+# "Independent references"). Given a position, orders and a choice of which moves succeed, it works out
 # every other fact (routes, cuts, strengths, dislodgements) and says whether the choice is
 # consistent with the conditions. It tries every choice for a small board, applies circular
 # movement, and says the board holds a convoy paradox when no consistent choice is left, or
@@ -204,8 +204,8 @@ module Reference
   def paradox?(entries) = solutions(entries).size != 1
 
   # {decision => the decisions it reads}, for every move's success [:move, entry] and every
-  # convoyed move's route [:route, entry], from the orders alone (docs/specs/039-convoy-paradoxes,
-  # "Which fleets: the loop"). Every move and every route counts as open here, so this graph is
+  # convoyed move's route [:route, entry], from the orders alone (docs/algorithm.md,
+  # "Convoy paradoxes", "Which fleets: the loop"). Every move and every route counts as open here, so this graph is
   # larger than the resolver's: each loop of the resolver is a cycle of it.
   def read_graph(entries)
     at = entries.to_h { |entry| [entry.province, entry] }

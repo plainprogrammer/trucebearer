@@ -20,7 +20,7 @@ RSpec.describe "the packaged gem" do
     expect(gemspec.files.grep(/release_tools/)).to be_empty
   end
 
-  it "holds neither the DATC report nor its script (AC-5.3)" do
+  it "holds neither the DATC report nor its script" do
     expect(gemspec.files.grep(/datc_report|datc-compliance/)).to be_empty
   end
 

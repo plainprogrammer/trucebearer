@@ -9,7 +9,7 @@ require_relative "../../support/board"
 # Canonical order, Impossible objects, Map#starting_position, and the from_h examples
 # under Errors), run as a spec. Each example is built as the document builds it.
 #
-# Excluded, because they belong to later issues (AC-7.3):
+# Excluded, because they belong to later issues:
 #   - the TA::Outcome and TA::Adjudication examples (#14);
 #   - the TA.adjudicate calls in its own section (#14).
 # The TA::CheckResult examples, the three CheckResult lines at the end of "Impossible
@@ -132,7 +132,7 @@ RSpec.describe "docs/interface.md examples" do
     end
   end
 
-  describe "the Impossible objects list names the two stricter rules (AC-8.7)" do
+  describe "the Impossible objects list names the two stricter rules" do
     let(:interface) { File.read(File.expand_path("../../../docs/interface.md", __dir__)) }
     let(:impossible) { interface[/^### Impossible objects\n(.*?)^## Checking an order/m, 1] }
 
@@ -153,7 +153,7 @@ RSpec.describe "docs/interface.md examples" do
     end
   end
 
-  describe "constructions in the excluded sections that need only these objects (AC-7.5)" do
+  describe "constructions in the excluded sections that need only these objects" do
     # Every unit and order those sections build, so that #11 and #14 can use the examples as they stand.
     unit = ->(power, type, province, coast = nil) { TA::Unit.new(power: power, type: type, location: L.new(province: province, coast: coast)) }
     move = ->(power, at, to, coast = nil) { O::Move.new(power: power, at: at, destination: L.new(province: to, coast: coast)) }

@@ -16,7 +16,7 @@ RSpec.describe Trucebearer::Adjudicator::Position do
   end
 
   describe ".new" do
-    it "freezes the object and its fields, and copies what it is given (AC-2.1)" do
+    it "freezes the object and its fields, and copies what it is given" do
       units = [fleet, army]
       ownership = { stp: :russia, bud: :austria }
       map = +"classic"
@@ -35,7 +35,7 @@ RSpec.describe Trucebearer::Adjudicator::Position do
       expect(described_class.members).to eq(%i[map season year phase units ownership dislodged_units standoffs])
     end
 
-    it "is equal, with the same hash, to a position with the same contents (AC-2.3)" do
+    it "is equal, with the same hash, to a position with the same contents" do
       a = described_class.new(**Board.spring, units: [army, fleet], ownership: { bud: :austria, stp: :russia })
       b = described_class.new(**Board.spring, units: [fleet, army], ownership: { stp: :russia, bud: :austria })
       expect([a == b, a.eql?(b), a.hash == b.hash, a.to_h == b.to_h]).to eq([true, true, true, true])
@@ -44,7 +44,7 @@ RSpec.describe Trucebearer::Adjudicator::Position do
       expect(b.to_h["ownership"].keys).to eq(%w[bud stp])
     end
 
-    it "sorts units and dislodged units by province, and standoffs by identifier (AC-2.4)" do
+    it "sorts units and dislodged units by province, and standoffs by identifier" do
       spa = TA::Unit.new(power: :france, type: :fleet, location: L.new(province: :spa, coast: :sc))
       stp = TA::Unit.new(power: :russia, type: :army, location: L.new(province: :stp))
       d_stp = TA::DislodgedUnit.new(unit: stp, attacker_from: :fin, by_convoy: false)
@@ -59,12 +59,12 @@ RSpec.describe Trucebearer::Adjudicator::Position do
       expect(rebuilt.standoffs).to eq(%i[bur ruh tyr])
     end
 
-    it "sorts the ownership it holds, as to_h writes it (AC-2.10)" do
+    it "sorts the ownership it holds, as to_h writes it" do
       built = described_class.new(**fields.merge(ownership: { stp: :russia, bud: :austria, ank: :turkey }))
       expect(built.ownership.keys).to eq(%i[ank bud stp])
     end
 
-    it "rejects a bad map, season, phase or year, naming the value (AC-2.6)" do
+    it "rejects a bad map, season, phase or year, naming the value" do
       refuse(/:classic/, map: :classic)
       refuse(/"modern"/, map: "modern")
       refuse(/"spring"/, season: "spring")
@@ -73,7 +73,7 @@ RSpec.describe Trucebearer::Adjudicator::Position do
       ["1901", 1901.0, nil].each { |bad| refuse(/#{Regexp.escape(bad.inspect)}/, year: bad) }
     end
 
-    it "rejects a list field of the wrong kind (AC-2.6)" do
+    it "rejects a list field of the wrong kind" do
       refuse(/"units"/, units: "none")
       refuse(/\{"power"/, units: [army.to_h])
       refuse(/"dislodged_units"/, dislodged_units: nil)
@@ -85,7 +85,7 @@ RSpec.describe Trucebearer::Adjudicator::Position do
       refuse(/"ownership"/, ownership: [])
     end
 
-    it "rejects bad ownership keys and values (AC-2.7)" do
+    it "rejects bad ownership keys and values" do
       refuse(/"bud"/, ownership: { "bud" => :austria })
       refuse(/:xyz/, ownership: { xyz: :austria })
       refuse(/"austria"/, ownership: { bud: "austria" })
@@ -93,7 +93,7 @@ RSpec.describe Trucebearer::Adjudicator::Position do
       refuse(/:atlantis/, ownership: { bud: :atlantis })
     end
 
-    it "raises ArgumentError for a missing or unknown keyword (AC-1.10)" do
+    it "raises ArgumentError for a missing or unknown keyword" do
       expect { described_class.new(**fields.reject { |k, _| k == :standoffs }) }.to raise_error(ArgumentError)
       expect { described_class.new(**fields.reject { |k, _| k == :dislodged_units }) }.to raise_error(ArgumentError)
       expect { described_class.new(**fields.merge(extra: 1)) }.to raise_error(ArgumentError)
@@ -101,7 +101,7 @@ RSpec.describe Trucebearer::Adjudicator::Position do
   end
 
   describe "#to_h" do
-    it "gives the hash of the interface example, in its key order (AC-2.2)" do
+    it "gives the hash of the interface example, in its key order" do
       expect(valid_hash).to eq(
         "format" => 1, "map" => "classic", "season" => "spring", "year" => 1901, "phase" => "movement",
         "units" => [{ "power" => "austria", "type" => "army", "location" => { "province" => "bud", "coast" => nil } },
@@ -113,7 +113,7 @@ RSpec.describe Trucebearer::Adjudicator::Position do
       expect(described_class.from_h(JSON.parse(JSON.generate(valid_hash)))).to eq(position)
     end
 
-    it "writes only plain data, with string keys all the way down (AC-4.3)" do
+    it "writes only plain data, with string keys all the way down" do
       plain = lambda do |value|
         case value
         when Hash then value.all? { |k, v| k.is_a?(String) && plain.call(v) }
@@ -134,7 +134,7 @@ RSpec.describe Trucebearer::Adjudicator::Position do
                          dislodged_units: [d_army, d_fleet], standoffs: %i[bur tyr])
     end
 
-    it "round-trips positions of every phase through JSON (AC-2.5)" do
+    it "round-trips positions of every phase through JSON" do
       empty = described_class.new(**Board.spring, units: [], ownership: {})
       fall = described_class.new(**Board.spring.merge(season: :fall, phase: :adjustment), units: [army], ownership: { bud: :austria, vie: :austria })
       [position, described_class.new(**retreat_fields), fall, empty].each do |built|
@@ -142,7 +142,7 @@ RSpec.describe Trucebearer::Adjudicator::Position do
       end
     end
 
-    it "refuses a bad shape, naming the key or value (AC-2.8)" do
+    it "refuses a bad shape, naming the key or value" do
       bad = lambda do |changes, pattern|
         expect { described_class.from_h(valid_hash.merge(changes)) }.to raise_error(TA::InvalidInput, pattern)
       end
@@ -171,7 +171,7 @@ RSpec.describe Trucebearer::Adjudicator::Position do
       expect { described_class.from_h("position") }.to raise_error(TA::InvalidInput, /"position"/)
     end
 
-    it "checks the format first, and never accepts a hash for its format alone (AC-4.2, AC-4.5)" do
+    it "checks the format first, and never accepts a hash for its format alone" do
       expect { described_class.from_h(valid_hash.reject { |k, _| k == "format" }) }.to raise_error(TA::InvalidInput, /"format"/)
       [2, 0, "1", 1.0, nil].each do |bad|
         expect { described_class.from_h(valid_hash.merge("format" => bad)) }.to raise_error(TA::InvalidInput, /#{Regexp.escape(bad.inspect)}/)
@@ -179,7 +179,7 @@ RSpec.describe Trucebearer::Adjudicator::Position do
       expect { described_class.from_h(valid_hash.merge("year" => "1901")) }.to raise_error(TA::InvalidInput)
     end
 
-    it "leaves its argument alone, accepts a frozen one, and holds no reference to it (AC-2.9)" do
+    it "leaves its argument alone, accepts a frozen one, and holds no reference to it" do
       parsed = JSON.parse(JSON.generate(valid_hash))
       before = Marshal.load(Marshal.dump(parsed))
       built = described_class.from_h(parsed)
@@ -192,8 +192,8 @@ RSpec.describe Trucebearer::Adjudicator::Position do
     end
   end
 
-  describe "impossible positions (Story 5)" do
-    it "refuses two units in one province, naming it, and lets a dislodged unit share one (AC-5.1)" do
+  describe "impossible positions" do
+    it "refuses two units in one province, naming it, and lets a dislodged unit share one" do
       bur = ->(power) { TA::Unit.new(power: power, type: :army, location: L.new(province: :bur)) }
       refuse(/:bur/, units: [bur.call(:france), bur.call(:germany)], ownership: {})
       stp = [TA::Unit.new(power: :russia, type: :army, location: L.new(province: :stp)), fleet]
@@ -202,12 +202,12 @@ RSpec.describe Trucebearer::Adjudicator::Position do
       expect(described_class.new(**fields.merge(phase: :retreat, dislodged_units: [dislodged]))).to be_a(described_class)
     end
 
-    it "refuses a map other than classic, from new and from from_h (AC-5.5)" do
+    it "refuses a map other than classic, from new and from from_h" do
       refuse(/"modern"/, map: "modern")
       expect { described_class.from_h(valid_hash.merge("map" => "modern")) }.to raise_error(TA::InvalidInput, /"modern"/)
     end
 
-    it "refuses ownership of every province that is not a supply center, and accepts every supply center (AC-5.6)" do
+    it "refuses ownership of every province that is not a supply center, and accepts every supply center" do
       not_centers = Board.provinces - TA::Map.classic.supply_centers
       expect(not_centers.size).to eq(41)
       not_centers.each { |id| refuse(/#{id.inspect}/, ownership: { id => :france }) }
@@ -217,7 +217,7 @@ RSpec.describe Trucebearer::Adjudicator::Position do
       end
     end
 
-    it "refuses standoffs and dislodged units in a movement phase, and allows them later (AC-5.7)" do
+    it "refuses standoffs and dislodged units in a movement phase, and allows them later" do
       refuse(/:movement/, standoffs: [:bur])
       dislodged = TA::DislodgedUnit.new(unit: fleet, attacker_from: :fin, by_convoy: false)
       refuse(/:movement/, dislodged_units: [dislodged], units: [army])
@@ -226,21 +226,21 @@ RSpec.describe Trucebearer::Adjudicator::Position do
       end
     end
 
-    it "refuses an unknown identifier anywhere one is accepted (AC-5.8)" do
+    it "refuses an unknown identifier anywhere one is accepted" do
       refuse(/:xyz/, standoffs: [:xyz])
       refuse(/:xyz/, ownership: { xyz: :austria })
       refuse(/:xyz/, phase: :retreat, standoffs: [:xyz])
       refuse(/:atlantis/, ownership: { bud: :atlantis })
     end
 
-    it "refuses a repeated standoff, and two dislodged units in one province (AC-5.9)" do
+    it "refuses a repeated standoff, and two dislodged units in one province" do
       refuse(/:bur/, phase: :retreat, standoffs: %i[bur bur])
       first = TA::DislodgedUnit.new(unit: fleet, attacker_from: :fin, by_convoy: false)
       second = TA::DislodgedUnit.new(unit: fleet, attacker_from: :nwy, by_convoy: false)
       refuse(/:stp/, phase: :retreat, dislodged_units: [first, second])
     end
 
-    it "refuses each impossible position written as a hash (AC-5.10)" do
+    it "refuses each impossible position written as a hash" do
       dup_unit = valid_hash["units"].first
       cases = {
         "two units in one province" => valid_hash.merge("units" => [dup_unit, dup_unit]),
@@ -259,7 +259,7 @@ RSpec.describe Trucebearer::Adjudicator::Position do
         .to raise_error(TA::InvalidInput, /:stp/)
     end
 
-    it "refuses an impossible change made with #with, and sorts a valid one (AC-5.11, AC-5.12)" do
+    it "refuses an impossible change made with #with, and sorts a valid one" do
       with_standoff = described_class.new(**fields.merge(phase: :retreat, standoffs: [:bur]))
       expect { with_standoff.with(phase: :movement) }.to raise_error(TA::InvalidInput, /:movement/)
       units = [fleet, army]

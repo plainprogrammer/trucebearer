@@ -4,7 +4,7 @@ module Trucebearer
   module Adjudicator
     # Internal: the legal orders of one unit (docs/interface.md `## Legal orders`).
     # It builds only the orders that could possibly be legal (the narrowings N1 to N4 of
-    # spec 012), in the contract's list order, and `Check.reason_for` decides each one. So
+    # docs/algorithm.md, "Legal orders"), in the contract's list order, and `Check.reason_for` decides each one. So
     # the list can never hold an order that TA.check refuses, and the generator applies
     # no other test of its own. In a retreat position it hands the unit to Retreats, which lists
     # the disband and the retreats of a dislodged unit; in an adjustment position it hands the unit

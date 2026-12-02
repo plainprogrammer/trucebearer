@@ -4,7 +4,7 @@ require "json"
 require "trucebearer/adjudicator"
 require_relative "../../support/board"
 
-# TA::Outcome (AC-2.1 to AC-2.5).
+# TA::Outcome.
 RSpec.describe TA::Outcome do
   let(:hold) { O::Hold.new(power: :england, at: :lon) }
   let(:move) { O::Move.new(power: :france, at: :mao, destination: L.new(province: :spa, coast: :nc)) }
@@ -23,7 +23,7 @@ RSpec.describe TA::Outcome do
     described_class.new(order: order, result: result, submitted: submitted, dislodged: dislodged)
   end
 
-  it "builds a frozen value with equal contents equal (AC-2.1)" do
+  it "builds a frozen value with equal contents equal" do
     outcome = build(hold, :held, submitted: false)
     expect(outcome).to be_frozen
     expect(outcome).to eq(build(hold, :held, submitted: false))
@@ -36,7 +36,7 @@ RSpec.describe TA::Outcome do
     expect(described_class.from_h(JSON.parse(JSON.generate(outcome.to_h)))).to eq(outcome)
   end
 
-  it "lists the eleven results in the order of the contract (AC-2.5)" do
+  it "lists the eleven results in the order of the contract" do
     expect(described_class::RESULTS).to eq(%i[void held no_route bounced succeeded unmatched cut given disrupted disbanded ignored])
     line = File.read(File.expand_path("../../../docs/interface.md", __dir__))[/^- `result`: one of .*$/]
     expect(line.scan(/`:(\w+)`/).flatten.map(&:to_sym)).to eq(described_class::RESULTS)
@@ -49,7 +49,7 @@ RSpec.describe TA::Outcome do
           next if result == :void && dislodged
           next if result == :succeeded && dislodged
 
-          it "round-trips with #{result.inspect}, dislodged #{dislodged} (AC-2.2)" do
+          it "round-trips with #{result.inspect}, dislodged #{dislodged}" do
             outcome = build(maker.call, result, dislodged: dislodged)
             rebuilt = described_class.from_h(JSON.parse(JSON.generate(outcome.to_h)))
             expect(rebuilt).to eq(outcome)
@@ -60,14 +60,14 @@ RSpec.describe TA::Outcome do
       end
 
       (described_class::RESULTS - allowed).each do |result|
-        it "refuses #{result.inspect} (AC-2.4)" do
+        it "refuses #{result.inspect}" do
           expect { build(maker.call, result) }.to raise_error(TA::InvalidInput, /#{result}/)
         end
       end
     end
   end
 
-  it "refuses the other impossible outcomes, from new and from from_h (AC-2.4)" do
+  it "refuses the other impossible outcomes, from new and from from_h" do
     impossible = [
       -> { build(hold, :void, dislodged: true) },
       -> { build(move, :void, dislodged: true) },
@@ -80,7 +80,7 @@ RSpec.describe TA::Outcome do
     expect { described_class.from_h(hash) }.to raise_error(TA::InvalidInput, /void/)
   end
 
-  it "refuses a bad hash, naming the key or value (AC-2.3)" do
+  it "refuses a bad hash, naming the key or value" do
     good = build(hold, :held).to_h
     expect { described_class.from_h(good.reject { |key, _| key == "result" }) }.to raise_error(TA::InvalidInput, /result/)
     expect { described_class.from_h(good.merge("extra" => 1)) }.to raise_error(TA::InvalidInput, /extra/)

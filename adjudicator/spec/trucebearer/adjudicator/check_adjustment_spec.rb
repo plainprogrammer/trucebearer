@@ -5,7 +5,7 @@ require_relative "../../support/board"
 require_relative "../../support/adjusting"
 require_relative "../../support/reasons_table"
 
-# TA.check for builds, and for disbands in an adjustment position (Stories 3 and 4 of spec 037).
+# TA.check for builds, and for disbands in an adjustment position.
 RSpec.describe "TA.check in the adjustment phase" do
   def verdict(position, order) = Board.verdict(position, order)
 
@@ -18,7 +18,7 @@ RSpec.describe "TA.check in the adjustment phase" do
     adjustment_board(units: [Board.unit(:france, :army, "par"), Board.unit(:france, :army, "pic")], ownership: { par: :france })
   end
 
-  describe "a legal build (AC-3.1)" do
+  describe "a legal build" do
     it "is legal for an army in an owned empty home center, a fleet on a coast, and a fleet naming a split coast" do
       [bd(:russia, :mos, :army), bd(:russia, :sev, :army), bd(:russia, :sev, :fleet),
        bd(:russia, :stp, :army), bd(:russia, :stp, :fleet, :nc), bd(:russia, :stp, :fleet, :sc)].each do |order|
@@ -27,7 +27,7 @@ RSpec.describe "TA.check in the adjustment phase" do
     end
   end
 
-  describe "one example of each reason (AC-3.2)" do
+  describe "one example of each reason" do
     let(:movement) { Board.position }
     let(:retreat) { TA::Position.from_h(russia.to_h.merge("phase" => "retreat")) }
     let(:balanced) { adjustment_board(units: [Board.unit(:russia, :army, "mos")], ownership: { mos: :russia }) }
@@ -51,7 +51,7 @@ RSpec.describe "TA.check in the adjustment phase" do
     end
   end
 
-  describe "the precedence (AC-3.3)" do
+  describe "the precedence" do
     # Each pair of neighbouring reasons that one build can fail together. Fleet-not-allowed, coast-not-allowed
     # and coast-required are about different unit types and a fleet can't be built inland with a coast, so
     # those three exclude each other and each is pinned by its own example in the table above.
@@ -70,12 +70,12 @@ RSpec.describe "TA.check in the adjustment phase" do
       end
     end
 
-    it "never gives :wrong_phase with another reason (AC-3.3)" do
+    it "never gives :wrong_phase with another reason" do
       expect(verdict(Board.position, bd(:germany, :bel, :fleet))).to eq([:wrong_phase])
     end
   end
 
-  describe "the DATC build cases, one illegal build each (AC-3.4)" do
+  describe "the DATC build cases, one illegal build each" do
     it "gives the reasons the cases need: 6.I.2, 6.I.3, 6.I.4, 6.I.5, 6.I.6 and 6.B.14" do
       expect(verdict(adjustment_board(ownership: { mos: :russia }), bd(:russia, :mos, :fleet))).to eq([:fleet_not_allowed])
       expect(verdict(adjustment_board(units: [Board.unit(:germany, :army, "ber")], ownership: { ber: :germany, war: :germany }),
@@ -90,14 +90,14 @@ RSpec.describe "TA.check in the adjustment phase" do
     end
   end
 
-  it "is occupied by a unit of another power, and by a unit on the other coast (AC-3.6)" do
+  it "is occupied by a unit of another power, and by a unit on the other coast" do
     foreign = adjustment_board(units: [Board.unit(:germany, :army, "mos")], ownership: { mos: :russia, war: :russia })
     expect(verdict(foreign, bd(:russia, :mos, :army))).to eq([:occupied])
     other_coast = adjustment_board(units: [Board.unit(:russia, :fleet, "stp/nc")], ownership: { stp: :russia, mos: :russia })
     expect(verdict(other_coast, bd(:russia, :stp, :fleet, :sc))).to eq([:occupied])
   end
 
-  describe "a build in another phase, and other classes in this one (AC-3.5)" do
+  describe "a build in another phase, and other classes in this one" do
     it "is :wrong_phase in a movement and a retreat position" do
       retreat = TA::Position.from_h(russia.to_h.merge("phase" => "retreat"))
       [Board.position, retreat].each { |position| expect(verdict(position, bd(:russia, :mos, :army))).to eq([:wrong_phase]) }
@@ -112,13 +112,13 @@ RSpec.describe "TA.check in the adjustment phase" do
     end
   end
 
-  describe "a disband in an adjustment position (Story 4)" do
-    it "is legal for a unit of a power with disbands due (AC-4.1)" do
+  describe "a disband in an adjustment position" do
+    it "is legal for a unit of a power with disbands due" do
       expect(verdict(france, db(:france, :par))).to eq([])
       expect(verdict(france, db(:france, :pic))).to eq([])
     end
 
-    it "gives the four reasons in the order of the table (AC-4.2)" do
+    it "gives the four reasons in the order of the table" do
       expect(ReasonsTable.row("Disband (adjustment)")).to eq(%i[no_such_unit foreign_unit no_disbands_due])
       expect(verdict(Board.position(Board.unit(:france, :army, "par")), db(:france, :par))).to eq([:wrong_phase])
       expect(verdict(france, db(:france, :gol))).to eq([:no_such_unit])
@@ -130,19 +130,19 @@ RSpec.describe "TA.check in the adjustment phase" do
       expect(verdict(balanced, db(:germany, :par))).to eq([:foreign_unit])
     end
 
-    it "is judged as spec 036 says in a retreat position, and a unit of units is :no_such_unit there (AC-4.2)" do
+    it "is judged by the retreat rule in a retreat position, and a unit of units is :no_such_unit there" do
       retreat = TA::Position.from_h(france.to_h.merge("phase" => "retreat"))
       expect(verdict(retreat, db(:france, :par))).to eq([:no_such_unit])
     end
 
-    it "looks at one order only: the DATC 6.J.1 orders are each legal alone, the missing unit is not (AC-4.3)" do
+    it "looks at one order only: the DATC 6.J.1 orders are each legal alone, the missing unit is not" do
       expect(verdict(france, db(:france, :pic))).to eq([])
       expect(verdict(france, db(:france, :par))).to eq([])
       expect(verdict(france, db(:france, :gol))).to eq([:no_such_unit])
     end
   end
 
-  it "refuses a value that isn't an order of the nine classes, and a position that isn't a Position (AC-3.8)" do
+  it "refuses a value that isn't an order of the nine classes, and a position that isn't a Position" do
     expect { TA.check(russia, nil) }.to raise_error(TA::InvalidInput, /nine/)
     expect { TA.check(russia, "build") }.to raise_error(TA::InvalidInput, /nine/)
     expect { TA.check(nil, bd(:russia, :mos, :army)) }.to raise_error(TA::InvalidInput, /position/)

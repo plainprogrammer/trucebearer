@@ -5,7 +5,7 @@ require_relative "random_convoy_boards"
 require_relative "retreating"
 
 # Seeded retreat-phase positions with random orders, for the agreement and reference specs
-# (Stories 4 and 7 of spec 036).
+#.
 module RetreatBoards
   MAP = TA::Map.classic
   POWERS = MAP.powers.map(&:id).freeze

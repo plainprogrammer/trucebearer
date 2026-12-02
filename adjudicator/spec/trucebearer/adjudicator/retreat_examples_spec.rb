@@ -4,7 +4,7 @@ require "json"
 require "trucebearer/adjudicator"
 require_relative "../../support/board"
 
-# Every Ruby example in docs/interface.md under "## Retreats" (AC-9.1), built as the document builds it.
+# Every Ruby example in docs/interface.md under "## Retreats", built as the document builds it.
 RSpec.describe "docs/interface.md examples: retreats" do
   let(:vienna) do
     TA::Position.new(map: "classic", season: :spring, year: 1901, phase: :movement, ownership: {},

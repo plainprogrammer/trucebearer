@@ -5,7 +5,7 @@ require_relative "../../support/datc"
 require_relative "../../support/reference"
 require_relative "../../support/random_convoy_boards"
 
-# Szykman's rule for convoy paradoxes (docs/specs/039-convoy-paradoxes/spec.md): the fleets of
+# Szykman's rule for convoy paradoxes (docs/algorithm.md, "Convoy paradoxes"): the fleets of
 # the paradox loop are treated as holds, so their armies lose that route. The twelve DATC
 # cases that pin the results are run in spec/datc/datc_adjudicate_spec.rb; this file tests
 # the rule's own behavior on boards built from them.
@@ -28,7 +28,7 @@ RSpec.describe "TA.adjudicate: convoy paradoxes" do
 
   def placed(units) = units.map { |unit| [unit.power, unit.type] }.tally
 
-  it "sets the flag, turns the fleet into a hold and gives it :disrupted, dislodged or not (AC-2.1)" do
+  it "sets the flag, turns the fleet into a hold and gives it :disrupted, dislodged or not" do
     survives = run(kase("6.F.16"))
     expect(survives.paradox).to be(true)
     expect([result_at(survives, :eng).result, result_at(survives, :eng).dislodged]).to eq([:disrupted, false])
@@ -36,25 +36,25 @@ RSpec.describe "TA.adjudicate: convoy paradoxes" do
     expect([result_at(dislodged, :eng).result, result_at(dislodged, :eng).dislodged]).to eq([:disrupted, true])
   end
 
-  it "keeps the convoy order of a fleet that carries a core move but that no move of the loop attacks (AC-2.2)" do
+  it "keeps the convoy order of a fleet that carries a core move but that no move of the loop attacks" do
     result = run(kase("6.F.28"))
     expect(%i[nao bar].map { |province| result_at(result, province).result }).to eq(%i[given given])
     expect(%i[bot bal nth eng nwg mao].map { |province| result_at(result, province).result }).to all(eq(:disrupted))
   end
 
-  it "resolves two separate loops in one adjudication (AC-2.3)" do
+  it "resolves two separate loops in one adjudication" do
     result = run(kase("6.F.27"))
     expect([result_at(result, :nth).result, result_at(result, :nth).dislodged]).to eq([:disrupted, false])
     expect([result_at(result, :ion).result, result_at(result, :ion).dislodged]).to eq([:disrupted, true])
   end
 
-  it "leaves a convoy that is not part of the loop alone (AC-1.5)" do
+  it "leaves a convoy that is not part of the loop alone" do
     result = run(kase("6.F.15"))
     expect(result_at(result, :naf).result).to eq(:succeeded)
     expect(%i[iri mao].map { |province| result_at(result, province).result }).to eq(%i[given given])
   end
 
-  it "gives a paradox the same outcomes as when a disjoint region is adjudicated alone (AC-2.4)" do
+  it "gives a paradox the same outcomes as when a disjoint region is adjudicated alone" do
     base = kase("6.F.14")
     far = [Board.unit(:austria, :army, "vie"), Board.unit(:austria, :army, "bud"), Board.unit(:russia, :army, "gal"),
            Board.unit(:turkey, :army, "bul")]
@@ -80,7 +80,7 @@ RSpec.describe "TA.adjudicate: convoy paradoxes" do
   # The seeded boards never need a second round, so the choice of loops is tested on graphs built
   # by hand: a loop that waits, directly or through another decision, on another loop that holds a
   # route decision is left for a later round, and a loop with no route decision never blocks one.
-  describe "which loops are the core (spec 039, \"Which fleets: the loop\")" do
+  describe "which loops are the core (docs/algorithm.md, \"Convoy paradoxes\", \"Which fleets: the loop\")" do
     let(:resolver) { TA.const_get(:Resolver).allocate }
     let(:first_move) { [:move, :a] }
     let(:first_route) { [:route, :a] }
@@ -122,7 +122,7 @@ RSpec.describe "TA.adjudicate: convoy paradoxes" do
     end
   end
 
-  it "adjudicates a position of 34 units with a paradox and convoys in under a second (AC-5.5)" do
+  it "adjudicates a position of 34 units with a paradox and convoys in under a second" do
     base = kase("6.F.28")
     extra = [[:italy, :army, "rom"], [:italy, :army, "ven"], [:italy, :fleet, "nap"], [:austria, :army, "vie"],
              [:austria, :army, "bud"], [:austria, :fleet, "tri"], [:turkey, :army, "con"], [:turkey, :fleet, "ank"]]
@@ -135,7 +135,7 @@ RSpec.describe "TA.adjudicate: convoy paradoxes" do
     expect(result.paradox).to be(true)
   end
 
-  it "reaches the empty-core branch on no seeded board (AC-5.6) and counts the rounds (AC-3.6)" do
+  it "reaches the empty-core branch on no seeded board and counts the rounds" do
     rounds = Hash.new(0)
     boards = Array.new(500) { |i| RandomConvoyBoards.board(Random.new(15_000 + i)) } +
              Array.new(150) { |i| Random.new(34_000 + i).then { |rng| RandomConvoyBoards.board(rng, size: rng.rand(13..34)) } }

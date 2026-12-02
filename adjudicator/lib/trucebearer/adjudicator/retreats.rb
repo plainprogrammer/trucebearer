@@ -2,7 +2,7 @@
 
 module Trucebearer
   module Adjudicator
-    # Internal: the retreat rule (docs/interface.md `## Retreats`, spec 036). One place decides
+    # Internal: the retreat rule (docs/interface.md `## Retreats`). One place decides
     # whether a dislodged unit may go to a location: `destination_reason`. The options, the
     # check of a Retreat order and the list of legal orders all use it, so they can't disagree.
     module Retreats

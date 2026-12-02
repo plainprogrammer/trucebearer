@@ -3,13 +3,13 @@
 require "trucebearer/adjudicator"
 require_relative "../../support/adjudicating"
 
-# Convoys in TA.adjudicate (spec 015, Stories 2 to 5): routes, disruption, the results of
+# Convoys in TA.adjudicate : routes, disruption, the results of
 # convoy orders, by_convoy, circular movement with convoys and the paradox flag. The DATC cases
 # are in spec/datc/; this file holds the small hand-built positions that show one rule each.
 RSpec.describe "TA.adjudicate: convoys" do
   let(:england) { [u(:england, :army, "lon"), u(:england, :fleet, "nth")] }
 
-  describe "routes (AC-2.1 to AC-2.5)" do
+  describe "routes" do
     it "carries an army across a chain of fleets that all give matching convoy orders" do
       units = [u(:england, :army, "lon"), u(:england, :fleet, "eng")]
       result = run(units, [mv(:england, :lon, "bel"), cv(:england, :eng, :lon, :bel)])
@@ -48,7 +48,7 @@ RSpec.describe "TA.adjudicate: convoys" do
     end
   end
 
-  describe "disruption (AC-3.1 to AC-3.5)" do
+  describe "disruption" do
     let(:units) { england + [u(:germany, :fleet, "ska"), u(:germany, :fleet, "hel")] }
     let(:convoy) { [mv(:england, :lon, "hol"), cv(:england, :nth, :lon, :hol)] }
 
@@ -73,7 +73,7 @@ RSpec.describe "TA.adjudicate: convoys" do
       expect(holds.outcomes[1].dislodged).to be(true)
     end
 
-    it "does not let the result of a convoy depend on the army's fate (AC-3.5)" do
+    it "does not let the result of a convoy depend on the army's fate" do
       free = run(units, convoy)
       stopped = run(units + [u(:france, :army, "hol")], convoy + [hd(:france, :hol)])
       expect(results(free, 2)).to eq(%i[succeeded given])
@@ -97,7 +97,7 @@ RSpec.describe "TA.adjudicate: convoys" do
     end
   end
 
-  describe "swaps and circles with convoys (AC-2.6, AC-4.1)" do
+  describe "swaps and circles with convoys" do
     it "swaps two armies when one goes by convoy, which is not a head-to-head battle (6.G.1)" do
       units = [u(:england, :army, "nwy"), u(:england, :fleet, "ska"), u(:russia, :army, "swe")]
       result = run(units, [mv(:england, :nwy, "swe"), cv(:england, :ska, :nwy, :swe), mv(:russia, :swe, "nwy")])
@@ -119,7 +119,7 @@ RSpec.describe "TA.adjudicate: convoys" do
     end
   end
 
-  describe "convoy paradoxes (AC-5.1 to AC-5.6)" do
+  describe "convoy paradoxes" do
     let(:paradox_units) { [u(:england, :fleet, "lon"), u(:england, :fleet, "wal"), u(:france, :army, "bre"), u(:france, :fleet, "eng")] }
     let(:paradox_orders) do
       [mv(:england, :wal, "eng"), sm(:england, :lon, :wal, :eng), mv(:france, :bre, "lon"), cv(:france, :eng, :bre, :lon)]

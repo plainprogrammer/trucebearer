@@ -8,14 +8,14 @@ RSpec.describe Trucebearer::Adjudicator::DislodgedUnit do
   let(:serbian_army) { TA::Unit.new(power: :austria, type: :army, location: L.new(province: :ser)) }
   let(:dislodged) { described_class.new(unit: serbian_army, attacker_from: :bul, by_convoy: false) }
 
-  it "keeps its fields, is frozen, and equals one with the same contents (AC-1.6)" do
+  it "keeps its fields, is frozen, and equals one with the same contents" do
     expect([dislodged.unit, dislodged.attacker_from, dislodged.by_convoy]).to eq([serbian_army, :bul, false])
     expect(dislodged).to be_frozen
     expect(dislodged).to eq(described_class.new(unit: serbian_army, attacker_from: :bul, by_convoy: false))
     expect(dislodged.hash).to eq(described_class.new(unit: serbian_army, attacker_from: :bul, by_convoy: false).hash)
   end
 
-  it "gives the hash form of the interface example, with no format (AC-1.6)" do
+  it "gives the hash form of the interface example, with no format" do
     expect(dislodged.to_h).to eq(
       "unit" => { "power" => "austria", "type" => "army", "location" => { "province" => "ser", "coast" => nil } },
       "attacker_from" => "bul", "by_convoy" => false
@@ -23,7 +23,7 @@ RSpec.describe Trucebearer::Adjudicator::DislodgedUnit do
     expect(dislodged.to_h.keys).to eq(%w[unit attacker_from by_convoy])
   end
 
-  it "round-trips for both by_convoy values and an attacker from every province (AC-1.7)" do
+  it "round-trips for both by_convoy values and an attacker from every province" do
     Board.provinces.each do |from|
       [true, false].each do |convoy|
         built = described_class.new(unit: serbian_army, attacker_from: from, by_convoy: convoy)
@@ -32,7 +32,7 @@ RSpec.describe Trucebearer::Adjudicator::DislodgedUnit do
     end
   end
 
-  it "rejects a bad unit, attacker or by_convoy, naming the value (AC-1.8)" do
+  it "rejects a bad unit, attacker or by_convoy, naming the value" do
     expect { described_class.new(unit: { "power" => "austria" }, attacker_from: :bul, by_convoy: false) }.to raise_error(TA::InvalidInput, /austria/)
     ["bul", L.new(province: :bul), nil, :xyz].each do |bad|
       expect { described_class.new(unit: serbian_army, attacker_from: bad, by_convoy: false) }
@@ -44,7 +44,7 @@ RSpec.describe Trucebearer::Adjudicator::DislodgedUnit do
     end
   end
 
-  it "rejects a bad hash, naming the key or value (AC-1.9)" do
+  it "rejects a bad hash, naming the key or value" do
     valid = dislodged.to_h
     expect { described_class.from_h(valid.merge("attacker_from" => :bul)) }.to raise_error(TA::InvalidInput, /:bul/)
     expect { described_class.from_h(valid.merge("attacker_from" => { "province" => "spa", "coast" => "nc" })) }.to raise_error(TA::InvalidInput, /"coast" => "nc"/)
@@ -56,11 +56,11 @@ RSpec.describe Trucebearer::Adjudicator::DislodgedUnit do
     expect { described_class.from_h("nope") }.to raise_error(TA::InvalidInput, /"nope"/)
   end
 
-  it "raises ArgumentError for a missing keyword (AC-1.10)" do
+  it "raises ArgumentError for a missing keyword" do
     expect { described_class.new(unit: serbian_army, attacker_from: :bul) }.to raise_error(ArgumentError)
   end
 
-  it "leaves the hash it is given alone, accepts a frozen one, and holds no reference to it (AC-2.9)" do
+  it "leaves the hash it is given alone, accepts a frozen one, and holds no reference to it" do
     parsed = JSON.parse(JSON.generate(dislodged.to_h))
     before = Marshal.load(Marshal.dump(parsed))
     built = described_class.from_h(parsed)
