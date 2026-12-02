@@ -83,8 +83,8 @@ RSpec.describe "Pointers from code and tests to the system documents" do
     problems = []
     (behavior_docs.map { |name| behavior.join("#{name}.md") }).each do |path|
       File.read(path).scan(/`([a-z-]+\.md)`, "([^"\n]+)"/) do |file, heading|
-        target = behavior.join(file)
-        if !target.exist?
+        target = [ behavior.join(file), docs.join(file) ].find(&:exist?)
+        if target.nil?
           problems << "#{path.basename} names #{file}, which does not exist"
         elsif !headings.call(target).include?(heading)
           problems << "#{path.basename} names the heading #{heading.inspect}, which #{file} does not have"

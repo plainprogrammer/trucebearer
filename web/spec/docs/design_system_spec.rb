@@ -37,7 +37,7 @@ RSpec.describe "The design-system document (AC-9.1, 9.2)" do
     %w[join_code_text qr_card power_tiles].each { |helper| expect(doc).to include(helper) }
   end
 
-  it "lists the three components of Issue 22 as built, with their classes and partials (spec 022 AC-8.5)" do
+  it "lists the three components of Issue 22 as built, with their classes and partials" do
     %w[.phase-header .banner .confirm].each do |klass|
       line = doc.lines.find { |l| l.include?("`#{klass}`") && l.include?("#22") && l.match?(/built/i) }
       expect(line).not_to be_nil, "no catalog line names #{klass} with #22 and built"
@@ -70,7 +70,7 @@ RSpec.describe "The design-system document (AC-9.1, 9.2)" do
     expect(line).to include("seat_status").and include("shared/_seat_status").and include("phases/_status")
   end
 
-  it "lists the results parts of Issue 25 as built, with their classes and partials (spec 025 AC-8.1)" do
+  it "lists the results parts of Issue 25 as built, with their classes and partials" do
     %w[.result-row .outcome-tag .result-group].each do |klass|
       line = doc.lines.find { |l| l.include?("`#{klass}`") && l.include?("#25") && l.match?(/built/i) }
       expect(line).not_to be_nil, "no catalog line names #{klass} with #25 and built"
@@ -100,7 +100,7 @@ RSpec.describe "The design-system document (AC-9.1, 9.2)" do
     expect(doc).not_to include("Revisit it when sign-in (#42) lands")
   end
 
-  it "lists the adjustment counter of Issue 46 as built, and the parts it shares as used by retreats, builds and disbands (spec 046 AC-8.2)" do
+  it "lists the adjustment counter of Issue 46 as built, and the parts it shares as used by retreats, builds and disbands" do
     line = doc.lines.find { |l| l.include?("`.adjust-count`") && l.include?("#46") && l.match?(/built/i) }
 
     expect(line).not_to be_nil, "no catalog line names .adjust-count with #46 and built"
@@ -113,7 +113,7 @@ RSpec.describe "The design-system document (AC-9.1, 9.2)" do
     end
   end
 
-  it "lists the changed marker of Issue 47 as built, with its partial (spec 047 AC-9.2)" do
+  it "lists the changed marker of Issue 47 as built, with its partial" do
     line = doc.lines.find { |l| l.include?("`.changed-marker`") && l.include?("#47") && l.match?(/built/i) }
 
     expect(line).not_to be_nil, "no catalog line names .changed-marker with #47 and built"
@@ -121,7 +121,7 @@ RSpec.describe "The design-system document (AC-9.1, 9.2)" do
     expect(doc.lines.find { |l| l.include?("`.changed-marker`") && l.match?(/\| #47\s*\|\s*$/) }).to be_nil # no longer a row of the 1.0 table
   end
 
-  it "lists the timeline, the event log and the supply-center table of Issue 50 as built, with their partials (spec 050 AC-9.2)" do
+  it "lists the timeline, the event log and the supply-center table of Issue 50 as built, with their partials" do
     {
       "`.timeline`" => "histories/_timeline", "`.event-log`" => "histories/_event_log", "`.sc-table`" => "shared/_standings"
     }.each do |klass, partial|
@@ -144,7 +144,7 @@ RSpec.describe "The design-system document (AC-9.1, 9.2)" do
     expect(doc.lines.find { |l| l.include?("Drift check") && l.include?("designed with decision #35") }).to be_nil
   end
 
-  it "says the seat state \"Nothing to do\" is a word with no glyph (spec 046 AC-8.2)" do
+  it "says the seat state \"Nothing to do\" is a word with no glyph" do
     seat_status = doc.lines.find { |l| l.include?("`.seat-status`") && l.include?("#24") }
     expect(seat_status).to include("Nothing to do").and include("no glyph")
 
@@ -152,7 +152,7 @@ RSpec.describe "The design-system document (AC-9.1, 9.2)" do
     expect(glyphs).to include("Nothing to do").and include("no glyph")
   end
 
-  it "lists the absent seat state of Issue 48 as built, with four states in the seat status row, and says where the absent glyph is drawn (spec 048 AC-6.2)" do
+  it "lists the absent seat state of Issue 48 as built, with four states in the seat status row, and says where the absent glyph is drawn" do
     line = doc.lines.find { |l| l.include?("`.seat-status__absent`") && l.include?("#48") && l.match?(/built/i) }
 
     expect(line).not_to be_nil, "no catalog line names .seat-status__absent with #48 and built"
@@ -168,7 +168,7 @@ RSpec.describe "The design-system document (AC-9.1, 9.2)" do
     expect(absent).not_to include("no page draws it yet")
   end
 
-  it "lists the absence note of Issue 48 as built markup with no rule of its own (spec 048 D6)" do
+  it "lists the absence note of Issue 48 as built markup with no rule of its own" do
     line = doc.lines.find { |l| l.include?("`.absence-note`") && l.include?("#48") && l.match?(/built/i) }
 
     expect(line).not_to be_nil, "no catalog line names .absence-note with #48 and built"
