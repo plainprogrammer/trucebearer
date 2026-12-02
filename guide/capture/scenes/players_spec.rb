@@ -138,6 +138,36 @@ RSpec.describe "Guide: players, after the reveal", type: :system do
     cam.shot("Choose what to build", hold: 2.2)
   end
 
+  it "06 flags the board" do
+    france = game.take_seat!("france")
+    using_session(:host) do
+      phone!
+      sign_in_as_host(started)
+      visit "/games/#{id}/host"
+      expect(page).to have_css("turbo-cable-stream-source[connected]", count: 3, visible: :all, wait: 5)
+    end
+    cam = camera("06-flag")
+    using_session(:france) do
+      phone!
+      visit "/games/#{id}/seat-link?token=#{france.last}"
+      visit "/games/#{id}"
+      check = find("section.board-check")
+      cam.shot("Check your units against the pieces on the table", scroll_to: check, hold: 2.2)
+      note = find_field("What looks wrong? (optional)")
+      note.fill_in(with: "My fleet is in Gascony, not Brest")
+      cam.shot("Something's off? Say what, if you like", scroll_to: note)
+      button = find_button("This doesn't match the table")
+      cam.tap(button, "Tell the host", hold: 1.4) { button.click }
+      expect(page).to have_css(".banner--info", text: "You told the host at")
+      execute_script("document.querySelector('.banner--info').scrollIntoView({block: 'center'})")
+    end
+    using_session(:host) do
+      expect(page).to have_css(".drift-flag .banner--warning", text: "France says the board doesn't match the table", wait: 5)
+      execute_script("document.querySelector('.drift-flag').scrollIntoView({block: 'center'})")
+    end
+    cam.pair("The host sees it right away, with your note", left: :france, right: :host, hold: 3.2)
+  end
+
   it "07 keeps the seat with an account" do
     cam = camera("07-claim")
     phone!
