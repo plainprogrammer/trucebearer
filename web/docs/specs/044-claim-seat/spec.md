@@ -1,7 +1,7 @@
 # Feature 044: Claim a guest seat with an account
 
 **Status:** Approved
-**Version:** 1.0.1
+**Version:** 1.1.0
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 **Issue:** #44 ("A guest can claim their seat with an account, so the seat follows them across devices and sessions")
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.1.0 | 2026-12-01 | Amended by spec 181 (claimed seats on the home page, #181), at the maintainer's request; this reverses D12 and its Non-Goal. **D12:** rewritten: the home page lists the games the signed-in account holds a claimed seat in, with no cookie, through one more source of `ResumableGames`; the two cookie cases of AC-8.2 stand. **AC-8.1:** reversed. **FR-5:** rewritten. The Non-Goal about "a list of every game an account was ever in", the Known-limits line and the Out-of-Scope line about the home page are removed or narrowed. Nothing else changes |
 | 1.0.1 | 2026-12-01 | Patch at planning: #43 built the return path as a concern, `SignInReturn` (its spec 043 D12): an encrypted, httponly, lax cookie `sign_in_return`, 30 minutes, set only by server code and never from a parameter; accepted targets are whole-string patterns, `/games/<12 letters and digits>` registered for this Issue; all three sign-in routes use it once after success. So the signed-out control is a button that posts to the claim route, and the route stores the game's own path through the concern and redirects to `/sign-in` (D2, D3, D4, Words, AC-6.1, AC-6.2, FR-6). This Issue stores and never reads. No other behaviour changes |
 | 1.0.0 | 2026-12-01 | Approved at Gate A by the coordinator under the maintainer's delegation, after two Fable reviews; no text change besides this row, the status and the version |
 | 0.3.0 | 2026-12-01 | Changed after the second Fable review (verdict: changes required, 2 blocking, 9 non-blocking; all taken).<br>• **B1:** the home page is reached by the fallback only for a game a cookie names, in two cases that have criteria (D12, AC-8.2).<br>• **B2:** D4 states the shape of the return path this Issue needs from #43, and Needs lists #43 and #174.<br>• Non-blocking: stranger cleanup wording (D5, AC-2.6); the reissue clear is unconditional (D7); the email exception in Security; refusal shapes and precedence; `no_store` criteria; AC-1.4 split; the amendment list; query wording; the forced-login case (Security) |
@@ -44,7 +45,7 @@ Claiming is a choice the guest makes after they are already playing. Joining and
 - Claiming a seat without holding its cookie: an account alone never takes a guest seat (D2).
 - Notifying a player that a reissue ended their claim (Known limits).
 - Changing a seat's token, orders, submissions, reissue or step-in rules, except where this spec says so (D7, D10).
-- A list of every game an account was ever in, on the home page or anywhere but the account page's seat list. "Your games" for hosts is #43 (D12).
+- A list of every game an account was ever in, anywhere but the account page's seat list and the home page's list of the games it holds a claimed seat in (spec 181). "Your games" for hosts is #43.
 
 ## Users and Context
 
@@ -77,7 +78,7 @@ Claiming is a choice the guest makes after they are already playing. Joining and
 
 **D11. What anyone but the owner sees.** The account holder sees their own claim on the seat page (D3) and the account page (D15). No other person sees anything of the account: not its email, its display name, or its presence; the one exception is the signed-in viewer's own email in the offer (D3). The seat page of a claimed seat to a viewer who is not that account says that an account holds it and offers nothing; the host's reissue page says the seat is claimed. Spec 042 D1 said where #44 shows the account's name was this Issue's decision: it is shown nowhere beyond the account page. Spec 042 is amended (AC-10.4).
 
-**D12. The home page.** The home page still finds a game only by a cookie name (spec 028 D2), and `ResumableGames` is not edited. It asks `seat_of` about each game a cookie names, so the fallback of D5 reaches it in two cases and no more: a game named by a stale `seat_<id>` cookie whose account holds the seat is listed as the account's seat, and a game named by the host cookie alone is listed with the power of the host's own seat when the account holds it. A game the browser has no cookie of is never listed by the account. Where a new device finds a claimed seat is the account page's "Your seats" with its "Open" link (D15). Claimed seats on the home page without a cookie are left to a later Issue, and #43's work on that list is not waited for.
+**D12. The home page.** The home page lists a game for a signed-in account that holds a seat in it by claim, whether or not the browser holds any cookie of that game: one more source of `ResumableGames` (spec 181 D1). The two cases of the fallback of D5 also stand: a game named by a stale `seat_<id>` cookie whose account holds the seat is listed as the account's seat, and a game named by the host cookie alone is listed with the power of the host's own seat when the account holds it. A game is one card however it is found. The account page's "Your seats" with its "Open" link (D15) is another way to the seat.
 
 **D13. Order secrecy is unchanged.** No new page shows an order. The seat's pages show the same content to the account-opened seat as to the cookie-opened one (D5), the host sees none before the reveal, and every new route is classified in `spec/support/secrecy_routes.rb` (`shows: :none`), so the secrecy sweeps cover it. The boundary spec (`rules_engine_boundary_spec.rb`) is untouched, because nothing here names the gem.
 
@@ -171,7 +172,7 @@ As a player, I want to sign in on another phone and be in my seat, so that I nee
 
 ### Story 8: The home page
 
-- [ ] **AC-8.1** Given a signed-in browser with no cookie of a game its account holds a seat in When the home page is drawn Then that game is not listed, and the account page's "Open" is how the seat is reached (D12, D15)
+- [ ] **AC-8.1** Given a signed-in browser with no cookie of a game its account holds a seat in When the home page is drawn Then that game is listed under "Your games" as the account's seat, and the account page's "Open" is another way to it (D12, D15; spec 181 AC-1.1)
 - [ ] **AC-8.2** Given a stale `seat_<id>` cookie of a game whose seat the signed-in account holds When the home page is drawn Then the game is listed as the account's seat; and Given only the host cookie of a game whose host seat the account holds Then the card shows the host's own power; and Given the same browsers signed out Then neither shows a seat
 
 
@@ -207,7 +208,7 @@ A migration adds `seats.account_id` (nullable, a foreign key) and a unique index
 One partial is the callout's only writer, with the five states; the seat page renders it, the stepped-in page and the host page do not (D3). The account page's "Your seats" and the release confirmation (`GET /account/seats/:public_id/release`, `DELETE /account/seats/:public_id`) read the account's own seats only, and the reissue confirmation, the release confirmation and the account page are `no_store`.
 
 ### FR-5: The home page
-`ResumableGames` is not edited; it reads `seat_of` as it does today, so the two cases of D12 follow from FR-2.
+`ResumableGames` lists a game for the signed-in account's claimed seat through its own source (spec 181 FR-1 to FR-3); the two cookie cases of D12 follow from FR-2.
 
 ### FR-6: The sign-in path
 The signed-out button posts to the claim route, which stores the game's page through #43's `SignInReturn` and redirects to sign-in (D4). The accepted-target rules and the one-time use are #43's.
@@ -260,7 +261,6 @@ Every sentence is in the Words table. Every new route is classified in `spec/sup
 - Someone holding the phone can claim its seat in one tap, and the player has no control that removes a claim they did not make. The remedy is the host's reissue, which also deletes the seat's saved orders (spec 022 D9). The offer names the account to make the tap less blind. A later Issue may let the cookie's holder remove a claim.
 - In an over game a reissue is refused (spec 046 AC-7.5), so a claim there ends only by release.
 - A seat page opened by account and left open keeps its stream subscriptions after the account signs out, as a cookie page does after a reissue today; the next request is refused.
-- The home page lists a claimed seat only for a game a cookie of the browser names (D12).
 
 ## Open Questions
 
@@ -274,7 +274,6 @@ Every sentence is in the Words table. Every new route is classified in `spec/sup
 ## Out of Scope (Future Considerations)
 
 - Requiring hosts to sign in, retiring the host link, and "Your games" (#43).
-- Claimed seats on the home page (D12).
 - Letting the cookie's holder remove a claim made by someone else (Known limits).
 - Telling a player that a reissue ended their claim.
 - A host-side list of which seats are claimed.

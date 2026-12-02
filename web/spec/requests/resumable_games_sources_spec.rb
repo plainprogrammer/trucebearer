@@ -1,7 +1,7 @@
 require "rails_helper"
 
-# Spec 043 AC-6.8, D6: the home list is built from the names in ResumableGames::SOURCES, so a later source (#44's claimed seats) is one
-# more name. The spec adds a second source the way that Issue will: a private method on the controller, named in the list.
+# Spec 043 AC-6.8, D6: the home list is built from the names in ResumableGames::SOURCES, so a source is one more name. The claimed seats
+# are the third source (spec 181); the spec adds a fourth, test-only one the same way: a private method on the controller, named in the list.
 RSpec.describe "The sources of the resumable games", type: :request do
   # What the extra source answers in the example that sets it: rows of [game, host, seat], as every source answers. The module that
   # defines the source is prepended once; it is only called while an example has stubbed the list of names.
@@ -22,8 +22,8 @@ RSpec.describe "The sources of the resumable games", type: :request do
 
   def hrefs(phone) = Nokogiri::HTML5(phone.response.body).css("a.game-card").map { |card| card["href"] }
 
-  it "names the account and the cookie sources, and the extra one is last" do
-    expect(ResumableGames::SOURCES).to eq(%i[cookie_games account_games extra_games])
+  it "names the cookie, account and claimed-seat sources, and the extra one is last" do
+    expect(ResumableGames::SOURCES).to eq(%i[cookie_games account_games claimed_games extra_games])
   end
 
   it "merges the entries of a second source with the others, newest first and one card per game" do

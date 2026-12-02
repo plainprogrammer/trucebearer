@@ -1,7 +1,7 @@
 # Feature 028: Resume a game in a later session
 
 **Status:** Approved
-**Version:** 1.4.0
+**Version:** 1.5.0
 **Created:** 2026-11-26
 **Last Updated:** 2026-12-01
 **Issue:** #28
@@ -13,6 +13,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.5.0 | 2026-12-01 | Amended by spec 181 (claimed seats on the home page, #181). **D2:** the account's claimed seats are one more source of the list, so a game with no cookie of the browser is listed when the signed-in account holds a seat in it by claim (step 2), and a signed-in browser makes a fixed number of further queries (step 4); `seat_of` still answers the cookie first. **AC-3.7:** the bound of three queries is for a browser that is not signed in. Nothing else changes |
 | 1.4.0 | 2026-12-01 | Amended by spec 044 (claiming a guest seat, #44). **D2:** the check that verifies each game, `seat_of`, also answers by the account's claim, in two cases only (a stale seat cookie of a game whose seat the account holds, and a host cookie alone when the account holds the host's seat); `ResumableGames` is not edited, and no game is found by the account alone | 
 | 1.3.0 | 2026-12-01 | Amended by spec 043 (host accounts, #43).<br>• **D5:** the host link's redirect after a verified link applies to the account that hosts the game; the old link no longer sets a cookie.<br>• **D6:** the list's host source is the account: a signed-in account lists every game it hosts, marked "You host this game", on any phone and without a cookie.<br>• **D10:** a legacy `host_<id>` cookie lists a claim only (a card under "Claim your games" that links to the claim page), never a game to play (spec 043 D5, D6, D10). |
 | 1.2.0 | 2026-11-30 | Amended by spec 046 (retreats and adjustments, #46).<br>• **D1 (the card's link) and the list of games (AC-7.6 of spec 046):** a game that is over (a solo victory leaves no open phase) stays listed on the home page, and its card shows the last phase's header; its link leads to a page that says "Game over". Every page draws `Game#current_phase`, which is the open phase or, for an over game, the last phase. Everything else stands. |
@@ -66,9 +67,9 @@ The coordinator or maintainer may choose (b) at Gate A; it changes D1 and Story 
 **D2. Finding a browser's games: read the cookie names, verify each, show only what verifies.** Cookies are named `host_<public_id>` and `seat_<public_id>` (spec 021 FR-2). The home page:
 
 1. Takes the names from the request's cookies that match `\A(?:host|seat)_(…)\z`, where the id part must match `GameAccess::PUBLIC_ID_SHAPE` (read from the existing constant, not copied), and no others (`step_in_<id>` is not a game cookie; any other name is ignored). It examines the first 40 distinct ids in the order the request sent them and ignores the rest, because a browser holds two cookies per game and keeps only a few hundred cookies per site.
-2. (Since spec 044: `seat_of` also answers the seat the signed-in account claimed, so a game a cookie names is listed as the account's seat when the cookie fails verification but the account holds the seat; a game with no cookie of the browser is never listed by the account.) Loads the games with those public ids, and their seats, which `host_seat` and `seat_for` read: two queries, and nothing else.
+2. (Since spec 044: `seat_of` also answers the seat the signed-in account claimed, so a game a cookie names is listed as the account's seat when the cookie fails verification but the account holds the seat; a game with no cookie of the browser is listed too when the signed-in account holds a seat in it by claim, through one more source of the list (spec 181 D1).) Loads the games with those public ids, and their seats, which `host_seat` and `seat_for` read: two queries, and nothing else.
 3. Verifies each game with the same two checks every game page uses: `host?(game)` (the signed cookie verifies and its token matches the host digest) and `seat_of(game)` (the signed cookie verifies and its token matches a seat's digest). A cookie that is unsigned, tampered, from another game, stale, reissued or for a game that does not exist fails and the game is dropped before anything is read about it.
-4. Only for the games that verified, loads the open phase of each in one query and draws a card. The page therefore makes at most three queries, whatever the number of cookies.
+4. Only for the games that verified, loads the open phase of each in one query and draws a card. The page therefore makes at most three queries for a browser that is not signed in, whatever the number of cookies; a signed-in browser adds a fixed number for each source of the account's own games and claimed seats (spec 043 D6, spec 181 D5).
 
 The new code is a controller concern (`ResumableGames`) included by `HomeController` only; `GameAccess` is not edited. The home page deletes no cookie and sets none, so a stale cookie stays until its own game's page is asked for (`stranger!` then removes it). That keeps `GET /` free of side effects, and the stale cookie costs one row in a list the page does not draw.
 
@@ -173,7 +174,7 @@ No route is added.
 - [ ] **AC-3.4** Given `/` requested with junk cookies named for an existing game, with junk named for a game that does not exist (`MISSING_ID`), and with no cookie at all Then the three responses are identical under `comparable`, with the CSRF token normalized as the sweep's `normalized` does: status, body, the three headers and the cookie lines (`GameFlow#junk_session` builds the inputs)
 - [ ] **AC-3.5** Given a cookie name that does not have the shape of a public id (`seat_short`, `host_` followed by 13 characters, `seat_<id>x`, `step_in_<id>`, a name with a dot or a slash) Then it is ignored and the request does not fail
 - [ ] **AC-3.6** Given a browser that sends cookies for 60 distinct valid-shaped ids, the 41st of them a valid seat cookie Then the request answers 200 and the 41st game is not listed (the first 40 in request order are examined; the test sends a raw `Cookie` header, so the order is its own)
-- [ ] **AC-3.7** Given any browser, with 0, 1 or 60 cookies Then the request makes at most three queries for games, seats and phases (counted with `ActiveSupport::Notifications`, the schema and transaction queries excluded)
+- [ ] **AC-3.7** Given any browser that is not signed in, with 0, 1 or 60 cookies Then the request makes at most three queries for games, seats and phases (counted with `ActiveSupport::Notifications`, the schema and transaction queries excluded)
 - [ ] **AC-3.8** Given a reissued seat When the old phone requests `/` Then it lists no game for that seat, and the new phone, after the seat link, lists it
 - [ ] **AC-3.9** Given the invariance sweep's six viewers (another seat, the host with a seat, the host with no seat, a stranger, the host wearing France's cookie, the host stepped into France) When each requests `/` Then it lists exactly: France's game for another seat; the game linked to the seat page with "You host this game" for the host with a seat; the game linked to the host page for the host with no seat; nothing for the stranger; the host page card for the host wearing France's cookie; the host page card for the host stepped into France
 - [ ] **AC-3.10** Given a viewer's `/` response before and after England saves orders or submits Then the response is the same, apart from the CSRF token (the existing sweep, which already requests `/`, keeps passing)

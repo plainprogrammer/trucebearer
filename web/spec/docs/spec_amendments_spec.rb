@@ -645,6 +645,36 @@ RSpec.describe "Spec amendments" do
     expect(File.read(File.expand_path("../../README.md", __dir__))).to include("Claiming a seat")
   end
 
+  # Spec 181 AC-6.1: claimed seats are listed on the home page without a cookie. Specs 044, 028 and 043 each carry one row for it, found by the text
+  # "spec 181", the old sentences are gone from the body of spec 044 and 028, and the README and CHANGELOG say it. The rows never name an older
+  # amendment by number, so the finders above keep finding their own rows.
+  it "records claimed seats on the home page in specs 044, 028 and 043, the README and the CHANGELOG (spec 181 AC-6.1)" do
+    docs = Pathname.new(File.expand_path("../../docs/specs", __dir__))
+    text = ->(dir) { File.read(docs.join(dir, "spec.md")) }
+    rows = { "044-claim-seat" => [ "1.1.0", %w[D12 AC-8.1 FR-5 #181] ], "028-resume-game" => [ "1.5.0", %w[D2 AC-3.7 seat_of #181] ],
+             "043-host-accounts" => [ "1.1.1", %w[D6 D10 #181] ] }
+
+    rows.each do |dir, (version, mentions)|
+      line = text.call(dir).lines.find { |l| l.start_with?("| #{version} |") }
+      expect(line).not_to be_nil, dir
+      expect(line).to include("Amended by spec 181"), dir
+      mentions.each { |item| expect(line).to include(item), "#{dir}: #{item}" }
+      expect(text.call(dir).lines.count { |l| l.start_with?("| ") && l.include?("spec 181") }).to eq(1), dir
+      expect(Gem::Version.new(text.call(dir)[/\*\*Version:\*\* (\d+\.\d+\.\d+)/, 1])).to be >= Gem::Version.new(version), dir
+    end
+    [ "Then that game is not listed", "A game the browser has no cookie of is never listed by the account", "left to a later Issue", "`ResumableGames` is not edited",
+     "The home page lists a claimed seat only for a game a cookie", "Claimed seats on the home page (D12).", "on the home page or anywhere" ].each do |old|
+      expect(text.call("044-claim-seat")).not_to include(old), old
+    end
+    expect(text.call("028-resume-game")).not_to include("is never listed by the account")
+
+    changelog = File.read(File.expand_path("../../CHANGELOG.md", __dir__))
+    expect(changelog[/## Unreleased.*?(?=\n## \d)/m].to_s).to include("#181")
+    readme = File.read(File.expand_path("../../README.md", __dir__))
+    expect(readme[/## Coming back to a game.*?(?=\n## )/m].to_s).to include("claimed seat")
+    expect(readme[/\*\*Claiming a seat\.\*\*.*$/].to_s).to include("home page")
+  end
+
   # The bug fixes of #168 and #175 amend one spec each. The rows are found by their Issue number, so the finders above that look for "spec 049" or
   # "spec 050" keep finding their own rows, and each spec's version line has reached its row.
   def row_of_issue(dir, issue)
