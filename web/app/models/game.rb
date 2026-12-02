@@ -182,8 +182,8 @@ class Game < ApplicationRecord
   def history = phases.where.not(revealed_at: nil)
 
   # Tells every open seat page and host page which seats have submitted. One snapshot of the seven states, rendered from
-  # Phase#seat_statuses and nothing else, on a stream of its own that only the seat and host pages subscribe to (docs/behavior/live-updates.md, "Live status"). The message is built by seat_status_message, which SeatStatusChannel also sends to a subscriber as it arrives, so a broadcast and a catch-up cannot differ. With broadcast_results_refresh below, it is one of the only two places the
-  # app sends to the cable; spec/models/status_broadcast_scan_spec.rb enforces that. The render is outside the rescue so a broken
+  # Phase#seat_statuses and nothing else, on a stream of its own that only the seat and host pages subscribe to (docs/behavior/live-updates.md, "Live status"). The message is built by seat_status_message, which SeatStatusChannel also sends to a subscriber as it arrives, so a broadcast and a catch-up cannot differ. With broadcast_results_refresh and broadcast_host_flags_refresh below, it is one of the only three places
+  # the app sends to the cable; spec/models/status_broadcast_scan_spec.rb enforces that. The render is outside the rescue so a broken
   # template raises everywhere; the cable call is inside it so a stored save is never answered with an error.
   def broadcast_seat_status
     message = seat_status_message

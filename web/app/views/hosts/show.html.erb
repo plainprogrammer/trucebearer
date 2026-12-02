@@ -11,6 +11,8 @@
   <% else %>
     <%= render "phases/skipped_note", game: @game %>
     <%= render "reopenings/notice", phase: @phase, host: true %>
+    <%# The signed name carries the ids of the flags this page draws, so HostFlagsChannel can refresh a page that is behind (docs/behavior/live-updates.md, "The host-flag stream"). %>
+    <%= turbo_stream_from :host_flags, @game.public_id, @flags.map(&:id).sort.join("-").presence || "0", channel: HostFlagsChannel %>
     <% @flags.each do |flag| %><%= render "board_flags/drift_flag", flag: flag, game: @game, phase: @phase %><% end %>
     <%= render "results/live", game: @game, phase: @phase %>
   <% end %>

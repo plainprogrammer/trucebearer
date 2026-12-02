@@ -443,12 +443,13 @@ RSpec.describe "Order secrecy", type: :request do
         routes.filter_map { |key, (_status, body)| [ viewer, key, names.call(body) ] if body.include?("signed-stream-name") }
       end
       # Nor in a header or a cookie line, on any page.
-      in_headers = shot.values.flat_map(&:values).select { |_status, _body, headers, cookies| (headers + cookies).join.match?(/seat_status|results:/) }
+      in_headers = shot.values.flat_map(&:values).select { |_status, _body, headers, cookies| (headers + cookies).join.match?(/seat_status|results:|host_flags/) }
       expect(in_headers).to be_empty
 
       both = [ "results:#{id}:1", "seat_status:#{id}" ]
+      host_page = [ "host_flags:#{id}:0", *both ] # the host page also carries the host-flag name, with no flag open
       results_only = [ "results:#{id}:1" ]
-      # The seat page holds both names, a seat's own order screen and picker the results name only, the host page both. The host (Germany) has
+      # The seat page holds both names, a seat's own order screen and picker the results name only, the host page all three. The host (Germany) has
       # no unit in LON or PAR, so both of its pickers are its stranger page; France's PAR picker is the one picker that carries a name.
       # A stepped-in screen carries none, and a stranger's page none.
       expect(carrying).to match_array([
@@ -456,16 +457,16 @@ RSpec.describe "Order secrecy", type: :request do
         [ "another seat", "GET /games/:public_id/phases/:number/orders", results_only ],
         [ "another seat", "GET /games/:public_id/phases/:number/orders/:province [par]", results_only ],
         [ "the host, with a seat of its own", "GET /games/:public_id", both ],
-        [ "the host, with a seat of its own", "GET /games/:public_id/host", both ],
+        [ "the host, with a seat of its own", "GET /games/:public_id/host", host_page ],
         [ "the host, with a seat of its own", "GET /games/:public_id/phases/:number/orders", results_only ],
-        [ "the host, with no seat", "GET /games/:public_id/host", both ],
-        [ "the host, with France's seat cookie", "GET /games/:public_id/host", both ],
-        [ "the host, stepped into France", "GET /games/:public_id/host", both ]
+        [ "the host, with no seat", "GET /games/:public_id/host", host_page ],
+        [ "the host, with France's seat cookie", "GET /games/:public_id/host", host_page ],
+        [ "the host, stepped into France", "GET /games/:public_id/host", host_page ]
       ])
       # Each name is carried by its own channel class.
       sources = shot.values.flat_map(&:values).flat_map { |_status, body| Nokogiri::HTML5(body).css("turbo-cable-stream-source").to_a }
       expect(sources.map { |source| [ Turbo.signed_stream_verifier.verified(source["signed-stream-name"]).split(":").first, source["channel"] ] }.uniq)
-        .to contain_exactly([ "results", "ResultsChannel" ], [ "seat_status", "SeatStatusChannel" ])
+        .to contain_exactly([ "results", "ResultsChannel" ], [ "seat_status", "SeatStatusChannel" ], [ "host_flags", "HostFlagsChannel" ])
     end
 
     it "never carries England's orders, its labels or its count in a reply to anyone else, a refusal included" do
@@ -758,10 +759,10 @@ RSpec.describe "Order secrecy", type: :request do
         expect(stranger_pages.grep(/result-row|outcome-tag/)).to be_empty
         expect(carrying.map(&:last).uniq - allowed).to be_empty
         expect(carrying.select { |viewer, _| viewer == "a stranger" }).to be_empty
-        expect(shot.values.flat_map(&:values).flat_map { |_status, body| stream_names(body) }.uniq).to contain_exactly("seat_status:#{id}", "results:#{id}:2") # phase 2 is open: no page carries a revealed phase's number
+        expect(shot.values.flat_map(&:values).flat_map { |_status, body| stream_names(body) }.uniq).to contain_exactly("seat_status:#{id}", "results:#{id}:2", "host_flags:#{id}:0") # phase 2 is open: no page carries a revealed phase's number
         sources = shot.values.flat_map(&:values).flat_map { |_status, body| Nokogiri::HTML5(body).css("turbo-cable-stream-source").to_a }
         expect(sources.map { |source| [ Turbo.signed_stream_verifier.verified(source["signed-stream-name"]).split(":").first, source["channel"] ] }.uniq)
-          .to contain_exactly([ "results", "ResultsChannel" ], [ "seat_status", "SeatStatusChannel" ])
+          .to contain_exactly([ "results", "ResultsChannel" ], [ "seat_status", "SeatStatusChannel" ], [ "host_flags", "HostFlagsChannel" ])
       end
     end
 

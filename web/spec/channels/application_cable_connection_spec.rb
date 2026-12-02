@@ -1,7 +1,7 @@
 require "rails_helper"
 
 # The cable connection says which account the browser is signed in as, and nothing more: it never refuses a connection, so a guest's
-# or a signed-out browser's two streams work as before (docs/behavior/live-updates.md, "Who may subscribe"). It reads the account cookie
+# or a signed-out browser's two streams work as before (docs/behavior/live-updates.md, "The host-flag stream"). It reads the account cookie
 # the way a request does, and writes nothing.
 RSpec.describe ApplicationCable::Connection do
   include ActionCable::Connection::TestCase::Behavior

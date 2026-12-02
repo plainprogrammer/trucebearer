@@ -19,10 +19,10 @@ RSpec.describe "The results stream on pages", type: :request do
 
   def meta(session, name) = page(session).at_css("meta[name='#{name}']")&.[]("content")
 
-  it "gives the seat page and the host page the status and results names, and the morphed refresh" do
-    [ "/games/#{id}", "/games/#{id}/host" ].each do |path|
+  it "gives the seat page and the host page the status and results names (the host page also the host-flag name), and the morphed refresh" do
+    { "/games/#{id}" => [ "results:#{id}:1", "seat_status:#{id}" ], "/games/#{id}/host" => [ "host_flags:#{id}:0", "results:#{id}:1", "seat_status:#{id}" ] }.each do |path, expected|
       host.get path
-      expect(names(host)).to eq([ "results:#{id}:1", "seat_status:#{id}" ]), path
+      expect(names(host)).to eq(expected), path
       expect(meta(host, "turbo-refresh-method")).to eq("morph"), path
       expect(meta(host, "turbo-refresh-scroll")).to eq("preserve"), path
     end
@@ -36,11 +36,11 @@ RSpec.describe "The results stream on pages", type: :request do
     end
   end
 
-  it "names the channel that carries each source: the status channel and the results channel, on the pages that have them" do
-    [ "/games/#{id}", "/games/#{id}/host" ].each do |path|
+  it "names the channel that carries each source: the status channel and the results channel, on the pages that have them, and the host-flag channel on the host page only" do
+    { "/games/#{id}" => {}, "/games/#{id}/host" => { "HostFlagsChannel" => "host_flags:#{id}:0" } }.each do |path, extra|
       host.get path
       expect(page(host).css("turbo-cable-stream-source").to_h { |source| [ source["channel"], Turbo.signed_stream_verifier.verified(source["signed-stream-name"]) ] })
-        .to eq("SeatStatusChannel" => "seat_status:#{id}", "ResultsChannel" => "results:#{id}:1"), path
+        .to eq({ "SeatStatusChannel" => "seat_status:#{id}", "ResultsChannel" => "results:#{id}:1" }.merge(extra)), path
     end
     [ "/games/#{id}/phases/1/orders", "/games/#{id}/phases/1/orders/lon" ].each do |path|
       host.get path

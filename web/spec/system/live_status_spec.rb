@@ -40,7 +40,7 @@ RSpec.describe "Live submission status", type: :system do
     with_viewport(360) do
       sign_in_as_host(started)
       expect(page).to have_css("h1", text: "Your game")
-      expect(page).to have_css("turbo-cable-stream-source[connected]", count: 2, visible: :all) # subscribed: Turbo sets this once the socket confirms
+      expect(page).to have_css("turbo-cable-stream-source[connected]", count: 3, visible: :all) # subscribed (status, results and host flags): Turbo sets this once the socket confirms
       expect(state_of("england")).to eq("Not submitted")
       measure("the host page")
       screenshot("01-host-before")

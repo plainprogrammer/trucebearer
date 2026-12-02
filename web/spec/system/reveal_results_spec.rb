@@ -56,7 +56,7 @@ RSpec.describe "Revealing results to every phone", type: :system do
         with_viewport(360) do
           sign_in_as_host(started)
           visit "/games/#{id}/host"
-          connected(2)
+          connected(3) # status, results and host flags
           Capybara.using_session(:picker) do
             with_viewport(360) do
               visit "/games/#{id}/seat-link?token=#{england.last}"
@@ -110,7 +110,7 @@ RSpec.describe "Revealing results to every phone", type: :system do
     with_viewport(360) do
       sign_in_as_host(started)
       visit "/games/#{id}/host"
-      connected(2)
+      connected(3)
       click_on "Reveal orders"
       click_button "Reveal orders"
       expect(page).to have_css(".banner--info", text: "was revealed")
