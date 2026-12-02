@@ -62,7 +62,7 @@ The tests run against small fixture pages, not the real web app, so before a pul
 2. Walk steps 4 to 13 above on the hosted instance, with a real email address: the code arrives by email instead of in a terminal. Skip step 7, which needs the server's console. Join as a guest from the phone itself, as in the simulator.
 3. At step 4, also tap the emailed link on the phone. It opens the phone's browser, not the app, because the app has no associated domains; the typed code is the way to sign in inside the app. **Record** what happens.
 4. At step 5, **record** what the passkey does on a real device, as exactly as you can: the prompt, any error, and whether a passkey saved in the phone's browser for the hosted instance is offered.
-5. Change server and back: point the phone at a server on your own network (`bin/rails server -b 0.0.0.0` on your Mac, then `http://<your Mac's name>.local:3000`), allow the local-network prompt the first time, then tap "Server", "Use the default" and Save to return.
+5. Change server and back: point the phone at a server on your own network: with the phone on the same Wi-Fi as your Mac, run `bin/rails server -b 0.0.0.0`, find the Mac's address with `ipconfig getifaddr en0`, and enter `http://<that address>:3000` (the number, not a `.local` name: the web app in development accepts any IP address as its host but refuses a `.local` name, so `/up` would not answer and Save would say no server answered). Allow the local-network prompt the first time, then tap "Server", "Use the default" and Save to return.
 
 #### Recording what you found
 

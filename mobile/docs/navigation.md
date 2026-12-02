@@ -32,7 +32,7 @@ The file's `settings` are empty.
 
 ## Sheets
 
-A page opens as a sheet when it is a single form or a confirmation, reached from a page the person goes back to afterwards. The sheet slides up over that page and leaves it in place underneath, so finishing or dismissing the sheet returns the person to where they were.
+A page opens as a sheet when it is a single form or a confirmation, reached from another page. The sheet slides up over that page and leaves it in place underneath. Dismissing the sheet returns the person to the page underneath. Finishing it goes wherever the form sends them, often that same page: when the form redirects to a page that pushes, the library closes the sheet and pushes that page, as creating a game does with the game's host page.
 
 These pages are sheets (`:game` is a game's public id, and the other `:` names are single path segments):
 
