@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Films every scene against the app in ../web, then composes the clips into guide/video/.
+#   guide/capture/bin/film                 every scene
+#   guide/capture/bin/film -e "02 enters"  only matching scenes (rspec's -e), then recompose everything captured
+# Needs: the web app's development setup (bundle install, Chrome), ImageMagick 7 (`magick`) and ffmpeg.
+set -euo pipefail
+
+guide="$(cd "$(dirname "$0")/../.." && pwd)"
+web="$guide/../web"
+raw="$guide/raw"
+
+(cd "$web" && GUIDE_OUT="$raw" MEDIA=1 bundle exec rspec "$guide"/capture/scenes/*_spec.rb "$@")
+ruby "$guide/capture/montage.rb" "$raw"
+for scene in "$raw"/*/; do
+  ruby "$guide/capture/compose.rb" "$scene" "$guide/video"
+done
