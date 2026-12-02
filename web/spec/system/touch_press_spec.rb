@@ -20,7 +20,7 @@ RSpec.describe "Touch press", type: :system do
     expect(touchstart.map { |listener| listener["passive"] }).to all(be(true))
   end
 
-  it "stops a long press from selecting a button's label, and leaves a text field selectable" do
+  it "gives a button user-select: none and leaves a text field selectable" do
     user_select = ->(selector) { evaluate_script("getComputedStyle(document.querySelector(#{selector.to_json})).userSelect") }
 
     expect(user_select.call(".button")).to eq("none")

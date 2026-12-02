@@ -123,7 +123,7 @@ Issue #21 adds three more helpers: `join_code_text(code)` (the code as mono text
 
 Mobile Safari applies `:active` on touch only when the page has a `touchstart` listener, so `application.js` registers one on the document that does nothing and is passive. Without it a quick tap shows no pressed look, and being passive it never delays scrolling.
 
-Tappable components don't select their text on a long press: `.button`, `button.power-tile`, `.choice`, the `.segmented` option labels, and the rows and cards (`a.list__row`, `button.list__row`, `a.game-card`) carry `user-select: none`, with its `-webkit-` spelling for Safari. Text fields and running text never do, so a person can still select what they typed or read. Game cards and tappable list rows also show no link preview on a long press (`-webkit-touch-callout: none`); an ordinary link in running text keeps the preview. Each property is declared once, on a grouped selector list at the end of `components.css`.
+Tappable components don't select their text on a long press: `.button`, `button.power-tile`, `.choice`, the `.segmented` option labels, and the rows and cards (`a.list__row`, `button.list__row`, `a.game-card`) carry `user-select: none`, with its `-webkit-` spelling for Safari. Text fields and running text never do, so a person can still select what they typed or read. Game cards and tappable list rows also show no link preview and no link menu on a long press (`-webkit-touch-callout: none` turns off iOS's whole long-press menu for the link); an ordinary link in running text keeps both. Each property is declared once, on a grouped selector list at the end of `components.css`.
 
 ## Component catalog
 

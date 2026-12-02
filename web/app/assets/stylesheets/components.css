@@ -795,7 +795,7 @@
     }
   }
 
-  /* Long press: no text selection; no link preview on cards and rows */
+  /* ---- Long press: no text selection; no link preview or menu on cards and rows ---- */
   .button,
   button.power-tile,
   .choice,
