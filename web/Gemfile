@@ -16,7 +16,7 @@ gem "turbo-rails"
 gem "stimulus-rails"
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
 gem "jbuilder"
-# Draws the join and seat QR codes on the server as inline SVG, no JavaScript (spec 021 FR-11)
+# Draws the join and seat QR codes on the server as inline SVG, no JavaScript
 gem "rqrcode", "~> 3.2"
 
 # Passkeys: verifies registration and sign-in (spec 042 D13). The one gem sign-in adds; Rails has no passkeys of its own yet.

@@ -1,4 +1,4 @@
-# Takes a power from the join page (spec FR-1, FR-7).
+# Takes a power from the join page (docs/behavior/games-and-joining.md, "Joining a game").
 class JoinSeatsController < ApplicationController
   rate_limit to: 30, within: 1.minute, scope: :join_seat, by: -> { client_key }, with: -> { too_many_tries }
 

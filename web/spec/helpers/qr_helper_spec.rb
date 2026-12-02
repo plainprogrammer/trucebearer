@@ -5,7 +5,7 @@ RSpec.describe QrHelper, type: :helper do
   let(:label) { "QR code to join the game" }
   let(:svg) { helper.qr_code_svg(url, label) }
 
-  it "is one inline svg with a name, no color, no style and no prolog (AC-3.8)" do
+  it "is one inline svg with a name, no color, no style and no prolog" do
     expect(svg).to start_with("<svg")
     expect(svg).to include('role="img"').and include(%(aria-label="#{label}"))
     expect(svg).not_to include("fill=")
@@ -25,13 +25,13 @@ RSpec.describe QrHelper, type: :helper do
     expect(root.element_children.map(&:name)).to eq(%w[path])
   end
 
-  it "carries a four-module quiet zone in its view box (AC-9.8)" do
+  it "carries a four-module quiet zone in its view box" do
     side = RQRCode::QRCode.new(url, level: :m).modules.size + 8
 
     expect(svg).to match(/viewBox="0 0 #{side} #{side}"/)
   end
 
-  it "encodes the URL: the same URL gives the same drawing and another URL a different one (AC-3.2)" do
+  it "encodes the URL: the same URL gives the same drawing and another URL a different one" do
     expect(helper.qr_code_svg(url, label)).to eq(svg)
     expect(helper.qr_code_svg("https://play.example.org/join/GHJKMN", label)).not_to eq(svg)
   end

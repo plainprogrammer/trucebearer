@@ -7,7 +7,7 @@ RSpec.describe PowerBadgeHelper, type: :helper do
   }
 
   names.each do |id, name|
-    it "prints the name of #{id} as the badge text (AC-4.3)" do
+    it "prints the name of #{id} as the badge text" do
       html = Nokogiri::HTML5.fragment(helper.power_badge(id))
       badge = html.at_css("span.power-badge.power-badge--#{id}")
       expect(badge.text).to eq(name)

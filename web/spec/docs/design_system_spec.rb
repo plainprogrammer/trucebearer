@@ -78,7 +78,7 @@ RSpec.describe "The design-system document (AC-9.1, 9.2)" do
     expect(doc).to include("results/_outcome_tag").and include("results/_row").and include("results/_group").and include("results/_section")
   end
 
-  it "lists the game card of Issue 28 as built, with its class, partial and words (spec 028 AC-8.2)" do
+  it "lists the game card of Issue 28 as built, with its class, partial and words" do
     line = doc.lines.find { |l| l.include?("`.game-card`") && l.include?("#28") && l.match?(/built/i) }
 
     expect(line).not_to be_nil, "no catalog line names .game-card with #28 and built"
@@ -214,5 +214,15 @@ RSpec.describe "The design-system document (AC-9.1, 9.2)" do
     paragraph = doc.lines.find { |l| l.start_with?("**Built from catalogued parts (#83):**") }
     expect(paragraph).not_to be_nil, "no paragraph names the partials that add no component"
     expect(paragraph).to include("shared/_game_over", "shared/_lost_seat", "hosts/_seat_row", "step_ins/_entry", "histories/_removed_lines")
+  end
+
+  it "describes the glyph kinds that follow the four with an outcome, as the other eight kinds" do
+    expect(doc).to include("the other eight kinds")
+    expect(doc).not_to include("the other six kinds")
+  end
+
+  it "lists the reveal screen as a place the drift flag is drawn" do
+    row = doc.lines.find { |l| l.include?("`.drift-flag`") && l.include?("#49") && l.match?(/built/i) }
+    expect(row).to include("board_flags/_drift_flag").and include("reveal screen").and include("#171")
   end
 end

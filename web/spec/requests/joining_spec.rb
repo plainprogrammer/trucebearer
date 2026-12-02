@@ -22,7 +22,7 @@ RSpec.describe "Joining a game by code or QR", type: :request do
 
   def seat_cookie?(session) = session.cookies.to_hash.keys.any? { |name| name.start_with?("seat_") }
 
-  describe "the join page (AC-4.1)" do
+  describe "the join page" do
     it "shows seven tiles, the host's power taken and the other six as buttons named by power" do
       get "/join/#{code}"
 
@@ -42,7 +42,7 @@ RSpec.describe "Joining a game by code or QR", type: :request do
     end
   end
 
-  describe "the code form (AC-4.2)" do
+  describe "the code form" do
     it "has a labelled code field and a Join button" do
       get "/join"
 
@@ -70,7 +70,7 @@ RSpec.describe "Joining a game by code or QR", type: :request do
     end
   end
 
-  describe "taking a power (AC-4.3, AC-4.4)" do
+  describe "taking a power" do
     it "creates one seat, sets a signed seat cookie and redirects to the player's page" do
       phone = open_session
       expect { phone.post "/join/#{code}/seat", params: { power: "france" } }.to change(Seat, :count).by(1)
@@ -97,7 +97,7 @@ RSpec.describe "Joining a game by code or QR", type: :request do
     end
   end
 
-  describe "a taken or unknown power (AC-4.5, AC-4.7)" do
+  describe "a taken or unknown power" do
     it "refuses a taken power with the tiles again, no seat and no cookie" do
       phone = open_session
       expect { phone.post "/join/#{code}/seat", params: { power: "england" } }.not_to change(Seat, :count)
@@ -125,7 +125,7 @@ RSpec.describe "Joining a game by code or QR", type: :request do
     end
   end
 
-  describe "two phones, one power (AC-4.6)" do
+  describe "two phones, one power" do
     it "gives the power to the first and the taken answer to the second" do
       first = open_session
       second = open_session
@@ -151,7 +151,7 @@ RSpec.describe "Joining a game by code or QR", type: :request do
     end
   end
 
-  describe "a phone that already holds a seat (AC-4.8)" do
+  describe "a phone that already holds a seat" do
     it "is sent to its page from the join page and from the seat post, with no second seat and the same cookie" do
       phone = open_session
       phone.post "/join/#{code}/seat", params: { power: "france" }
@@ -174,7 +174,7 @@ RSpec.describe "Joining a game by code or QR", type: :request do
     end
   end
 
-  describe "a full game (AC-4.9)" do
+  describe "a full game" do
     it "shows seven taken tiles and says every seat is taken" do
       %w[austria france germany italy russia turkey].each { |power| game.take_seat!(power) }
 
@@ -194,7 +194,7 @@ RSpec.describe "Joining a game by code or QR", type: :request do
     end
   end
 
-  describe "joining closed after the page loaded (AC-4.11)" do
+  describe "joining closed after the page loaded" do
     it "creates no seat and answers as an unknown code" do
       get "/join/#{code}"
       expect(response).to have_http_status(:ok)
@@ -219,7 +219,7 @@ RSpec.describe "Joining a game by code or QR", type: :request do
     end
   end
 
-  describe "unknown, closed and malformed codes (AC-5.1 to AC-5.4)" do
+  describe "unknown, closed and malformed codes" do
     let(:closed) { Game.start!(host: host_account, power: "france").game.tap(&:close_joining!) }
     let(:unknown) { (JoinCode::ALPHABET.each_cons(6).map(&:join) - Game.pluck(:join_code)).first }
     let(:malformed) { %w[ABCDE ABCDEFG AB!DEF AB.DEF ABC%20DE ABCDEB abcd%0Aef] }
@@ -281,7 +281,7 @@ RSpec.describe "Joining a game by code or QR", type: :request do
     end
   end
 
-  describe "seats held when joining closes (AC-6.3)" do
+  describe "seats held when joining closes" do
     it "keeps opening the player's page for the holders" do
       host = create_game
       player = open_session

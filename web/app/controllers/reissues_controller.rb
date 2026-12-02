@@ -13,7 +13,7 @@ class ReissuesController < ApplicationController
     game_over!
   end
 
-  # The new code, shown once (spec D6). A reload finds no token and goes back to the host page.
+  # The new code, shown once (docs/behavior/access.md, "Seat links and reissue"). A reload finds no token and goes back to the host page.
   def qr
     @token = flash[:seat_token]
     return redirect_to(game_host_path(@game.public_id), notice: "That QR code is shown once. Reissue the seat to make a new one.") unless @token

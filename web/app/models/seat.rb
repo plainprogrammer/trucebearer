@@ -1,4 +1,4 @@
-# One power held by one phone. The token is never kept, only its digest (spec D2).
+# One power held by one phone. The token is never kept, only its digest (docs/behavior/access.md, "Seat tokens and cookies").
 class Seat < ApplicationRecord
   belongs_to :game
   belongs_to :account, optional: true # the account that claimed this guest seat as a second way in (spec 044 D1); the token and cookie are untouched

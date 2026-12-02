@@ -15,6 +15,6 @@ module SeatsHelper
     other && power_name(other.power)
   end
 
-  # A game's name or, with none, "Started <date>", as plain text (spec 044 D15; the home page's card says the same, spec 121 D3).
+  # A game's name or, with none, "Started <date>", as plain text (spec 044 D15; the home page's card says the same).
   def seat_game_title(game) = game.name || "Started #{game.created_at.in_time_zone(table_zone).strftime('%-d %b %Y')}"
 end

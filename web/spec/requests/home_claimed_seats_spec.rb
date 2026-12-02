@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/rules_helpers"
 require_relative "../support/results_fixtures"
 
-# Spec 181: the home page lists the games the signed-in account holds a claimed seat in (spec 044), on a browser with no cookie of them.
+# The home page lists the games the signed-in account holds a claimed seat in (spec 044), on a browser with no cookie of them.
 RSpec.describe "Claimed seats on the home page", type: :request do
   include RulesHelpers
   include ResultsFixtures

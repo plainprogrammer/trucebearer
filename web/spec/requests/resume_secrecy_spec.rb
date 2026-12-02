@@ -1,12 +1,12 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# Spec 028 Story 3: a browser's home page names its own games and nothing about any other (D2, D8).
+# A browser's home page names its own games and nothing about any other (docs/behavior/secrecy.md, "What the sweeps prove").
 RSpec.describe "What the home page shows each browser", type: :request do
   include ResultsFixtures
 
   # Three games, each with its own powers, its own start day and its own phase title, so a leak of any one of them can be seen.
-  # Spec 121: each game has a name of its own, so a name that leaks can be told from the others.
+  # Each game has a name of its own, so a name that leaks can be told from the others.
   let!(:a) { Game.start!(host: host_account, power: "england", name: "Alder table") }
   let!(:b) { Game.start!(host: host_account, power: "france", name: "Birch table") }
   let!(:c) { Game.start!(host: make_account(email: "cedar-host@example.org"), power: "germany", name: "Cedar table") } # its own host: the others' host is not C's
@@ -72,7 +72,7 @@ RSpec.describe "What the home page shows each browser", type: :request do
         expect(body).not_to include(text)
       end
     end
-    # And each page holds the names of exactly its own games' cards (spec 121 AC-4.1), read from the raw body, not only the cards.
+    # And each page holds the names of exactly its own games' cards, read from the raw body, not only the cards.
     named = ->(phone) { games.values.select { |g| phone.response.body.include?(g.name) }.map(&:name) }
     expect(named.call(only_a)).to eq([ "Alder table" ])
     expect(named.call(b_and_c)).to match_array([ "Birch table", "Cedar table" ])
@@ -91,7 +91,7 @@ RSpec.describe "What the home page shows each browser", type: :request do
     expect(junk.response.body).not_to match(/England|France|Germany/)
   end
 
-  # The cookies that must not verify, each as a way to give a fresh phone one of them for game A (spec 028 AC-3.3, spec 121 AC-4.2).
+  # The cookies that must not verify, each as a way to give a fresh phone one of them for game A.
   def bad_cookie_sets
     id_a = a.game.public_id
     id_b = b.game.public_id
@@ -122,7 +122,7 @@ RSpec.describe "What the home page shows each browser", type: :request do
     expect(hrefs(control)).to eq([ "/games/#{id_a}" ]), "the helper must produce a cookie the app accepts"
   end
 
-  it "shows no game's name for a cookie that does not verify, on the home page, the stranger page or the host page (spec 121 AC-4.2)" do
+  it "shows no game's name for a cookie that does not verify, on the home page, the stranger page or the host page" do
     id_a = a.game.public_id
     reissued = phone([ a.game, "seat", a.seat_token ])
     a.game.reissue_seat!(a.game.seat_for(a.seat_token)) # the cookie reissued is now the old token's

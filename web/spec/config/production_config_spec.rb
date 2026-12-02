@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Production turns on SSL handling, so cookies are Secure and plain http is sent to https (spec 021 FR-12, AC-11.4).
+# Production turns on SSL handling, so cookies are Secure and plain http is sent to https.
 RSpec.describe "The production configuration" do
   let(:live_lines) do
     File.readlines(Rails.root.join("config/environments/production.rb")).reject { |line| line.strip.start_with?("#") }.join

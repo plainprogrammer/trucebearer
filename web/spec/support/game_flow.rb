@@ -1,5 +1,5 @@
 # Helpers for request specs that need a game: creating one the way a host does, and comparing stranger responses
-# (spec 021, ACs 1.8, 2.x, 5.x). Each helper works on an explicit integration session, so cookies never leak between phones.
+# (docs/behavior/games-and-joining.md, "Creating a game"). Each helper works on an explicit integration session, so cookies never leak between phones.
 module GameFlow
   PASSPHRASE = Passphrases::PASSPHRASE
   MISSING_ID = "zzzzzzzzzzzz".freeze

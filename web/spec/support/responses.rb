@@ -1,4 +1,4 @@
-# Request-spec helpers for reading cookies and for comparing two responses (spec 021, ACs 5.x).
+# Request-spec helpers for reading cookies and for comparing two responses (docs/behavior/secrecy.md, "The stranger response").
 module ResponseHelpers
   def cookie_lines(response) = Array(response.headers["Set-Cookie"]).flat_map { |header| header.to_s.split("\n") }
 

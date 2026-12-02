@@ -16,7 +16,7 @@ require_relative "support/system"
 # Pull request screenshots and GIFs, off unless MEDIA=1 (Issue #162).
 require_relative "support/media"
 
-# Request-spec helpers for cookies and for comparing responses (spec 021).
+# Request-spec helpers for cookies and for comparing responses.
 require_relative "support/responses"
 require_relative "support/history_text"
 require_relative "support/passphrases"
@@ -86,7 +86,7 @@ RSpec.configure do |config|
   # config.infer_spec_type_from_file_location!
 
   # One process and one address serve the whole suite, so every request and system example starts with empty
-  # rate-limit buckets (spec 021 FR-8). Request specs may also travel in time.
+  # rate-limit buckets. Request specs may also travel in time.
   config.include ActiveSupport::Testing::TimeHelpers, type: :request
   config.include HistoryText, type: :request
   config.include HistoryText, type: :system

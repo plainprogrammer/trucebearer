@@ -71,7 +71,7 @@ RSpec.describe "Style guide", type: :request do
       end
     end
 
-    it "shows the game card in five forms: the fourth with a name, the fifth the claim card of #181 (spec 028 AC-8.1, spec 121 AC-6.1, #83)" do
+    it "shows the game card in five forms: the fourth with a name, the fifth the claim card of #181 (#83)" do
       cards = page.css("section[data-component=game-card] a.game-card")
 
       expect(cards.size).to eq(5)

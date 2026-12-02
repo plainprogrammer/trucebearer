@@ -99,7 +99,7 @@ RSpec.describe "The reissue history", type: :request do
     expect(Reissue.count).to eq(0)
   end
 
-  it "adds nothing to any seat's own pages, and shows the history only to the host (AC-10.8, spec 021 AC-7.12)" do
+  it "adds nothing to any seat's own pages, and shows the history only to the host (AC-10.8)" do
     england_token = game.take_seat!("england").last
     france_token = reissue_and_read_token("france")
     phones = [ france_token, england_token ].map do |token|

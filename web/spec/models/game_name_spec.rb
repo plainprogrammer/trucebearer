@@ -1,8 +1,8 @@
 require "rails_helper"
 
-# Spec 121 D1, D2, FR-1: a game's optional name is cleaned in one place, limited to 40 characters, and a blank name is none.
+# A game's optional name is cleaned in one place, limited to 40 characters, and a blank name is none.
 RSpec.describe "A game's name", type: :model do
-  describe "Game.clean_name (D2)" do
+  describe "Game.clean_name" do
     {
       "Friday group" => "Friday group",
       "Dad's table" => "Dad's table",
@@ -30,7 +30,7 @@ RSpec.describe "A game's name", type: :model do
     end
   end
 
-  describe "the attribute (D1)" do
+  describe "the attribute" do
     it "is cleaned on assignment" do
       expect(Game.new(name: "  Friday   group ").name).to eq("Friday group")
     end
@@ -59,7 +59,7 @@ RSpec.describe "A game's name", type: :model do
     end
   end
 
-  describe "Game.start! (D1)" do
+  describe "Game.start!" do
     it "makes a game with no name when none is given" do
       expect(Game.start!(host: host_account, power: "england").game.name).to be_nil
     end
@@ -73,7 +73,7 @@ RSpec.describe "A game's name", type: :model do
     end
   end
 
-  describe "the table's own check (D1)" do
+  describe "the table's own check" do
     let(:game) { Game.start!(host: host_account, power: "england").game }
 
     it "refuses a name longer than 40 characters, even past the model" do

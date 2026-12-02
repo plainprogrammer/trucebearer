@@ -133,7 +133,7 @@ RSpec.describe "Stylesheet rules" do
     expect(sizes.sum).to be <= 1500
   end
 
-  it "keeps the game card within its 2,800 bytes (spec 028 AC-8.3)" do
+  it "keeps the game card within its 2,800 bytes" do
     css = File.read(File.join(Stylesheets::DIR, "components.css")) # the raw file: Stylesheets.read strips the comment this looks for
     block = css[/\/\* ---- Game card \(#28\).*?(?=\n  \/\* ----|\z)/m].to_s
 

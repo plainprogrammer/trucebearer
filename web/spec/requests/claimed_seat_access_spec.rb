@@ -159,7 +159,7 @@ RSpec.describe "Opening a claimed seat by its account", type: :request do
     end
   end
 
-  describe "the home page (AC-8.1 as spec 181 D1 reverses it, AC-8.2)" do
+  describe "the home page" do
     it "lists a claimed game on a browser with no cookie of it, as the account's seat, and only when signed in" do
       phone = other_phone
       phone.get "/"

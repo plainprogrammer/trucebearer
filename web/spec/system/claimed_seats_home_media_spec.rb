@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 181: pull request media for claimed seats on the home page. Tagged media: true, so it runs only with MEDIA=1 (bin/pr-media); a
+# Pull request media for claimed seats on the home page. Tagged media: true, so it runs only with MEDIA=1 (bin/pr-media); a
 # normal run and CI skip it. A player who claimed two guest seats signs in on a browser with no seat cookie, finds both games under
 # "Your games" on the home page, and opens one seat from its card.
 RSpec.describe "Pull request media: claimed seats on the home page", type: :system, media: true do

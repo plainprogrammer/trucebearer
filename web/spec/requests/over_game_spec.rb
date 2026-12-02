@@ -288,7 +288,7 @@ RSpec.describe "A game that is over", type: :request do
 
       expect(page(phone).css("a.game-card").size).to eq(2)
       # Three for the cookies' games, seats and phases, plus two more for a signed-in account's own games and their seats (spec 043 D6),
-      # plus the games of its claimed seats (spec 181 D5: none here, so no seats query); the phases are still read in one query for every
+      # plus the games of its claimed seats (none here, so no seats query); the phases are still read in one query for every
       # game of all the sources.
       expect(sql.count { |query| query.include?('FROM "phases"') }).to eq(1), sql.join("\n")
       expect(sql.size).to be <= 6, sql.join("\n")

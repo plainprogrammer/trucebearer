@@ -1,4 +1,4 @@
-# The join code form and the join page (spec FR-1, FR-6, FR-7).
+# The join code form and the join page (docs/behavior/games-and-joining.md, "Joining a game").
 class JoinsController < ApplicationController
   NOT_OPEN = "That code doesn't match a game that is open for joining.".freeze
 
@@ -24,7 +24,7 @@ class JoinsController < ApplicationController
 
   private
 
-  # One page and one message for an unknown code, a closed game's code and a malformed one (spec D4). It never echoes the code.
+  # One page and one message for an unknown code, a closed game's code and a malformed one. It never echoes the code.
   def not_open(status)
     @error = NOT_OPEN
     render :index, status: status

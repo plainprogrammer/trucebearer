@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Issue #162: the example that proves the media helper end to end. It captures the create-and-join flow of spec 021 at phone width.
+# Issue #162: the example that proves the media helper end to end. It captures the create-and-join flow at phone width.
 # Tagged media: true, so it runs only with MEDIA=1 (bin/pr-media); a normal run and CI skip it. Copy its shape for a pull request
 # that changes a screen: screenshots for the states worth a look, frames at each step of an interaction, one finish per clip.
 RSpec.describe "Pull request media: creating and joining a game", type: :system, media: true do

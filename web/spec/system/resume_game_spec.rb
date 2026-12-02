@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 028 Stories 6 and 7: leaving and resuming in real browsers, at 360 pixels. SCREENSHOTS=<dir> also writes the screenshots of AC-6.4.
+# Leaving and resuming in real browsers, at 360 pixels. SCREENSHOTS=<dir> also writes the screenshots of the three pages.
 RSpec.describe "Resuming a game", type: :system do
   around { |example| with_passphrase { example.run } }
 
@@ -46,7 +46,7 @@ RSpec.describe "Resuming a game", type: :system do
     join_code
   end
 
-  it "brings a player back to the current phase after the browser was closed (AC-7.1, AC-7.2)" do
+  it "brings a player back to the current phase after the browser was closed" do
     with_viewport(360) { create_game_and_join_as_france }
     game = Game.order(:id).last
     title = ->(phase) { /#{Regexp.escape(phase.title)}/i } # the page draws the title in capitals
@@ -79,7 +79,7 @@ RSpec.describe "Resuming a game", type: :system do
     end
   end
 
-  it "gives the host account its page in a fresh browser, and the host can take the seat back by reissuing it (AC-7.3)" do
+  it "gives the host account its page in a fresh browser, and the host can take the seat back by reissuing it" do
     with_viewport(360) { create_game_and_join_as_france }
     id = Game.order(:id).last.public_id
 
@@ -104,7 +104,7 @@ RSpec.describe "Resuming a game", type: :system do
     end
   end
 
-  it "tells a player whose cookie is gone what to do, and the reissued seat brings them back (AC-7.4)" do
+  it "tells a player whose cookie is gone what to do, and the reissued seat brings them back" do
     with_viewport(360) { create_game_and_join_as_france }
     id = Game.order(:id).last.public_id
     seat_link = nil
@@ -135,7 +135,7 @@ RSpec.describe "Resuming a game", type: :system do
     end
   end
 
-  it "draws three cards, the empty home page and the stranger page at 360 pixels (AC-6.1 to AC-6.4)" do
+  it "draws three cards, the empty home page and the stranger page at 360 pixels" do
     seat_game = Game.start!(host: make_account(email: unique_email), power: "england") # another host's game
     _france, france_token = seat_game.game.take_seat!("france")
     host_with_seat = Game.start!(host: host_account, power: "germany")

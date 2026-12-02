@@ -1,10 +1,10 @@
-# The games this browser can resume (spec 028 D2, D3; spec 043 D6; spec 181 D1). A cookie is only a claim: a game is listed from a cookie
+# The games this browser can resume (docs/behavior/games-and-joining.md, "The home page"; spec 043 D6). A cookie is only a claim: a game is listed from a cookie
 # only when the same signed-cookie and digest checks every game page uses accept it, and nothing is read about a game before that. The
 # signed-in account's own games and the games it holds a claimed seat in are two more sources.
 module ResumableGames
   extend ActiveSupport::Concern
 
-  LIMIT = 40 # distinct ids examined, in the order the request sent them (D2)
+  LIMIT = 40 # distinct ids examined, in the order the request sent them (docs/behavior/games-and-joining.md, "The home page")
   NAME = /\A(?:host|seat)_(.+)\z/
   Entry = Data.define(:game, :phase, :power, :host, :href, :claim) do
     def initialize(claim: false, **rest) = super(claim: claim, **rest) # the style guide's samples build entries without it
@@ -27,7 +27,7 @@ module ResumableGames
   # The loaded games whose host_ cookie is still a valid claim proof (spec 043 D5): no query beyond the loading of the cookies' games.
   def claim_proof_games = (@claim_proof_games ||= cookie_loaded.select { |game| cookie_proof(game) })
 
-  # The distinct games named by host_ and seat_ cookies, at most LIMIT in all (spec 028 D2), loaded once for both lists.
+  # The distinct games named by host_ and seat_ cookies, at most LIMIT in all, loaded once for both lists.
   def cookie_loaded
     @cookie_loaded ||= begin
       ids = request.cookies.keys.filter_map { |name| name[NAME, 1] }.select { |id| id.match?(GameAccess::PUBLIC_ID_SHAPE) }.uniq.first(LIMIT)
@@ -35,7 +35,7 @@ module ResumableGames
     end
   end
 
-  # A seat cookie is only a claim: a game is listed only when seat_of accepts it (spec 028 D2). A game whose host_ cookie still proves a
+  # A seat cookie is only a claim: a game is listed only when seat_of accepts it. A game whose host_ cookie still proves a
   # claim is listed under "Claim your games" instead (spec 043 AC-6.6).
   def cookie_games
     cookie_loaded.filter_map do |game|
@@ -52,8 +52,8 @@ module ResumableGames
     Current.account.hosted_games.includes(:seats).order(created_at: :desc, id: :desc).limit(LIMIT).map { |game| [ game, true, seat_of(game) ] }
   end
 
-  # The games the signed-in account holds a claimed seat in (spec 181 D1), newest first, at most LIMIT, read as the claim is now, so a
-  # released or reissued seat is not here (D3). A game the claim list holds is left out, so it is on one list or the other (D7). Two
+  # The games the signed-in account holds a claimed seat in, newest first, at most LIMIT, read as the claim is now, so a
+  # released or reissued seat is not here. A game the claim list holds is left out, so it is on one list or the other. Two
   # queries: the games, with the account's claimed game ids as a subquery, and their seats, which host_seat and seat_of read.
   def claimed_games
     return [] unless Current.account

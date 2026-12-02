@@ -25,7 +25,7 @@ RSpec.describe "Reissuing a seat", type: :request do
     [ phone, token ]
   end
 
-  describe "the host page lists the seats (AC-7.1)" do
+  describe "the host page lists the seats" do
     it "links taken seats to their reissue page and marks the rest open" do
       game.take_seat!("france")
       host.get "/games/#{id}/host"
@@ -39,7 +39,7 @@ RSpec.describe "Reissuing a seat", type: :request do
     end
   end
 
-  describe "the confirmation page (AC-7.2)" do
+  describe "the confirmation page" do
     it "says the old phone loses the seat at once and offers a danger button and a way back" do
       game.take_seat!("france")
       host.get path
@@ -59,7 +59,7 @@ RSpec.describe "Reissuing a seat", type: :request do
     end
   end
 
-  describe "reissuing (AC-7.3)" do
+  describe "reissuing" do
     it "replaces the token digest and goes to the QR page" do
       game.take_seat!("france")
       before = digest_of("france")
@@ -72,7 +72,7 @@ RSpec.describe "Reissuing a seat", type: :request do
     end
   end
 
-  describe "the new QR code (AC-7.4)" do
+  describe "the new QR code" do
     it "shows the card once, uncached, and then goes back to the host page" do
       game.take_seat!("france")
       host.post path
@@ -108,7 +108,7 @@ RSpec.describe "Reissuing a seat", type: :request do
     end
   end
 
-  describe "the old phone (AC-7.5)" do
+  describe "the old phone" do
     it "gets the stranger page and loses its cookie, while the host account stays host" do
       player, _token = france_joins
       player.get "/games/#{id}"
@@ -126,7 +126,7 @@ RSpec.describe "Reissuing a seat", type: :request do
     end
   end
 
-  describe "the new phone (AC-7.6)" do
+  describe "the new phone" do
     it "opens the new link and lands on its seat" do
       game.take_seat!("france")
       host.post path
@@ -144,7 +144,7 @@ RSpec.describe "Reissuing a seat", type: :request do
     end
   end
 
-  describe "the old token (AC-7.7)" do
+  describe "the old token" do
     it "gives the stranger page and sets no seat value" do
       _player, old_token = france_joins
       host.post path
@@ -157,7 +157,7 @@ RSpec.describe "Reissuing a seat", type: :request do
     end
   end
 
-  describe "a power nobody holds, or one that does not exist (AC-7.8)" do
+  describe "a power nobody holds, or one that does not exist" do
     it "gives the stranger page for the page and the post, and changes nothing" do
       digests = game.seats.order(:power).pluck(:power, :token_digest)
 
@@ -176,7 +176,7 @@ RSpec.describe "Reissuing a seat", type: :request do
     end
   end
 
-  describe "a phone not signed in as the host account (AC-7.9)" do
+  describe "a phone not signed in as the host account" do
     it "gets the stranger page for both pages and the digest is unchanged" do
       game.take_seat!("france")
       before = digest_of("france")
@@ -195,7 +195,7 @@ RSpec.describe "Reissuing a seat", type: :request do
     end
   end
 
-  describe "the host reissues their own power (AC-7.10)" do
+  describe "the host reissues their own power" do
     it "makes the host's old seat cookie fail" do
       host.get "/games/#{id}"
       expect(host.response).to have_http_status(:ok)

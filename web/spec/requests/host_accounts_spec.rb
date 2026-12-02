@@ -1,7 +1,7 @@
 require "rails_helper"
 
 # Spec 043 Story 3: hosting is the account. Every host-only route gives the account its page and every other browser the one
-# stranger 404 (spec 021 AC-5.5), and a cookie, a link or a step-in never grants a right.
+# stranger 404, and a cookie, a link or a step-in never grants a right.
 RSpec.describe "Hosting is the account", type: :request do
   HOST_ONLY = [
     [ :get, "/games/%{id}/host" ], [ :get, "/games/%{id}/host/close" ], [ :post, "/games/%{id}/host/close" ],
@@ -32,7 +32,7 @@ RSpec.describe "Hosting is the account", type: :request do
     ActionController::Base.allow_forgery_protection = original_forgery
   end
 
-  # The answer for a game that does not exist, from a browser with no cookie: what every stranger must get (spec 021 AC-5.5).
+  # The answer for a game that does not exist, from a browser with no cookie: what every stranger must get.
   def unknown_answers
     HOST_ONLY.to_h do |verb, template|
       session = open_session

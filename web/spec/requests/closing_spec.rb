@@ -12,7 +12,7 @@ RSpec.describe "Closing joining", type: :request do
     response.status == 404 && response.body.include?("We can't find that page.")
   end
 
-  describe "the confirmation page (AC-6.1)" do
+  describe "the confirmation page" do
     it "warns that closing cannot be undone, offers a danger button and a way back" do
       created.session.get path
 
@@ -31,7 +31,7 @@ RSpec.describe "Closing joining", type: :request do
     end
   end
 
-  describe "closing (AC-6.2)" do
+  describe "closing" do
     it "closes joining and returns to a host page with no code" do
       created.session.post path
 
@@ -46,7 +46,7 @@ RSpec.describe "Closing joining", type: :request do
     end
   end
 
-  describe "a phone not signed in as the host account (AC-6.4)" do
+  describe "a phone not signed in as the host account" do
     it "gets the stranger page for the page and the post, and joining stays open" do
       phone = seat_only_session(created)
 
@@ -59,7 +59,7 @@ RSpec.describe "Closing joining", type: :request do
     end
   end
 
-  describe "closing twice (AC-6.5)" do
+  describe "closing twice" do
     it "changes nothing the second time" do
       created.session.post path
       closed_at = game.reload.joining_closed_at

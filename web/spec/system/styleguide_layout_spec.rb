@@ -114,7 +114,7 @@ RSpec.describe "Style guide layout", type: :system do
     end
   end
 
-  describe "the join code, power tiles and QR card (spec 021)" do
+  describe "the join code, power tiles and QR card" do
     it "sets the join code in mono at least as large as the 2xl step, on one line that fits (AC-9.7)" do
       with_viewport(360) do
         visit "/styleguide"
