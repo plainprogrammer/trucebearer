@@ -108,7 +108,7 @@ class Game < ApplicationRecord
 
   # The one open game that holds this code, or nil. Unknown, closed and malformed codes are all nil (docs/behavior/games-and-joining.md, "Joining a game").
   #
-  # @param input [String] what a person typed or scanned
+  # @param input [String, nil] what a person typed or scanned
   # @return [Game, nil] the one open game with that code, or nil for an unknown, closed or malformed code
   def self.open_by_code(input)
     code = JoinCode.normalize(input)
@@ -344,7 +344,7 @@ class Game < ApplicationRecord
   # Compares against every seat (seven at most) and never looks one up by digest (docs/behavior/access.md, "Seat tokens and cookies"). An unheld seat has no token, so it is
   # skipped and no value can match it.
   #
-  # @param token [String] a presented seat token
+  # @param token [String, nil] a presented seat token
   # @return [Seat, nil] the held seat the token matches, compared on digests
   def seat_for(token)
     seats.to_a.find { |seat| seat.held? && Token.match?(token, seat.token_digest) }

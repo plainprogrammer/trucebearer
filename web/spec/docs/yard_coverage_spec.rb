@@ -1,5 +1,6 @@
 require "rails_helper"
 require "open3"
+require "tmpdir"
 require "yard"
 
 # The app's API reference is built with YARD from the files listed in .yardopts: the rules engine (the app's whole contact with the
@@ -43,10 +44,13 @@ RSpec.describe "The YARD reference of the app" do
     expect(missing).to be_empty, missing.join("\n")
   end
 
-  it "builds with yard doc and no warnings" do
-    output, status = Open3.capture2e("bundle", "exec", "yard", "doc", "--no-save", "--no-output", "--no-stats", chdir: root.to_s)
-    expect(status).to be_success, output
-    expect(output).not_to match(/\[warn\]|\[error\]/), output
+  it "builds the HTML with yard doc and no warnings (links are only checked when the output is written)" do
+    Dir.mktmpdir do |directory|
+      output, status = Open3.capture2e("bundle", "exec", "yard", "doc", "--no-save", "--no-stats", "--output-dir", directory, chdir: root.to_s)
+      expect(status).to be_success, output
+      expect(output).not_to match(/\[warn\]|\[error\]/), output
+      expect(File.exist?(File.join(directory, "index.html"))).to be(true)
+    end
   end
 
   it "names no gem class in a tag" do

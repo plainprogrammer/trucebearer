@@ -2,8 +2,8 @@
 # See docs/behavior/access.md, "Seat tokens and cookies", and docs/behavior/secrecy.md, "The stranger response".
 #
 # Included by the application controller. Its methods are private helpers of the controllers: they decide who is the host
-# ({#host?}), which seat a request holds ({#seat_of}), what a request without a right is shown ({#stranger!}), and the cookie and
-# client-key rules the pages share. A request is never trusted from a cookie alone; every answer is the same for a stranger.
+# (`host?`), which seat a request holds (`seat_of`), what a request without a right is shown (`stranger!`), and the cookie and
+# client-key rules the pages share. All of its methods are private, so this reference documents the module and its constants only; the methods are described by the comments above them in the source. A request is never trusted from a cookie alone; every answer is the same for a stranger.
 module GameAccess
   extend ActiveSupport::Concern
 

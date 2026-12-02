@@ -1,6 +1,7 @@
 # The games this browser can resume (docs/behavior/games-and-joining.md, "The home page"). A cookie is only a claim: a game is listed from a cookie
 # only when the same signed-cookie and digest checks every game page uses accept it, and nothing is read about a game before that. The
 # signed-in account's own games and the games it holds a claimed seat in are two more sources.
+# (All of its methods are private, so this reference documents the module and its constants; the methods carry comments in the source.)
 module ResumableGames
   extend ActiveSupport::Concern
 

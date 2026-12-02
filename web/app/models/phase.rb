@@ -55,6 +55,7 @@ class Phase < ApplicationRecord
   #
   # @return [Reveal] answering `status`, :revealed or :already
   # @raise [Phase::Gone] when a reopening removed the phase
+  # @raise [Conflict] when the conditional write changed no row (a backstop that only fires if the lock failed)
   # @raise [RulesEngine::InvalidInput] when the engine refuses the position or an order; everything is rolled back
   def reveal!
     status = transaction do

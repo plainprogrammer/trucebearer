@@ -9,7 +9,7 @@ class Seat < ApplicationRecord
   class Refusal < StandardError; end # the message is the sentence the player sees
   class Stale < StandardError; end # the seat's token digest changed while a save was running
 
-  # %{things} is a count with its noun: "1 build", "2 disbands". %{unit} is a noun phrase for the unit the order is about, and %{Unit} the same with a capital: "the army in LON" for a move, "the
+  # `%{things}` is a count with its noun: "1 build", "2 disbands". `%{unit}` is a noun phrase for the unit the order is about, and `%{Unit}` the same with a capital: "the army in LON" for a move, "the
   # dislodged army in VIE" for a retreat and "a fleet in STP" for a build. A sentence that must be true
   # for all three says nothing of moving.
   REASONS = {
@@ -99,6 +99,8 @@ class Seat < ApplicationRecord
   # @param entries [Hash{String => String, nil}] province to the order's JSON, or blank to clear
   # @param submit [Boolean] whether to record the seat's submission after the orders
   # @return [Saved] whether any stored order changed, and whether the seat is submitted
+  # @raise [Refusal] with the sentence the player sees, when an entry is refused (nothing is stored)
+  # @raise [Stale] when the seat's token digest changed while the save ran
   # @raise [Phase::Revealed] when the phase has been revealed
   # @raise [Phase::Gone] when a reopening removed the phase
   def save_orders!(phase, entries, submit: false)
@@ -147,6 +149,7 @@ class Seat < ApplicationRecord
   #
   # @param phase [Phase] the open phase
   # @return [Boolean] whether a submission was removed
+  # @raise [Phase::Revealed] when the phase has been revealed (a guard refuses)
   def clear_orders!(phase)
     orders = saved_orders.where(phase_id: phase.id).destroy_all
     withdrawn = submissions.where(phase_id: phase.id).destroy_all

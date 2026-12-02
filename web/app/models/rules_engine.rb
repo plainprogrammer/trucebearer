@@ -63,6 +63,7 @@ module RulesEngine
     #
     # @param id [String, Symbol] a province identifier
     # @return [String]
+    # @raise [InvalidInput] for an unknown province
     def province_name(id) = TA::Map.classic.province(id.to_sym).name
 
     # Whether an army could walk between two provinces. It says a plain move of an army "needs a convoy".
@@ -70,6 +71,7 @@ module RulesEngine
     # @param from [String, Symbol] the province the army starts in
     # @param to [String, Symbol] the province it moves to
     # @return [Boolean]
+    # @raise [InvalidInput] for an unknown province
     def army_adjacent?(from, to)
       TA::Map.classic.adjacent?(:army, TA::Location.new(province: from.to_sym), TA::Location.new(province: to.to_sym))
     end
@@ -89,7 +91,7 @@ module RulesEngine
     #
     # @param position [Object] the position an adjudication returned
     # @return [Object] a result answering `position`, `winner` and `skipped`
-    # @raise [InvalidInput] when the position is not one the gem can continue from
+    # @raise [InvalidInput] when the argument is not a movement-phase position the gem can continue from
     def next_phase(position) = TA.next_phase(position)
 
     # The position with its supply-center ownership changed as the end of a fall changes it: every center that holds a unit goes to that unit's power,
@@ -104,7 +106,8 @@ module RulesEngine
     #
     # @param position [Object] an adjustment position
     # @param power [String, Symbol] a power id
-    # @return [Array<Object>] build orders, one for each free home center and unit type
+    # @return [Array<Object>] build orders, one for each free home center, unit type and coast; empty outside an adjustment phase or when no builds are due
+    # @raise [InvalidInput] for an unknown power
     def legal_builds(position, power) = TA.legal_builds(position, power.to_sym)
 
     # How many builds and disbands each power is due in an adjustment position.
@@ -138,7 +141,7 @@ module RulesEngine
     # @raise [InvalidInput] when the value is neither, or the hash is not a valid position
     def load_position(value) = coerce(value, "position", TA::Position, ->(h) { TA::Position.from_h(h) })
 
-    # Loads one order (see {#load_position} for the rule).
+    # Loads one order (see {.load_position} for the rule).
     #
     # @param value [Object, Hash, nil] one of the nine order classes, its hash form, or nil
     # @return [Object, nil] an order
@@ -147,14 +150,14 @@ module RulesEngine
       coerce(value, "order", ->(v) { ORDER_CLASSES.any? { |c| c === v } }, ->(h) { TA::Order.from_h(h) })
     end
 
-    # Loads one check result (see {#load_position} for the rule).
+    # Loads one check result (see {.load_position} for the rule).
     #
     # @param value [Object, Hash, nil] a check result, its hash form, or nil
     # @return [Object, nil] a check result
     # @raise [InvalidInput] when the value is neither, or the hash is not a valid check result
     def load_check_result(value) = coerce(value, "check result", TA::CheckResult, ->(h) { TA::CheckResult.from_h(h) })
 
-    # Loads one adjudication (see {#load_position} for the rule).
+    # Loads one adjudication (see {.load_position} for the rule).
     #
     # @param value [Object, Hash, nil] an adjudication, its hash form, or nil
     # @return [Object, nil] an adjudication
@@ -228,7 +231,7 @@ module RulesEngine
     # @param province [String] a province identifier
     # @param coast [String, nil] the coast a fleet stands on, nil otherwise
     # @return [Object] the new position
-    # @raise [EditRefused] when the map cannot hold that unit there
+    # @raise [EditRefused] when the edit is refused (see {EditRefused#reason}): an occupied province, an unknown power or type, a coast the province lacks, or arguments that are not strings
     def add_unit(position, power:, type:, province:, coast:)
       unit = build_unit(power, type, province, coast)
       rebuilt(position, units: position.units + [ unit ]) { taken?(position, province) ? :province_taken : :other }
