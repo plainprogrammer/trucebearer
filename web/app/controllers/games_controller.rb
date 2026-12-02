@@ -29,7 +29,7 @@ class GamesController < ApplicationController
 
     load_step_in(@game)
     @host = host?(@game)
-    @over = @game.over? # an over game has no duties, no orders and no status to draw (spec 046 D11)
+    @over = @game.over? # an over game has no duties, no orders and no status to draw
     @phase = @game.current_phase
     unless @over
       @duties = Duties.for(@phase.position, @seat.power)
@@ -37,7 +37,7 @@ class GamesController < ApplicationController
       @ordered = @seat.ordered_count(@phase, among: @duties.order_provinces)
       @flag = BoardFlag.latest_for(@seat, @phase) # the seat's own flag, for the board check (spec 049 D6)
     end
-    no_store # the page can carry the orders of a revealed phase (spec 025 D9); set after the access checks above
+    no_store # the page can carry the orders of a revealed phase; set after the access checks above
     latest = @game.history.last
     @results = latest && PhaseResults.new(latest)
     @earlier = @game.history.reorder(number: :desc).offset(1).to_a

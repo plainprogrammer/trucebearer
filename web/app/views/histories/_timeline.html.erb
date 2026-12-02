@@ -1,4 +1,4 @@
-<%# The revealed phases, newest first (spec 050 D2). Each is a link row to its results page, the host's in the host's view and the seat's own in a seat's, with
+<%# The revealed phases, newest first. Each is a link row to its results page, the host's in the host's view and the seat's own in a seat's, with
     its event log under it. This partial and histories/_event_log are the only writers of the timeline and event-log class names. locals: items (GameHistory::Item), game, host %>
 <ol class="timeline" data-timeline>
   <% items.each do |item| %>

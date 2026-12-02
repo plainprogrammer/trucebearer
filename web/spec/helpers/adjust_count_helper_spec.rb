@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 046 D14: .adjust-count is a block of text, written by one partial, and a count of zero draws nothing.
+# .adjust-count is a block of text, written by one partial, and a count of zero draws nothing.
 RSpec.describe AdjustCountHelper, type: :helper do
   include RulesHelpers
 

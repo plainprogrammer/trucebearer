@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# Spec 046 Story 7 (AC-7.2, AC-7.5, AC-7.6, AC-7.7, D11): a game with no open phase is over, and every page and write that needs an open
+# (AC-7.2, AC-7.5, AC-7.6, AC-7.7, D11): a game with no open phase is over, and every page and write that needs an open
 # phase answers without a loop or an error. The game is made over by revealing a won fall through the real engine.
 RSpec.describe "A game that is over", type: :request do
   include ResultsFixtures

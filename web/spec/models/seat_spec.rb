@@ -15,7 +15,7 @@ RSpec.describe Seat do
     expect(seat.errors).to include(:power)
   end
 
-  # Spec 046 D13: the refusal sentences are in one place, and each that names a unit reads right for a move, a retreat and a build.
+  # The refusal sentences are in one place, and each that names a unit reads right for a move, a retreat and a build.
   describe "REASONS read for a move, a retreat and a build" do
     phrases = [ "the army in LON", "the dislodged army in VIE", "an army in STP" ]
 

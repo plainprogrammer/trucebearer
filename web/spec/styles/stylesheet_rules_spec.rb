@@ -79,14 +79,14 @@ RSpec.describe "Stylesheet rules" do
     end
   end
 
-  # The limits were 24 KB and 4 KB until spec 022 (changelog 1.2.0) raised them for the screen components the catalog plans, and the
+  # The limits were 24 KB and 4 KB until the screen components raised them for the screen components the catalog plans, and the
   # total went from 32 KB to 34 KB with spec 042 (changelog 2.2.0), for the sign-in screens.
   it "keeps total weight within 34 KB and the style guide within 6 KB (FR-1)" do
     expect(files.sum { |f| File.size(f) }).to be <= 34 * 1024
     expect(File.size?(File.join(Stylesheets::DIR, "styleguide.css")).to_i).to be <= 6 * 1024
   end
 
-  it "has the rules of the three #50 components, each under its own comment, within 700 bytes together, sharing the list's box (spec 050 AC-9.5)" do
+  it "has the rules of the three #50 components, each under its own comment, within 700 bytes together, sharing the list's box" do
     css = File.read(File.join(Stylesheets::DIR, "components.css")) # the raw file, as the game card's check reads it
     rules = Stylesheets.rules(Stylesheets.read(File.join(Stylesheets::DIR, "components.css")))
     selectors = rules.flat_map { |selector, _| selector.split(",").map(&:strip) }
@@ -101,7 +101,7 @@ RSpec.describe "Stylesheet rules" do
     expect(box).to include(".list", ".timeline", ".event-log") # the list's box is shared, not restated
   end
 
-  it "gives the absent seat state one rule in the muted text colour, within 100 bytes (spec 048 D10)" do
+  it "gives the absent seat state one rule in the muted text colour, within 100 bytes" do
     components = Stylesheets.rules(Stylesheets.read(File.join(Stylesheets::DIR, "components.css")))
     rule = components.find { |selector, _| selector == ".seat-status__absent" }
 

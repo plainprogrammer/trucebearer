@@ -64,12 +64,12 @@ module PositionEditing
     cleared = row.clears_orders?(@phase.position.phase) ? "Saved orders for this phase were cleared." : "Orders are kept."
     flash[:banner] = { "kind" => "info", "text" => "Saved. #{helpers.position_edit_text(row.detail)}. #{cleared}" }
     redirect_to editor_path, status: :see_other
-  rescue Phase::Gone # a reopening removed the phase since the page was drawn (spec 047 D10)
+  rescue Phase::Gone # a reopening removed the phase since the page was drawn
     flash[:banner] = { "kind" => "info", "text" => "That phase was taken back." }
     redirect_to game_host_path(@game.public_id), status: :see_other
   rescue Phase::Revealed
     revealed
-  rescue Game::Over # a reveal that ended the game landed after the check above (spec 046 AC-7.5)
+  rescue Game::Over # a reveal that ended the game landed after the check above
     game_over!
   rescue Choose => error
     refuse(form, error.message)

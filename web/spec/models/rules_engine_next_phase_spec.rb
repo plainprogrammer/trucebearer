@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 046 D3, AC-8.4: the phase that follows a reveal is the gem's next-phase step, read through the one door.
+# The phase that follows a reveal is the gem's next-phase step, read through the one door.
 RSpec.describe RulesEngine, ".next_phase" do
   include RulesHelpers
 
@@ -54,7 +54,7 @@ RSpec.describe RulesEngine, ".next_phase" do
     expect { RulesEngine.next_phase(nil) }.to raise_error(RulesEngine::InvalidInput)
   end
 
-  it "no longer has the playtest's own rule (AC-8.4)" do
+  it "no longer has the playtest's own rule" do
     expect(RulesEngine).not_to respond_to(:next_movement_position)
   end
 end

@@ -1,5 +1,5 @@
 <% name = power_name(@power) %>
-<% unheld = !@seat&.held? # a power nobody holds: no seat, or an unheld seat (spec 048 D7) %>
+<% unheld = !@seat&.held? # a power nobody holds: no seat, or an unheld seat %>
 <% content_for :title, "Step into #{name}" %>
 
 <%= render layout: "shared/confirm", locals: { title: "Step into #{name}'s seat", confirm_label: "Step into #{name}", danger: true,

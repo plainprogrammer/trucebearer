@@ -42,9 +42,9 @@ RSpec.describe Phase, "#reveal! with the real engine" do
   end
 
 
-  # Spec 046: the phase that follows a reveal is the gem's next-phase step. A retreat is saved through the seat (AC-1.2); the cases with a
+  # The phase that follows a reveal is the gem's next-phase step. A retreat is saved through the seat (AC-1.2); the cases with a
   # saved build are with the adjustment stories.
-  describe "the sequence (spec 046 Story 1)" do
+  describe "the sequence" do
     let(:farm) { RulesEngine.supply_centers.first(RulesEngine.victory_centers).to_h { |center| [ center.to_sym, :germany ] } }
 
     def next_titles = game.phases.map(&:title)

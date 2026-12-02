@@ -231,7 +231,7 @@ RSpec.describe "Stepping into a seat", type: :request do
       expect(Nokogiri::HTML5(phone.response.body).css(".unit-row__body").map { |row| row.text.squish }).to include("Army in Marseilles (MAR) Hold")
     end
 
-    it "refuses what spec 022 refuses and stores nothing (AC-4.2)" do
+    it "refuses what a seat's own save refuses and stores nothing" do
       before = SavedOrder.count
       host.put screen, params: { orders: { "lon" => hold(:england, :lon) } }
       expect(host.response).to have_http_status(:unprocessable_content)

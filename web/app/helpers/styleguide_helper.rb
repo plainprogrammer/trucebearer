@@ -26,7 +26,7 @@ module StyleguideHelper
     [ "link", "ice-pale", "4.5" ], [ "link-visited", "ice-pale", "4.5" ]
   ].freeze
 
-  # Plain stand-ins for the history's partials (spec 050 AC-9.1): a phase and an entry of the shape the event log reads, never a record.
+  # Plain stand-ins for the history's partials: a phase and an entry of the shape the event log reads, never a record.
   SamplePhase = Struct.new(:number, :title, :revealed_at, :open) do
     def open? = open
   end
@@ -98,7 +98,7 @@ module StyleguideHelper
     ResumableGames::Entry.new(game: SAMPLE_CARD_GAME, phase: nil, power: nil, host: false, href: "#", claim: true)
   ].freeze
 
-  # A dislodged Austrian army in Vienna, driven out by a German army that came from Bohemia (spec 046 AC-8.1), and a Russian position in the
+  # A dislodged Austrian army in Vienna, driven out by a German army that came from Bohemia, and a Russian position in the
   # adjustment phase with three builds due. Both are written in the hash form, so the style guide builds them with no database and no gem class.
   def sample_retreat_position
     @sample_retreat_position ||= RulesEngine.load_position(
@@ -126,7 +126,7 @@ module StyleguideHelper
 
   def sample_unit_hash(power, type, province) = { "power" => power, "type" => type, "location" => { "province" => province, "coast" => nil } }
 
-  # Made-up result groups for the style guide's Results section (spec 025 AC-8.1): a player group and a reading group between them
+  # Made-up result groups for the style guide's Results section: a player group and a reading group between them
   # showing every tag. The partials take the presenter's own value types.
   def sample_result_groups
     order = ->(type, power, at, **rest) { { "format" => 1, "type" => type, "power" => power, "at" => at }.merge(rest.transform_keys(&:to_s)) }
@@ -150,7 +150,7 @@ module StyleguideHelper
       row.call(order.call("convoy", "france", "mao", from: "bre", to: "spa"), :fleet, "unmatched"),
       row.call(move.call("france", "lon", "eng"), nil, "void")
     ])
-    # A retreat that bounced, a build, and a disband nobody ordered: the words of retreat and adjustment results (spec 046 D12).
+    # A retreat that bounced, a build, and a disband nobody ordered: the words of retreat and adjustment results.
     outcomes = PhaseResults::Group.new(power: "russia", rows: [
       row.call(order.call("retreat", "russia", "war", destination: { "province" => "gal", "coast" => nil }), :army, "bounced"),
       row.call(order.call("build", "russia", "stp", unit_type: "fleet", coast: "sc"), nil, "succeeded"),

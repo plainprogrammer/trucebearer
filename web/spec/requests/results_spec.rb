@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# Spec 025 Stories 1, 6 and 7: what a seat reads after the host reveals, and what it does not read before.
+# , 6 and 7: what a seat reads after the host reveals, and what it does not read before.
 RSpec.describe "Results after the reveal", type: :request do
   include ResultsFixtures
 
@@ -23,7 +23,7 @@ RSpec.describe "Results after the reveal", type: :request do
 
   def stranger_body? = ->(response) { response.status == 404 && response.body.include?("We can't find that page.") }
 
-  it "shows the Game over line above the last phase's rows only, once a won fall has been revealed (spec 046 AC-7.2)" do
+  it "shows the Game over line above the last phase's rows only, once a won fall has been revealed" do
     reveal_position!(game, units: [], orders: [])
     owned = RulesEngine.supply_centers.first(RulesEngine.victory_centers).to_h { |center| [ center.to_sym, :germany ] }
     reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: owned)
@@ -115,7 +115,7 @@ RSpec.describe "Results after the reveal", type: :request do
     expect(page(france_phone).at_css("h2").text).to include("Spring 1901")
   end
 
-  it "gives the host no Earlier results list: each revealed phase is a row of the history page, a link that works (AC-6.4, spec 026 D11, spec 050 AC-1.7)" do
+  it "gives the host no Earlier results list: each revealed phase is a row of the history page, a link that works (AC-6.4; spec 026 D11)" do
     reveal
     reveal(2)
     host.get "/games/#{id}/host"
@@ -133,7 +133,7 @@ RSpec.describe "Results after the reveal", type: :request do
       expect(host.response).to have_http_status(:ok)
     end
     france_phone.get "/games/#{id}"
-    expect(france_phone.response.body).to include("Earlier results") # the seat page keeps its list (spec 025 D7)
+    expect(france_phone.response.body).to include("Earlier results") # the seat page keeps its list
   end
 
   describe "the four views of a revealed phase" do

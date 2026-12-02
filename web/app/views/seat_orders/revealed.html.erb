@@ -5,7 +5,7 @@
   <%= render "phases/header", phase: @phase, power: @seat.power %>
   <%= render "shared/banner", kind: "danger", text: @taken_back ? "That phase was taken back. Your orders were not saved." : "The host has already revealed this phase. Your orders were not saved." %>
   <% if @game.over? %>
-    <%# An over game has no current phase to go to: the link leads to the last results, never back to this page (spec 046 AC-7.5). %>
+    <%# An over game has no current phase to go to: the link leads to the last results, never back to this page. %>
     <% last = @game.current_phase.number %>
     <%= link_to "See the results", (@stepped_in_page ? game_host_results_path(@game.public_id, last) : game_seat_results_path(@game.public_id, last)), class: "button" %>
   <% else %>

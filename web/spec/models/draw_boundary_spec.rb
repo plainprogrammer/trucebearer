@@ -1,6 +1,6 @@
 require "spec_helper"
 
-# Spec 050 AC-7.3: who may name the draw record, and who may call the results broadcast. A text scan is a tripwire, not a proof: review still
+# Who may name the draw record, and who may call the results broadcast. A text scan is a tripwire, not a proof: review still
 # matters. The list is the one place the allowed files are named. The views and helpers that read a draw do so through methods of Game
 # (`game.draw`), so none names the constant.
 RSpec.describe "The draw boundary" do
@@ -25,14 +25,14 @@ RSpec.describe "The draw boundary" do
     expect("Declare a draw").not_to match(constant)
   end
 
-  it "names the Draw constant only in the allowed files (AC-7.3)" do
+  it "names the Draw constant only in the allowed files" do
     outside = naming.call(constant) - allowed
 
     expect(outside).to be_empty, "names the draw record outside the boundary: #{outside.join(', ')}"
     expect(naming.call(constant)).to include("app/models/draw.rb", "app/models/game.rb") # the controller and the schema are allowed above, not required
   end
 
-  it "keeps the constant out of every view and helper, which read a draw through Game (AC-7.3)" do
+  it "keeps the constant out of every view and helper, which read a draw through Game" do
     used = naming.call(constant).select { |path| path.match?(%r{\Aapp/(views|helpers)/}) }
 
     expect(used).to be_empty, "names the Draw constant in a view or helper: #{used.join(', ')}"
@@ -43,7 +43,7 @@ RSpec.describe "The draw boundary" do
     expect(File.read(File.join(root, "app/models/game.rb"))).not_to match(/through:\s*:?draws/)
   end
 
-  it "calls broadcast_results_refresh only from game.rb (its definition, the reopening and the draw) and phase.rb (the reveal) (spec 025 AC-4.6)" do
+  it "calls broadcast_results_refresh only from game.rb (its definition, the reopening and the draw) and phase.rb (the reveal)" do
     expect(naming.call(/broadcast_results_refresh/)).to match_array(%w[app/models/game.rb app/models/phase.rb])
   end
 end

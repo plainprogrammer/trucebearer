@@ -50,7 +50,7 @@ RSpec.describe "The order screen", type: :request do
     expect(page.at_css(".submit-bar button")).to be_nil
     expect(page.at_css(".submit-bar a").text).to eq("Back to your seat")
 
-    phone.put path, params: { orders: { "lon" => json_of(move(:england, :lon, :nth)) } } # a change un-submits (spec 022 AC-3.2)
+    phone.put path, params: { orders: { "lon" => json_of(move(:england, :lon, :nth)) } } # a change un-submits
     phone.follow_redirect!
     expect(page.at_css(".submit-bar__state").text).to eq("Not submitted")
     expect(page.at_css(".submit-bar button").text.squish).to eq("Submit orders 1 of 3 ordered")

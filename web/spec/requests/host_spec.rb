@@ -19,7 +19,7 @@ RSpec.describe "The host page and host links", type: :request do
       expect(page.text).not_to include("Anyone who has it controls this game")
       expect(phone.response.body).not_to include("host-link?token=")
       expect(page.at_css(".host-section")).to be_present
-      expect(phone.response.headers["Cache-Control"]).to include("no-store") # always: it can carry a revealed phase's orders (spec 025 D9)
+      expect(phone.response.headers["Cache-Control"]).to include("no-store") # always: it can carry a revealed phase's orders
       expect(game.host_token_digest).to be_nil
     end
   end

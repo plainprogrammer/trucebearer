@@ -76,7 +76,7 @@ RSpec.describe Phase do
     end
   end
 
-  describe "#pending, held and stepped in (spec 048 D5)" do
+  describe "#pending, held and stepped in" do
     let(:phase) { game.current_phase }
 
     it "reads an unheld seat as not seated, and says whether the host stepped into the power in this phase" do
@@ -103,7 +103,7 @@ RSpec.describe Phase do
     end
   end
 
-  describe "#pending with a retreat phase (spec 046 D7)" do
+  describe "#pending with a retreat phase" do
     it "leaves out the powers with nothing to order" do
       phase = game.current_phase
       phase.update_columns(position: rules_position(units: [ [ :germany, :army, :par ] ], phase: "retreat", dislodged: [ [ :england, :army, :lon, :nth ] ]))

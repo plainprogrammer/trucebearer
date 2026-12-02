@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 048 Story 2 (D5): the reveal screen says which waited-for powers are absent or not submitted, that a power that sends nothing is in
+# The reveal screen says which waited-for powers are absent or not submitted, that a power that sends nothing is in
 # civil disorder, and then the line for the phase type. France is held and has not submitted; Turkey is held by nobody.
 RSpec.describe "The reveal screen when a power is absent", type: :request do
   include RulesHelpers
@@ -48,7 +48,7 @@ RSpec.describe "The reveal screen when a power is absent", type: :request do
         game.take_seat!("france")
       end
 
-      it "lists the unheld power as Absent and the held one as Not submitted, then the sentence and the line for the phase type (AC-2.1 to AC-2.3)" do
+      it "lists the unheld power as Absent and the held one as Not submitted, then the sentence and the line for the phase type" do
         reveal = reveal_page
 
         expect(host.response).to have_http_status(:ok)
@@ -63,7 +63,7 @@ RSpec.describe "The reveal screen when a power is absent", type: :request do
         expect(reveal.css(".confirm p").map { |p| p.text.squish }.last(2)).to eq([ sentence, closing ])
       end
 
-      it "adds the stepped-in suffix to an unheld row only when a step-in into it is recorded for this phase (AC-2.5)" do
+      it "adds the stepped-in suffix to an unheld row only when a step-in into it is recorded for this phase" do
         expect(rows(reveal_page).fetch("turkey")).not_to include("the host stepped in")
 
         host.post "/games/#{id}/host/seats/turkey/phases/1/step-in", params: { unheld: "1" }
@@ -76,7 +76,7 @@ RSpec.describe "The reveal screen when a power is absent", type: :request do
     end
   end
 
-  it "does not add the stepped-in suffix to a held row, even after a step-in (AC-2.5)" do
+  it "does not add the stepped-in suffix to a held row, even after a step-in" do
     game.take_seat!("france")
     host.post "/games/#{id}/host/seats/france/phases/1/step-in"
     expect(host.response).to have_http_status(:see_other)
@@ -84,7 +84,7 @@ RSpec.describe "The reveal screen when a power is absent", type: :request do
     expect(rows(reveal_page).fetch("france")).to eq("France Not submitted")
   end
 
-  it "says the two earlier sentences and adds no new one when every power has submitted (AC-2.4)" do
+  it "says the two earlier sentences and adds no new one when every power has submitted" do
     RulesEngine.powers.each do |power|
       seat = game.seats.find_by(power: power.id.to_s) || game.take_seat!(power.id.to_s).first
       Submission.create!(phase: phase, seat: seat)
@@ -96,7 +96,7 @@ RSpec.describe "The reveal screen when a power is absent", type: :request do
     expect(reveal.css(".list__row")).to be_empty
   end
 
-  it "says the same and adds no new sentence when no power has anything to order (AC-2.4)" do
+  it "says the same and adds no new sentence when no power has anything to order" do
     phase.update!(position: rules_position(units: [ [ :germany, :army, :yor ] ], phase: "retreat", dislodged: []))
     reveal = reveal_page
 
@@ -104,7 +104,7 @@ RSpec.describe "The reveal screen when a power is absent", type: :request do
     expect(reveal.text).not_to include("civil disorder")
   end
 
-  it "gives a stranger and another game's host the same answer as before (AC-2.6)" do
+  it "gives a stranger and another game's host the same answer as before" do
     other = create_game(power: "france")
     [ seat_only_session(created), open_session, other.session ].each do |session|
       session.get "/games/#{id}/host/phases/1/reveal"
@@ -115,7 +115,7 @@ RSpec.describe "The reveal screen when a power is absent", type: :request do
     end
   end
 
-  it "gives an over game its usual answer (AC-2.6)" do
+  it "gives an over game its usual answer" do
     centers = RulesEngine.supply_centers.first(RulesEngine.victory_centers).map(&:to_sym)
     phase.update!(position: rules_position(units: [], phase: "retreat", season: "fall", ownership: centers.to_h { |c| [ c, :england ] }))
     phase.update_columns(adjudication: RulesEngine.adjudicate(phase.position, []), revealed_at: Time.current)

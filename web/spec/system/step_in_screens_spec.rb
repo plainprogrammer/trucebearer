@@ -32,7 +32,7 @@ RSpec.describe "The step-in screens", type: :system do
       sign_in_as_host(started)
       visit "/games/#{id}/seat-link?token=#{started.seat_token}"
       visit "/games/#{id}/host"
-      expect(page).to have_css("[data-step-in-entry] li", count: 6) # every power but the host's own; five of them nobody holds (spec 048 D7)
+      expect(page).to have_css("[data-step-in-entry] li", count: 6) # every power but the host's own; five of them nobody holds
       expect(page).to have_css("[data-step-in-entry] .text-muted", text: "nobody holds it", count: 5)
       measure("the host page")
       execute_script("document.querySelector('[data-step-in-entry]').scrollIntoView({ block: 'center' })")
@@ -75,7 +75,7 @@ RSpec.describe "The step-in screens", type: :system do
     end
   end
 
-  it "shows the history page with a step-in, a reissue, board changes and a reveal at 360 pixels, and no History on the host page (AC-9.1, spec 026 AC-11.8, spec 050 AC-1.7)" do
+  it "shows the history page with a step-in, a reissue, board changes and a reveal at 360 pixels, and no History on the host page (AC-9.1; spec 026 AC-11.8)" do
     started = Game.start!(host: host_account, power: "germany")
     game = started.game
     id = game.public_id

@@ -1,2 +1,2 @@
-<%# One sentence that names who acted, with its time at the end (spec 050 D4, AC-2.9). locals: entry (a reissue record), host %>
+<%# One sentence that names who acted, with its time at the end. locals: entry (a reissue record), host %>
 <span aria-hidden="true"><%= power_badge(entry.seat.power) %></span> <span>The host reissued <%= power_name(entry.seat.power) %>'s seat at <%= table_time(entry.created_at) %>.</span>

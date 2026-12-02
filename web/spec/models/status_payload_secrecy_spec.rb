@@ -67,7 +67,7 @@ RSpec.describe "The status payload", type: :channel do
   let(:busy) { busy_run[:broadcasts] }
   let(:catch_ups) { (quiet_run[:catch_ups] + busy_run[:catch_ups]).map(&:first) }
 
-  NOTHING_TO_DO = "Nothing to do".freeze # the third state is a word with no glyph (spec 046 D7, spec 082)
+  NOTHING_TO_DO = "Nothing to do".freeze # the third state is a word with no glyph (spec 082)
 
   def power_ids = %w[austria england france germany italy russia turkey]
 
@@ -114,7 +114,7 @@ RSpec.describe "The status payload", type: :channel do
 
       found << "badge" unless badge.name == "span" && badge["class"] == "power-badge power-badge--#{row['data-power']}" &&
                               badge.attributes.keys == [ "class" ] && badge.text == row["data-power"].capitalize && badge.element_children.empty?
-      # The class says "Absent" and only "Absent": the glyph is that of the word, so the class, the glyph and the word agree (spec 048 AC-1.6).
+      # The class says "Absent" and only "Absent": the glyph is that of the word, so the class, the glyph and the word agree.
       found << "state" unless state.name == "span" && state.attributes.keys == [ "class" ] &&
                               (([ "Submitted", "Not submitted" ].include?(state.text) && state["class"] == "seat-status__state" && state.element_children.map(&:name) == [ "svg" ]) ||
                                (state.text == "Absent" && state["class"] == "seat-status__state seat-status__absent" && state.element_children.map { |node| node["class"].split.last } == [ "glyph--absent" ]) ||
@@ -124,7 +124,7 @@ RSpec.describe "The status payload", type: :channel do
   end
 
   it "has the same payloads, in the same count and order, whatever the orders are (AC-3.2)" do
-    expect(quiet.size).to eq(6) # a join sends a snapshot too (spec 048 AC-1.5)
+    expect(quiet.size).to eq(6) # a join sends a snapshot too
     expect(busy).to eq(quiet)
   end
 
@@ -132,7 +132,7 @@ RSpec.describe "The status payload", type: :channel do
     (quiet + busy + catch_ups).each { |payload| expect(violations(payload)).to be_empty }
   end
 
-  it "says only four states, with the absent glyph and class only on an Absent row, and no order, count or digit in any row (spec 048 AC-1.6)" do
+  it "says only four states, with the absent glyph and class only on an Absent row, and no order, count or digit in any row" do
     allowed = [ "Absent", "Submitted", "Not submitted", NOTHING_TO_DO ]
     seen = []
 
@@ -180,10 +180,10 @@ RSpec.describe "The status payload", type: :channel do
     end
   end
 
-  # Spec 046 AC-4.5: two games, one retreat position, the same seats and submissions, and different saved orders. "Nothing to do" is read
+  # Two games, one retreat position, the same seats and submissions, and different saved orders. "Nothing to do" is read
   # from the position alone, so the broadcast and the catch-up are the same in both. The orders are written straight to the table:
   # what is saved is the one thing that must not matter.
-  describe "with a retreat phase (spec 046 AC-4.5)" do
+  describe "with a retreat phase" do
     let(:position) do
       rules_position(units: [ [ :germany, :army, :par ], [ :russia, :army, :mos ] ], phase: "retreat",
                      dislodged: [ [ :england, :army, :lon, :nth ], [ :france, :army, :bre, :eng ] ])

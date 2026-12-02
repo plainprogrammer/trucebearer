@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 022 D2, AC-2.10, AC-6.5, AC-7.7: a saved order, its storage form, and its refusal to change after the reveal.
+# A saved order, its storage form, and its refusal to change after the reveal.
 RSpec.describe SavedOrder do
   include RulesHelpers
 
@@ -14,7 +14,7 @@ RSpec.describe SavedOrder do
     phase.update_columns(adjudication: RulesEngine.adjudicate(RulesEngine.starting_position, []), revealed_at: Time.current)
   end
 
-  it "reads back equal to what was saved, stored as the hash form with its format (AC-2.10)" do
+  it "reads back equal to what was saved, stored as the hash form with its format" do
     SavedOrder.create!(phase: phase, seat: seat, province: "lon", content: hold)
 
     expect(SavedOrder.last.content).to eq(hold)
@@ -28,14 +28,14 @@ RSpec.describe SavedOrder do
     expect { SavedOrder.create!(phase: phase, seat: seat, province: "lon", content: hold) }.to raise_error(ActiveRecord::RecordNotUnique)
   end
 
-  it "hides its content from inspect, and shows nothing of the order (AC-7.7)" do
+  it "hides its content from inspect, and shows nothing of the order" do
     order = SavedOrder.new(phase: phase, seat: seat, province: "lon", content: hold)
 
     expect(order.inspect).to include("content: [FILTERED]")
     expect(order.inspect).not_to include("hold")
   end
 
-  describe "after the reveal (AC-6.5)" do
+  describe "after the reveal" do
     it "refuses to create an order, or a submission, for a revealed phase" do
       reveal_directly(phase)
       phase.reload

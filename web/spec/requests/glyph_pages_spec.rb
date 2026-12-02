@@ -12,7 +12,7 @@ RSpec.describe "Glyphs on the pages", type: :request do
   let(:game) { created.game }
   let(:id) { game.public_id }
 
-  it "draws the absent glyph on no swept page but inside an Absent state of the seat list, and the style guide's elsewhere (AC-4.3, spec 048 AC-6.3)" do
+  it "draws the absent glyph on no swept page but inside an Absent state of the seat list, and the style guide's elsewhere (AC-4.3)" do
     context = SecrecyRoutes::Context.new(id: id, code: game.join_code, host_account: created.account, france_token: "unused")
     checked = 0
     drawn_on = []

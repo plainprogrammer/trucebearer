@@ -115,7 +115,7 @@ RSpec.describe RulesEngine do
     end
   end
 
-  it "says whether an identifier is a province of the map (spec 022 AC-2.5)" do
+  it "says whether an identifier is a province of the map" do
     expect(RulesEngine.province?("lon")).to be(true)
     expect(RulesEngine.province?(:lon)).to be(true)
     expect([ "xyz", "", nil, "LON", "lon " ].map { |id| RulesEngine.province?(id) }).to all(be(false))
@@ -139,7 +139,7 @@ RSpec.describe RulesEngine do
     end
   end
 
-  describe ".legal_builds (spec 046 D4)" do
+  describe ".legal_builds" do
     it "lists the seven builds Russia may make on an empty board, as the gem's hash forms" do
       board = rules_position(units: [], ownership: { mos: :russia, sev: :russia, stp: :russia, war: :russia }, season: "fall", phase: "adjustment")
 
@@ -156,7 +156,7 @@ RSpec.describe RulesEngine do
     end
   end
 
-  describe ".adjustment_counts (spec 046 D4)" do
+  describe ".adjustment_counts" do
     let(:board) do
       rules_position(units: [ [ :france, :army, :par ], [ :france, :army, :mar ], [ :germany, :army, :pru ] ],
                      ownership: { par: :france, kie: :germany, mun: :germany }, season: "fall", phase: "adjustment")
@@ -178,7 +178,7 @@ RSpec.describe RulesEngine do
     end
   end
 
-  describe ".victory_centers (spec 046 D11)" do
+  describe ".victory_centers" do
     it "is the map's threshold" do
       expect(RulesEngine.victory_centers).to eq(18)
     end

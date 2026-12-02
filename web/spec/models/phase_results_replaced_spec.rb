@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 050 D9, Story 6: PhaseResults built from a reopening's record shows the results the reopening replaced, from the position they came from,
+# PhaseResults built from a reopening's record shows the results the reopening replaced, from the position they came from,
 # and reads only the two hash forms.
 RSpec.describe PhaseResults, "built from a replaced set" do
   include RulesHelpers
@@ -27,7 +27,7 @@ RSpec.describe PhaseResults, "built from a replaced set" do
     before
   end
 
-  it "has rows equal to the rows the phase's own results had before the reopening (AC-6.1)" do
+  it "has rows equal to the rows the phase's own results had before the reopening" do
     before = reveal_reopen_reveal!
     replaced = described_class.new(phase.reload, replaced: phase.replaced_by(1))
 
@@ -37,7 +37,7 @@ RSpec.describe PhaseResults, "built from a replaced set" do
     expect(replaced.paradox?).to eq(before.paradox?)
   end
 
-  it "carries no changed marker, though the phase's own results do (AC-6.1)" do
+  it "carries no changed marker, though the phase's own results do" do
     reveal_reopen_reveal!
     replaced = described_class.new(phase.reload, replaced: phase.replaced_by(1))
 
@@ -49,7 +49,7 @@ RSpec.describe PhaseResults, "built from a replaced set" do
     expect(described_class.new(phase).changed_count).to eq(1)
   end
 
-  it "reads only hash forms: the results' and the position's, and no association of the phase (AC-6.1)" do
+  it "reads only hash forms: the results' and the position's, and no association of the phase" do
     reveal_reopen_reveal!
     record = phase.replaced_by(1)
     stand_in = Struct.new(:results, :position)
@@ -63,7 +63,7 @@ RSpec.describe PhaseResults, "built from a replaced set" do
     expect(results).not_to be_reopened
   end
 
-  it "reads the starting units from the record's position and not from the phase's (D9)" do
+  it "reads the starting units from the record's position and not from the phase's" do
     reveal_reopen_reveal!
     record = phase.replaced_by(1)
     other = record.position.to_h.merge("units" => [])

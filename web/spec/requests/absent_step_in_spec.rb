@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/rules_helpers"
 require_relative "../support/results_fixtures"
 
-# Spec 048 Story 4 (D7, D8): the host steps into a power nobody holds, with the unheld words and marker; a power with a seat is spec 026.
+# (D7, D8): the host steps into a power nobody holds, with the unheld words and marker; a power with a seat is spec 026.
 RSpec.describe "Stepping into a power nobody holds", type: :request do
   include RulesHelpers
   include ResultsFixtures
@@ -190,7 +190,7 @@ RSpec.describe "Stepping into a power nobody holds", type: :request do
 
       row = page.css("#seat-status .seat-status__row").find { |r| r["data-power"] == "turkey" }
       expect(row.at_css(".seat-status__state").text).to eq("Submitted")
-      host.get "/games/#{id}/history" # the host page's own History moved to the history page (spec 050 D3)
+      host.get "/games/#{id}/history" # the host page's own History moved to the history page
       history = page.at_css("[data-open-block]").text.squish
       expect(history).to include("The host stepped in for Turkey")
     end

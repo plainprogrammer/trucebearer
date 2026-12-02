@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 022 D9: reissuing a seat also deletes that seat's saved orders and submission for the open phase, so the host cannot
+# Reissuing a seat also deletes that seat's saved orders and submission for the open phase, so the host cannot
 # read them by opening the new seat link on its own phone.
 RSpec.describe "Reissuing a seat", type: :request do
   include RulesHelpers
@@ -28,7 +28,7 @@ RSpec.describe "Reissuing a seat", type: :request do
     phone
   end
 
-  it "deletes the seat's orders and submission for the open phase, and no other seat's (AC-7.10)" do
+  it "deletes the seat's orders and submission for the open phase, and no other seat's" do
     england.save_orders!(phase, { "lon" => hold(:england, :lon) }, submit: true)
     france.save_orders!(phase, { "par" => hold(:france, :par) }, submit: true)
 
@@ -53,7 +53,7 @@ RSpec.describe "Reissuing a seat", type: :request do
     expect(page.at_css(".submit-bar").text.squish).to include("0 of 3 ordered")
   end
 
-  it "shuts the hole: the host reading the new seat sees none of the old orders (AC-7.10)" do
+  it "shuts the hole: the host reading the new seat sees none of the old orders" do
     england.save_orders!(phase, { "lon" => json_of(move(:england, :lon, :nth)) })
 
     phone = reissue_and_take_over("england")
@@ -77,7 +77,7 @@ RSpec.describe "Reissuing a seat", type: :request do
     expect(Submission.where(phase_id: second.id, seat_id: england.id)).to be_empty
   end
 
-  it "makes a save from the old phone refuse, even one that authenticated before the reissue (D9)" do
+  it "makes a save from the old phone refuse, even one that authenticated before the reissue" do
     stale = Seat.find(england.id)
     created.session.post "/games/#{id}/host/seats/england/reissue"
 
@@ -103,7 +103,7 @@ RSpec.describe "Reissuing a seat", type: :request do
     expect(SavedOrder.where(seat_id: italy.id)).to be_empty
   end
 
-  it "says on the confirmation page that the seat's saved orders are deleted with it (AC-7.11)" do
+  it "says on the confirmation page that the seat's saved orders are deleted with it" do
     england
 
     created.session.get "/games/#{id}/host/seats/england/reissue"

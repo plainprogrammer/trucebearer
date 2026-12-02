@@ -28,7 +28,7 @@ RSpec.describe "Seat status broadcast" do
     expect(row.at_css(".seat-status__state").text).to eq("Submitted")
   end
 
-  it "sends no status broadcast for the reveal that ends the game, and has no message to send afterwards (spec 046 D11)" do
+  it "sends no status broadcast for the reveal that ends the game, and has no message to send afterwards" do
     owned = RulesEngine.supply_centers.first(RulesEngine.victory_centers).to_h { |center| [ center.to_sym, :germany ] }
     reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: owned)
 
@@ -104,12 +104,12 @@ RSpec.describe "Seat status broadcast" do
     expect(state_of(payloads.last, "england")).to eq("Not submitted")
 
     france = game.take_seat!("france").first
-    expect(payloads.size).to eq(3) # the join sends one (spec 048 AC-1.5)
+    expect(payloads.size).to eq(3) # the join sends one
     game.reissue_seat!(france)
     expect(payloads.size).to eq(3)
   end
 
-  it "sends one broadcast at a reveal, England Not submitted and the six powers nobody holds Absent, and none for a reveal that finds the phase done (AC-2.5, spec 048 D3)" do
+  it "sends one broadcast at a reveal, England Not submitted and the six powers nobody holds Absent, and none for a reveal that finds the phase done (AC-2.5)" do
     seat.save_orders!(phase, {}, submit: true)
     expect(phase.reveal!.status).to eq(:revealed)
 
@@ -120,8 +120,8 @@ RSpec.describe "Seat status broadcast" do
     expect(payloads.size).to eq(2)
   end
 
-  # Spec 046 D16, AC-5.3: in an adjustment phase an owner edit changes who has a build due, so the list is told, with nobody submitted.
-  it "sends one broadcast after any edit of an adjustment phase, naming each seat's state from the new position (spec 046 AC-5.3)" do
+  # In an adjustment phase an owner edit changes who has a build due, so the list is told, with nobody submitted.
+  it "sends one broadcast after any edit of an adjustment phase, naming each seat's state from the new position" do
     phase.update_columns(position: rules_position(units: [ [ :england, :army, :lon ] ], ownership: { lon: :england }, phase: "adjustment", season: "fall"))
     expect(phase.reload.seat_statuses.map(&:idle).uniq).to eq([ true ])
 

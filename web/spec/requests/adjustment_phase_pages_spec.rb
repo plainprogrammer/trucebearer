@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 046 Story 3, Story 4, Story 5 for an adjustment phase: the order screen, the seat page, the reveal page and the host's step-in.
+# For an adjustment phase: the order screen, the seat page, the reveal page and the host's step-in.
 # England owns LON, EDI, LVP and NWY and has an army in YOR and a fleet in NTH, so it is owed 2 builds and may build in LON, EDI or LVP.
 RSpec.describe "The pages of an adjustment phase", type: :request do
   include RulesHelpers
@@ -25,7 +25,7 @@ RSpec.describe "The pages of an adjustment phase", type: :request do
 
   before { phase.update_columns(position: rules_position(units: units, ownership: owned, phase: "adjustment", season: "fall")) }
 
-  describe "the order screen of a seat owed two builds (AC-3.1, AC-3.3, AC-3.4)" do
+  describe "the order screen of a seat owed two builds" do
     it "shows the count and the three free home centers as rows that open the picker" do
       phone.get path
 
@@ -41,7 +41,7 @@ RSpec.describe "The pages of an adjustment phase", type: :request do
       expect(page.css(".unit-row__order--none").map { |el| el.text.squish }).to eq([ "no build", "no build", "no build" ])
     end
 
-    it "reads a saved build in words, with the count at 1 chosen and the order saved for that province (AC-3.3)" do
+    it "reads a saved build in words, with the count at 1 chosen and the order saved for that province" do
       england.save_orders!(phase, { "lon" => json_of(rules_order(:build, :england, :lon, unit_type: "fleet", coast: nil)) })
       phone.get path
 
@@ -67,7 +67,7 @@ RSpec.describe "The pages of an adjustment phase", type: :request do
       end
     end
 
-    it "says before the tap that a build left out is not made, and the Submit goes through (AC-3.4)" do
+    it "says before the tap that a build left out is not made, and the Submit goes through" do
       england.save_orders!(phase, { "lon" => json_of(army_in_lon) })
       phone.get path
 
@@ -120,7 +120,7 @@ RSpec.describe "The pages of an adjustment phase", type: :request do
     end
   end
 
-  describe "the order screen of a seat owed two disbands (AC-3.6)" do
+  describe "the order screen of a seat owed two disbands" do
     let(:owned) { { lon: :england, edi: :england } }
     let(:units) { [ [ :england, :army, :yor ], [ :england, :army, :wal ], [ :england, :fleet, :nth ], [ :england, :army, :cly ] ] }
     let(:disband) { ->(at) { json_of(rules_order(:disband, :england, at)) } }
@@ -158,7 +158,7 @@ RSpec.describe "The pages of an adjustment phase", type: :request do
     end
   end
 
-  describe "a seat with nothing to order (AC-4.2, AC-4.3)" do
+  describe "a seat with nothing to order" do
     context "when it has no builds and no disbands due" do
       let(:owned) { { lon: :england } }
       let(:units) { [ [ :england, :army, :lon ] ] }
@@ -197,7 +197,7 @@ RSpec.describe "The pages of an adjustment phase", type: :request do
     end
   end
 
-  describe "the seat page of a seat with builds to give (AC-3.1)" do
+  describe "the seat page of a seat with builds to give" do
     it "counts the builds chosen and links to the order screen" do
       england.save_orders!(phase, { "lon" => json_of(army_in_lon) })
       phone.get "/games/#{id}"
@@ -219,7 +219,7 @@ RSpec.describe "The pages of an adjustment phase", type: :request do
     end
   end
 
-  describe "the status list (AC-4.4)" do
+  describe "the status list" do
     def states
       page.css("#seat-status .seat-status__row").to_h { |row| [ row["data-power"], row.at_css(".seat-status__state").text.squish ] }
     end
@@ -235,7 +235,7 @@ RSpec.describe "The pages of an adjustment phase", type: :request do
     end
   end
 
-  describe "the host's reveal page (AC-5.1, AC-4.6)" do
+  describe "the host's reveal page" do
     def reveal_page
       phone.get "/games/#{id}/host/phases/1/reveal"
       page
@@ -273,7 +273,7 @@ RSpec.describe "The pages of an adjustment phase", type: :request do
     end
   end
 
-  describe "the host stepping into a seat (AC-5.2)" do
+  describe "the host stepping into a seat" do
     let(:created) { create_game(power: "germany") } # the host holds Germany
     let(:england_token) { game.take_seat!("england") }
     let(:screen) { "/games/#{id}/host/seats/england/phases/1/orders" }

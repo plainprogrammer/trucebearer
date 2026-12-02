@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# Spec 025 Story 2: the host's reading view of a revealed phase.
+# The host's reading view of a revealed phase.
 RSpec.describe "The host's reading view", type: :request do
   include ResultsFixtures
 
@@ -21,7 +21,7 @@ RSpec.describe "The host's reading view", type: :request do
 
   let(:outcomes) { [ [ hold.("england", "lon"), :held, true, false ], [ hold.("france", "par"), :held, true, true ] ] }
 
-  it "shows the Game over line above the last phase's rows in the reading view, and not on an earlier phase (spec 046 AC-7.2)" do
+  it "shows the Game over line above the last phase's rows in the reading view, and not on an earlier phase" do
     reveal_position!(game, units: [], orders: [])
     owned = RulesEngine.supply_centers.first(RulesEngine.victory_centers).to_h { |center| [ center.to_sym, :germany ] }
     reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: owned)

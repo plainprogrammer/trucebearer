@@ -47,7 +47,7 @@ RSpec.describe "Board flags and the reveal and the reopening", type: :request do
     expect(BoardFlag.sole.cleared_by).to eq("dismissed")
   end
 
-  it "keeps the reopening's confirmation sentence exactly spec 047's, with no word about flags (AC-5.4)" do
+  it "keeps the reopening's confirmation sentence exactly as the reopening gives it, with no word about flags" do
     reveal!
     flag(2, "later")
 

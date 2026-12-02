@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 022 Story 8: the phase header, the banner and the confirmation page, built once and used everywhere.
+# The phase header, the banner and the confirmation page, built once and used everywhere.
 RSpec.describe "The phase components", type: :request do
   around { |example| with_passphrase { example.run } }
 

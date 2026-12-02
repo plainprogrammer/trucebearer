@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 048 D6, D8 and the Words table: the notes' sentences, and the groups a results section draws.
+# And the Words table: the notes' sentences, and the groups a results section draws.
 RSpec.describe AbsenceHelper, type: :helper do
   def note(kind, defaults = nil, count = nil, power: "france") = Absence::Note.new(power, kind, defaults, count)
 

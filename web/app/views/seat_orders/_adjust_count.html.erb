@@ -1,4 +1,4 @@
-<%# The only writer of .adjust-count (spec 046 D14). locals: kind ("build" or "disband"), due, chosen. Zero due draws nothing. %>
+<%# The only writer of .adjust-count. locals: kind ("build" or "disband"), due, chosen. Zero due draws nothing. %>
 <% if due.positive? %>
   <p class="adjust-count"><span class="adjust-count__kind"><%= kind.capitalize %> <%= due %></span> <span class="adjust-count__chosen"><%= chosen %> chosen</span></p>
 <% end %>

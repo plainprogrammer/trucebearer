@@ -18,7 +18,7 @@ RSpec.describe "Step-in notices and history", type: :request do
 
   def phone_for(token) = open_session.tap { |phone| phone.get "/games/#{id}/seat-link", params: { token: token } }
 
-  # The step-ins are made at a later time than the seats' held_since, as they always are for a held seat (spec 048 AC-4.15).
+  # The step-ins are made at a later time than the seats' held_since, as they always are for a held seat.
   # Some examples travel in time, so the host's session row is made as new as the request first (it lasts 30 days from its last use).
   def confirm(power = "france", number = 1)
     created.account.sessions.update_all(last_seen_at: Time.current)
@@ -76,7 +76,7 @@ RSpec.describe "Step-in notices and history", type: :request do
     expect(notice(phone).size).to eq(1)
   end
 
-  it "keeps the history on the history page, and drops the notice in the next phase (AC-6.4, spec 050 AC-1.7)" do
+  it "keeps the history on the history page, and drops the notice in the next phase (AC-6.4)" do
     travel_to(Time.utc(2030, 11, 26, 20, 42)) { confirm }
     travel_to(Time.utc(2030, 11, 26, 20, 43)) { game.current_phase.reveal! }
     phone = phone_for(france_and_token.last)

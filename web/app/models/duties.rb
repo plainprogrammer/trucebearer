@@ -1,6 +1,6 @@
-# What one power has to do in one position, read from the position and the power alone (spec 046 D4). It reads no order and no
-# submission, stores nothing, and reaches the rules only through RulesEngine. A movement-phase power is never idle (spec 046 Known
-# limits); a retreat or adjustment power with nothing it could order is.
+# What one power has to do in one position, read from the position and the power alone. It reads no order and no
+# submission, stores nothing, and reaches the rules only through RulesEngine. A movement-phase power is never idle (it is
+# waited for); a retreat or adjustment power with nothing it could order is.
 class Duties
   attr_reader :kind, :power
 
@@ -47,7 +47,7 @@ class Duties
 
   def idle? = kind != :movement && !something_to_order?
 
-  # A power the results can say was in civil disorder when it sent nothing (spec 048 D1): a movement power needs a unit, any other has
+  # A power the results can say was in civil disorder when it sent nothing: a movement power needs a unit, any other has
   # something to order.
   def expected? = kind == :movement ? own_units.any? : something_to_order?
 
@@ -90,7 +90,7 @@ class Duties
   # One line for each dislodged unit that has nowhere to retreat.
   def disband_notes = disband_only_units.map { |unit| "Your #{unit.type} in #{unit.location.province.to_s.upcase} has nowhere to retreat, so it will be disbanded." }
 
-  # What to say when fewer orders than can be given are chosen in an adjustment phase (spec 046 D9, D10), or nil. For builds the
+  # What to say when fewer orders than can be given are chosen in an adjustment phase, or nil. For builds the
   # comparison is with what can be built (total, capped by the free home centers), so a seat that has chosen every build it can is told
   # nothing about one it cannot make; for disbands it is with what is due.
   def shortfall(chosen)

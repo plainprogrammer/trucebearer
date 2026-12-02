@@ -13,6 +13,6 @@ class SeatStatusChannel < Turbo::StreamsChannel
 
     stream_from name
     message = game.seat_status_message
-    transmit message if message # an over game has no open phase, so there is nothing to catch up on (spec 046 D11)
+    transmit message if message # an over game has no open phase, so there is nothing to catch up on
   end
 end

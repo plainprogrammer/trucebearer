@@ -326,8 +326,8 @@ RSpec.describe "The position editor", type: :request do
     end
   end
 
-  # ---- Spec 046 D16, AC-5.3, AC-5.5: the editor in an adjustment phase ----
-  describe "in an adjustment phase (spec 046 AC-5.3, AC-5.5)" do
+  # ---- the editor in an adjustment phase ----
+  describe "in an adjustment phase" do
     let(:england) { game.seats.find_by(power: "england") }
     let(:phase) { game.current_phase }
     let(:orders) { "/games/#{id}/phases/1/orders" }

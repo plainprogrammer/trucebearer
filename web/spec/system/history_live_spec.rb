@@ -1,8 +1,8 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 050 AC-4.11 and AC-8.2: the host declares a draw in one browser and every phone is told in its own, without a tap or a reload. The test cable
-# adapter delivers inside this process, so this exercises Turbo and the pages, not Solid Cable's own delivery (as spec 047's live spec does).
+# The host declares a draw in one browser and every phone is told in its own, without a tap or a reload. The test cable
+# adapter delivers inside this process, so this exercises Turbo and the pages, not Solid Cable's own delivery.
 RSpec.describe "Declaring a draw on every phone", type: :system do
   include RulesHelpers
 
@@ -35,7 +35,7 @@ RSpec.describe "Declaring a draw on every phone", type: :system do
     end
   end
 
-  it "moves a seat page, an order screen of the removed phase and the host's own seat page to a page that says the game is over (AC-4.11)" do
+  it "moves a seat page, an order screen of the removed phase and the host's own seat page to a page that says the game is over" do
     with_viewport(360) do
       visit "/games/#{id}/seat-link?token=#{france.last}"
       visit "/games/#{id}/phases/2/orders"
@@ -69,7 +69,7 @@ RSpec.describe "Declaring a draw on every phone", type: :system do
     end
   end
 
-  it "takes a seat's phone from its results to the game-over page without a reload (AC-8.2)" do
+  it "takes a seat's phone from its results to the game-over page without a reload" do
     with_viewport(360) do
       visit "/games/#{id}/seat-link?token=#{france.last}"
       visit "/games/#{id}"

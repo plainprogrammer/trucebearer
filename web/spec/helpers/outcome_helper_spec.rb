@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 025 D6: one table of words of our own for what became of an order.
+# One table of words of our own for what became of an order.
 RSpec.describe OutcomeHelper, type: :helper do
   it "maps exactly the eleven documented symbols and the dislodged flag (spec 045 AC-4.1)" do
     expect(OutcomeHelper::OUTCOME_WORDS.keys).to match_array(
@@ -28,7 +28,7 @@ RSpec.describe OutcomeHelper, type: :helper do
     expect(helper.outcome_tags(row.new("succeeded", false))).to eq(%w[succeeded])
   end
 
-  describe "a row's heading and icon (spec 046 D12, AC-6.3)" do
+  describe "a row's heading and icon" do
     let(:row) { Struct.new(:order, :unit) }
     let(:army) { PhaseResults::UnitRef.new(type: :army) }
 

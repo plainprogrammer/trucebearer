@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# Spec 025 Story 3: two real browsers at 360 pixels. The test cable adapter delivers inside this process, so a message sent by the
+# Two real browsers at 360 pixels. The test cable adapter delivers inside this process, so a message sent by the
 # revealing session's request reaches the other sessions' open pages. It exercises Turbo and the pages, not Solid Cable's own delivery.
 RSpec.describe "Revealing results to every phone", type: :system do
   include ResultsFixtures
@@ -93,7 +93,7 @@ RSpec.describe "Revealing results to every phone", type: :system do
     end
   end
 
-  it "still measures the refusal page a stale write meets, at 360 pixels (spec 022 AC-6.1)" do
+  it "still measures the refusal page a stale write meets, at 360 pixels" do
     allow_any_instance_of(Game).to receive(:broadcast_results_refresh) # so the open order screen stays put and its stale write is sent
     with_viewport(360) do
       visit "/games/#{id}/seat-link?token=#{france.last}"
@@ -161,7 +161,7 @@ RSpec.describe "Revealing results to every phone", type: :system do
   end
 end
 
-# Spec 046 Stories 1 and 2 in a browser: a retreat phase played on a phone, from the picker to the next phase. The host's own phone is a
+# And 2 in a browser: a retreat phase played on a phone, from the picker to the next phase. The host's own phone is a
 # second session, as in the examples above, and the engine adjudicates for real, so nothing here is made up in the results.
 RSpec.describe "Playing a retreat phase on a phone", type: :system do
   include ResultsFixtures

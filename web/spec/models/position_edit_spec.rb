@@ -47,7 +47,7 @@ RSpec.describe PositionEdit do
       expect(cleared).to eq(%w[unit_added unit_moved unit_removed])
     end
 
-    it "clears orders for an owner edit in an adjustment phase only, because it changes the builds and disbands due (spec 046 D16)" do
+    it "clears orders for an owner edit in an adjustment phase only, because it changes the builds and disbands due" do
       owner = described_class.new(phase: phase, detail: SHAPES["owner_set"])
       date = described_class.new(phase: phase, detail: SHAPES["date_set"])
       added = described_class.new(phase: phase, detail: SHAPES["unit_added"])

@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 026 D10 and Story 10: every reissue leaves a row, and the history page shows it to the host with a time and no order (moved there by spec 050 AC-1.7).
+# Every reissue leaves a row, and the history page shows it to the host with a time and no order.
 RSpec.describe "The reissue history", type: :request do
   include RulesHelpers
 

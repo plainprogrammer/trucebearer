@@ -1,4 +1,4 @@
-<%# One row of the host page's Seats list (spec 048 D7, D9). A held seat is reissuable; so is an unheld seat. A power with no seat has none
+<%# One row of the host page's Seats list. A held seat is reissuable; so is an unheld seat. A power with no seat has none
     to reissue: it is Open while joining is open, else nobody holds it. An over game has no reissue. locals: id, seat, game, over %>
 <li>
   <% if seat&.held? && !over %>

@@ -53,7 +53,7 @@ RSpec.describe "Style guide layout", type: :system do
     end
   end
 
-  describe "the phase header, banner and confirmation page (spec 022)" do
+  describe "the phase header, banner and confirmation page" do
     it "sets the phase header in mono capitals with the badge at the end of the row, and nothing scrolls sideways (AC-8.1)" do
       with_viewport(360) do
         visit "/styleguide"

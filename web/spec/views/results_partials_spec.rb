@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# Spec 025 FR-2, D6, D8: the results partials, drawn from the one fixture builder.
+# The results partials, drawn from the one fixture builder.
 RSpec.describe "results partials", type: :view do
   include ResultsFixtures
 
@@ -119,8 +119,8 @@ RSpec.describe "results partials", type: :view do
     expect(draw(phase).at_css("a[href='#enter-orders']")).to be_nil
   end
 
-  # Spec 046 D12 over the real engine: a retreat phase's rows say who retreated, where, and what became of it.
-  describe "a retreat phase's rows (spec 046 AC-6.1, AC-6.2, AC-6.4, AC-6.7)" do
+  # Over the real engine: a retreat phase's rows say who retreated, where, and what became of it.
+  describe "a retreat phase's rows" do
     def retreat_rows(orders:, dislodged:, units:)
       phase = reveal_position!(game, units: units, orders: orders, phase: "retreat", dislodged: dislodged)
       rows_by_key(draw(phase))
@@ -177,7 +177,7 @@ RSpec.describe "results partials", type: :view do
     end
   end
 
-  it "words the banner of a dislodged unit as one that retreats or disbands in the next phase (spec 046 AC-6.5)" do
+  it "words the banner of a dislodged unit as one that retreats or disbands in the next phase" do
     phase = revealed_phase_with(game, dislodged: [ %w[england fleet lon] ], outcomes: [ [ order("hold", "england", "lon"), :held, true, true ] ])
     text = draw(phase, kind: :host, banners: true).at_css("[data-dislodged]").text
 

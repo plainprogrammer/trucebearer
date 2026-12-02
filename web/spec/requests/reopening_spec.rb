@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 047 Stories 1 to 3 over HTTP: the host's confirmation and reopening, who may reach them, what every phone is told, and where a phone
+# To 3 over HTTP: the host's confirmation and reopening, who may reach them, what every phone is told, and where a phone
 # that was on a page the reopening takes away is sent.
 RSpec.describe "Reopening a revealed phase", type: :request do
   include RulesHelpers
@@ -46,13 +46,13 @@ RSpec.describe "Reopening a revealed phase", type: :request do
 
   def raw(kind) = ActionCable.server.pubsub.broadcasts("#{kind}:#{id}")
 
-  describe "the confirmation (Story 2)" do
+  describe "the confirmation" do
     before do
       reveal_first!
       fill_second!
     end
 
-    it "is the danger confirmation, names the phase, gives the count and writes nothing (AC-2.1, AC-2.7)" do
+    it "is the danger confirmation, names the phase, gives the count and writes nothing" do
       host.get reopen_path
 
       expect(host.response).to have_http_status(:ok)
@@ -67,14 +67,14 @@ RSpec.describe "Reopening a revealed phase", type: :request do
       expect([ Reopening.count, game.phases.count, SavedOrder.count ]).to eq([ 0, 2, 5 ])
     end
 
-    it "shows no order, province, seat or submitted state: the count is a total (AC-2.3)" do
+    it "shows no order, province, seat or submitted state: the count is a total" do
       host.get reopen_path
 
       body = page.at_css(".confirm").text
       expect(body).not_to match(/England|France|Submitted|\blon\b|\bpar\b|\bhold\b/i)
     end
 
-    it "says nothing was saved when nothing was, and counts one in the singular (AC-2.2)" do
+    it "says nothing was saved when nothing was, and counts one in the singular" do
       SavedOrder.where(phase_id: phase2.id).destroy_all
       StepIn.where(phase_id: phase2.id).delete_all
       PositionEdit.where(phase_id: phase2.id).delete_all
@@ -91,13 +91,13 @@ RSpec.describe "Reopening a revealed phase", type: :request do
     end
   end
 
-  describe "the reopening (Story 1)" do
+  describe "the reopening" do
     before do
       reveal_first!
       fill_second!
     end
 
-    it "takes the reveal back, removes the next phase and tells the host in a banner (AC-1.1)" do
+    it "takes the reveal back, removes the next phase and tells the host in a banner" do
       host.post reopen_path
 
       expect(host.response).to have_http_status(:see_other)
@@ -134,7 +134,7 @@ RSpec.describe "Reopening a revealed phase", type: :request do
       expect(Reopening.count).to eq(1)
     end
 
-    it "gives the stranger response for a later, unknown or malformed number (AC-1.3)" do
+    it "gives the stranger response for a later, unknown or malformed number" do
       [ "9", "0", "01", "1.5", "abc" ].each do |number|
         host.post "/games/#{id}/host/phases/#{number}/reopen"
         expect(stranger_page?(host.response)).to be(true), number
@@ -145,7 +145,7 @@ RSpec.describe "Reopening a revealed phase", type: :request do
     end
   end
 
-  describe "a game with no revealed phase (AC-1.4)" do
+  describe "a game with no revealed phase" do
     it "offers no entry, and the routes answer as for an open phase" do
       other = create_game(power: "england")
       other.session.get "/games/#{other.game.public_id}/host"
@@ -158,10 +158,10 @@ RSpec.describe "Reopening a revealed phase", type: :request do
     end
   end
 
-  describe "who may (Story 3)" do
+  describe "who may" do
     before { reveal_first! }
 
-    it "gives the stranger response, and writes nothing, to a seat, no cookie, a junk cookie and another game's host (AC-3.1)" do
+    it "gives the stranger response, and writes nothing, to a seat, no cookie, a junk cookie and another game's host" do
       other = create_game(power: "france")
       [ phone, open_session, junk_session(id), other.session, seat_only_session(created) ].each do |session|
         session.get reopen_path
@@ -173,14 +173,14 @@ RSpec.describe "Reopening a revealed phase", type: :request do
       expect(game.open_phase.number).to eq(2)
     end
 
-    it "puts no link to it on a seat page or an order screen (AC-3.1)" do
+    it "puts no link to it on a seat page or an order screen" do
       [ "/games/#{id}", "/games/#{id}/phases/2/orders" ].each do |path|
         phone.get path
         expect(page(phone).css("a").map { |a| a["href"].to_s }.grep(/reopen/)).to be_empty, path
       end
     end
 
-    it "refuses a POST without a form token (AC-3.2)" do
+    it "refuses a POST without a form token" do
       original = ActionController::Base.allow_forgery_protection
       ActionController::Base.allow_forgery_protection = true
       refused = begin
@@ -196,7 +196,7 @@ RSpec.describe "Reopening a revealed phase", type: :request do
       ActionController::Base.allow_forgery_protection = original
     end
 
-    it "offers the entry on the host page for the latest revealed phase only (D3)" do
+    it "offers the entry on the host page for the latest revealed phase only" do
       host.get "/games/#{id}/host"
       links = page.css("a").select { |a| a["href"].to_s.end_with?("/reopen") }
       expect(links.map { |a| a["href"] }).to eq([ reopen_path ])
@@ -204,13 +204,13 @@ RSpec.describe "Reopening a revealed phase", type: :request do
     end
   end
 
-  describe "everyone is told (D6, AC-3.3, AC-3.5)" do
+  describe "everyone is told" do
     before do
       reveal_first!
       fill_second!
     end
 
-    it "shows every seat, and the host page, one warning with the time, and no stranger (AC-3.3)" do
+    it "shows every seat, and the host page, one warning with the time, and no stranger" do
       travel_to(Time.utc(2026, 12, 1, 20, 47)) { host.post reopen_path }
       france_phone = phone
       expected = "Warning: The host reopened Spring 1901 · Movement at 8:47 PM UTC. Your orders for it are still saved, and you can change them until the host reveals it again."
@@ -227,7 +227,7 @@ RSpec.describe "Reopening a revealed phase", type: :request do
       expect(stranger_page?(stranger.response)).to be(true)
     end
 
-    it "shows the later time after a second reopening, and nothing after the phase is revealed again (AC-3.3)" do
+    it "shows the later time after a second reopening, and nothing after the phase is revealed again" do
       travel_to(Time.utc(2026, 12, 1, 20, 47)) { host.post reopen_path }
       phase1.reload.reveal!
       travel_to(Time.utc(2026, 12, 1, 21, 10)) { host.post reopen_path }
@@ -240,7 +240,7 @@ RSpec.describe "Reopening a revealed phase", type: :request do
       expect(banners(france_phone).grep(/reopened/)).to be_empty
     end
 
-    it "sends exactly one content-free refresh and one status message, and nothing for a refusal (AC-3.5)" do
+    it "sends exactly one content-free refresh and one status message, and nothing for a refusal" do
       host.post reopen_path
       expect(raw("results").size).to eq(2) # the reveal's and the reopening's, the same bytes
       expect(raw("results").uniq.size).to eq(1)
@@ -250,7 +250,7 @@ RSpec.describe "Reopening a revealed phase", type: :request do
       expect([ raw("results").size, raw("seat_status").size ]).to eq(before)
     end
 
-    it "stores the reopening and the usual redirect when the cable fails, and logs a warning with the class only for each message (AC-3.5)" do
+    it "stores the reopening and the usual redirect when the cable fails, and logs a warning with the class only for each message" do
       allow(Turbo::StreamsChannel).to receive(:broadcast_stream_to).and_raise(StandardError, "secret detail")
       warnings = []
       allow(Rails.logger).to receive(:warn) { |message| warnings << message }
@@ -263,13 +263,13 @@ RSpec.describe "Reopening a revealed phase", type: :request do
     end
   end
 
-  describe "a phone on a page the reopening takes away (D7, AC-3.6, AC-3.7)" do
+  describe "a phone on a page the reopening takes away" do
     before do
       reveal_first!
       fill_second!
     end
 
-    it "sends a seat on the next phase's order screen or picker to its seat page, and anyone else to the stranger page (AC-3.7)" do
+    it "sends a seat on the next phase's order screen or picker to its seat page, and anyone else to the stranger page" do
       france_phone = phone
       host.post reopen_path
 
@@ -287,7 +287,7 @@ RSpec.describe "Reopening a revealed phase", type: :request do
       expect(SavedOrder.where(phase_id: phase1.id).count).to eq(2)
     end
 
-    it "sends a seat and the host from the reopened phase's results page to their own pages, and keeps a stranger out (AC-3.6)" do
+    it "sends a seat and the host from the reopened phase's results page to their own pages, and keeps a stranger out" do
       france_phone = phone
       host.post reopen_path
 
@@ -302,14 +302,14 @@ RSpec.describe "Reopening a revealed phase", type: :request do
       expect(stranger_page?(stranger.response)).to be(true)
     end
 
-    it "keeps the results page of an open phase that was never reopened the stranger response (AC-3.6)" do
+    it "keeps the results page of an open phase that was never reopened the stranger response" do
       france_phone = phone
       france_phone.get "/games/#{id}/phases/2/results"
       expect(stranger_page?(france_phone.response)).to be(true)
     end
   end
 
-  describe "the writers that meet the removed phase (AC-3.8)" do
+  describe "the writers that meet the removed phase" do
     before do
       reveal_first!
       fill_second!
@@ -340,13 +340,13 @@ RSpec.describe "Reopening a revealed phase", type: :request do
     end
   end
 
-  describe "correcting the reopened phase (Story 4)" do
+  describe "correcting the reopened phase" do
     before do
       reveal_first!
       host.post reopen_path
     end
 
-    it "keeps the saved orders and submissions; a changed order withdraws the submission, an unchanged seat still reads Submitted (AC-4.1, AC-4.5)" do
+    it "keeps the saved orders and submissions; a changed order withdraws the submission, an unchanged seat still reads Submitted" do
       france_phone = phone
       france_phone.get "/games/#{id}/phases/1/orders"
       expect(france_phone.response).to have_http_status(:ok)
@@ -362,7 +362,7 @@ RSpec.describe "Reopening a revealed phase", type: :request do
       expect(statuses.call(france_phone)).to include("england" => "England Not submitted", "france" => "France Submitted")
     end
 
-    it "lets the host step in for a new, recorded step-in and save France's order (AC-4.2)" do
+    it "lets the host step in for a new, recorded step-in and save France's order" do
       host.post "/games/#{id}/host/seats/france/phases/1/step-in"
       host.put "/games/#{id}/host/seats/france/phases/1/orders", params: { orders: { "par" => json_of(move(:france, :par, :bur)) }, submit: "1" }
       expect(host.response).to have_http_status(:see_other)
@@ -370,7 +370,7 @@ RSpec.describe "Reopening a revealed phase", type: :request do
       expect(StepIn.where(phase_id: phase1.id).count).to eq(1)
     end
 
-    it "lets the host edit the board of the reopened phase, which clears orders when units move (AC-4.3)" do
+    it "lets the host edit the board of the reopened phase, which clears orders when units move" do
       host.get "/games/#{id}/host/phases/1/position"
       expect(host.response).to have_http_status(:ok)
 
@@ -380,7 +380,7 @@ RSpec.describe "Reopening a revealed phase", type: :request do
       expect(PositionEdit.where(phase_id: phase1.id).count).to eq(1)
     end
 
-    it "shows the results of the phase on no page until it is revealed again (AC-4.4)" do
+    it "shows the results of the phase on no page until it is revealed again" do
       host.get "/games/#{id}/host"
       expect(page.css("[data-results]")).to be_empty
       france_phone = phone
@@ -389,7 +389,7 @@ RSpec.describe "Reopening a revealed phase", type: :request do
     end
   end
 
-  it "sends a stale step-in confirmation for the removed phase to the open phase's confirmation, with the taken-back banner (AC-3.8)" do
+  it "sends a stale step-in confirmation for the removed phase to the open phase's confirmation, with the taken-back banner" do
     reveal_first!
     fill_second!
     stale = game.open_phase
@@ -404,7 +404,7 @@ RSpec.describe "Reopening a revealed phase", type: :request do
     expect(StepIn.where(phase_id: phase1.id).count).to eq(0)
   end
 
-  it "keeps the old token of a reissued seat dead after the reopening: a reissue is recorded, not undone (AC-2.5)" do
+  it "keeps the old token of a reissued seat dead after the reopening: a reissue is recorded, not undone" do
     reveal_first!
     new_token = game.reissue_seat!(france)
     host.post reopen_path
@@ -417,7 +417,7 @@ RSpec.describe "Reopening a revealed phase", type: :request do
     expect(fresh.response).to have_http_status(:found).or have_http_status(:see_other)
   end
 
-  it "sends exactly one status message and one refresh, with no count, number or title in either (AC-3.5)" do
+  it "sends exactly one status message and one refresh, with no count, number or title in either" do
     reveal_first!
     fill_second!
     before = [ raw("results").size, raw("seat_status").size ]
@@ -437,7 +437,7 @@ RSpec.describe "Reopening a revealed phase", type: :request do
     expect(page.css("a").map { |a| a["href"].to_s }.grep(/reopen/)).to be_empty
   end
 
-  it "ends a stale board edit of the removed phase with the taken-back banner (AC-3.8)" do
+  it "ends a stale board edit of the removed phase with the taken-back banner" do
     reveal_first!
     stale = game.open_phase
     host.post reopen_path
@@ -459,7 +459,7 @@ RSpec.describe "Reopening a revealed phase", type: :request do
     expect(banners.grep(/Still stepped into/)).to be_empty
   end
 
-  it "ignores a step-in cookie that names a row removed with the phase (AC-2.6)" do
+  it "ignores a step-in cookie that names a row removed with the phase" do
     reveal_first!
     host.post "/games/#{id}/host/seats/france/phases/2/step-in"
     host.get "/games/#{id}/host/seats/france/phases/2/orders"
@@ -489,7 +489,7 @@ RSpec.describe "Reopening a revealed phase", type: :request do
     expect(banners(france_phone).grep(/reopened/).size).to eq(1)
   end
 
-  it "shows the history page's row of the reopening with the removed phase and what it held, and no order or count (AC-5.3, spec 050 AC-1.7)" do
+  it "shows the history page's row of the reopening with the removed phase and what it held, and no order or count" do
     reveal_first!
     fill_second!
     host.post reopen_path

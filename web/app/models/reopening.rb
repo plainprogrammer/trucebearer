@@ -1,8 +1,8 @@
-# One time the host reopened a revealed phase (spec 047 D5). Append-only, like the other records of what the host did. It holds the results
+# One time the host reopened a revealed phase. Append-only, like the other records of what the host did. It holds the results
 # it replaced, the position they were adjudicated from, when they were revealed, and a snapshot of what the removed phase held that is not
 # secret. It holds no order and no count of orders.
 class Reopening < ApplicationRecord
-  # The keys of the snapshot of the removed phase, and the ones that hold lists. A draw's record keeps the same shape (spec 050 D6), so both read these.
+  # The keys of the snapshot of the removed phase, and the ones that hold lists. A draw's record keeps the same shape, so both read these.
   DISCARDED_KEYS = %w[board_changes drift_flags phase seat_reissues step_ins].freeze
   DISCARDED_LISTS = %w[step_ins seat_reissues board_changes drift_flags].freeze
 
@@ -20,7 +20,7 @@ class Reopening < ApplicationRecord
 
   def kind = :reopening
   def host_only? = false
-  def rank = 2 * ordinal.to_i # at one instant a reopening sorts after the draw declared before it (spec 050 D4)
+  def rank = 2 * ordinal.to_i # at one instant a reopening sorts after the draw declared before it
 
   private
 

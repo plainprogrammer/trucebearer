@@ -38,7 +38,7 @@ RSpec.describe "Game#board_flag_history" do
     expect(game.board_flag_history.map { |entry| [ entry.phase.number, entry.left_open? ] }).to eq([ [ 1, true ], [ 2, false ] ])
   end
 
-  it "is not part of the seat history, and is the history's own source with no note (AC-6.4, spec 050 D4)" do
+  it "is not part of the seat history, and is the history's own source with no note (AC-6.4)" do
     game.flag_board!(france, 1, nil)
 
     expect(game.seat_history).to be_empty

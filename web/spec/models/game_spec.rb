@@ -202,7 +202,7 @@ RSpec.describe Game do
     end
   end
 
-  describe "the open phase, game over and the winner (spec 046 D8, D11)" do
+  describe "the open phase, game over and the winner" do
     include RulesHelpers
 
     let(:game) { described_class.start!(host: host_account, power: "germany").game }

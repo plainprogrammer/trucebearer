@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 025 Story 4: the one message the reveal sends carries nothing, and nothing else is ever sent on the results stream.
+# The one message the reveal sends carries nothing, and nothing else is ever sent on the results stream.
 RSpec.describe "The results broadcast" do
   include RulesHelpers
 
@@ -10,7 +10,7 @@ RSpec.describe "The results broadcast" do
 
   def raw(game) = ActionCable.server.pubsub.broadcasts("results:#{game.public_id}")
 
-  it "sends nothing for saves, submits, edits and a reissue (AC-4.1)" do
+  it "sends nothing for saves, submits, edits and a reissue" do
     phase = game.current_phase
     england.save_orders!(phase, { "lon" => json_of(move(:england, :lon, :nth)) }, submit: true)
     england.save_orders!(phase, { "lon" => json_of(move(:england, :lon, :eng)) })
@@ -19,7 +19,7 @@ RSpec.describe "The results broadcast" do
     expect(raw(game)).to be_empty
   end
 
-  it "sends exactly one message when the reveal reveals, and none for a repeat or a refused reveal (AC-4.1)" do
+  it "sends exactly one message when the reveal reveals, and none for a repeat or a refused reveal" do
     phase = game.current_phase
     phase.reveal!
     expect(raw(game).size).to eq(1)
@@ -33,7 +33,7 @@ RSpec.describe "The results broadcast" do
     expect(raw(other)).to be_empty
   end
 
-  it "is one element with one attribute, no child and no text, and equal for a game with orders and one without (AC-4.2)" do
+  it "is one element with one attribute, no child and no text, and equal for a game with orders and one without" do
     quiet = Game.start!(host: host_account, power: "england").game
     busy = game
     busy.seats.find_by(power: "england").save_orders!(busy.current_phase, { "lon" => json_of(move(:england, :lon, :nth)), "edi" => json_of(move(:england, :edi, :nwg)) }, submit: true)
@@ -54,7 +54,7 @@ RSpec.describe "The results broadcast" do
     expect(decoded.first).not_to match(/england|lon|nth|\d/i)
   end
 
-  it "keeps the reveal when the cable raises, and logs only the class (AC-4.5)" do
+  it "keeps the reveal when the cable raises, and logs only the class" do
     allow(Turbo::StreamsChannel).to receive(:broadcast_stream_to).and_raise(RuntimeError, "secret detail")
     allow(Rails.logger).to receive(:warn)
 
@@ -66,7 +66,7 @@ RSpec.describe "The results broadcast" do
     expect(Rails.logger).not_to have_received(:warn).with(/secret detail/)
   end
 
-  it "is on a stream of its own: not the status stream, and never another game's (AC-4.4)" do
+  it "is on a stream of its own: not the status stream, and never another game's" do
     other = Game.start!(host: host_account, power: "england").game
     game.current_phase.reveal!
 

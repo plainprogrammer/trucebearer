@@ -1,8 +1,8 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 047 AC-3.4 and AC-8.2: the host reopens in one browser and every phone is told in its own, without a reload. The test cable adapter
-# delivers inside this process, so this exercises Turbo and the pages, not Solid Cable's own delivery (as spec 024 and spec 025 did).
+# The host reopens in one browser and every phone is told in its own, without a reload. The test cable adapter
+# delivers inside this process, so this exercises Turbo and the pages, not Solid Cable's own delivery.
 RSpec.describe "Reopening a phase on every phone", type: :system do
   include RulesHelpers
 

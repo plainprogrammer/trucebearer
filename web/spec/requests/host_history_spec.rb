@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 026 D11 and Story 11 (#112), moved by spec 050 AC-1.7: the game has one history, in time order, that holds the reveals, the step-ins, the
+# The game has one history, in time order, that holds the reveals, the step-ins, the
 # reissues and the board changes, and no other list of them. It is the history page's now; the host page only links to it.
 RSpec.describe "The one history, read by the host", type: :request do
   include RulesHelpers
@@ -75,7 +75,7 @@ RSpec.describe "The one history, read by the host", type: :request do
       expect(history.css("ul, ol, li")).to be_empty
     end
 
-    it "has the reissue row, under the open phase's title, and no sentence when nothing has been revealed (spec 050 D1: the sentence is for a game with no event)" do
+    it "has the reissue row, under the open phase's title, and no sentence when nothing has been revealed (the sentence is for a game with no event)" do
       reissue_at(Time.utc(2026, 11, 26, 20, 40), "france")
       open_history_page
 

@@ -1,4 +1,4 @@
-# The host's confirmation page for taking back the latest reveal, and the reopening itself (spec 047 D3, D4). Every URL carries the number of
+# The host's confirmation page for taking back the latest reveal, and the reopening itself. Every URL carries the number of
 # the phase to reopen, as the reveal's does, so a stale tap can never reopen a different phase than the one on the host's screen.
 class ReopeningsController < ApplicationController
   SENTENCES = {
@@ -8,10 +8,10 @@ class ReopeningsController < ApplicationController
 
   before_action :require_host
   before_action :find_target
-  before_action :no_store # the warning holds a total of saved orders (D4), set after the access checks like every page that holds one
+  before_action :no_store # the warning holds a total of saved orders, set after the access checks like every page that holds one
 
   def show
-    @preview = @game.reopen_preview # nil in a game that is over: no phase follows to remove (D9)
+    @preview = @game.reopen_preview # nil in a game that is over: no phase follows to remove
   end
 
   def create

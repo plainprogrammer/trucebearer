@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 050 D7 (amended for #175): the final standings of a game ended by a draw. A draw declared during a fall retreat phase counts the centers as the
+# The final standings of a game ended by a draw. A draw declared during a fall retreat phase counts the centers as the
 # gem's change of ownership at the end of the fall gives them, which that phase's stored position does not hold yet. Any other phase is read as stored.
 RSpec.describe Game, "#standings after a draw" do
   include RulesHelpers

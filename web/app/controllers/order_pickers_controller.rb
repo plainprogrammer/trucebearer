@@ -12,8 +12,8 @@ class OrderPickersController < ApplicationController
 
     @province = params[:province].to_s
     # The unit comes from the seat's duties, so a dislodged unit with a way out is found in a retreat phase and a unit that was not
-    # dislodged, or one with only a disband, is a stranger (spec 046 D4). In an adjustment phase the subject is a unit (a disband is
-    # due) or a free home center the power is owed a build for; anything else is a stranger too (spec 046 D9, D10).
+    # dislodged, or one with only a disband, is a stranger. In an adjustment phase the subject is a unit (a disband is
+    # due) or a free home center the power is owed a build for; anything else is a stranger too.
     @duties = Duties.for(@phase.position, @seat.power)
     @unit = @duties.orderable_units.find { |u| u.location.province.to_s == @province }
     @build_province = @duties.build_provinces.find { |province| province == @province } unless @unit

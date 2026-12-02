@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 047 AC-8.1: the new pages and the pages that gain a line, at a phone's width.
+# The new pages and the pages that gain a line, at a phone's width.
 RSpec.describe "The reopening's screens at 360 pixels", type: :system do
   include RulesHelpers
 

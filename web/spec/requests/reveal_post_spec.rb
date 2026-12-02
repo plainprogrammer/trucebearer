@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 022 Story 4 to 6 over HTTP: the host reveals, a repeat does nothing, a failure changes nothing, and a late save is refused.
+# To 6 over HTTP: the host reveals, a repeat does nothing, a failure changes nothing, and a late save is refused.
 RSpec.describe "Revealing a phase", type: :request do
   include RulesHelpers
 
@@ -110,7 +110,7 @@ RSpec.describe "Revealing a phase", type: :request do
       Rails.logger.stop_broadcasting_to(captured)
     end
 
-    it "answers 422 the same way when the next phase cannot be worked out (AC-5.6, spec 046 AC-1.7)" do
+    it "answers 422 the same way when the next phase cannot be worked out (AC-5.6)" do
       allow(RulesEngine).to receive(:next_phase).and_raise(RulesEngine::InvalidInput, "secret position text")
 
       host.post reveal_path
@@ -134,7 +134,7 @@ RSpec.describe "Revealing a phase", type: :request do
     end
   end
 
-  describe "the refresh the reveal sends (spec 025 AC-4.2, AC-4.5)" do
+  describe "the refresh the reveal sends" do
     it "sends one attribute although the reveal request carries a request id, and redirects as usual" do
       host.post reveal_path, headers: { "X-Turbo-Request-Id" => "11111111-2222-3333-4444-555555555555" }
 
@@ -154,7 +154,7 @@ RSpec.describe "Revealing a phase", type: :request do
     end
   end
 
-  # Spec 047 amends this: the host can take back the latest reveal, one phase at a time, through one confirmation and one POST. Nothing
+  # Amends this: the host can take back the latest reveal, one phase at a time, through one confirmation and one POST. Nothing
   # else reopens, undoes or deletes a phase.
   describe "no undo (AC-4.12)" do
     it "has no route that undoes or deletes a phase, and one host-only route that reopens the latest revealed phase" do
@@ -164,14 +164,14 @@ RSpec.describe "Revealing a phase", type: :request do
       expect(phase_routes).to match_array([
         [ "GET", "/games/:public_id/phases/:number/orders" ], [ "PUT", "/games/:public_id/phases/:number/orders" ],
         [ "GET", "/games/:public_id/phases/:number/orders/:province" ],
-        # Spec 025: the results of a revealed phase, read-only pages for a seat and for the host.
+        # The results of a revealed phase, read-only pages for a seat and for the host.
         [ "GET", "/games/:public_id/phases/:number/results" ], [ "GET", "/games/:public_id/host/phases/:number/results" ],
-        # Spec 050 D9: the results a reopening replaced, one more read-only page.
+        # The results a reopening replaced, one more read-only page.
         [ "GET", "/games/:public_id/phases/:number/replaced/:reopening" ],
         [ "GET", "/games/:public_id/host/phases/:number/reveal" ], [ "POST", "/games/:public_id/host/phases/:number/reveal" ],
-        # Spec 047: the host takes back the latest reveal (the confirmation and the reopening).
+        # The host takes back the latest reveal (the confirmation and the reopening).
         [ "GET", "/games/:public_id/host/phases/:number/reopen" ], [ "POST", "/games/:public_id/host/phases/:number/reopen" ],
-        # Spec 050: the host ends the game by a draw (the confirmation and the draw); it removes only the open phase, never a revealed one, and it is the host's only way to do that.
+        # The host ends the game by a draw (the confirmation and the draw); it removes only the open phase, never a revealed one, and it is the host's only way to do that.
         [ "GET", "/games/:public_id/host/phases/:number/draw" ], [ "POST", "/games/:public_id/host/phases/:number/draw" ],
         # Spec 049: a seat's board flag, and the host's dismissal of one by its id; neither touches a phase.
         [ "POST", "/games/:public_id/phases/:number/board-flag" ], [ "POST", "/games/:public_id/host/phases/:number/board-flags/:id/dismiss" ],
@@ -205,7 +205,7 @@ RSpec.describe "Revealing a phase", type: :request do
       expect(page(england_phone).at_css("a.button[href='/games/#{id}/phases/2/orders']")).to be_present
       expect(SavedOrder.count).to eq(0)
       expect(Submission.count).to eq(0)
-      england_phone.get "/games/#{id}/phases/1/orders" # a read is sent to the results (spec 025 D5); the refused write above keeps its 409
+      england_phone.get "/games/#{id}/phases/1/orders" # a read is sent to the results; the refused write above keeps its 409
       expect(england_phone.response).to have_http_status(:see_other)
     end
   end
@@ -219,14 +219,14 @@ RSpec.describe "Revealing a phase", type: :request do
                                            "ruh" => json_of(rules_order(:support_move, :germany, :ruh, from: "mun", to: "bur")) }, submit: true)
     end
 
-    it "names each on the host page in a warning banner, and opens a retreat phase that holds them (spec 046 AC-1.1)" do
+    it "names each on the host page in a warning banner, and opens a retreat phase that holds them" do
       save_dislodging_orders
 
       host.post reveal_path
       host.get "/games/#{id}/host"
 
       expect(page.css(".banner--warning").map(&:text)).to eq([ "Warning: France's army in BUR was dislodged. It retreats or disbands in the next phase." ])
-      expect(page.css("[data-dislodged]").size).to eq(page.css(".outcome-tag--dislodged").size) # one banner for each Dislodged tag (spec 025 AC-2.2)
+      expect(page.css("[data-dislodged]").size).to eq(page.css(".outcome-tag--dislodged").size) # one banner for each Dislodged tag
       upcoming = game.current_phase
       expect([ upcoming.title, upcoming.position.dislodged_units.size ]).to eq([ "Spring 1901 · Retreat", 1 ])
       expect(game.history.first.adjudication.position.dislodged_units.size).to eq(1)

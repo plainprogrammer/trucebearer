@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 047 D11: the sentence above the results of a phase revealed again.
+# The sentence above the results of a phase revealed again.
 RSpec.describe ChangedMarkerHelper, type: :helper do
   let(:phase) { instance_double(Phase, revealed_at: Time.utc(2026, 12, 1, 20, 52)) }
 

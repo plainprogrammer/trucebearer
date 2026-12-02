@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 050 D4 (the merge point) with spec 049 D11: a board flag is a row of the history, as a power, a time and how it ended, and never the
+# (the merge point) with spec 049 D11: a board flag is a row of the history, as a power, a time and how it ended, and never the
 # note. A flag of a removed phase is a line of the host-only removed lines.
 RSpec.describe "Board flags in the game history", type: :request do
   include RulesHelpers

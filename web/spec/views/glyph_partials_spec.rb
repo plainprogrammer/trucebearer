@@ -69,7 +69,7 @@ RSpec.describe "Glyphs in the partials", type: :view do
       expect(html.scan(ApplicationController.helpers.glyph(:not_submitted)).size).to eq(5)
     end
 
-    it "draws \"Nothing to do\" as its word alone, with no glyph, whether or not the power submitted (spec 046 D7)" do
+    it "draws \"Nothing to do\" as its word alone, with no glyph, whether or not the power submitted" do
       idle = [ Phase::Status.new(power: "austria", submitted: false, idle: true), Phase::Status.new(power: "england", submitted: true, idle: true) ]
       html = render(partial: "shared/seat_status", locals: { statuses: idle })
       states = Nokogiri::HTML5.fragment(html).css(".seat-status__state")
@@ -83,7 +83,7 @@ RSpec.describe "Glyphs in the partials", type: :view do
       expect(render(partial: "shared/seat_status", locals: { statuses: statuses })).not_to include("glyph--absent")
     end
 
-    it "draws the absent glyph, byte for byte, before the word Absent, with the class of the state, for a status with absent: true (spec 048 D3, D10)" do
+    it "draws the absent glyph, byte for byte, before the word Absent, with the class of the state, for a status with absent: true" do
       absent = [ Phase::Status.new(power: "austria", submitted: false, absent: true), Phase::Status.new(power: "england", submitted: true, absent: true),
                  Phase::Status.new(power: "france", submitted: false, idle: true, absent: true), Phase::Status.new(power: "germany", submitted: false) ]
       html = render(partial: "shared/seat_status", locals: { statuses: absent })
@@ -124,8 +124,8 @@ RSpec.describe "Glyphs in the partials", type: :view do
   end
 
   # The partial holds the name in an array literal (`[ "Absent", :absent ]`), so a scan for `glyph(:absent)` alone would never match it. The
-  # glyph helper's own table of names (GLYPH_FILES) is the one place the name is defined, and is not a draw (spec 048 AC-6.3).
-  it "names the absent glyph in the views and helpers only in the seat status partial, the style guide and the glyph table (spec 048 AC-6.3)" do
+  # glyph helper's own table of names (GLYPH_FILES) is the one place the name is defined, and is not a draw.
+  it "names the absent glyph in the views and helpers only in the seat status partial, the style guide and the glyph table" do
     pattern = /:absent\b|"absent"/
     files = Dir.glob(Rails.root.join("app/{views,helpers}/**/*.{erb,rb}")).map { |path| Pathname(path).relative_path_from(Rails.root).to_s }
     hits = files.select { |path| File.read(Rails.root.join(path)).match?(pattern) }

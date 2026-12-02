@@ -3,7 +3,7 @@ require "tmpdir"
 require_relative "../support/rules_helpers"
 require_relative "../support/results_fixtures"
 
-# Spec 050 Stories 1 and 2 and AC-8.3: the one history page every seat and the host can open, its timeline of revealed phases, the event log under
+# And 2 and AC-8.3: the one history page every seat and the host can open, its timeline of revealed phases, the event log under
 # each phase, who sees what, and that it reads the game with a fixed number of queries.
 RSpec.describe "The game history page", type: :request do
   include RulesHelpers
@@ -360,7 +360,7 @@ RSpec.describe "The game history page", type: :request do
     end
   end
 
-  # Spec 050 AC-2.9: a row is one sentence that names who acted, with its time inline right after the verb phrase (never a line of its own), and the power
+  # A row is one sentence that names who acted, with its time inline right after the verb phrase (never a line of its own), and the power
   # chip is hidden from a screen reader because the sentence names the power. The same holds for the lines of a removed phase and for a draw.
   describe "a row is one sentence that names who acted (AC-2.9)" do
     def rows_of(doc) = doc.css("[data-event-log] > li, [data-removed] > li")

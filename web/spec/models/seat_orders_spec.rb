@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 022 FR-2, FR-3, FR-5, D4: the rules for saving orders and submitting, with no HTTP.
+# The rules for saving orders and submitting, with no HTTP.
 # England starts with a fleet in LON, a fleet in EDI and an army in LVP.
 RSpec.describe Seat, "saving orders" do
   include RulesHelpers
@@ -110,7 +110,7 @@ RSpec.describe Seat, "saving orders" do
     end
   end
 
-  describe "the sentences that name a unit read right for a move, a retreat and a build (spec 046 D13, AC-2.7)" do
+  describe "the sentences that name a unit read right for a move, a retreat and a build" do
     phrases = { move: "the fleet in STP", retreat: "the dislodged fleet in STP", build: "a fleet in STP" }
 
     def words(reason, phrase) = format(Seat::REASONS.fetch(reason), unit: phrase, Unit: phrase.upcase_first)
@@ -276,9 +276,9 @@ RSpec.describe Seat, "saving orders" do
     end
   end
 
-  # Spec 046 Story 2, Story 4. England has a dislodged army in LON, whose attacker came from YOR, so WAL is its one way out. A French
+  # . England has a dislodged army in LON, whose attacker came from YOR, so WAL is its one way out. A French
   # army stands in BRE, and a dislodged Austrian army in VIE is not England's to order.
-  describe "in a retreat phase (spec 046 D5, D7, D13)" do
+  describe "in a retreat phase" do
     let(:units) { [ [ :germany, :army, :lon ], [ :france, :army, :bre ], [ :germany, :army, :bud ] ] }
     let(:dislodged) { [ [ :england, :army, :lon, :yor ], [ :austria, :army, :vie, :boh ] ] }
     let(:standoffs) { [] }
@@ -367,7 +367,7 @@ RSpec.describe Seat, "saving orders" do
     end
   end
 
-  describe "a seat with nothing to order (spec 046 D7, AC-4.7)" do
+  describe "a seat with nothing to order" do
     let(:quiet) { rules_position(units: [ [ :germany, :army, :lon ] ], phase: "retreat", dislodged: [ [ :france, :army, :par, :bur ] ]) }
 
     before do
@@ -408,7 +408,7 @@ RSpec.describe Seat, "saving orders" do
     end
   end
 
-  describe "an order whose unit is missing (spec 046 D13)" do
+  describe "an order whose unit is missing" do
     it "refuses a hold, a move or a retreat with the no-unit sentence and never raises NoMethodError" do
       %i[hold move retreat disband].each do |type|
         order = type == :hold || type == :disband ? rules_order(type, :england, :lon) : move(:england, :lon, :nth)
@@ -424,7 +424,7 @@ RSpec.describe Seat, "saving orders" do
     end
   end
 
-  describe "in an adjustment phase (spec 046 D5, D6, D13, AC-3.5, AC-3.7, AC-3.8)" do
+  describe "in an adjustment phase" do
     let(:game) { Game.start!(host: host_account, power: "russia").game }
     let(:seat) { game.seats.find_by(power: "russia") }
     let(:homes) { { mos: :russia, sev: :russia, stp: :russia, war: :russia } }

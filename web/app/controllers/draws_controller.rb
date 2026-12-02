@@ -1,4 +1,4 @@
-# The host's confirmation page for ending the game by a draw the table agreed, and the draw itself (spec 050 D5). The number is the latest revealed
+# The host's confirmation page for ending the game by a draw the table agreed, and the draw itself. The number is the latest revealed
 # phase, as a reveal's and a reopening's is, so a stale tap can never end the game after a different phase than the one on the host's screen.
 class DrawsController < ApplicationController
   SENTENCES = {
@@ -9,7 +9,7 @@ class DrawsController < ApplicationController
 
   before_action :require_host
   before_action :find_target
-  before_action :no_store # the warning holds a total of saved orders (spec 047 D4), set after the access checks like every page that holds one
+  before_action :no_store # the warning holds a total of saved orders, set after the access checks like every page that holds one
 
   def show
     @preview = @game.reopen_preview

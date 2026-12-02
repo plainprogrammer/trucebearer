@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 022 NFR layout, AC-8.1, AC-8.3: every screen this feature adds, at phone width and at 768 pixels, has no sideways scroll
+# NFR layout, AC-8.1, AC-8.3: every screen this feature adds, at phone width and at 768 pixels, has no sideways scroll
 # and no tappable control under 44 by 44 CSS pixels, and one round is driven through a real browser. Geometry is read in the
 # page, as in screens_layout_spec.rb.
 RSpec.describe "Screens of the phase lifecycle", type: :system do
@@ -85,7 +85,7 @@ RSpec.describe "Screens of the phase lifecycle", type: :system do
         expect(page).to have_css(".banner--info", text: "was revealed. It is now Fall 1901 · Movement.")
         measure_screen("the host page after the reveal", width)
 
-        visit "/games/#{id}/phases/1/orders" # a read of a revealed phase's orders lands on its results (spec 025 D5)
+        visit "/games/#{id}/phases/1/orders" # a read of a revealed phase's orders lands on its results
         expect(page).to have_current_path("/games/#{id}/phases/1/results")
         expect(page).to have_css("h1", text: "Results")
         expect(page).to have_css("section[data-results] .result-row")
@@ -103,7 +103,7 @@ RSpec.describe "Screens of the phase lifecycle", type: :system do
   end
 end
 
-# Spec 046 FR-5: the retreat and adjustment screens at the widths of the smallest phones. Each fixture is a game whose open phase is a
+# The retreat and adjustment screens at the widths of the smallest phones. Each fixture is a game whose open phase is a
 # retreat or an adjustment phase, set the way the other system specs set a position.
 RSpec.describe "Retreat and adjustment screens at phone width", type: :system do
   include RulesHelpers

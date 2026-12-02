@@ -1,6 +1,6 @@
 <%# The seven rows of the status list (spec 024 D6). Used inside the live list by seat_status, and alone as the body of a
     stream message, so the page and the message cannot differ. locals: statuses (seven Phase::Status). One rule orders a row's state
-    (spec 048 D3): "Nothing to do" when the power is idle (spec 046 D7), else "Submitted" when it has submitted, else "Absent" when
+   : "Nothing to do" when the power is idle, else "Submitted" when it has submitted, else "Absent" when
     nobody holds it, else "Not submitted". The glyph (spec 082 D7) is chosen by the same state and sits directly before the word inside
     the state span, with no space; "Absent" also puts the class seat-status__absent on the span. "Nothing to do" is a word with no
     glyph, because the glyph set is fixed (spec 082). Nothing here reads who ordered what: the state is who holds the power and whether

@@ -1,4 +1,4 @@
-<%# The notice that the host reopened the open phase (spec 047 D6): the time of the latest reopening, the same for every seat. Drawn only while the
+<%# The notice that the host reopened the open phase: the time of the latest reopening, the same for every seat. Drawn only while the
     phase is open again, so it ends with the next reveal. locals: phase, host (optional, true on the host's page) %>
 <% reopening = phase.open? ? phase.reopenings.last : nil %>
 <% if reopening %>

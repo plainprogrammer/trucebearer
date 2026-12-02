@@ -45,7 +45,7 @@ RSpec.describe "The status list on the pages", type: :request do
     [ "/games/#{id}", "/games/#{id}/host" ].each do |path|
       page = page_of(created.session, path)
       expect(state_of(page, "england")).to eq("Submitted")
-      expect(state_of(page, "france")).to eq("Absent") # nobody holds France (spec 048 D3)
+      expect(state_of(page, "france")).to eq("Absent") # nobody holds France
     end
   end
 
@@ -61,7 +61,7 @@ RSpec.describe "The status list on the pages", type: :request do
     expect(squeeze.call(template)).to eq(squeeze.call(Nokogiri::HTML5.fragment(seat_list).at_css("ul").inner_html))
   end
 
-  it "has one status source whose signed name verifies to this game's status stream, and never another game's (AC-4.1, read with spec 025: one results source as well)" do
+  it "has one status source whose signed name verifies to this game's status stream, and never another game's (and one results source as well)" do
     names = [ "/games/#{id}", "/games/#{id}/host" ].map do |path|
       sources = page_of(created.session, path).css("turbo-cable-stream-source")
       verified = sources.map { |source| Turbo.signed_stream_verifier.verified(source["signed-stream-name"]) }

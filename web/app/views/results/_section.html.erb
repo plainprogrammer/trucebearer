@@ -1,13 +1,13 @@
-<%# One phase's results for one kind of reader (spec 025 D4, D6, D7, D8).
+<%# One phase's results for one kind of reader.
     locals: results (PhaseResults), kind (:seat or :host), game, earlier (phases, newest first), banners (true for the latest phase, host only),
     skip (true on the seat page, which links to the orders button), game_over (optional, true unless a page draws the Game over line itself),
-    history_link (optional, false on the results pages, whose own back link serves, spec 050 D3),
-    notes (optional, true unless a page draws a set of results that is not the phase's own: the absent-power notes read the phase's current results, spec 050 D9) %>
+    history_link (optional, false on the results pages, whose own back link serves),
+    notes (optional, true unless a page draws a set of results that is not the phase's own: the absent-power notes read the phase's current results) %>
 <section class="results stack" aria-labelledby="results-heading" data-results data-phase="<%= results.phase.number %>">
   <h2 id="results-heading">Results: <%= results.phase.title %></h2>
   <%= link_to "Skip to orders", "#enter-orders", class: "button button--secondary" if skip %>
   <% if results.reopened? %><p><%= render "results/changed_marker", text: changed_marker_sentence(results) %></p><% end %>
-  <%# The game's last phase says who won above its rows (spec 046 D11). %>
+  <%# The game's last phase says who won above its rows. %>
   <%= render "shared/game_over", game: game, history_link: local_assigns.fetch(:history_link, true) if local_assigns.fetch(:game_over, true) && game.over? && results.phase == game.phases.last %>
   <% if results.paradox? %>
     <%= render "shared/banner", kind: "warning", marker: "paradox",

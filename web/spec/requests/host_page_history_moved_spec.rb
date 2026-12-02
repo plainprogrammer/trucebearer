@@ -3,7 +3,7 @@ require "tmpdir"
 require_relative "../support/rules_helpers"
 require_relative "../support/results_fixtures"
 
-# Spec 050 AC-1.7: the host page has no History section of its own, and every kind of row the old section showed is on the history page for the host,
+# The host page has no History section of its own, and every kind of row the old section showed is on the history page for the host,
 # including those of a phase that is not revealed yet.
 RSpec.describe "The host page's History moved to the history page", type: :request do
   include RulesHelpers
@@ -53,7 +53,7 @@ RSpec.describe "The host page's History moved to the history page", type: :reque
     expect(doc.css("a[href='/games/#{id}/history']")).not_to be_empty
   end
 
-  it "has no History section on the host page of a game with no revealed phase, and the open phase's rows are in the open block (AC-1.7)" do
+  it "has no History section on the host page of a game with no revealed phase, and the open phase's rows are in the open block" do
     make_events!(1)
     expect_no_history_section(host_page)
 
@@ -65,7 +65,7 @@ RSpec.describe "The host page's History moved to the history page", type: :reque
     expect(doc.text).not_to include("No phase has been revealed yet.")
   end
 
-  it "has no History section on the host page of an open game, and the reveal is a timeline row with its rows under it (AC-1.7)" do
+  it "has no History section on the host page of an open game, and the reveal is a timeline row with its rows under it" do
     make_events!(1)
     travel_to(instant + 1.minute) { phase(1).reveal! }
     make_events!(2, time: instant + 2.minutes, to: "france")
@@ -80,7 +80,7 @@ RSpec.describe "The host page's History moved to the history page", type: :reque
     expect(log_texts(doc.at_css("[data-open-block]"))).to eq([ "The host reissued France's seat at 12:02 PM UTC.", "The host stepped in for France at 12:02 PM UTC.", "The host changed the board: BEL given to France at 12:02 PM UTC." ])
   end
 
-  it "has no History section on the host page of a reopened game, and the reopening's row holds what its removed phase held (AC-1.7)" do
+  it "has no History section on the host page of a reopened game, and the reopening's row holds what its removed phase held" do
     travel_to(instant) { phase(1).reveal! }
     make_events!(2, time: instant + 1.minute)
     travel_to(instant + 2.minutes) { game.reopen_latest!(1) }
@@ -93,7 +93,7 @@ RSpec.describe "The host page's History moved to the history page", type: :reque
     )
   end
 
-  it "has no History section on the host page of an over game, and its reveal is on the history page (AC-1.7)" do
+  it "has no History section on the host page of an over game, and its reveal is on the history page" do
     reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: centers.to_h { |center| [ center, :germany ] })
     expect(game.reload).to be_over
     expect_no_history_section(host_page)

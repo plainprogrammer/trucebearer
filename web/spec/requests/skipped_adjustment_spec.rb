@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# Spec 046 D8, AC-1.6, AC-1.9: the one line a spring phase carries when the gem skipped the adjustment phase before it.
+# The one line a spring phase carries when the gem skipped the adjustment phase before it.
 RSpec.describe "The skipped adjustment line", type: :request do
   include ResultsFixtures
 

@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/rules_helpers"
 require_relative "../support/results_fixtures"
 
-# Spec 047 Stories 1, 2 and 5 (D1, D2, D3, D5, D10): Game#reopen_latest!, what it removes, what it keeps and what it records.
+# , 2 and 5: Game#reopen_latest!, what it removes, what it keeps and what it records.
 RSpec.describe Game, "#reopen_latest!" do
   include RulesHelpers
   include ResultsFixtures
@@ -25,7 +25,7 @@ RSpec.describe Game, "#reopen_latest!" do
 
   def second_phase = game.phases.find_by(number: 2)
 
-  it "takes the reveal back: phase 1 is open with its orders, phase 2 and its orders are gone, the results are recorded (AC-1.1)" do
+  it "takes the reveal back: phase 1 is open with its orders, phase 2 and its orders are gone, the results are recorded" do
     reveal_first!
     results = first_phase.adjudication
     revealed_at = first_phase.revealed_at
@@ -47,7 +47,7 @@ RSpec.describe Game, "#reopen_latest!" do
     expect([ row.phase, row.results.to_h, row.revealed_at.to_i ]).to eq([ first_phase, results.to_h, revealed_at.to_i ])
   end
 
-  it "reveals again from the saved orders and opens a new phase 2 from the new results (AC-1.5)" do
+  it "reveals again from the saved orders and opens a new phase 2 from the new results" do
     reveal_first!
     england.save_orders!(second_phase, { "lon" => hold(:england, :lon) })
     game.reopen_latest!(1)
@@ -106,7 +106,7 @@ RSpec.describe Game, "#reopen_latest!" do
     end
   end
 
-  describe "what is removed with the next phase (AC-2.4, AC-2.5)" do
+  describe "what is removed with the next phase" do
     before do
       reveal_first!
       england.save_orders!(second_phase, { "lon" => hold(:england, :lon) }, submit: true)
@@ -132,14 +132,14 @@ RSpec.describe Game, "#reopen_latest!" do
       expect(game.host_history.map(&:kind)).to eq([ :reopening ]) # only the reopening is left
     end
 
-    it "does not undo a reissue: the new token still opens the seat (AC-2.5)" do
+    it "does not undo a reissue: the new token still opens the seat" do
       game.reopen_latest!(1)
 
       expect(game.seat_for(@old_token)).to eq(france)
     end
   end
 
-  it "counts the saved orders in the next phase for the warning, over all seats (D4)" do
+  it "counts the saved orders in the next phase for the warning, over all seats" do
     reveal_first!
     england.save_orders!(second_phase, { "lon" => hold(:england, :lon) })
     france.save_orders!(second_phase, { "par" => hold(:france, :par) })
@@ -158,7 +158,7 @@ RSpec.describe Game, "#reopen_latest!" do
     expect(first_phase.reload.position).not_to eq(edited)
   end
 
-  describe "the record (AC-5.1, AC-5.2)" do
+  describe "the record" do
     it "can't be changed or removed, and holds no column for an order or a count" do
       reveal_first!
       game.reopen_latest!(1)
@@ -192,7 +192,7 @@ RSpec.describe Game, "#reopen_latest!" do
     end
   end
 
-  it "stores nothing when the write of the record fails (AC-1.8)" do
+  it "stores nothing when the write of the record fails" do
     reveal_first!
     england.save_orders!(second_phase, { "lon" => hold(:england, :lon) })
     allow_any_instance_of(Reopening).to receive(:save!).and_raise(ActiveRecord::RecordInvalid)
@@ -205,7 +205,7 @@ RSpec.describe Game, "#reopen_latest!" do
     expect(Reopening.count).to eq(0)
   end
 
-  describe "a stale writer meets a removed phase (D10, AC-1.9, AC-3.8)" do
+  describe "a stale writer meets a removed phase" do
     it "refuses a reveal of the removed phase, a save for it and a step-in into it, and stores nothing" do
       reveal_first!
       stale = second_phase
@@ -266,7 +266,7 @@ RSpec.describe Game, "#reopen_latest!" do
 
     # A guard, not the red test of #168: it is green without the fix too (then as a :chain refusal, because that check reads the reopened phase's own
     # reopenings, which the controller never asked about, so the cache holds no answer for it). With the fix every check is fresh: the phase is open.
-    it "makes the second of two reopenings of the same phase a refusal and writes one record (D10)" do
+    it "makes the second of two reopenings of the same phase a refusal and writes one record" do
       reveal_first!
       stale = Game.find(game.id) # the second tap's request: it asked its questions before the first tap's reopening landed
 
@@ -296,7 +296,7 @@ RSpec.describe Game, "#reopen_latest!" do
     end
   end
 
-  describe "the history (D12, AC-5.4)" do
+  describe "the history" do
     it "lists the reopening after the reveal it undoes, and the first phase has no reveal row while it is open" do
       reveal_first!
       game.reopen_latest!(1)
@@ -316,7 +316,7 @@ RSpec.describe Game, "#reopen_latest!" do
     end
   end
 
-  it "never sorts a later phase's reopening before an earlier phase's rows at one instant (AC-5.4)" do
+  it "never sorts a later phase's reopening before an earlier phase's rows at one instant" do
     travel_to(Time.zone.local(2026, 12, 1, 12, 0, 0)) do
       reveal_first!
       second_phase.reveal!
@@ -326,7 +326,7 @@ RSpec.describe Game, "#reopen_latest!" do
     expect(game.host_history.map { |entry| [ entry.kind, entry.phase.number ] }).to eq([ [ :reveal, 1 ], [ :reopening, 2 ] ])
   end
 
-  describe "a phase that ended the game (D9, AC-7.2)" do
+  describe "a phase that ended the game" do
     let(:centers) { RulesEngine.supply_centers.first(RulesEngine.victory_centers).map(&:to_sym) }
 
     before do
@@ -345,7 +345,7 @@ RSpec.describe Game, "#reopen_latest!" do
     end
   end
 
-  it "tells the status stream and the results stream after the commit, and a failed cable call does not fail it (AC-3.5)" do
+  it "tells the status stream and the results stream after the commit, and a failed cable call does not fail it" do
     reveal_first!
     allow(Turbo::StreamsChannel).to receive(:broadcast_stream_to).and_raise(StandardError)
 

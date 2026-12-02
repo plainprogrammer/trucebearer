@@ -95,7 +95,7 @@ RSpec.describe "The board-changed notice and the history row", type: :request do
     end
   end
 
-  describe "the history page's rows of board changes (AC-6.2 to AC-6.4, spec 050 AC-1.7)" do
+  describe "the history page's rows of board changes (AC-6.2, AC-6.4)" do
     it "lists the edit in words, with the phase and the time, in the open phase's block of the history page, and not on the host page" do
       add
 

@@ -8,10 +8,10 @@ class StepIn < ApplicationRecord
 
   validate { errors.add(:seat, "is not in this game") unless seat && phase && seat.game_id == phase.game_id }
 
-  # A written row can't be changed or removed: update and destroy raise ActiveRecord::ReadOnlyRecord (a reopening or a draw moves the rows of a removed phase into its own record, spec 047 D2, spec 050 D5).
+  # A written row can't be changed or removed: update and destroy raise ActiveRecord::ReadOnlyRecord (a reopening or a draw moves the rows of a removed phase into its own record, docs/behavior/phase-lifecycle.md, "Reopening a revealed phase").
   def readonly? = persisted? || super
 
-  # Written only for a phase that still exists: a reopening or a draw may have removed it since the page was drawn (spec 047 D10, spec 050 D5).
+  # Written only for a phase that still exists: a reopening or a draw may have removed it since the page was drawn.
   def self.record!(phase:, seat:)
     transaction do
       raise Phase::Gone unless Phase.exists?(phase.id)
@@ -24,7 +24,7 @@ class StepIn < ApplicationRecord
   def host_only? = false
 
   # Active while the phase is still open (read from the database, so a reveal ends it at once) and for LIFETIME after entering (D2). A
-  # step-in made before the phase's latest reopening is over with it: the host confirms again (spec 047 D8, which amends spec 026 D2).
+  # step-in made before the phase's latest reopening is over with it: the host confirms again (docs/behavior/phase-lifecycle.md, "Reopening a revealed phase").
   def active?
     reopened_at = phase.reopenings.maximum(:created_at)
     created_at > LIFETIME.ago && (reopened_at.nil? || created_at >= reopened_at) && Phase.open?(phase_id)

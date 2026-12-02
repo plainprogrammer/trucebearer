@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 047 Story 6 (AC-6.1 to AC-6.4): every view of a revealed phase's results carries the changed-marker after a reopening, and none
+# Every view of a revealed phase's results carries the changed-marker after a reopening, and none
 # carries it for a phase that was never reopened.
 RSpec.describe "Results revealed again", type: :request do
   include RulesHelpers
@@ -38,7 +38,7 @@ RSpec.describe "Results revealed again", type: :request do
     }
   end
 
-  it "shows the section marker and exactly one row marked on every view, and the other rows unmarked (AC-6.1)" do
+  it "shows the section marker and exactly one row marked on every view, and the other rows unmarked" do
     reveal_reopen_reveal!
 
     views.each do |label, (session, path)|
@@ -55,7 +55,7 @@ RSpec.describe "Results revealed again", type: :request do
     end
   end
 
-  it "says nothing changed, and marks no row, when every outcome is the same (AC-6.2)" do
+  it "says nothing changed, and marks no row, when every outcome is the same" do
     reveal_reopen_reveal!(changed: false)
 
     views.each do |label, (session, path)|
@@ -65,7 +65,7 @@ RSpec.describe "Results revealed again", type: :request do
     end
   end
 
-  it "shows no marker for a phase that was never reopened (AC-6.3)" do
+  it "shows no marker for a phase that was never reopened" do
     france_and_token.first.save_orders!(phase1, { "par" => json_of(rules_order(:hold, :france, :par)) }, submit: true)
     phase1.reveal!
 
@@ -75,7 +75,7 @@ RSpec.describe "Results revealed again", type: :request do
     end
   end
 
-  it "shows no results, and so no marker, while the phase is open again (AC-6.3)" do
+  it "shows no results, and so no marker, while the phase is open again" do
     reveal_reopen_reveal!
     host.post "/games/#{id}/host/phases/1/reopen"
     host.get "/games/#{id}/host"
@@ -83,7 +83,7 @@ RSpec.describe "Results revealed again", type: :request do
     expect(page(host).css(".changed-marker, [data-results]")).to be_empty
   end
 
-  it "is drawn only through its partial, and the replaced results are shown nowhere (AC-6.5)" do
+  it "is drawn only through its partial, and the replaced results are shown nowhere" do
     reveal_reopen_reveal!
     host.get "/games/#{id}/host/phases/1/results"
     body = host.response.body

@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# Spec 047 Story 7 and AC-1.7: reopening the phase that ended the game, and reopening retreat and adjustment phases with the real engine.
+# Reopening the phase that ended the game, and reopening retreat and adjustment phases with the real engine.
 RSpec.describe "Reopening a phase that ended the game", type: :request do
   include ResultsFixtures
 
@@ -24,7 +24,7 @@ RSpec.describe "Reopening a phase that ended the game", type: :request do
 
   before { win! }
 
-  it "offers on the host page of an over game the reopen entry as its only control that writes game state (AC-7.1)" do
+  it "offers on the host page of an over game the reopen entry as its only control that writes game state" do
     host.get "/games/#{id}/host"
 
     expect(page.text).to include("Game over: Germany won with 18 supply centers")
@@ -34,7 +34,7 @@ RSpec.describe "Reopening a phase that ended the game", type: :request do
     expect(page.css("a").map(&:text)).to include("Reopen Spring 1901 · Retreat").or include("Reopen Fall 1901 · Retreat")
   end
 
-  it "says on the confirmation that the phase ended the game, with no count sentence (AC-7.2)" do
+  it "says on the confirmation that the phase ended the game, with no count sentence" do
     host.get reopen_path
 
     expect(host.response).to have_http_status(:ok)
@@ -42,7 +42,7 @@ RSpec.describe "Reopening a phase that ended the game", type: :request do
     expect(page.text).not_to match(/It holds|will be removed|Nothing has been saved/)
   end
 
-  it "reopens it, removes nothing and ends the game's over state; every page then shows the reopened phase (AC-7.2, AC-7.3)" do
+  it "reopens it, removes nothing and ends the game's over state; every page then shows the reopened phase" do
     england_phone # England's seat is claimed before the reopening
     host.post reopen_path
     expect(host.response).to have_http_status(:see_other)
@@ -65,7 +65,7 @@ RSpec.describe "Reopening a phase that ended the game", type: :request do
     expect(host.response).to have_http_status(:ok) # the reveal works again
   end
 
-  it "ends the game again when the corrected results still name a winner, marked as changed, and goes on when they do not (AC-7.4)" do
+  it "ends the game again when the corrected results still name a winner, marked as changed, and goes on when they do not" do
     host.post reopen_path
     game.phases.find_by(number: 1).reveal!
     expect(game.reload).to be_over
@@ -81,7 +81,7 @@ RSpec.describe "Reopening a phase that ended the game", type: :request do
     expect(game.open_phase.number).to eq(2)
   end
 
-  it "leaves every other route as spec 046 AC-7.5 has it, and answers the reopen routes without a loop (AC-7.5)" do
+  it "leaves every other route of an over game refused, and answers the reopen routes without a loop" do
     [ "/games/#{id}/host/phases/1/reveal", "/games/#{id}/host/phases/1/position" ].each do |path|
       host.get path
       expect(host.response).to have_http_status(:see_other), path
@@ -91,7 +91,7 @@ RSpec.describe "Reopening a phase that ended the game", type: :request do
     expect(host.response).to have_http_status(:ok)
   end
 
-  it "shows a phone that was on the over page the new page at its next load, with no loop (AC-7.6)" do
+  it "shows a phone that was on the over page the new page at its next load, with no loop" do
     host.post reopen_path
     england_phone.get "/games/#{id}"
 
@@ -99,7 +99,7 @@ RSpec.describe "Reopening a phase that ended the game", type: :request do
     expect(page(england_phone).css("[data-game-over]")).to be_empty
   end
 
-  it "lists the game on the home page with the reopened phase's header (AC-7.3)" do
+  it "lists the game on the home page with the reopened phase's header" do
     host.post reopen_path
     host.get "/"
 

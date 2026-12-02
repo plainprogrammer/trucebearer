@@ -1,7 +1,7 @@
 require_relative "rules_helpers"
 
-# Builds the stored result of a revealed phase from hash forms, for the specs of spec 025. One builder sets both the outcomes' dislodged
-# flags and the position's dislodged units, so a banner count and a tag count can be compared (spec 025 AC-2.2).
+# Builds the stored result of a revealed phase from hash forms, for the results specs. One builder sets both the outcomes' dislodged
+# flags and the position's dislodged units, so a banner count and a tag count can be compared.
 module ResultsFixtures
   include RulesHelpers
 
@@ -9,7 +9,7 @@ module ResultsFixtures
   # It obeys the gem's "Impossible objects" rules: a result that suits its order class, no dislodged void order, submitted outcomes before
   # implied holds, implied holds sorted by province. Returns the phase, revealed, with the next phase opened. The outcomes are written by hand
   # for some powers only, so each power gets a seat that submits before the reveal (seated: true, the default) and none is absent in the
-  # results (spec 048); an example that wants an absent power passes seated: false.
+  # results; an example that wants an absent power passes seated: false.
   def revealed_phase_with(game, outcomes:, dislodged: [], paradox: false, units: nil, seated: true)
     phase = game.current_phase
     phase.update_columns(position: rules_position(units: units)) if units
@@ -49,7 +49,7 @@ module ResultsFixtures
   # Reveals a phase from a position and orders, the way the host would (spec 029 D4): the open phase's position is set from
   # units ([[power, type, province], ...]), each power's orders are saved through its seat (the seat is taken when the game has
   # none), and Phase#reveal! adjudicates them. orders: [[type, power, at, {extra fields}], ...]. Returns the revealed phase.
-  # season:, year:, ownership:, phase: and dislodged: set the rest of the position (spec 046), so a fall, a retreat position or an
+  # season:, year:, ownership:, phase: and dislodged: set the rest of the position, so a fall, a retreat position or an
   # adjustment position can be revealed; the defaults are the movement phase of spring 1901 with no ownership, as before.
   def reveal_position!(game, units:, orders:, **position)
     phase = game.open_phase

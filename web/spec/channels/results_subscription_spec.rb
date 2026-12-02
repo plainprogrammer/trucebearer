@@ -30,7 +30,7 @@ RSpec.describe ResultsChannel, type: :channel do
     expect(transmissions.size).to eq(1)
   end
 
-  it "is the same message a reveal broadcasts: one element with the one attribute action (AC-9.4, spec 025 AC-4.2)" do
+  it "is the same message a reveal broadcasts: one element with the one attribute action (AC-9.4)" do
     expect(game.results_refresh_message).to eq(%(<turbo-stream action="refresh"></turbo-stream>))
     expect(Nokogiri::HTML5.fragment(game.results_refresh_message).children.first.attributes.keys).to eq([ "action" ])
   end
@@ -55,9 +55,9 @@ RSpec.describe ResultsChannel, type: :channel do
     end
   end
 
-  # Spec 047 D7: a number above the game's latest phase is a page drawn for a phase a reopening removed. It is behind, so it streams and is sent
+  # A number above the game's latest phase is a page drawn for a phase a reopening removed. It is behind, so it streams and is sent
   # the one refresh (these two examples were rejections before the reopening existed).
-  it "streams and refreshes a page drawn for a phase above the game's latest, as one a reopening removed (spec 047 D7)" do
+  it "streams and refreshes a page drawn for a phase above the game's latest, as one a reopening removed" do
     game.current_phase.reveal!
     [ 9, "99999999999999999999" ].each do |number|
       subscribe(signed_stream_name: signed(:results, game.public_id, number))

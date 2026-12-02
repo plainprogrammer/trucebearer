@@ -138,7 +138,7 @@ RSpec.describe Game, "#edit_position!" do
     end
   end
 
-  # Spec 046 D16, AC-5.3, AC-5.5: England owns LON, EDI, LVP and NWY and has an army in YOR and a fleet in NTH, so it is owed 2 builds.
+  # England owns LON, EDI, LVP and NWY and has an army in YOR and a fleet in NTH, so it is owed 2 builds.
   describe "in an adjustment phase" do
     let(:owned) { { lon: :england, edi: :england, lvp: :england, nwy: :england } }
     let(:build) { ->(at) { json_of(rules_order(:build, :england, at, unit_type: "army", coast: nil)) } }
@@ -195,7 +195,7 @@ RSpec.describe Game, "#edit_position!" do
     end
   end
 
-  describe "in a retreat phase (spec 046 D16, AC-5.3)" do
+  describe "in a retreat phase" do
     before do
       phase.update_columns(position: rules_position(units: [ [ :germany, :army, :yor ] ], phase: "retreat", dislodged: [ [ :england, :army, :lon, :yor ] ]))
       allow(game).to receive(:broadcast_seat_status)
@@ -243,7 +243,7 @@ RSpec.describe Game, "#edit_position!" do
     end
   end
 
-  describe "in a game that is over (spec 046 D11, AC-7.5)" do
+  describe "in a game that is over" do
     before do
       owned = RulesEngine.supply_centers.first(RulesEngine.victory_centers).to_h { |center| [ center.to_sym, :germany ] }
       reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: owned)

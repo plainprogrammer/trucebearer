@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/rules_helpers"
 require_relative "../support/results_fixtures"
 
-# Spec 050 Stories 4 and 5 over HTTP: the host's confirmation and the draw, who may reach them, the order in which a refusal answers, what every
+# And 5 over HTTP: the host's confirmation and the draw, who may reach them, the order in which a refusal answers, what every
 # phone is told, how a drawn game reads on every page, and how reopening takes the draw back.
 RSpec.describe "Declaring a draw", type: :request do
   include RulesHelpers
@@ -59,7 +59,7 @@ RSpec.describe "Declaring a draw", type: :request do
 
   def state = [ Draw.count, game.phases.count, SavedOrder.count, Submission.count, StepIn.count, Reopening.count ]
 
-  describe "the draw (AC-4.1)" do
+  describe "the draw" do
     before do
       reveal_first!
       fill_second!
@@ -88,7 +88,7 @@ RSpec.describe "Declaring a draw", type: :request do
     end
   end
 
-  describe "the confirmation (AC-4.2, AC-4.3)" do
+  describe "the confirmation" do
     before do
       reveal_first!
       fill_second!
@@ -128,7 +128,7 @@ RSpec.describe "Declaring a draw", type: :request do
     end
   end
 
-  describe "a draw that is refused (AC-4.4)" do
+  describe "a draw that is refused" do
     def banner_after(verb, path)
       host.public_send(verb, path)
       expect(host.response).to have_http_status(:see_other), "#{verb} #{path}"
@@ -203,7 +203,7 @@ RSpec.describe "Declaring a draw", type: :request do
     end
   end
 
-  describe "the host page's entry (AC-4.5)" do
+  describe "the host page's entry" do
     def draw_links(session = host) = page(session).css("a").select { |a| a["href"].to_s.match?(%r{/draw\z}) }
 
     it "names the latest revealed phase when the game is not over, a phase is revealed and the open phase is not reopened" do
@@ -239,7 +239,7 @@ RSpec.describe "Declaring a draw", type: :request do
     end
   end
 
-  describe "who may reach it (AC-4.6, AC-4.7)" do
+  describe "who may reach it" do
     before { reveal_first! }
 
     it "gives a seat, a stranger, a junk cookie and another game's host the stranger response for both routes, and writes nothing" do
@@ -275,7 +275,7 @@ RSpec.describe "Declaring a draw", type: :request do
     end
   end
 
-  describe "everyone is told (AC-4.12)" do
+  describe "everyone is told" do
     before do
       reveal_first!
       fill_second!
@@ -323,7 +323,7 @@ RSpec.describe "Declaring a draw", type: :request do
     end
   end
 
-  describe "a drawn game on every page (AC-4.10)" do
+  describe "a drawn game on every page" do
     before do
       reveal_first!
       fill_second!
@@ -412,7 +412,7 @@ RSpec.describe "Declaring a draw", type: :request do
     end
   end
 
-  describe "the history of a standing draw (AC-4.13)" do
+  describe "the history of a standing draw" do
     before do
       reveal_first!
       fill_second!
@@ -432,7 +432,7 @@ RSpec.describe "Declaring a draw", type: :request do
     end
   end
 
-  describe "the standings of a draw (AC-4.14)" do
+  describe "the standings of a draw" do
     it "show the board as corrected in the removed phase" do
       reveal_first!
       game.edit_position!(2, { "action" => "owner_set", "center" => "bel", "to" => "germany" })
@@ -445,14 +445,14 @@ RSpec.describe "Declaring a draw", type: :request do
     end
   end
 
-  describe "reopening a drawn game (Story 5)" do
+  describe "reopening a drawn game" do
     before do
       reveal_first!
       fill_second!
       host.post draw_path
     end
 
-    it "says the draw is withdrawn, with no count sentence and no winner sentence (AC-5.1)" do
+    it "says the draw is withdrawn, with no count sentence and no winner sentence" do
       host.get reopen_path
 
       expect(host.response).to have_http_status(:ok)
@@ -461,7 +461,7 @@ RSpec.describe "Declaring a draw", type: :request do
       expect(text).not_to match(/It holds|will be removed|Nothing has been saved|ended the game|takes back the winner/)
     end
 
-    it "withdraws the draw, opens the phase with its orders, does not bring back the removed phase, and shows the withdrawn draw where D4 says (AC-5.2)" do
+    it "withdraws the draw, opens the phase with its orders, does not bring back the removed phase, and shows the withdrawn draw where D4 says" do
       host.post reopen_path
       expect(host.response).to have_http_status(:see_other)
       host.follow_redirect!
@@ -486,7 +486,7 @@ RSpec.describe "Declaring a draw", type: :request do
       expect(page(france_phone).css("[data-removed]")).to be_empty
     end
 
-    it "reads as a solo victory, never a draw, when the phase is revealed again with a corrected order that names a winner (AC-5.3)" do
+    it "reads as a solo victory, never a draw, when the phase is revealed again with a corrected order that names a winner" do
       host.post reopen_path
       phase1.reload.update_columns(position: rules_position(units: [], season: "fall", phase: "retreat", ownership: centers.to_h { |center| [ center, :england ] }))
       phase1.reload.reveal!

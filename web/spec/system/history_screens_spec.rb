@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 050 AC-8.1 and FR-5: the history page of a game of many phases and events, the host's history with the removed-phase lines, the draw
+# The history page of a game of many phases and events, the host's history with the removed-phase lines, the draw
 # confirmation, the replaced-results page and the history of a drawn game with its standings, at a phone's width (360, and the shorter list of
 # checks at 320 and 390). Nothing scrolls sideways, no control is under 44 pixels high, a long row wraps and the standings fit.
 RSpec.describe "The history and the draw at phone widths", type: :system do

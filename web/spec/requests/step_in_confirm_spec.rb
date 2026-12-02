@@ -67,7 +67,7 @@ RSpec.describe "The step-in confirmation", type: :request do
       expect(StepIn.count).to eq(0)
     end
 
-    it "gives the host the stranger response for their own power and a non-power; a power nobody holds is spec 048's unheld confirmation" do
+    it "gives the host the stranger response for their own power and a non-power; a power nobody holds has its own unheld confirmation" do
       %w[germany nope].each do |power|
         host.get "/games/#{id}/host/seats/#{power}/phases/1/step-in"
         expect(host.response).to have_http_status(:not_found), power

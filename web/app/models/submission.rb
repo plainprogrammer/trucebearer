@@ -1,4 +1,4 @@
-# A row means the seat has marked itself submitted for the phase. It never locks anything (spec 022 FR-3).
+# A row means the seat has marked itself submitted for the phase. It never locks anything.
 class Submission < ApplicationRecord
   belongs_to :phase
   belongs_to :seat

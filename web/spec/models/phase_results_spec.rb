@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# Spec 025 FR-1: what a revealed phase looks like to a reader, from the stored hash form only.
+# What a revealed phase looks like to a reader, from the stored hash form only.
 RSpec.describe PhaseResults do
   include ResultsFixtures
 
@@ -12,7 +12,7 @@ RSpec.describe PhaseResults do
     expect { PhaseResults.new(game.current_phase) }.to raise_error(ArgumentError)
   end
 
-  it "groups by power in the gem's order, dislodged rows first, and a group holding a dislodged unit first in the reading order (D8, AC-1.5)" do
+  it "groups by power in the gem's order, dislodged rows first, and a group holding a dislodged unit first in the reading order" do
     phase = revealed_phase_with(game, dislodged: [ %w[france army par] ], outcomes: [
       [ hold.("england", "lon"), :held, true, false ], [ hold.("france", "par"), :held, true, true ], [ hold.("france", "bre"), :held, false, false ] ])
     results = PhaseResults.new(phase)
@@ -23,7 +23,7 @@ RSpec.describe PhaseResults do
     expect(results.banners.map { |banner| [ banner.power, banner.unit_type, banner.province ] }).to eq([ %w[france army par] ])
   end
 
-  it "gives a void order for a unit that is not the power's own no unit, and keeps an implied hold's flag (D8, AC-1.3, AC-1.6)" do
+  it "gives a void order for a unit that is not the power's own no unit, and keeps an implied hold's flag" do
     phase = revealed_phase_with(game, outcomes: [ [ hold.("france", "lon"), :void, true, false ], [ hold.("england", "lon"), :held, false, false ] ])
     rows = PhaseResults.new(phase).groups.flat_map(&:rows)
 
@@ -32,7 +32,7 @@ RSpec.describe PhaseResults do
     expect(rows.find { |row| row.power == "england" }.submitted).to be(false)
   end
 
-  it "reads only the hash form: a hash shaped as the gem's 0.2.0 to_h, and the same with every key order reversed, draw the same rows (AC-7.2)" do
+  it "reads only the hash form: a hash shaped as the gem's 0.2.0 to_h, and the same with every key order reversed, draw the same rows" do
     outcomes = [ { "order" => hold.("england", "lon"), "result" => "held", "submitted" => true, "dislodged" => false } ]
     after = game.current_phase.position.to_h.merge("phase" => "retreat")
     documented = { "format" => 1, "outcomes" => outcomes, "paradox" => false, "position" => after }
@@ -62,8 +62,8 @@ RSpec.describe PhaseResults do
     expect(PhaseResults.new(revealed_phase_with(Game.start!(host: host_account, power: "england").game, outcomes: [])).paradox?).to be(false)
   end
 
-  # Spec 046 D12: a row of a retreat phase is the dislodged unit, never the unit that took its province.
-  describe "a retreat phase (spec 046 AC-6.1, AC-6.2)" do
+  # A row of a retreat phase is the dislodged unit, never the unit that took its province.
+  describe "a retreat phase" do
     let(:retreated) do
       reveal_position!(game, units: [ %i[germany army bre] ], phase: "retreat", dislodged: [ [ :france, :fleet, :bre, :par ] ],
                                      orders: [ [ :disband, :france, :bre, {} ] ])

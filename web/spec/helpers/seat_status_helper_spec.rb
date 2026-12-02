@@ -29,7 +29,7 @@ RSpec.describe SeatStatusHelper, type: :helper do
     expect(rows.map { |row| row.element_children.size }.uniq).to eq([ 2 ])
   end
 
-  it "reads \"Nothing to do\" for an idle power, in words alone, beside the other two states (spec 046 D7)" do
+  it "reads \"Nothing to do\" for an idle power, in words alone, beside the other two states" do
     mixed = [ Phase::Status.new(power: "austria", submitted: false, idle: true), Phase::Status.new(power: "england", submitted: true),
               Phase::Status.new(power: "france", submitted: false), Phase::Status.new(power: "germany", submitted: true, idle: true) ]
     rows = page(helper.seat_status(mixed)).css("li.seat-status__row")
@@ -41,7 +41,7 @@ RSpec.describe SeatStatusHelper, type: :helper do
     expect(rows.map { |row| row.element_children.size }.uniq).to eq([ 2 ])
   end
 
-  it "reads \"Absent\" for a power nobody holds, with its glyph and class, in the order of idle, submitted, absent, not submitted (spec 048 D3)" do
+  it "reads \"Absent\" for a power nobody holds, with its glyph and class, in the order of idle, submitted, absent, not submitted" do
     mixed = [ Phase::Status.new(power: "austria", submitted: false, idle: true, absent: true), Phase::Status.new(power: "england", submitted: true, absent: true),
               Phase::Status.new(power: "france", submitted: false, absent: true), Phase::Status.new(power: "germany", submitted: false) ]
     states = page(helper.seat_status(mixed)).css("li.seat-status__row").map { |row| row.at_css(".seat-status__state") }
@@ -52,7 +52,7 @@ RSpec.describe SeatStatusHelper, type: :helper do
     expect(states.map { |state| state.element_children.size }).to eq([ 0, 1, 1, 1 ])
   end
 
-  it "defaults absent to false, so a status built as before is as before (spec 048)" do
+  it "defaults absent to false, so a status built as before is as before" do
     expect(Phase::Status.new(power: "england", submitted: false).absent).to be(false)
     expect(Phase::Status.new(power: "england", submitted: false, absent: true).absent).to be(true)
   end

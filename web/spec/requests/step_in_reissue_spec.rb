@@ -177,7 +177,7 @@ RSpec.describe "The reissue gap", type: :request do
       expect(entry.text).not_to match(/ordered|Submitted|\d of \d/)
     end
 
-    it "lists the six other powers, each nobody holds, when nobody but the host holds a seat (spec 048 D7)" do
+    it "lists the six other powers, each nobody holds, when nobody but the host holds a seat" do
       other = create_game(power: "germany")
       other.session.get "/games/#{other.game.public_id}/host"
 

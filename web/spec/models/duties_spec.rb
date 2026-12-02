@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 046 D4: what one power has to do, read from a position and a power alone.
+# What one power has to do, read from a position and a power alone.
 RSpec.describe Duties do
   include RulesHelpers
 
@@ -31,7 +31,7 @@ RSpec.describe Duties do
       expect(duties.shortfall(1)).to be_nil
     end
 
-    it "is never idle, even for a power with no unit (spec 046 Known limits)" do
+    it "is never idle, even for a power with no unit (it is always waited for)" do
       lone = rules_position(units: [ [ :england, :army, :lon ] ])
       duties = described_class.for(lone, "france")
 

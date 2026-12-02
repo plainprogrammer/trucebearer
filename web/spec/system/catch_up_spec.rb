@@ -90,7 +90,7 @@ RSpec.describe "Catching up after a disconnect", type: :system do
     end
   end
 
-  it "redraws a page for the next phase, with the results, when the reveal happened while its socket was closed (AC-9.6, spec 025)" do
+  it "redraws a page for the next phase, with the results, when the reveal happened while its socket was closed (AC-9.6)" do
     with_viewport(360) do
       open_seat_page
       first_title = find(".phase-header__title").text

@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# Spec 025 D2, AC-3.4, AC-4.3: which pages carry the signed results name, and that nothing else does.
+# Which pages carry the signed results name, and that nothing else does.
 RSpec.describe "The results stream on pages", type: :request do
   include ResultsFixtures
 

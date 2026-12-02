@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 022 FR-7, FR-8: Phase#reveal!, with one connection and no HTTP. The concurrent cases are in phase_concurrency_spec.
+# Phase#reveal!, with one connection and no HTTP. The concurrent cases are in phase_concurrency_spec.
 RSpec.describe Phase, "#reveal!" do
   include RulesHelpers
 
@@ -18,14 +18,14 @@ RSpec.describe Phase, "#reveal!" do
     end
   end
 
-  describe "the reveal (AC-4.5 to AC-4.8)" do
+  describe "the reveal" do
     before do
       england.save_orders!(phase, { "lon" => json_of(move(:england, :lon, :nth)) }, submit: true)
       france.save_orders!(phase, { "par" => json_of(rules_order(:hold, :france, :par)) }) # saved, never submitted
       spy_on_adjudicate
     end
 
-    it "adjudicates once, with the position and every seat's orders listed by power and then province (AC-4.6, AC-4.7)" do
+    it "adjudicates once, with the position and every seat's orders listed by power and then province" do
       result = phase.reveal!
 
       expect(result).to eq(Phase::Reveal.new(status: :revealed))
@@ -35,7 +35,7 @@ RSpec.describe Phase, "#reveal!" do
       expect(orders).to eq([ move(:england, :lon, :nth), rules_order(:hold, :france, :par) ])
     end
 
-    it "stores the adjudication and the revealed time, and every unit without an order is an implied hold (AC-4.5, AC-4.6)" do
+    it "stores the adjudication and the revealed time, and every unit without an order is an implied hold" do
       phase.reveal!
 
       stored = Phase.find(phase.id)
@@ -48,7 +48,7 @@ RSpec.describe Phase, "#reveal!" do
       expect(stored.adjudication.position.phase).to eq(:retreat)
     end
 
-    it "opens the next phase, number 2, with the position the gem's next-phase step returns (AC-4.5, spec 046 D3, AC-1.1a)" do
+    it "opens the next phase, number 2, with the position the gem's next-phase step returns " do
       phase.reveal!
 
       upcoming = game.open_phase
@@ -59,7 +59,7 @@ RSpec.describe Phase, "#reveal!" do
       expect(game.history.map(&:number)).to eq([ 1 ])
     end
 
-    it "does nothing the second time: no adjudication, no phase, the same answer for a retry (AC-4.8)" do
+    it "does nothing the second time: no adjudication, no phase, the same answer for a retry" do
       phase.reveal!
 
       again = Phase.find(phase.id).reveal!
@@ -77,7 +77,7 @@ RSpec.describe Phase, "#reveal!" do
     end
   end
 
-  describe "when it fails (AC-4.10, D8)" do
+  describe "when it fails" do
     def expect_untouched
       stored = Phase.find(phase.id)
       expect(stored).to be_open
@@ -92,7 +92,7 @@ RSpec.describe Phase, "#reveal!" do
       expect_untouched
     end
 
-    it "rolls back when the next phase cannot be worked out, and does not hide the error (AC-1.7)" do
+    it "rolls back when the next phase cannot be worked out, and does not hide the error" do
       allow(RulesEngine).to receive(:next_phase).and_raise(RuntimeError, "boom")
 
       expect { phase.reveal! }.to raise_error(RuntimeError, "boom")
@@ -120,9 +120,9 @@ RSpec.describe Phase, "#reveal!" do
     end
   end
 
-  describe "a run of reveals (AC-5.1, AC-5.5)" do
+  describe "a run of reveals" do
     # Nobody is dislodged and every power ends each fall with as many units as centers, so the gem names no retreat phase and no
-    # adjustment phase (spec 046 AC-1.1a, AC-1.6).
+    # adjustment phase .
     it "goes spring, fall, spring, fall, and every phase is a movement phase when nothing needs a retreat or an adjustment" do
       4.times { game.open_phase.reveal! }
 
