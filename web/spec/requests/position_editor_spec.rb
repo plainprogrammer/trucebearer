@@ -20,6 +20,7 @@ RSpec.describe "The position editor", type: :request do
   def position = game.reload.current_phase.position
   def units = position.units.map { |u| [ u.power.to_s, u.type.to_s, u.location.province.to_s ] }
   def page(session = host) = Nokogiri::HTML5(session.response.body)
+  def hints = page.css(".field__hint").map { |hint| hint.text.squish }.grep(/\ASaving this/)
   def intro = page.css("p").map { |paragraph| paragraph.text.squish }.find { |text| text.include?("Fix the board before the players order") }
   def banner(kind, session = host) = page(session).at_css(".banner--#{kind}")&.text.to_s.squish
 
@@ -314,7 +315,7 @@ RSpec.describe "The position editor", type: :request do
       expect(intro).to include("Changing where units stand clears every seat's saved orders for this phase; changing a supply center's owner, or the season and year, keeps them.")
 
       host.get "#{base}/owners"
-      expect(page.at_css(".field__hint").text).to eq("Saving this keeps every seat's saved orders.")
+      expect(hints).to eq([ "Saving this keeps every seat's saved orders." ])
     end
 
     it "says what an edit did, in words, with the orders sentence after a banner" do
@@ -350,7 +351,6 @@ RSpec.describe "The position editor", type: :request do
     end
 
     def rows = page.css("a.unit-row").map { |a| a["href"].split("/").last }
-    def hints = page.css(".field__hint").map { |hint| hint.text.squish }.grep(/\ASaving this/)
 
     it "says before an owner edit is saved that it clears the seats' saved orders, on the form and in the board page's intro" do
       host.get "#{base}/owners"
@@ -369,7 +369,7 @@ RSpec.describe "The position editor", type: :request do
 
     it "clears every seat's orders after each kind of unit edit, as the unit forms say" do
       host.get "#{base}/units/yor"
-      expect(hints).to all(eq("Saving this clears every seat's saved orders for this phase."))
+      expect(hints).to eq([ "Saving this clears every seat's saved orders for this phase." ] * 2)
 
       host.patch "#{base}/units/yor", params: { unit: { province: "bel", coast: "" } }
       expect(england.orders_for(phase.reload)).to be_empty
