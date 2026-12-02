@@ -1,6 +1,6 @@
 # Feature 170: Push board flags live to the host page
 
-**Status:** Draft
+**Status:** Approved
 **Version:** 1.1.0 (after review round 1)
 **Created:** 2026-12-02
 **Issue:** #170
