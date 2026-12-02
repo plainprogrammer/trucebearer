@@ -1,6 +1,6 @@
 # Feature 216: Serve the navigation rules to the native app
 
-**Status:** Draft
+**Status:** Approved
 **Created:** 2026-12-02
 **Issue:** #216
 **Branch:** `web/216-serve-navigation-rules`
@@ -211,7 +211,7 @@ None. The following were considered and settled in "Decisions": a file in `publi
 
 ## Out of Scope (Future Considerations)
 
-- Updating `docs/architecture.md`, "The boundary between the app and the native shells" (the bullet "Navigation rules" says the file is bundled and a shell fetches nothing) and `docs/repository-layout.md`, "The native shells". Both are root files, and the root rules say a spec that would contradict `docs/architecture.md` raises an Issue first: a `repo` Issue is opened with the `mobile` one as soon as this spec is approved, before the build starts, is cited here and in the `mobile` Issue once it has a number, and names the bullet to change (the navigation rules are served as well as bundled, and an address that keeps answering is a fourth thing the app keeps stable).
+- Updating `docs/architecture.md`, "The boundary between the app and the native shells" (the bullet "Navigation rules" says the file is bundled and a shell fetches nothing) and `docs/repository-layout.md`, "The native shells". Both are root files, and the root rules say a spec that would contradict `docs/architecture.md` raises an Issue first: the `repo` Issue is #221 (opened with the `mobile` Issue, #222, before the build), and names the bullet to change (the navigation rules are served as well as bundled, and an address that keeps answering is a fourth thing the app keeps stable).
 - Updating `mobile/docs/navigation.md` and `mobile/path-configuration.json`'s role. They change in the `mobile` Issue this feature opens.
 - Retiring `v1` (D4), when a `v2` exists.
 - Serving the files that let passkeys and app links work inside a shell (#217).
