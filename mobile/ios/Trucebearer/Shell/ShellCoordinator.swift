@@ -37,11 +37,49 @@ final class ShellCoordinator: @preconcurrency NavigatorDelegate {
     start()
   }
 
-  func showServerScreen() {}
+  /// Presents the Server screen as a sheet over whatever is on top, the start page or the
+  /// connection error screen.
+  func showServerScreen() {
+    guard var top = navigator?.rootViewController as UIViewController? else { return }
+    while let presented = top.presentedViewController { top = presented }
+
+    let screen = ServerViewController(form: ServerForm(store: store, checker: checker)) {
+      [weak self] address in self?.serverChosen(address)
+    }
+    top.present(UINavigationController(rootViewController: screen), animated: true)
+  }
+
+  /// Dismisses everything the old root presents before switching, so no sheet outlives the
+  /// navigator it belongs to.
+  private func serverChosen(_ address: ServerAddress) {
+    guard let root = navigator?.rootViewController, root.presentedViewController != nil else {
+      switchServer(to: address)
+      return
+    }
+    root.dismiss(animated: true) { [weak self] in self?.switchServer(to: address) }
+  }
 
   func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
     guard proposal.url == store.current.startURL else { return .accept }
     return .acceptCustom(
       StartPageViewController(url: proposal.url) { [weak self] in self?.showServerScreen() })
+  }
+
+  /// A page that failed because the server could not be reached gets the connection error
+  /// screen, which offers another server. Every other failure (an HTTP status, or Turbo not
+  /// loading) means the server answered, so the library's own error view stays.
+  func visitableDidFailRequest(
+    _ visitable: Visitable, error: HotwireNativeError, retryHandler: RetryBlock?
+  ) {
+    let page = visitable.visitableViewController
+    guard case .web = error else {
+      page.presentError(error, retryHandler: retryHandler)
+      return
+    }
+    ConnectionErrorView(
+      displayText: store.current.displayText,
+      onTryAgain: { retryHandler?() },
+      onChangeServer: { [weak self] in self?.showServerScreen() }
+    ).cover(page.view)
   }
 }
