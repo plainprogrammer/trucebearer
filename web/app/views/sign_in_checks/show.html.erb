@@ -11,7 +11,7 @@
   <% if @error %>
     <p role="alert"><%= @error %></p>
   <% end %>
-  <%= form_with url: sign_in_code_path, class: "stack" do %>
+  <%= form_with url: sign_in_code_path, class: "stack", data: { turbo: false } do %>
     <div class="field">
       <label class="field__label" for="sign-in-code">Code from the email</label>
       <%= text_field_tag :sign_in_code, nil, id: "sign-in-code", class: "control", inputmode: "numeric", autocomplete: "one-time-code", autocapitalize: "off", required: true, "aria-describedby": "sign-in-code-hint" %>

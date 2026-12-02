@@ -4,7 +4,7 @@
 <div class="notice-page stack">
   <h1>Sign in as <%= @email %></h1>
   <p>If that isn't you, don't tap the button. Nothing changes until you do.</p>
-  <%= form_with url: sign_in_link_path, class: "stack" do %>
+  <%= form_with url: sign_in_link_path, class: "stack", data: { turbo: false } do %>
     <%= hidden_field_tag :token, @token, id: nil %>
     <button type="submit" class="button">Sign in</button>
   <% end %>

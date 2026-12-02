@@ -29,7 +29,10 @@ export default class extends Controller {
         : await navigator.credentials.get({ publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options) })
       const result = await this.post(this.urlValue, { credential: credential.toJSON() })
       Turbo.cache.clear() // no cached page may still say "Sign in"
-      Turbo.visit(result.redirect, { action: "replace" })
+      // Registering stays inside the page. Signing in starts a session, so it is a full load: the page's cable socket was made with the old
+      // cookie, and a new document makes a new one (docs/behavior/live-updates.md, "The host-flag stream").
+      if (this.kindValue === "register") Turbo.visit(result.redirect, { action: "replace" })
+      else location.replace(result.redirect)
     } catch (error) {
       this.show(error.name === "NotAllowedError"
         ? "That was cancelled. You can try again, or use the email link."
