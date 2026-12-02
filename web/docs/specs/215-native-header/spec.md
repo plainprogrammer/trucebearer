@@ -1,6 +1,6 @@
 # Feature 215: Leave out the page's own header inside the native app
 
-**Status:** Draft
+**Status:** Approved (Gate A, by the coordinator under the maintainer's delegation)
 **Issue:** #215
 **Branch:** `web/215-native-header`
 
