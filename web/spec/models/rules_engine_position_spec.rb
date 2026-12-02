@@ -85,7 +85,7 @@ RSpec.describe RulesEngine, "position edits" do
     end
   end
 
-  describe "refusals, each with the reason of D5" do
+  describe "refusals, each with the reason of its stage" do
     it "refuses a fleet inland, an army at sea, a coast an army can't have, and a fleet with no coast" do
       expect(refusal { RulesEngine.add_unit(start, power: "germany", type: "fleet", province: "mun", coast: nil) }.reason).to eq(:fleet_inland)
       expect(refusal { RulesEngine.add_unit(start, power: "england", type: "army", province: "nth", coast: nil) }.reason).to eq(:army_at_sea)

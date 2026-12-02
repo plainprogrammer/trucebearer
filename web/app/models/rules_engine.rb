@@ -94,7 +94,7 @@ module RulesEngine
   # refusal is explained from what the gem documents (the stage that raised, and the map's province types and coasts), never from the
   # text of its messages. One contiguous block, because #29 edits this file too.
 
-  # A hand edit the gem refused or the app could not apply. The reason is one of the symbols docs/behavior/board.md, "The position editor" words, and the message is the symbol's
+  # A hand edit the gem refused or the app could not apply. The reason is a symbol whose sentence is in docs/behavior/board.md, "The position editor"; the message is the symbol's
   # name: neither carries the gem's message, a position or an order.
   class EditRefused < StandardError
     attr_reader :reason

@@ -294,7 +294,7 @@ class Game < ApplicationRecord
   end
   alias_method :host_history, :history_entries # kept as an alias; it also lists the draws
 
-  # When the latest edit that moved units was made in this phase, or nil: what a seat's notice says.
+  # When the latest edit that cleared orders was made in this phase, or nil: what a seat's notice says.
   def board_cleared_at(phase)
     kind = phase.position.phase
     PositionEdit.where(phase_id: phase.id).select { |edit| edit.clears_orders?(kind) }.map(&:created_at).max

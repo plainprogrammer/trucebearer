@@ -66,7 +66,7 @@ RSpec.describe "Board flags across a reveal and a reopening", type: :model do
     end
   end
 
-  it "reads a reopening row written before this feature, with no drift_flags key, and takes one for a game that is over (AC-5.3a)" do
+  it "reads a reopening row written before this feature, with no drift_flags key, and takes one for a game that is over" do
     reveal_first!
     old = Reopening.new(phase: first_phase, results: first_phase.adjudication, position: first_phase.position, revealed_at: first_phase.revealed_at,
                         discarded: { "phase" => nil, "step_ins" => [], "seat_reissues" => [], "board_changes" => [] })
@@ -79,7 +79,7 @@ RSpec.describe "Board flags across a reveal and a reopening", type: :model do
                          discarded: { "phase" => nil, "step_ins" => [], "seat_reissues" => [], "board_changes" => [] })).not_to be_valid
   end
 
-  it "records an empty drift_flags list when a game that is over is reopened (AC-5.3a)" do
+  it "records an empty drift_flags list when a game that is over is reopened" do
     centers = RulesEngine.supply_centers.first(RulesEngine.victory_centers).map(&:to_sym)
     reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: centers.to_h { |center| [ center, :england ] })
     expect(game).to be_over

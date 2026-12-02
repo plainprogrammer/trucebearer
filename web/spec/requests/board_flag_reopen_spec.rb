@@ -68,7 +68,7 @@ RSpec.describe "Board flags and the reveal and the reopening", type: :request do
     expect(BoardFlag.count).to eq(0)
   end
 
-  it "draws the history page's row of a reopening written before this feature, with no drift_flags key (AC-5.3a)" do
+  it "draws the history page's row of a reopening written before this feature, with no drift_flags key" do
     reveal!
     first = game.phases.find_by(number: 1)
     Reopening.new(phase: first, results: first.adjudication, position: first.position, revealed_at: first.revealed_at,

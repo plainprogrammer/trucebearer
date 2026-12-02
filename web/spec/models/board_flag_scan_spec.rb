@@ -30,7 +30,7 @@ RSpec.describe "Who reads a board flag's note" do
     expect(snapshot).not_to include("note")
   end
 
-  it "reads no saved order or submitted state in the flag code, and names no gem class (AC-7.3: the gem boundary spec scans for those)" do
+  it "reads no saved order or submitted state in the flag code, and names no gem class (the gem boundary spec scans for those)" do
     flag_files = files.select { |path| rel.call(path).match?(%r{board_flag|board_check|board_flags/}) }
 
     expect(flag_files).not_to be_empty

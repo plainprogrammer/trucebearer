@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/rules_helpers"
 
 # The editor's pages at 360 pixels, with no sideways scroll, controls of at least 44 pixels, the primary button in view,
-# and the segmented toggle working by tap and by keyboard. SCREENSHOTS=<dir> also writes the eight screenshots of D10.
+# and the segmented toggle working by tap and by keyboard. SCREENSHOTS=<dir> also writes the editor's screenshots.
 RSpec.describe "The position editor screens", type: :system do
   include RulesHelpers
 
