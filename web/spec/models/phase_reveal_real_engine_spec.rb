@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# Spec 029 AC-2.1, AC-2.2: a reveal applies the rules. A supported attack dislodges a holding unit.
+# A reveal applies the rules. A supported attack dislodges a holding unit.
 RSpec.describe Phase, "#reveal! with the real engine" do
   include ResultsFixtures
 
@@ -49,13 +49,13 @@ RSpec.describe Phase, "#reveal! with the real engine" do
 
     def next_titles = game.phases.map(&:title)
 
-    it "goes from a spring with nobody dislodged straight to the fall movement phase, with no retreat phase between (AC-1.1a)" do
+    it "goes from a spring with nobody dislodged straight to the fall movement phase, with no retreat phase between" do
       reveal_position!(game, units: [ %i[england fleet lon] ], orders: [ [ :move, :england, :lon, { destination: { "province" => "nth", "coast" => nil } } ] ])
 
       expect(next_titles).to eq([ "Spring 1901 · Movement", "Fall 1901 · Movement" ])
     end
 
-    it "disbands a dislodged unit that has no order, and opens the fall movement phase after a spring retreat (AC-1.2, AC-1.4 with no saved order)" do
+    it "disbands a dislodged unit that has no order, and opens the fall movement phase after a spring retreat (with no saved order)" do
       reveal_position!(game, units: [ %i[germany army vie] ], orders: [], phase: "retreat", dislodged: [ %i[austria army vie boh] ])
       upcoming = game.open_phase
 
@@ -67,7 +67,7 @@ RSpec.describe Phase, "#reveal! with the real engine" do
 
     def units_of(phase) = phase.position.units.map { |u| [ u.power.to_s, u.location.province.to_s ] }
 
-    it "puts a unit that retreated at its destination and opens the fall movement phase after a spring retreat (AC-1.2, saved retreat)" do
+    it "puts a unit that retreated at its destination and opens the fall movement phase after a spring retreat (saved retreat)" do
       retreat = [ :retreat, :austria, :vie, { destination: { "province" => "bud", "coast" => nil } } ]
       revealed = reveal_position!(game, units: [ %i[germany army vie] ], orders: [ retreat ], phase: "retreat", dislodged: [ %i[austria army vie boh] ])
       upcoming = game.open_phase
@@ -119,7 +119,7 @@ RSpec.describe Phase, "#reveal! with the real engine" do
       expect([ upcoming.title, upcoming.position.units.size ]).to eq([ "Spring 1902 · Movement", 1 ])
     end
 
-    it "puts a saved build on the board and opens the spring of the next year with the built unit (AC-3.9, AC-1.4 with a saved build)" do
+    it "puts a saved build on the board and opens the spring of the next year with the built unit (with a saved build)" do
       build = [ :build, :germany, :kie, { unit_type: "fleet", coast: nil } ]
       reveal_position!(game, units: [ %i[germany army pru] ], orders: [ build ], season: "fall", phase: "adjustment",
                              ownership: { kie: :germany, mun: :germany, war: :germany })

@@ -98,7 +98,7 @@ class Seat < ApplicationRecord
       raise Phase::Revealed unless phase.open?
       raise Stale unless Seat.exists?(id: id, token_digest: token_digest)
 
-      before = submitted?(phase) # inside the lock, before any change (spec 024 D3)
+      before = submitted?(phase) # inside the lock, before any change
       # A seat with nothing to order is not waited for and never counts as submitted; its duties come from the position alone.
       duties = Duties.for(phase.position, power)
       raise Refusal, NOTHING_TO_ORDER if submit && duties.idle?
@@ -124,12 +124,12 @@ class Seat < ApplicationRecord
       submissions.find_or_create_by!(phase_id: phase.id) if submit
       Saved.new(changed: changed, submitted: submitted?(phase))
     end
-    phase.game.broadcast_seat_status if saved.submitted != before # only a flip of the submitted state is news (spec 024 D3)
+    phase.game.broadcast_seat_status if saved.submitted != before # only a flip of the submitted state is news
     saved
   end
 
   # Deletes this seat's saved orders and its submission for the phase (a reissue, docs/behavior/access.md, "Seat links and reissue"). The caller holds the phase lock.
-  # Returns whether a submission was removed, which is what the status stream is told about (spec 024 D3).
+  # Returns whether a submission was removed, which is what the status stream is told about.
   def clear_orders!(phase)
     orders = saved_orders.where(phase_id: phase.id).destroy_all
     withdrawn = submissions.where(phase_id: phase.id).destroy_all

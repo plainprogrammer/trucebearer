@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 051 Story 5: the link to the About page is on every page the layout draws, in one place, after main and before the action area.
+# The link to the About page is on every page the layout draws, in one place, after main and before the action area.
 RSpec.describe "The footer link", type: :request do
   around { |example| with_passphrase { example.run } }
 

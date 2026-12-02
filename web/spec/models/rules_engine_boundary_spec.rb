@@ -1,8 +1,8 @@
 require "spec_helper"
 
-# Every gem call lives in app/models/rules_engine.rb (spec 019, FR-7). This check is textual: a
+# Every gem call lives in app/models/rules_engine.rb. This check is textual: a
 # constant name built from pieces would pass it, so review still matters.
-RSpec.describe "The gem boundary (AC-2.7, AC-2.8, spec 029 AC-3.1, AC-3.5)" do
+RSpec.describe "The gem boundary" do
   root = File.expand_path("../..", __dir__)
   boundary = File.join(root, "app/models/rules_engine.rb")
 
@@ -29,7 +29,7 @@ RSpec.describe "The gem boundary (AC-2.7, AC-2.8, spec 029 AC-3.1, AC-3.5)" do
     end
   end
 
-  it "flags what it should and spares what it should not (AC-2.8)" do
+  it "flags what it should and spares what it should not" do
     flagged = [ "Trucebearer::Adjudicator", "Trucebearer.const_get(:X)", "TA::Order", "x = TA.check(a, b)",
                 'require "trucebearer/adjudicator"' ]
     spared = [ "Trucebearer", '"description": "Trucebearer."', "Trucebearer. Next", "TABLE", "DATA", "STATUS",
@@ -43,13 +43,13 @@ RSpec.describe "The gem boundary (AC-2.7, AC-2.8, spec 029 AC-3.1, AC-3.5)" do
     expect(spec_files.count { |p| File.file?(p) }).to be > 5
   end
 
-  it "keeps every gem call in app/models/rules_engine.rb (AC-2.7)" do
+  it "keeps every gem call in app/models/rules_engine.rb" do
     expect(scan.call(app_files + spec_files, gem_patterns)).to be_empty
   end
 
-  # Spec 029 AC-3.1: nothing in the app names the stand-in or its note. Unlike the scan above, this one includes the boundary
+  # Nothing in the app names the stand-in or its note. Unlike the scan above, this one includes the boundary
   # file. The pattern is case-sensitive and not hyphen-aware on purpose: styleguide_helper.rb has an unrelated "Stand-ins" comment.
-  it "names the stand-in nowhere under app, lib, config, db or bin (AC-3.1)" do
+  it "names the stand-in nowhere under app, lib, config, db or bin" do
     pattern = /StandIn|stand_in|practice[-_]note/
     hits = app_files.select { |p| File.file?(p) && !File.binread(p).include?("\0") }
                     .select { |p| File.binread(p).force_encoding("UTF-8").scrub.match?(pattern) }
@@ -57,9 +57,9 @@ RSpec.describe "The gem boundary (AC-2.7, AC-2.8, spec 029 AC-3.1, AC-3.5)" do
     expect(File.read(boundary)).not_to match(/stand-in/i)
   end
 
-  # Spec 029 AC-3.5: no stand-in under spec/, and no stub that answers adjudicate with a made-up result. Stubs that raise or
+  # No stand-in under spec/, and no stub that answers adjudicate with a made-up result. Stubs that raise or
   # wrap the real engine are allowed.
-  it "keeps no stand-in and no made-up adjudication under spec (AC-3.5)" do
+  it "keeps no stand-in and no made-up adjudication under spec" do
     expect(File.exist?(File.join(root, "spec/models/rules_engine_stand_in_spec.rb"))).to be(false)
     hits = spec_files.select { |p| File.file?(p) && !File.binread(p).include?("\0") }
                      .select { |p| File.binread(p).force_encoding("UTF-8").scrub.match?(/StandIn|receive\(:adjudicate\)\s*(\{|do\b|\.and_return)/m) }

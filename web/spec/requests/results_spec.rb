@@ -149,7 +149,7 @@ RSpec.describe "Results after the reveal", type: :request do
       end
     end
 
-    it "draws a retreat-phase result, each row with the word of its result (spec 045 AC-4.2)" do
+    it "draws a retreat-phase result, each row with the word of its result" do
       retreat = rules_position(units: [ %i[turkey army ser], %i[italy army gre], %i[russia army vie], %i[germany army tyr], %i[germany army bur] ],
                                phase: "retreat",
                                dislodged: [ %i[austria army ser bul], %i[austria army gre bul], %i[austria army vie gal], %i[italy army tyr mun], %i[france army bur mun] ])
@@ -163,7 +163,7 @@ RSpec.describe "Results after the reveal", type: :request do
       end
     end
 
-    it "draws an adjustment-phase result with succeeded, ignored and refused builds and two disbands (spec 045 AC-4.2)" do
+    it "draws an adjustment-phase result with succeeded, ignored and refused builds and two disbands" do
       adjustment = rules_position(units: [ %i[england fleet nth], %i[france army par], %i[france army mar] ],
                                   ownership: { lon: :england, lvp: :england, edi: :england }, season: "fall", phase: "adjustment")
       build = ->(at) { rules_order(:build, :england, at, unit_type: "army", coast: nil) }
@@ -176,7 +176,7 @@ RSpec.describe "Results after the reveal", type: :request do
       end
     end
 
-    it "shows no practice note on any results view (spec 029 AC-3.3)" do
+    it "shows no practice note on any results view" do
       revealed_phase_with(game, outcomes: [ [ hold.("england", "lon"), :held, true, false ] ])
       each_view do |name, session|
         expect(page(session).css(".practice-note")).to be_empty, name

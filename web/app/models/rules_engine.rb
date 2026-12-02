@@ -1,6 +1,6 @@
 require "trucebearer/adjudicator"
 
-# The one door to the rules engine gem (spec 019). Every call to the gem is made here and nowhere
+# The one door to the rules engine gem. Every call to the gem is made here and nowhere
 # else in the app. Callers get gem objects back, hand hash forms to the loaders, and never name a
 # gem class.
 module RulesEngine

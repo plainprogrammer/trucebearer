@@ -1,4 +1,4 @@
-# The results stream's channel (spec 024 D10). The pages' signed name is results:<public id>:<number>, the number being
+# The results stream's channel. The pages' signed name is results:<public id>:<number>, the number being
 # the phase the page was drawn for. The channel streams from the game's results stream (which is unchanged: results:<public id>) and,
 # when that phase has been revealed by now, sends the reveal's own content-free refresh to this subscriber, so a phone that slept
 # through the reveal is redrawn when it reconnects. A page drawn for a phase that a reopening has since removed (a number above the game's

@@ -1,4 +1,4 @@
-# The disclaimer of web/NOTICE, the file's last paragraph (spec 051 D6). The page reads it instead of holding a second copy, and
+# The disclaimer of web/NOTICE, the file's last paragraph. The page reads it instead of holding a second copy, and
 # a NOTICE without it raises here, so the paragraph cannot silently drop off the page.
 module NoticeText
   OPENING = "Trucebearer is an independent, unofficial companion".freeze

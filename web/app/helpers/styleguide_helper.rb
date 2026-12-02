@@ -72,7 +72,7 @@ module StyleguideHelper
   TYPE_STEPS = %w[sm base lg xl 2xl].freeze
   SPACE_STEPS = (1..8).to_a.freeze
   POWER_IDS = PowerBadgeHelper::POWER_NAMES.keys.freeze
-  # The glyph section's groups, in the order the design system names them (spec 082 D9); each file is read from the glyph helper's own table.
+  # The glyph section's groups, in the order the design system names them; each file is read from the glyph helper's own table.
   GLYPH_GROUPS = {
     "Outcome" => %w[succeeded bounced cut dislodged], "Seat state" => %w[submitted not_submitted absent],
     "Banner" => %w[info warning error], "Chrome" => %w[back chevron host history]

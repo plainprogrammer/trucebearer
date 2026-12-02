@@ -107,7 +107,7 @@ RSpec.describe "Reopening a phase that ended the game", type: :request do
   end
 end
 
-# AC-1.7: the real engine, for a retreat and an adjustment phase.
+# The real engine, for a retreat and an adjustment phase.
 RSpec.describe "Reopening a retreat and an adjustment phase", type: :request do
   include ResultsFixtures
 

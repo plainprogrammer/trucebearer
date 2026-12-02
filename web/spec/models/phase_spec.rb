@@ -119,7 +119,7 @@ RSpec.describe Phase do
     end
   end
 
-  describe "#seat_statuses (spec 024 FR-1)" do
+  describe "#seat_statuses" do
     let(:phase) { game.current_phase }
 
     it "gives seven statuses in the gem's power order, none submitted at the start" do

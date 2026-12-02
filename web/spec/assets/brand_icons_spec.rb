@@ -2,14 +2,14 @@ require "spec_helper"
 require "tmpdir"
 require_relative "../support/brand_icons"
 
-# Spec 052 Story 2 (D7): web/public holds the brand package's icons, byte for byte, and no other image file.
-RSpec.describe "The brand icons (spec 052 Story 2)" do
+# web/public holds the brand package's icons, byte for byte, and no other image file.
+RSpec.describe "The brand icons" do
   web = File.expand_path("../..", __dir__)
   masters = File.expand_path("../assets/brand/rails/public", web)
   copies = File.join(web, "public")
   names = BrandIcons::NAMES
 
-  # The names in the list whose bytes differ between two folders, or that are missing from either (AC-2.6).
+  # The names in the list whose bytes differ between two folders, or that are missing from either.
   differing = lambda do |from, to, list|
     list.reject do |name|
       a = File.join(from, name)
@@ -18,23 +18,23 @@ RSpec.describe "The brand icons (spec 052 Story 2)" do
     end
   end
 
-  it "can see the brand package (the whole repository is checked out locally and in CI) (AC-2.3)" do
+  it "can see the brand package (the whole repository is checked out locally and in CI)" do
     expect(Dir.exist?(masters)).to be(true)
     expect(names.select { |name| File.file?(File.join(masters, name)) }).to eq(names)
   end
 
   names.each do |name|
-    it "keeps #{name} identical to the brand package's (AC-2.1)" do
+    it "keeps #{name} identical to the brand package's" do
       expect(differing.call(masters, copies, [ name ])).to eq([])
     end
   end
 
-  it "has no other image file directly in public/ (AC-2.2)" do
+  it "has no other image file directly in public/" do
     images = Dir.children(copies).select { |file| File.file?(File.join(copies, file)) && file.match?(/\.(png|svg|ico)\z/i) }
     expect(images.sort).to eq(names.sort)
   end
 
-  it "never reads the brand folder at run time (AC-2.4)" do
+  it "never reads the brand folder at run time" do
     files = Dir.glob(File.join(web, "{app,lib,config}/**/*")).select { |f| File.file?(f) && File.extname(f) != ".woff2" }
     hits = files.select { |f| File.binread(f).force_encoding("UTF-8").scrub.include?("assets/brand") }
     expect(hits).to be_empty, hits.join(", ")
@@ -45,7 +45,7 @@ RSpec.describe "The brand icons (spec 052 Story 2)" do
     expect(BrandIcons.png_size(File.join(copies, "icon.png"))).to eq("512x512")
   end
 
-  it "reports a name whose bytes differ and no other (AC-2.6)" do
+  it "reports a name whose bytes differ and no other" do
     Dir.mktmpdir do |one|
       Dir.mktmpdir do |two|
         %w[a.png b.png].each do |name|

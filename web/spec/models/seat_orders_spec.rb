@@ -75,7 +75,7 @@ RSpec.describe Seat, "saving orders" do
   end
 
   describe "the sentences" do
-    it "has one for every reason the gem reports, each reading as a sentence, and each about the unit unless it names none (spec 045 AC-4.3)" do
+    it "has one for every reason the gem reports, each reading as a sentence, and each about the unit unless it names none" do
       with_unit = %i[foreign_unit own_province not_reachable coast_not_allowed coast_required coast_unreachable not_army
                      not_adjacent no_convoy_route same_province no_unit move_impossible not_fleet_at_sea bad_endpoints not_on_chain
                      attacker_province standoff]
@@ -96,7 +96,7 @@ RSpec.describe Seat, "saving orders" do
       expect(Seat::REASONS.fetch(:wrong_phase)).not_to match(/movement/i)
     end
 
-    it "refuses a build order in a movement phase with the phase sentence and stores nothing (spec 045 AC-4.4)" do
+    it "refuses a build order in a movement phase with the phase sentence and stores nothing" do
       build = rules_order(:build, :england, :lon, unit_type: "army", coast: nil)
 
       expect(refusal_of({ "lon" => json_of(build) })).to eq(Seat::REASONS.fetch(:wrong_phase))

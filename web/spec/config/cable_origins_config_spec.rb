@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/deploy_config"
 
-# Spec 024 D5, AC-7.1 to AC-7.3: what the setting does to Action Cable's own origin check, and where it is documented.
+# What the setting does to Action Cable's own origin check, and where it is documented.
 RSpec.describe "The Action Cable origins" do
   def allowed?(list, origin:, host: "play.example.org")
     config = ActionCable::Server::Configuration.new # a fresh one, so the suite's own server config is not changed
@@ -42,7 +42,7 @@ RSpec.describe "The Action Cable origins" do
     expect(live).not_to match(/disable_request_forgery_protection\s*=\s*true/)
   end
 
-  it "lists the variable under env.clear in deploy.yml and explains it, with the unset case, in the README (AC-7.3)" do
+  it "lists the variable under env.clear in deploy.yml and explains it, with the unset case, in the README" do
     deploy = DeployConfig.load("TRUCEBEARER_HOST" => "play.example.org")
     readme = File.read(Rails.root.join("README.md"))
     section = readme[/^## Live updates.*?(?=^## |\z)/m]

@@ -1,9 +1,9 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# Spec 029 AC-4.1, AC-4.2: the dislodged banners and the paradox warning on real gem output, from two positions of the DATC
+# The dislodged banners and the paradox warning on real gem output, from two positions of the DATC
 # (sections 6.D.9 and 6.F.14), written as data and revealed through the seats.
-RSpec.describe "Real results (spec 029 D4)", type: :request do
+RSpec.describe "Real results", type: :request do
   include ResultsFixtures
 
   around { |example| with_passphrase { example.run } }
@@ -66,7 +66,7 @@ RSpec.describe "Real results (spec 029 D4)", type: :request do
       end
     end
 
-    # Since gem 0.3.0 the outcomes of a flagged board are specified (spec 045 AC-3.2).
+    # Since gem 0.3.0 the outcomes of a flagged board are specified.
     it "settles the paradox: the convoying fleet is set aside and dislodged, and the host's banner and tags say so" do
       outcomes = game.history.first.adjudication.to_h["outcomes"]
       convoy = outcomes.find { |o| o["order"]["type"] == "convoy" }
@@ -81,8 +81,8 @@ RSpec.describe "Real results (spec 029 D4)", type: :request do
     end
   end
 
-  # DATC 6.F.16: both attacks on the convoying fleet bounce, so the paradox rule sets it aside without dislodging it (spec 045 AC-3.1, #134).
-  describe "DATC 6.F.16: a convoy set aside by the paradox rule and not dislodged (spec 045 AC-3.1)" do
+  # DATC 6.F.16: both attacks on the convoying fleet bounce, so the paradox rule sets it aside without dislodging it (#134).
+  describe "DATC 6.F.16: a convoy set aside by the paradox rule and not dislodged" do
     let(:created) { create_game(power: "england") }
     let(:game) { created.game }
     let(:id) { game.public_id }

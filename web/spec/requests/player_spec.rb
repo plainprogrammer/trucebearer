@@ -11,8 +11,8 @@ RSpec.describe "The player's page and seat links", type: :request do
     response.status == 404 && response.body.include?("We can't find that page.")
   end
 
-  describe "the player's page (AC-4.10)" do
-    it "shows the holder's power and the phase, and no other seat but as a row of the status list (spec 024 AC-2.1)" do
+  describe "the player's page" do
+    it "shows the holder's power and the phase, and no other seat but as a row of the status list" do
       game.take_seat!("france")
       created.session.get "/games/#{id}"
 
@@ -51,7 +51,7 @@ RSpec.describe "The player's page and seat links", type: :request do
     end
   end
 
-  describe "strangers cannot tell a game exists from the player's page (AC-5.5)" do
+  describe "strangers cannot tell a game exists from the player's page" do
     it "answers alike for a game that exists and one that does not, under every condition" do
       conditions = stranger_responses(created, suffix: "")
 
@@ -64,7 +64,7 @@ RSpec.describe "The player's page and seat links", type: :request do
     end
   end
 
-  describe "opening a seat link (AC-5.6, AC-7.6)" do
+  describe "opening a seat link" do
     it "sets the seat cookie, redirects to the player's page and sends no referrer" do
       seat, token = game.take_seat!("france")
       phone = open_session
@@ -109,7 +109,7 @@ RSpec.describe "The player's page and seat links", type: :request do
     end
   end
 
-  describe "a valid cookie is never stripped by a bad seat link (AC-2.5)" do
+  describe "a valid cookie is never stripped by a bad seat link" do
     it "keeps the host and seat cookies after a wrong-token seat link" do
       phone = created.session
 
@@ -124,7 +124,7 @@ RSpec.describe "The player's page and seat links", type: :request do
     end
   end
 
-  describe "a reissued seat (AC-7.5, AC-7.7)" do
+  describe "a reissued seat" do
     it "turns the old cookie into a stranger and deletes it, and refuses the old token in a link" do
       seat, old_token = game.take_seat!("france")
       player = open_session

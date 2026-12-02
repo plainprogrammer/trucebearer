@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/secrecy_routes"
 require_relative "../support/results_fixtures"
 
-# Spec 082 AC-4.3, AC-4.7: no swept page but the style guide draws the absent glyph, and a banner written through the layout's flash carries its glyph.
+# No swept page but the style guide draws the absent glyph, and a banner written through the layout's flash carries its glyph.
 RSpec.describe "Glyphs on the pages", type: :request do
   include ResultsFixtures
 

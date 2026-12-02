@@ -7,7 +7,7 @@ module OutcomeHelper
     "disbanded" => "Disbanded", "ignored" => "Not carried out", "dislodged" => "Dislodged"
   }.freeze
 
-  # Only these four have a glyph (spec 082 D7); the others stay words alone.
+  # Only these four have a glyph; the others stay words alone.
   OUTCOME_GLYPHS = { "succeeded" => :succeeded, "bounced" => :bounced, "cut" => :cut, "dislodged" => :dislodged }.freeze
 
   def outcome_words(kind) = OUTCOME_WORDS.fetch(kind.to_s)

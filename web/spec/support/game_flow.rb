@@ -21,7 +21,7 @@ module GameFlow
     Created.new(Game.order(:id).last, account, session)
   end
 
-  # The conditions of AC-5.5, for one path suffix ("" for the player's page, "/host" for the host page). Each maps to the
+  # The conditions of the stranger comparison, for one path suffix ("" for the player's page, "/host" for the host page). Each maps to the
   # comparable response for a game that exists and for one that does not. The fourth condition is the host page only.
   def stranger_responses(created, suffix:)
     game = created.game

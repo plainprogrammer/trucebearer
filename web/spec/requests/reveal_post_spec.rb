@@ -211,7 +211,7 @@ RSpec.describe "Revealing a phase", type: :request do
   end
 
   describe "dislodged units" do
-    # A real dislodgement: Germany's supported attack on France's holding army in Burgundy (spec 029 AC-2.1).
+    # A real dislodgement: Germany's supported attack on France's holding army in Burgundy.
     def save_dislodging_orders(phase = game.current_phase)
       phase.update_columns(position: rules_position(units: [ %i[germany army mun], %i[germany army ruh], %i[france army bur] ]))
       germany = game.seats.find_by(power: "germany") || game.take_seat!("germany").first

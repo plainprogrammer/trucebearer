@@ -7,7 +7,7 @@ RSpec.describe "Palette contrast (WCAG 2.2)" do
   documented_pairs = Contrast::DOCUMENTED_PAIRS
 
   # Each pair is held once, at its higher minimum: a power color on surface is both the tag's
-  # initial (4.5) and a unit's or badge's edge (3).
+  # initial and a unit's or badge's edge (3).
   power_pairs = powers.flat_map do |id|
     [ [ "on-power", "power-#{id}", 4.5 ], [ "power-#{id}", "surface", 4.5 ],
       [ "power-#{id}", "page", 3.0 ], [ "power-#{id}", "ice-pale", 3.0 ] ]
@@ -15,7 +15,7 @@ RSpec.describe "Palette contrast (WCAG 2.2)" do
 
   pairs = documented_pairs + power_pairs
 
-  # The Cold War palette (decisions 41 and 42). Held exactly: nobody tunes a value by eye (AC-2.10).
+  # The Cold War palette (decisions 41 and 42). Held exactly: nobody tunes a value by eye.
   palette = {
     "page" => "#eef3f6", "surface" => "#ffffff", "ice" => "#a7c4d4", "ice-pale" => "#dde8ee", "steel" => "#4f7a93",
     "text" => "#22262b", "text-muted" => "#4a5560", "border" => "#65727e",
@@ -38,25 +38,25 @@ RSpec.describe "Palette contrast (WCAG 2.2)" do
     expect(bad).to be_empty, "not six-digit hex: #{bad.keys.join(', ')}"
   end
 
-  it "documents a pair for every color token, and every pair names real tokens (AC-2.3)" do
+  it "documents a pair for every color token, and every pair names real tokens" do
     used = pairs.flat_map { |fg, bg, _| [ "--color-#{fg}", "--color-#{bg}" ] }.uniq
     expect(colors.keys - used).to be_empty, "no documented pair uses: #{(colors.keys - used).join(', ')}"
     expect(used - colors.keys).to be_empty, "pair names a missing token: #{(used - colors.keys).join(', ')}"
   end
 
-  it "meets the minimum ratio for every documented pair (AC-2.1, AC-2.2)" do
+  it "meets the minimum ratio for every documented pair" do
     expect(Contrast.failures(colors, pairs)).to be_empty
   end
 
-  it "holds every palette and power value exactly as the spec writes it (AC-2.10)" do
+  it "holds every palette and power value exactly as the spec writes it" do
     expect(colors).to eq(palette)
   end
 
-  it "keeps on-power white, the white the artwork's marks are drawn in (AC-2.10)" do
+  it "keeps on-power white, the white the artwork's marks are drawn in" do
     expect(colors["--color-on-power"]).to eq("#ffffff")
   end
 
-  it "reads --color-ice only as a background (AC-2.9)" do
+  it "reads --color-ice only as a background" do
     Stylesheets.files.each do |file|
       misuse = Stylesheets.ice_uses(Stylesheets.read(file)).reject { |prop, _| %w[background background-color].include?(prop) }
       expect(misuse).to be_empty, "#{File.basename(file)} reads --color-ice in #{misuse.map(&:join).join(', ')}"
@@ -68,12 +68,12 @@ RSpec.describe "Palette contrast (WCAG 2.2)" do
     expect(Stylesheets.ice_uses("a { background: var(--color-ice-pale); }")).to be_empty
   end
 
-  it "has exactly one power color for each power (AC-4.1)" do
+  it "has exactly one power color for each power" do
     names = colors.keys.grep(/\A--color-power-/)
     expect(names).to match_array(powers.map { |id| "--color-power-#{id}" })
   end
 
-  it "keeps the power hues at least 25 degrees apart (AC-4.2)" do
+  it "keeps the power hues at least 25 degrees apart" do
     hexes = powers.to_h { |id| [ id, colors.fetch("--color-power-#{id}") ] }
     hexes.to_a.combination(2).each do |(a, ha), (b, hb)|
       expect(Contrast.hue_distance(ha, hb)).to be >= 25, "#{a} and #{b} are too close in hue"
@@ -87,7 +87,7 @@ RSpec.describe "Palette contrast (WCAG 2.2)" do
   end
 
   describe "the checker itself" do
-    it "reports a pair under its minimum with the pair, ratio and threshold (AC-2.6)" do
+    it "reports a pair under its minimum with the pair, ratio and threshold" do
       weak = { "--color-text" => "#777777", "--color-page" => "#ffffff" }
       messages = Contrast.failures(weak, [ [ "text", "page", 4.5 ] ])
       expect(messages).to eq([ "text / page: ratio 4.47 is below 4.5" ])

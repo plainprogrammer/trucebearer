@@ -1,4 +1,4 @@
-# The license map of the About page (spec 051 D7): the part, its license as the page words it, and the files that carry the text.
+# The license map of the About page: the part, its license as the page words it, and the files that carry the text.
 module AboutHelper
   LICENSES = [
     [ "This web app", "AGPL-3.0-or-later, with the additional term of section 7(c) (a modified version must say so) and the trademark term of section 7(e)",

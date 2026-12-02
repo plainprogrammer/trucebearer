@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# Spec 024 Story 9: a phone whose socket was cut off while the state changed is caught up when the socket comes back.
+# A phone whose socket was cut off while the state changed is caught up when the socket comes back.
 # England's browser is the page under test. The consumer is closed and reopened from the test alone, so no hook is added to the app's
 # JavaScript; what changes in the meantime is changed on the server side (France's submit through the model, the reveal through the
 # host's own confirmation page in a second session). The test cable adapter delivers inside this process.

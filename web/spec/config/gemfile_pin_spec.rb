@@ -2,7 +2,7 @@ require "spec_helper"
 
 # Reads Gemfile text only. The early-warning job's unfrozen install rewrites Gemfile.lock to a
 # path source, so nothing here reads the lockfile or the loaded gem.
-RSpec.describe "The gem pin (AC-1.1, AC-2.8a)" do
+RSpec.describe "The gem pin" do
   gemfile = File.read(File.expand_path("../../Gemfile", __dir__))
 
   it "pins the git tag with the gemspec glob when the variable is unset, and uses the path otherwise" do

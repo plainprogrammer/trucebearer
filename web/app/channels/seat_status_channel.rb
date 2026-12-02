@@ -1,4 +1,4 @@
-# The status stream's channel (spec 024 D1, D10). It does what Turbo::StreamsChannel does, and two things more: it accepts only the
+# The status stream's channel. It does what Turbo::StreamsChannel does, and two things more: it accepts only the
 # status stream of a game that exists, and it sends the subscriber the current seven rows as it subscribes, so a phone that woke
 # or reconnected is not left on an old list. Both go through the signed name alone: the name is the capability. The message is
 # Game#seat_status_message, the one the broadcast sends; this class renders nothing and reads nothing else.

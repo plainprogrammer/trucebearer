@@ -19,7 +19,7 @@ RSpec.describe "Icons and the monospace in the browser", type: :system do
   before { visit "/styleguide" }
 
   powers.each do |id|
-    it "colors a #{id} unit from its power token (AC-7.7)" do
+    it "colors a #{id} unit from its power token" do
       # Six icons per power: the army and the fleet at 20, 32 and 48 pixels (small and full drawings).
       icon = ".sg-units .unit-icon--#{id}"
       expect(paint_all("#{icon} .unit-icon__silhouette", "fill")).to eq([ token("power-#{id}") ] * 6)
@@ -29,7 +29,7 @@ RSpec.describe "Icons and the monospace in the browser", type: :system do
       expect(paint_all("#{icon} .unit-icon__tag-initial", "fill")).to eq([ token("power-#{id}") ] * 6)
     end
 
-    it "colors a supply center owned by #{id} (AC-7.7)" do
+    it "colors a supply center owned by #{id}" do
       icon = ".sg-supply .supply-center-icon--#{id}"
       expect(paint("#{icon} .supply-center-icon__disk", "fill")).to eq(token("power-#{id}"))
       expect(paint("#{icon} .supply-center-icon__edge", "fill")).to eq(token("power-#{id}"))
@@ -37,14 +37,14 @@ RSpec.describe "Icons and the monospace in the browser", type: :system do
     end
   end
 
-  it "draws an unowned supply center with a white disk and a text-colored edge and center (AC-7.7)" do
+  it "draws an unowned supply center with a white disk and a text-colored edge and center" do
     icon = ".sg-supply .supply-center-icon--unowned"
     expect(paint("#{icon} .supply-center-icon__disk", "fill")).to eq(rgb("#ffffff"))
     expect(paint("#{icon} .supply-center-icon__edge", "fill")).to eq(token("text"))
     expect(paint("#{icon} .supply-center-icon__center", "fill")).to eq(token("text"))
   end
 
-  it "sets .mono in Plex Mono (AC-8.2)" do
+  it "sets .mono in Plex Mono" do
     expect(paint("section[data-component=mono-text] .mono", "fontFamily")).to start_with('"Plex Mono"')
   end
 end

@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 051 D7, AC-4.6: the license map on the About page says only what the two notice files say. The root NOTICE is outside the app's
+# The license map on the About page says only what the two notice files say. The root NOTICE is outside the app's
 # folder, so this is a repository spec (it reads ../NOTICE the way spec/assets/icons_spec.rb reads ../assets). A root-only pull request
 # does not run the web specs, so a later change to the root file is caught by the next web pull request.
 RSpec.describe "The license map against the notice files" do
@@ -14,7 +14,7 @@ RSpec.describe "The license map against the notice files" do
     expect(root_notice).to include("CC BY-SA 4.0")
     expect(web_notice).to include("SIL Open Font License 1.1")
     expect(root_notice).to include("SIL Open Font License 1.1")
-    expect(web_notice).to include("MIT License") # the glyphs (spec 082); the root file's line is repository Issue #140
+    expect(web_notice).to include("MIT License") # the glyphs; the root file's line is repository Issue #140
   end
 
   it "names each holder and year in one of the two files" do
@@ -24,7 +24,7 @@ RSpec.describe "The license map against the notice files" do
     expect(web_notice).to include("© 2020-2026 Paweł Kuna")
   end
 
-  it "has a row of the page for each of those, with the same strings (AC-4.6)" do
+  it "has a row of the page for each of those, with the same strings" do
     licenses = AboutHelper::LICENSES.map { |_, license, _| license }.join(" ")
 
     [ "AGPL-3.0-or-later", "CC BY-SA 4.0", "SIL Open Font License 1.1", "© 2026 James Thompson", "© 2017 IBM Corp.", "© The Fraunces Project Authors",

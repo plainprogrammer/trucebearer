@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 051 Story 7: the About page and the footer at 360 pixels. SCREENSHOTS=<dir> also writes the screenshots of AC-7.4.
+# The About page and the footer at 360 pixels. SCREENSHOTS=<dir> also writes the screenshots of the page.
 RSpec.describe "The About page on a phone", type: :system do
   names = %w[TRUCEBEARER_VERSION TRUCEBEARER_COMMIT TRUCEBEARER_MODIFICATIONS TRUCEBEARER_MODIFIED_ON TRUCEBEARER_OPERATOR_CONTACT
              TRUCEBEARER_SOURCE_URL TRUCEBEARER_PASSPHRASE]
@@ -38,7 +38,7 @@ RSpec.describe "The About page on a phone", type: :system do
     expect(small).to eq(0)
   end
 
-  it "fits a published, unmodified build with a contact, with tappable links (AC-7.1)" do
+  it "fits a published, unmodified build with a contact, with tappable links" do
     settings("TRUCEBEARER_VERSION" => "0.3.1", "TRUCEBEARER_COMMIT" => sha, "TRUCEBEARER_OPERATOR_CONTACT" => "ops@example.org")
     with_viewport(360, 2000) do # tall, so the screenshot shows the whole page
       visit "/about"
@@ -49,7 +49,7 @@ RSpec.describe "The About page on a phone", type: :system do
     end
   end
 
-  it "fits a modified, unpublished build with the longest sensible values (AC-7.2)" do
+  it "fits a modified, unpublished build with the longest sensible values" do
     settings("TRUCEBEARER_MODIFICATIONS" => "Changed the order pickers. " * 15, "TRUCEBEARER_MODIFIED_ON" => "2026-11-20",
              "TRUCEBEARER_OPERATOR_CONTACT" => "a" * 120, "TRUCEBEARER_SOURCE_URL" => "https://git.example.org/#{'path/' * 20}trucebearer")
     with_viewport(360, 2600) do
@@ -60,7 +60,7 @@ RSpec.describe "The About page on a phone", type: :system do
     end
   end
 
-  it "keeps the footer link clear of the sticky action area at the end of an order screen (AC-7.3)" do
+  it "keeps the footer link clear of the sticky action area at the end of an order screen" do
     settings("TRUCEBEARER_PASSPHRASE" => "open sesame")
     sign_in_browser(host_account)
     with_viewport(360, 480) do # short, so the order screen overflows and the scroll below moves the page

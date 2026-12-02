@@ -34,7 +34,7 @@ RSpec.describe "Style guide", type: :request do
       expect(section.at_css(".notice-page .button")).to be_present
     end
 
-    it "shows every glyph, grouped, with its Tabler file (spec 082 AC-7.1, AC-7.2)" do
+    it "shows every glyph, grouped, with its Tabler file" do
       section = page.at_css("section[data-component=glyph]")
       names = GlyphHelper::GLYPH_FILES.keys
 
@@ -106,7 +106,7 @@ RSpec.describe "Style guide", type: :request do
       expect(sample.first.css("a, svg, img")).to be_empty
     end
 
-    it "shows the prose, key-value and footer samples (spec 051 AC-6.1)" do
+    it "shows the prose, key-value and footer samples" do
       prose = page.css("section[data-component=prose] .prose")
       pairs = page.css("section[data-component=key-value] .key-value")
 
@@ -195,7 +195,7 @@ RSpec.describe "Style guide", type: :request do
       expect(host.first.css(".button, a").size).to be >= 4
     end
 
-    it "shows results: a player group, a reading group with a dislodged row, a retreat and adjustment group, and every tag, and no practice note (spec 029 AC-3.4)" do
+    it "shows results: a player group, a reading group with a dislodged row, a retreat and adjustment group, and every tag, and no practice note" do
       section = page.at_css("section[data-component=results]")
 
       expect(section.css(".result-group").size).to eq(3)
@@ -353,7 +353,7 @@ RSpec.describe "Style guide", type: :request do
       expect(lists[2].css(".picker__choice").map { |choice| choice.text.squish }).to eq([ "Army", "Fleet, north coast", "Fleet, south coast" ])
     end
 
-    it "shows the seat status with all submitted, none submitted, a mix, a list with nothing to do and a list with absent powers, each with an id of its own (spec 024 AC-8.1)" do
+    it "shows the seat status with all submitted, none submitted, a mix, a list with nothing to do and a list with absent powers, each with an id of its own" do
       section = page.at_css("section[data-component=seat-status]")
       lists = section.css("ul.seat-status")
       states = lists.map { |list| list.css(".seat-status__state").map(&:text).uniq.sort }
@@ -414,7 +414,7 @@ RSpec.describe "Style guide", type: :request do
       expect(page.css(".app-actions .button").size).to eq(2)
     end
 
-    it "uses no inline styles (spec Security requirement, FR-1 must-not list)" do
+    it "uses no inline styles (the stylesheet rules forbid them)" do
       expect(page.css("[style]")).to be_empty
       expect(page.css("style")).to be_empty
     end

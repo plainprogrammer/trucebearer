@@ -1,4 +1,4 @@
-# What this instance says about itself on the About page (spec 051). It is built from a hash, so a spec decides each case without touching the
+# What this instance says about itself on the About page. It is built from a hash, so a spec decides each case without touching the
 # process environment; `current` builds it from the real one, and the environment is read each time a page is drawn.
 class InstanceInfo < Data.define(:version, :commit, :modifications, :modified_on, :contact, :source_url)
   REPOSITORY = "https://github.com/plainprogrammer/trucebearer".freeze
@@ -8,7 +8,7 @@ class InstanceInfo < Data.define(:version, :commit, :modifications, :modified_on
 
   def self.current = build(ENV)
 
-  # The build arguments count only as a pair (D2): a version or a commit that cannot be backed up is not kept.
+  # The build arguments count only as a pair: a version or a commit that cannot be backed up is not kept.
   def self.build(env)
     read = ->(name) { env[name].to_s.split.join(" ").presence }
     version = read.("TRUCEBEARER_VERSION")
@@ -45,6 +45,6 @@ class InstanceInfo < Data.define(:version, :commit, :modifications, :modified_on
   def file_url(path) = "#{REPOSITORY}/blob/#{ref}/#{path}"
   def trademarks_url = "#{REPOSITORY}/blob/main/TRADEMARKS.md"
 
-  # D5: the project's repository is offered as the source only for an instance that reports no modifications.
+  # The project's repository is offered as the source only for an instance that reports no modifications.
   def source_link_url = source_url || (REPOSITORY unless modified?)
 end

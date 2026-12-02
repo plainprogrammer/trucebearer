@@ -55,7 +55,7 @@ RSpec.describe "Step-in notices and history", type: :request do
     [ "/games/#{id}", "/games/#{id}/phases/1/orders" ].each do |path|
       england.get path
       expect(notice(england)).to be_empty, path
-      # France is named in the status list of the seven powers (spec 024), and only there.
+      # France is named in the status list of the seven powers, and only there.
       outside_status = Nokogiri::HTML5(england.response.body).tap { |doc| doc.at_css("#seat-status")&.remove }.to_html
       expect(outside_status).not_to match(/France|stepped/), path
     end

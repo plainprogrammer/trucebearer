@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/rules_helpers"
 require_relative "../support/results_fixtures"
 
-# Spec 024 D1, D3, D7: when the status stream is told, what it is told, and what a failure does.
+# When the status stream is told, what it is told, and what a failure does.
 RSpec.describe "Seat status broadcast" do
   include RulesHelpers
   include ResultsFixtures
@@ -81,7 +81,7 @@ RSpec.describe "Seat status broadcast" do
     expect(Rails.logger).to have_received(:warn).with("seat status broadcast failed: IOError")
   end
 
-  it "builds the message the broadcast sends from one method that a catch-up shares (spec 024 D10, AC-9.3)" do
+  it "builds the message the broadcast sends from one method that a catch-up shares" do
     seat.save_orders!(phase, {}, submit: true)
 
     expect(game.seat_status_message).to eq(payloads.last)

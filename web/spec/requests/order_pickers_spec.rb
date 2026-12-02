@@ -47,7 +47,7 @@ RSpec.describe "The picker steps", type: :request do
     expect(england.orders_for(created.game.current_phase.reload)).to be_empty
   end
 
-  # AC-2.10 over real pages: follow the page's own links, read the forms' fields, compare to the gem's legal orders.
+  # Over real pages: follow the page's own links, read the forms' fields, compare to the gem's legal orders.
   def crawl(path, province, found = [])
     phone.get path
     expect(phone.response).to have_http_status(:ok), path

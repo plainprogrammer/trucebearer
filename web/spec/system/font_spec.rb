@@ -5,11 +5,11 @@ RSpec.describe "The font in the browser", type: :system do
 
   def load_font = page.evaluate_async_script(%(const done = arguments[0]; document.fonts.load('1rem "Plex Mono"').then((f) => done(f.length));))
 
-  it "really loads the one face (AC-8.2)" do
+  it "really loads the one face" do
     expect(load_font).to eq(1)
   end
 
-  it "makes every request to this app, with the one font file as the only font (AC-6.3)" do
+  it "makes every request to this app, with the one font file as the only font" do
     load_font
     entries = evaluate_script("performance.getEntriesByType('resource').map((e) => e.name)")
     origin = evaluate_script("window.location.origin")

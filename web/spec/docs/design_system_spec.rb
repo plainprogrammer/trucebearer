@@ -45,7 +45,7 @@ RSpec.describe "The design-system document" do
     %w[phases/_header shared/_banner shared/_confirm].each { |partial| expect(doc).to include(partial) }
   end
 
-  it "lists the parts of Issue 51 as built, with their classes and partials (spec 051 AC-6.2)" do
+  it "lists the parts of Issue 51 as built, with their classes and partials" do
     { ".prose" => nil, ".key-value" => nil, ".app-footer" => "shared/_footer" }.each do |klass, partial|
       line = doc.lines.find { |l| l.include?("`#{klass}`") && l.include?("#51") && l.match?(/built/i) }
       expect(line).not_to be_nil, "no catalog line names #{klass} with #51 and built"
@@ -63,7 +63,7 @@ RSpec.describe "The design-system document" do
     %w[seat_orders/_unit_row order_pickers/_draft seat_orders/_submit_bar shared/_save_status].each { |partial| expect(doc).to include(partial) }
   end
 
-  it "lists the seat status of Issue 24 as built, with its class, helper and partials (spec 024 AC-8.1)" do
+  it "lists the seat status of Issue 24 as built, with its class, helper and partials" do
     line = doc.lines.find { |l| l.include?("`.seat-status`") && l.include?("#24") && l.match?(/built/i) }
 
     expect(line).not_to be_nil, "no catalog line names .seat-status with #24 and built"

@@ -56,7 +56,7 @@ RSpec.describe "Order secrecy", type: :request do
       expect(SecrecyRoutes.classified?("GET /rails/mailers/*path")).to be(true)
     end
 
-    it "classifies the cable mount among the app's own routes, as showing no order (spec 024 AC-4.6)" do
+    it "classifies the cable mount among the app's own routes, as showing no order" do
       expect(SecrecyRoutes::APP["MOUNT /cable"][:shows]).to eq(:none)
       expect(SecrecyRoutes::FRAMEWORK.none? { |pattern, _why| "MOUNT /cable".match?(pattern) }).to be(true)
     end
@@ -160,7 +160,7 @@ RSpec.describe "Order secrecy", type: :request do
       expect(history.css("[data-event-log] > li").map { |row| reading_text(row) }.join(" ")).to include("The host changed the board: BEL given to Germany")
     end
 
-    it "serves the About page identically to all eight viewers and to one with no cookie, setting no game cookie (spec 051 AC-9.2)" do
+    it "serves the About page identically to all eight viewers and to one with no cookie, setting no game cookie" do
       pages = viewers.to_h do |name, session|
         session.get "/about"
         [ name, normalized(session.response) ]
@@ -174,7 +174,7 @@ RSpec.describe "Order secrecy", type: :request do
       expect(pages.values.first[3]).to be_empty # no host_, seat_ or step_in_ cookie line (comparable reads only those)
     end
 
-    it "draws the footer link once, after main, on every layout page each of the eight viewers is sent (spec 051 AC-5.1)" do
+    it "draws the footer link once, after main, on every layout page each of the eight viewers is sent" do
       checked = 0
       viewers.each do |name, session|
         SecrecyRoutes.sweeps(context).each do |label, item|
@@ -300,10 +300,10 @@ RSpec.describe "Order secrecy", type: :request do
     end
 
     # Where a list shows, the page differs inside #seat-status and nowhere else, and only in England's row. Status, headers and cookies
-    # are compared exactly as for every other page (spec 024 AC-3.5). Both worlds of the sweep use it.
+    # are compared exactly as for every other page. Both worlds of the sweep use it.
     def only_status_row_differs(listed, unsubmitted, submitted)
       # Where a list shows, the page differs inside #seat-status and nowhere else, and only in England's row. Status, headers
-      # and cookies are compared exactly as for every other page (spec 024 AC-3.5).
+      # and cookies are compared exactly as for every other page.
       outside = lambda do |body|
         Nokogiri::HTML5(body).tap { |doc| doc.at_css("#seat-status").remove }.to_html
       end
@@ -406,7 +406,7 @@ RSpec.describe "Order secrecy", type: :request do
       end
     end
 
-    it "answers the same whether England has submitted or not, except the host's list of who has not and England's row of the status list (spec 024 AC-3.5)" do
+    it "answers the same whether England has submitted or not, except the host's list of who has not and England's row of the status list" do
       set_orders(:all)
       unsubmitted = snapshot
       set_orders(:all, submit: true)
@@ -433,7 +433,7 @@ RSpec.describe "Order secrecy", type: :request do
       end
     end
 
-    it "puts a signed stream name only on the pages of the viewers who may see it, each name verified (spec 024 AC-4.5)" do
+    it "puts a signed stream name only on the pages of the viewers who may see it, each name verified" do
       set_orders(:none)
       shot = snapshot
       names = lambda do |body|
@@ -462,7 +462,7 @@ RSpec.describe "Order secrecy", type: :request do
         [ "the host, with France's seat cookie", "GET /games/:public_id/host", both ],
         [ "the host, stepped into France", "GET /games/:public_id/host", both ]
       ])
-      # Each name is carried by its own channel class (spec 024 D10, AC-9.5).
+      # Each name is carried by its own channel class.
       sources = shot.values.flat_map(&:values).flat_map { |_status, body| Nokogiri::HTML5(body).css("turbo-cable-stream-source").to_a }
       expect(sources.map { |source| [ Turbo.signed_stream_verifier.verified(source["signed-stream-name"]).split(":").first, source["channel"] ] }.uniq)
         .to contain_exactly([ "results", "ResultsChannel" ], [ "seat_status", "SeatStatusChannel" ])
@@ -758,7 +758,7 @@ RSpec.describe "Order secrecy", type: :request do
         expect(stranger_pages.grep(/result-row|outcome-tag/)).to be_empty
         expect(carrying.map(&:last).uniq - allowed).to be_empty
         expect(carrying.select { |viewer, _| viewer == "a stranger" }).to be_empty
-        expect(shot.values.flat_map(&:values).flat_map { |_status, body| stream_names(body) }.uniq).to contain_exactly("seat_status:#{id}", "results:#{id}:2") # phase 2 is open: no page carries a revealed phase's number (spec 024 AC-9.5)
+        expect(shot.values.flat_map(&:values).flat_map { |_status, body| stream_names(body) }.uniq).to contain_exactly("seat_status:#{id}", "results:#{id}:2") # phase 2 is open: no page carries a revealed phase's number
         sources = shot.values.flat_map(&:values).flat_map { |_status, body| Nokogiri::HTML5(body).css("turbo-cable-stream-source").to_a }
         expect(sources.map { |source| [ Turbo.signed_stream_verifier.verified(source["signed-stream-name"]).split(":").first, source["channel"] ] }.uniq)
           .to contain_exactly([ "results", "ResultsChannel" ], [ "seat_status", "SeatStatusChannel" ])

@@ -69,7 +69,7 @@ RSpec.describe Game, "#declare_draw!" do
     expect(game.draw_history).to eq([ draw ])
   end
 
-  describe "the first reason a draw cannot be declared, in D5's order" do
+  describe "the first reason a draw cannot be declared, in the order the draw checks them" do
     it "is :none_revealed in a game with nothing revealed, and :not_latest for a number that is not the latest revealed phase" do
       expect(game.draw_refusal(1)).to eq(:none_revealed)
       expect(game.declarable_phase).to be_nil
@@ -180,7 +180,7 @@ RSpec.describe Game, "#declare_draw!" do
     expect(Draw.count).to eq(0)
   end
 
-  describe "the broadcast (AC-4.12, model half)" do
+  describe "the broadcast (model half)" do
     it "sends the content-free results refresh once, after the commit, and nothing for a refused draw" do
       with_orders_in_phase_two!
 

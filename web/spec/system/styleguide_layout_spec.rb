@@ -1,14 +1,13 @@
 require "rails_helper"
 
-# Layout rules from spec 020 (the base stylesheet), checked in a real browser.
-# Geometry is read in the page with getBoundingClientRect, as in
-# docs/specs/020-base-stylesheet/measure.md, which holds the hand-run version.
+# The base stylesheet's layout rules (docs/design-system.md, "Stylesheet rules"), checked in a real browser.
+# Geometry is read in the page with getBoundingClientRect.
 RSpec.describe "Style guide layout", type: :system do
   # Elements that must be at least 44 by 44 CSS pixels (links in running text are exempt).
   tappable = [ ".button", ".app-header__name", ".app-header__link", ".list__row", ".control", ".choice", ".power-tile:not(.power-tile--taken)", ".segmented__label" ]
   # Things in the main column that a person can focus.
   focusable = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])"
-  # Chrome reports sub-pixel sizes; measure.md allows half a pixel.
+  # Chrome reports sub-pixel sizes; half a pixel is allowed.
   tolerance = 0.5
 
   [ 360, 768 ].each do |width|

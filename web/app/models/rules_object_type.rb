@@ -1,7 +1,6 @@
 # An ActiveRecord attribute type that stores one kind of rules object (a position, an order, a check
-# result or an adjudication) as the JSON text of its hash form, and loads it back through RulesEngine
-# (spec 019, FR-4). It names no gem class. An unknown format is not rescued or repaired: the
-# InvalidInput from the loader reaches the caller (FR-5).
+# result or an adjudication) as the JSON text of its hash form, and loads it back through RulesEngine. It names no gem class. An unknown format is not rescued or repaired: the
+# InvalidInput from the loader reaches the caller.
 #
 #   attribute :board, RulesObjectType.position
 #

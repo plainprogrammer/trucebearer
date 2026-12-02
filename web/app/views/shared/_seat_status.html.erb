@@ -1,9 +1,9 @@
-<%# The seven rows of the status list (spec 024 D6). Used inside the live list by seat_status, and alone as the body of a
+<%# The seven rows of the status list. Used inside the live list by seat_status, and alone as the body of a
     stream message, so the page and the message cannot differ. locals: statuses (seven Phase::Status). One rule orders a row's state:
    "Nothing to do" when the power is idle, else "Submitted" when it has submitted, else "Absent" when
-    nobody holds it, else "Not submitted". The glyph (spec 082 D7) is chosen by the same state and sits directly before the word inside
+    nobody holds it, else "Not submitted". The glyph is chosen by the same state and sits directly before the word inside
     the state span, with no space; "Absent" also puts the class seat-status__absent on the span. "Nothing to do" is a word with no
-    glyph, because the glyph set is fixed (spec 082). Nothing here reads who ordered what: the state is who holds the power and whether
+    glyph, because the glyph set is fixed. Nothing here reads who ordered what: the state is who holds the power and whether
     it has submitted. %>
 <% statuses.each do |status| -%>
   <% word, glyph_name = if status.idle then [ "Nothing to do", nil ]

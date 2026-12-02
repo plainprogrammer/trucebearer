@@ -1,5 +1,5 @@
 # The one way to show a power's color. The badge always carries the power's name,
-# so color is never the only signal (Issue #20, spec 020 FR-4).
+# so color is never the only signal (Issue #20; docs/design-system.md, "Power colors").
 #
 # The names are written here for now. When the app pins the adjudicator gem, a later
 # issue replaces this list with the names the gem's map returns.

@@ -1,8 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 024 Story 3: a broadcast carries the seven submitted states and nothing else, whatever the orders are. Since 1.3.0 (D10,
-# AC-9.3) the same proof covers what SeatStatusChannel transmits to a subscriber as it arrives, after each step.
+# A broadcast carries the seven submitted states and nothing else, whatever the orders are. The same proof covers what SeatStatusChannel transmits to a subscriber as it arrives, after each step.
 RSpec.describe "The status payload", type: :channel do
   include RulesHelpers
 
@@ -67,18 +66,18 @@ RSpec.describe "The status payload", type: :channel do
   let(:busy) { busy_run[:broadcasts] }
   let(:catch_ups) { (quiet_run[:catch_ups] + busy_run[:catch_ups]).map(&:first) }
 
-  NOTHING_TO_DO = "Nothing to do".freeze # the third state is a word with no glyph (spec 082)
+  NOTHING_TO_DO = "Nothing to do".freeze # the third state is a word with no glyph
 
   def power_ids = %w[austria england france germany italy russia turkey]
 
-  # Spec 082 D10: the one thing a state span may hold besides its word is the glyph for that word, byte for byte as the helper draws it.
+  # The one thing a state span may hold besides its word is the glyph for that word, byte for byte as the helper draws it.
   def glyph_by_word
     helpers = ApplicationController.helpers
     { "Submitted" => helpers.glyph(:submitted), "Not submitted" => helpers.glyph(:not_submitted), "Absent" => helpers.glyph(:absent) }
   end
   def glyph_for(word) = glyph_by_word.fetch(word)
 
-  # Everything wrong with a payload against the exact allowlist of AC-3.1; empty means it conforms. Whitespace between
+  # Everything wrong with a payload against the exact allowlist; empty means it conforms. Whitespace between
   # elements is allowed, and nothing else that is not an element.
   def violations(payload)
     found = []
@@ -175,7 +174,7 @@ RSpec.describe "The status payload", type: :channel do
       @game_ids.each { |id| expect(payload).not_to include(id) } # an all-letter public id has no digit to give it away
       text = Nokogiri::HTML5.fragment(payload).at_css("template").text.gsub(/\s+/, " ")
       (provinces + words).each { |word| expect(text).not_to match(/\b#{Regexp.escape(word)}\b/i), word }
-      # The two glyph drawings hold digits (a size, path data) and are the only place any may be (spec 082 D10).
+      # The two glyph drawings hold digits (a size, path data) and are the only place any may be.
       expect(glyph_by_word.values.reduce(payload) { |text, svg| text.gsub(svg, "") }).not_to match(/\d/)
     end
   end

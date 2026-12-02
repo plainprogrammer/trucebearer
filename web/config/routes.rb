@@ -10,7 +10,7 @@ Rails.application.routes.draw do
     get "styleguide" => "styleguide#show"
   end
 
-  # The About page (spec 051). Unconditional: no setting removes it.
+  # The About page. Unconditional: no setting removes it.
   get "about" => "about#show", as: :about, format: false
 
   # Games and joining.
@@ -117,7 +117,7 @@ Rails.application.routes.draw do
 
   root "home#index"
 
-  # The web app manifest (spec 052 D3), served as JSON from /manifest.json by the framework's PWA controller.
+  # The web app manifest, served as JSON from /manifest.json by the framework's PWA controller.
   get "manifest.json" => "rails/pwa#manifest", as: :pwa_manifest, defaults: { format: :json }, format: false
   # No service worker, on purpose: nothing registers one, and this route stays out until a spec decides what the app may do offline.
   # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker

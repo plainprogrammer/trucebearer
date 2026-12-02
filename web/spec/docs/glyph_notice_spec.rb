@@ -1,12 +1,12 @@
 require "rails_helper" # it names GlyphHelper
 
-# Spec 082 Story 6: the credit and license of the copies are kept in web/NOTICE, and the design system describes the glyphs.
+# The credit and license of the copies are kept in web/NOTICE, and the design system describes the glyphs.
 RSpec.describe "The glyphs' notice and documentation" do
   web = File.expand_path("../..", __dir__)
   notice = File.read(File.join(web, "NOTICE")).gsub("(C)", "©").split.join(" ")
   doc = File.read(File.join(web, "docs/design-system.md"))
 
-  it "has a Glyphs section that names the source, the release, the holder, the license and the files (AC-6.1)" do
+  it "has a Glyphs section that names the source, the release, the holder, the license and the files" do
     section = notice[/Glyphs ---+ (.*?) (?=Trucebearer is an independent)/m, 1].to_s
     [ "Tabler Icons", "https://github.com/tabler/tabler-icons", "v3.53.0", "© 2020-2026 Paweł Kuna", "MIT License",
       "app/assets/images/glyphs/LICENSE", "SOURCE.txt", "unmodified" ].each { |text| expect(section).to include(text) }
@@ -16,7 +16,7 @@ RSpec.describe "The glyphs' notice and documentation" do
     expect(notice.split("Trucebearer is an independent").last).to include("Please support the game") # the disclaimer is still last
   end
 
-  it "describes the glyphs in the design system, in three catalog rows and a section (AC-6.4)" do
+  it "describes the glyphs in the design system, in three catalog rows and a section" do
     expect(doc).to include("### Glyphs (#82)")
     expect(doc).not_to include("In the playtest these states use words alone")
     section = doc[/### Glyphs \(#82\).*?(?=\n### |\n## |\z)/m]

@@ -71,7 +71,7 @@ RSpec.describe "Revealing results to every phone", type: :system do
                   host_reveals
 
                   expect(page).to have_css("section[data-results] .result-row", text: "Move to North Sea (NTH)", wait: 5)
-                  expect(page).to have_css(".phase-header", text: /fall 1901/i) # the half-stale header of spec 024 is gone
+                  expect(page).to have_css(".phase-header", text: /fall 1901/i) # the half-stale header is gone
                   expect(page).to have_link("Skip to orders")
                   expect(font_px(".result-group")).to be <= 16.5
                   measure("France's seat page after the reveal")
@@ -98,7 +98,7 @@ RSpec.describe "Revealing results to every phone", type: :system do
     with_viewport(360) do
       visit "/games/#{id}/seat-link?token=#{france.last}"
       visit "/games/#{id}/phases/1/orders"
-      connected(1) # subscribed before the reveal: a subscription that landed after it would be sent a catch-up refresh (spec 024 D10)
+      connected(1) # subscribed before the reveal: a subscription that landed after it would be sent a catch-up refresh
       Phase.find_by(game: game, number: 1).reveal!
       click_on "Submit orders"
       expect(page).to have_css(".banner--danger", text: "The host has already revealed this phase")

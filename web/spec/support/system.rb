@@ -13,8 +13,7 @@ module ViewportHelper
   # emulation sets the real viewport instead: window.innerWidth, media queries,
   # dvh and position: sticky all see this size. It is not full phone emulation
   # (mobile is off, so there is no touch and the viewport meta tag is not
-  # applied), which keeps the layout the same as the iframe method in
-  # docs/specs/020-base-stylesheet/measure.md. Visit pages inside the block.
+  # applied), which keeps the layout the same as an iframe of the wanted size would give. Visit pages inside the block.
   # The override is cleared afterwards, so a failure screenshot is taken at the
   # window size from driven_by, not at this one.
   def with_viewport(width, height = 800)

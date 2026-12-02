@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 082 AC-7.5, AC-7.6: a glyph is as big as its text, adds no height to a tag, takes its text's colour, and causes no sideways scroll.
+# A glyph is as big as its text, adds no height to a tag, takes its text's colour, and causes no sideways scroll.
 # A tag's height is compared only among tags that are alone in their row: .result-row__tags is a flex container whose items stretch, so a
 # tag beside a taller one would borrow its height. The player group and the reading group are compared separately.
 RSpec.describe "Glyph layout", type: :system do
@@ -32,7 +32,7 @@ RSpec.describe "Glyph layout", type: :system do
         measured["all"].select { |tag| tag["glyph"] }.each do |tag|
           expect(tag["glyph"]["width"]).to be_within(1).of(tag["fontSize"])
           expect(tag["glyph"]["height"]).to be_within(1).of(tag["fontSize"])
-          expect(tag["stroke"]).to eq(tag["color"]) # AC-7.6: the stroke is the text colour, danger for Dislodged
+          expect(tag["stroke"]).to eq(tag["color"]) # the stroke is the text colour, danger for Dislodged
         end
         %w[player reading].each do |group|
           with_glyph, without = measured[group].partition { |tag| tag["glyph"] }

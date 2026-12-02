@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/brand_icons"
 
-# Spec 052 Stories 1 and 4 (and 5 for the static pages): the head links the brand icons, the manifest and the theme color on every page the layout draws.
+# And 4 (and 5 for the static pages): the head links the brand icons, the manifest and the theme color on every page the layout draws.
 RSpec.describe "The brand head", type: :request do
   around { |example| with_passphrase { example.run } }
 
@@ -80,7 +80,7 @@ RSpec.describe "The brand head", type: :request do
   end
 end
 
-RSpec.describe "The static error pages (spec 052 Story 5)" do
+RSpec.describe "The static error pages" do
   %w[400.html 404.html 406-unsupported-browser.html 422.html 500.html].each do |name|
     it "links the two favicons in #{name} and nothing else of the brand head" do
       head = Nokogiri::HTML5(File.read(Rails.root.join("public", name))).at_css("head")

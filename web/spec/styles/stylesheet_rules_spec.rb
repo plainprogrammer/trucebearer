@@ -36,7 +36,7 @@ RSpec.describe "Stylesheet rules" do
     expect(steel_readers.reject { |selector| selector.start_with?(".sg-") }).to eq([ ".app-header" ])
   end
 
-  it "defines the token groups of FR-2" do
+  it "defines the token groups of the stylesheet rules" do
     t = Stylesheets.tokens
     %w[--font-sans --font-mono --text-sm --text-base --text-lg --text-xl --text-2xl --leading-tight --leading-normal
        --weight-regular --weight-strong --gutter --tap-min --content-max --radius --border-width
@@ -119,7 +119,7 @@ RSpec.describe "Stylesheet rules" do
     expect([ notice, link, hidden ].sum(&:bytesize)).to be <= 1000
   end
 
-  it "keeps the three #51 components within 1,500 bytes together, each under its own comment (spec 051 AC-6.4)" do
+  it "keeps the three #51 components within 1,500 bytes together, each under its own comment" do
     blocks = { "components.css" => [ "Prose", "Key-value" ], "layout.css" => [ "App footer" ] }
     sizes = blocks.flat_map do |file, names|
       css = File.read(File.join(Stylesheets::DIR, file))
@@ -164,7 +164,7 @@ RSpec.describe "Stylesheet rules" do
     expect(block.bytesize).to be <= 400
   end
 
-  it "keeps the glyph block within 200 bytes and to its four properties (spec 082 AC-7.4)" do
+  it "keeps the glyph block within 200 bytes and to its four properties" do
     css = File.read(File.join(Stylesheets::DIR, "components.css")) # the raw file, as the game card's check reads it
     block = css[/^  \/\* ---- Glyph \(#82\)[^\n]* ---- \*\/.*?(?=\n  \/\* ----|\n\}|\z)/m].to_s
 

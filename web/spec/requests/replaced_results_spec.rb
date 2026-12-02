@@ -65,7 +65,7 @@ RSpec.describe "The results a reopening replaced", type: :request do
     end
   end
 
-  describe "AC-6.1: the results the reopening kept" do
+  describe "the results the reopening kept" do
     it "shows a seat the results phase 1 had when it was reopened, with the two times and no changed marker" do
       submit!(move(:england, :lon, :nth))
       travel_to(Time.utc(2026, 12, 1, 20, 41)) { phase1.reveal! }
@@ -125,7 +125,7 @@ RSpec.describe "The results a reopening replaced", type: :request do
     end
   end
 
-  describe "AC-6.2: two reopenings" do
+  describe "two reopenings" do
     it "gives each reopening's link its own results and its own times" do
       reveal_reopen_reveal!
       reopen_and_reveal_again!(Time.utc(2026, 12, 1, 20, 58), Time.utc(2026, 12, 1, 21, 3))
@@ -144,7 +144,7 @@ RSpec.describe "The results a reopening replaced", type: :request do
     end
   end
 
-  describe "AC-6.3: anything else is the stranger response" do
+  describe "anything else is the stranger response" do
     before { reveal_reopen_reveal! }
 
     def written = [ Reopening.count, Draw.count, Phase.count, StepIn.count, SavedOrder.count ]
@@ -184,7 +184,7 @@ RSpec.describe "The results a reopening replaced", type: :request do
     end
   end
 
-  describe "AC-6.4: a phase that is open again" do
+  describe "a phase that is open again" do
     before do
       reveal_reopen_reveal!
       host.post "/games/#{id}/host/phases/1/reopen"
@@ -207,7 +207,7 @@ RSpec.describe "The results a reopening replaced", type: :request do
     end
   end
 
-  describe "AC-1.8 and the history's row" do
+  describe "the history's row" do
     before { reveal_reopen_reveal! }
 
     it "links the page back to the history, for the host and a seat" do

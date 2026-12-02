@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# (the post half): the claim route answers in the order of D2 and writes one column.
+# (the post half): the claim route answers in a fixed order and writes one column.
 RSpec.describe "Claiming a seat", type: :request do
   include RulesHelpers
 

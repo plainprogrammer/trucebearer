@@ -461,7 +461,7 @@ RSpec.describe "Declaring a draw", type: :request do
       expect(text).not_to match(/It holds|will be removed|Nothing has been saved|ended the game|takes back the winner/)
     end
 
-    it "withdraws the draw, opens the phase with its orders, does not bring back the removed phase, and shows the withdrawn draw where D4 says" do
+    it "withdraws the draw, opens the phase with its orders, does not bring back the removed phase, and shows the withdrawn draw where the history puts it" do
       host.post reopen_path
       expect(host.response).to have_http_status(:see_other)
       host.follow_redirect!

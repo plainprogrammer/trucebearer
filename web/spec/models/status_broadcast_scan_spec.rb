@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 024 AC-2.7, AC-3.7: who writes submissions, who calls the broadcast, who may name the cable. A text scan is a
+# Who writes submissions, who calls the broadcast, who may name the cable. A text scan is a
 # tripwire, not a proof: review still matters.
 RSpec.describe "Who writes and broadcasts the status" do
   channels = %w[app/channels/seat_status_channel.rb app/channels/results_channel.rb]
@@ -11,14 +11,14 @@ RSpec.describe "Who writes and broadcasts the status" do
   # Code only: full-line comments are not scanned, so a sentence may use the plain word.
   code = ->(path) { text.call(path).lines.reject { |line| line.strip.start_with?("#") }.join.gsub(/<%#.*?%>/m, "") }
 
-  it "writes submissions only in Seat, and names the Submission class only in its own file (AC-2.7a)" do
+  it "writes submissions only in Seat, and names the Submission class only in its own file" do
     writes = /\bsubmissions\.(?:create|find_or_create_by|build|new|destroy|delete|insert|upsert|update)|submissions\.where\([^)]*\)\.(?:destroy_all|delete_all|update_all)/
 
     expect(named.call(/\bSubmission\b/)).to eq([ "app/models/submission.rb" ])
     expect(named.call(writes)).to eq([ "app/models/seat.rb" ])
   end
 
-  it "mentions submissions elsewhere only as the associations and Phase's two readers (AC-2.7a)" do
+  it "mentions submissions elsewhere only as the associations and Phase's two readers" do
     mentions = files.flat_map { |f| text.call(f).lines.grep(/\bsubmissions\b/).map { |line| [ rel.call(f), line.strip ] } }
     other = mentions.reject { |path, line| path == "app/models/seat.rb" || line.match?(/has_many :submissions, dependent: :destroy/) }
 
@@ -26,7 +26,7 @@ RSpec.describe "Who writes and broadcasts the status" do
     expect(other.select { |path, _| path == "app/models/phase.rb" }.map(&:last).grep(/\.(?:create|destroy|delete)/)).to be_empty
   end
 
-  it "calls broadcast_seat_status only from Game, Seat#save_orders! and Phase#reveal! (AC-2.7b)" do
+  it "calls broadcast_seat_status only from Game, Seat#save_orders! and Phase#reveal!" do
     expect(named.call(/broadcast_seat_status/)).to match_array(%w[app/models/game.rb app/models/seat.rb app/models/phase.rb])
     expect(text.call(Rails.root.join("app/models/seat.rb").to_s)[/def save_orders!.*?\n  end\n/m]).to include("broadcast_seat_status")
     expect(text.call(Rails.root.join("app/models/phase.rb").to_s)[/def reveal!.*?\n  end\n/m]).to include("broadcast_seat_status")

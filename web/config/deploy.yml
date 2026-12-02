@@ -70,7 +70,7 @@ env:
     # The table's time zone for step-in notices, a Rails zone name such as America/New_York. Unknown means UTC.
     TRUCEBEARER_TIME_ZONE: UTC
 
-    # The About page (/about, spec 051). The operator's description of how this instance differs from the published program (a
+    # The About page (/about, docs/behavior/about-and-self-hosting.md, "The About page"). The operator's description of how this instance differs from the published program (a
     # modified instance must set it, and TRUCEBEARER_SOURCE_URL too), its date as YYYY-MM-DD, a contact, and where the source is
     # offered. Export them on the deploy machine; unset means "not given". Each is one line with whitespace squished, written as a
     # JSON string so a quote, a colon, a # or a backslash cannot break the YAML. web/README.md, "About this instance", has the rules.
@@ -128,7 +128,7 @@ builder:
   # remote: ssh://docker@docker-builder-server
   #
   # # Pass arguments and secrets to the Docker build process. To mark a local build of a tag as that release, give the two values
-  # # the About page reads (spec 051): the version without the "web-v", and the full commit the tag points at. Uncomment "args:" and
+  # # the About page reads: the version without the "web-v", and the full commit the tag points at. Uncomment "args:" and
   # # those two lines only; RUBY_VERSION below is a different example and the Dockerfile has its own default.
   # args:
   #   RUBY_VERSION: ruby-4.0.10

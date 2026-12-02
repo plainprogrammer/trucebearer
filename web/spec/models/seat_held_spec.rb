@@ -45,7 +45,7 @@ RSpec.describe "Held seats" do
     expect(game.reissue_history.map(&:seat)).to eq([ seat ])
   end
 
-  it "reads the seat again under the lock: a second reissue through a stale object keeps held_since and sends no second snapshot (D2)" do
+  it "reads the seat again under the lock: a second reissue through a stale object keeps held_since and sends no second snapshot" do
     seat = game.seats.create!(power: "turkey")
     stale = Seat.find(seat.id)
     expect(game).to receive(:broadcast_seat_status).once.and_call_original
@@ -57,7 +57,7 @@ RSpec.describe "Held seats" do
     expect(seat.reload.held_since).to eq(first)
   end
 
-  it "reissues a held seat as before: held_since unchanged, a snapshot only when a submission was removed (AC-4.14)" do
+  it "reissues a held seat as before: held_since unchanged, a snapshot only when a submission was removed" do
     seat, = game.take_seat!("france")
     first = seat.held_since
     expect(game).not_to receive(:broadcast_seat_status)
@@ -65,22 +65,22 @@ RSpec.describe "Held seats" do
     expect(seat.reload.held_since).to eq(first)
   end
 
-  it "sends exactly one status snapshot after a join (AC-1.5)" do
+  it "sends exactly one status snapshot after a join" do
     expect(game).to receive(:broadcast_seat_status).once
     game.take_seat!("france")
   end
 
-  it "does not fail a join when the cable call fails (AC-1.5, spec 024 D7)" do
+  it "does not fail a join when the cable call fails" do
     allow(Turbo::StreamsChannel).to receive(:broadcast_stream_to).and_raise("down")
     expect { game.take_seat!("italy") }.not_to raise_error
   end
 
-  it "keeps a stale check that works for an unheld seat: a save from the seat's own row passes, FR-2" do
+  it "keeps a stale check that works for an unheld seat: a save from the seat's own row passes" do
     seat = game.seats.create!(power: "turkey")
     expect(seat.save_orders!(game.open_phase, { "ank" => json_of(rules_order(:hold, :turkey, :ank)) }).changed).to be(true)
   end
 
-  it "lets the reveal carry out an unheld seat's saved orders, FR-2" do
+  it "lets the reveal carry out an unheld seat's saved orders" do
     seat = game.seats.create!(power: "turkey")
     seat.save_orders!(game.open_phase, { "ank" => json_of(rules_order(:hold, :turkey, :ank)) }, submit: true)
     expect { game.open_phase.reveal! }.not_to raise_error

@@ -1,4 +1,4 @@
-# The origins, besides the app's own address, that may open the live-update socket (spec 024 D5). Read from one variable.
+# The origins, besides the app's own address, that may open the live-update socket. Read from one variable.
 # No dependency on Rails: production.rb requires this file before the autoloader exists.
 module CableOrigins
   ENV_NAME = "TRUCEBEARER_CABLE_ORIGINS".freeze
