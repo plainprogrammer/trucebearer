@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# , 6 and 7: what a seat reads after the host reveals, and what it does not read before.
+# What a seat reads after the host reveals, and what it does not read before.
 RSpec.describe "Results after the reveal", type: :request do
   include ResultsFixtures
 
@@ -35,7 +35,7 @@ RSpec.describe "Results after the reveal", type: :request do
     expect(page(host).css("[data-game-over]")).to be_empty
   end
 
-  it "shows France's seat page England's order and the tag Succeeded once the host has revealed (AC-1.1)" do
+  it "shows France's seat page England's order and the tag Succeeded once the host has revealed" do
     england = game.seats.find_by(power: "england")
     england.save_orders!(game.current_phase, { "lon" => json_of(move(:england, :lon, :nth)) }, submit: true)
     reveal
@@ -50,7 +50,7 @@ RSpec.describe "Results after the reveal", type: :request do
     expect(row.at_css(".outcome-tag").text).to eq("Succeeded")
   end
 
-  it "serves the player version on the phase's own URL, with a link back and no store header (AC-1.2)" do
+  it "serves the player version on the phase's own URL, with a link back and no store header" do
     england = game.seats.find_by(power: "england")
     england.save_orders!(game.current_phase, { "lon" => json_of(move(:england, :lon, :nth)) }, submit: true)
     reveal
@@ -66,7 +66,7 @@ RSpec.describe "Results after the reveal", type: :request do
     expect(results.at_css("a[href='/games/#{id}']")).to be_present
   end
 
-  it "gives the stranger response for the open phase, a later one, 7, 01, 1.5 and abc (AC-1.8)" do
+  it "gives the stranger response for the open phase, a later one, 7, 01, 1.5 and abc" do
     reveal
     [ "2", "3", "7", "01", "1.5", "abc", "0" ].each do |number|
       path = "/games/#{id}/phases/#{number}/results"
@@ -78,7 +78,7 @@ RSpec.describe "Results after the reveal", type: :request do
     end
   end
 
-  it "has no results section, no Earlier results list and no reveal row before any reveal (AC-1.7)" do
+  it "has no results section, no Earlier results list and no reveal row before any reveal" do
     france_phone.get "/games/#{id}"
     host.get "/games/#{id}/host"
 
@@ -90,7 +90,7 @@ RSpec.describe "Results after the reveal", type: :request do
     expect(page(host).css("[data-timeline] li, [data-event-log] li")).to be_empty
   end
 
-  it "starts the seat page's results with a Skip to orders link that reaches the Enter orders button (AC-1.9)" do
+  it "starts the seat page's results with a Skip to orders link that reaches the Enter orders button" do
     reveal
     france_phone.get "/games/#{id}"
 
@@ -98,7 +98,7 @@ RSpec.describe "Results after the reveal", type: :request do
     expect(page(france_phone).at_css("a#enter-orders").text).to eq("Enter orders")
   end
 
-  it "lists earlier phases newest first with links that work, and none with one revealed phase (AC-6.1, AC-6.2)" do
+  it "lists earlier phases newest first with links that work, and none with one revealed phase" do
     reveal
     france_phone.get "/games/#{id}"
     expect(france_phone.response.body).not_to include("Earlier results")
@@ -115,7 +115,7 @@ RSpec.describe "Results after the reveal", type: :request do
     expect(page(france_phone).at_css("h2").text).to include("Spring 1901")
   end
 
-  it "gives the host no Earlier results list: each revealed phase is a row of the history page, a link that works (AC-6.4; spec 026 D11)" do
+  it "gives the host no Earlier results list: each revealed phase is a row of the history page, a link that works (spec 026 D11)" do
     reveal
     reveal(2)
     host.get "/games/#{id}/host"
@@ -184,7 +184,7 @@ RSpec.describe "Results after the reveal", type: :request do
       end
     end
 
-    it "shows one paradox banner for a paradox result and none otherwise (AC-7.4)" do
+    it "shows one paradox banner for a paradox result and none otherwise" do
       revealed_phase_with(game, outcomes: [], paradox: true)
       each_view do |name, session|
         expect(page(session).css("section[data-results] [data-paradox]").size).to eq(1), name
@@ -198,7 +198,7 @@ RSpec.describe "Results after the reveal", type: :request do
       expect(page(other.session).css("[data-paradox]")).to be_empty
     end
 
-    it "says nothing that calls the results real or official (AC-7.3)" do
+    it "says nothing that calls the results real or official" do
       revealed_phase_with(game, outcomes: [ [ hold.("england", "lon"), :held, true, false ] ])
       each_view do |name, session|
         text = page(session).css("section[data-results]").text
@@ -208,7 +208,7 @@ RSpec.describe "Results after the reveal", type: :request do
     end
   end
 
-  it "answers the stranger page on both results routes for the open phase, and for a stranger once revealed (AC-5.2)" do
+  it "answers the stranger page on both results routes for the open phase, and for a stranger once revealed" do
     stranger = open_session
     [ "/games/#{id}/phases/1/results", "/games/#{id}/host/phases/1/results" ].each do |path|
       [ france_phone, stranger ].each do |session|

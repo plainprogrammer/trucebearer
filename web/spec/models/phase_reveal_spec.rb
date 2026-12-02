@@ -122,7 +122,7 @@ RSpec.describe Phase, "#reveal!" do
 
   describe "a run of reveals" do
     # Nobody is dislodged and every power ends each fall with as many units as centers, so the gem names no retreat phase and no
-    # adjustment phase .
+    # adjustment phase.
     it "goes spring, fall, spring, fall, and every phase is a movement phase when nothing needs a retreat or an adjustment" do
       4.times { game.open_phase.reveal! }
 

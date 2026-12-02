@@ -19,7 +19,7 @@ RSpec.describe "The results stream on pages", type: :request do
 
   def meta(session, name) = page(session).at_css("meta[name='#{name}']")&.[]("content")
 
-  it "gives the seat page and the host page the status and results names, and the morphed refresh (AC-3.4)" do
+  it "gives the seat page and the host page the status and results names, and the morphed refresh" do
     [ "/games/#{id}", "/games/#{id}/host" ].each do |path|
       host.get path
       expect(names(host)).to eq([ "results:#{id}:1", "seat_status:#{id}" ]), path
@@ -28,7 +28,7 @@ RSpec.describe "The results stream on pages", type: :request do
     end
   end
 
-  it "gives the seat's own order screen and picker the results name only (AC-3.4)" do
+  it "gives the seat's own order screen and picker the results name only" do
     [ "/games/#{id}/phases/1/orders", "/games/#{id}/phases/1/orders/lon" ].each do |path|
       host.get path
       expect(names(host)).to eq([ "results:#{id}:1" ]), path
@@ -48,7 +48,7 @@ RSpec.describe "The results stream on pages", type: :request do
     end
   end
 
-  it "gives no page of another game this game's name, and no stranger any name (AC-4.3)" do
+  it "gives no page of another game this game's name, and no stranger any name" do
     other = create_game(power: "france")
     other.session.get "/games/#{other.game.public_id}"
     expect(names(other.session)).to eq([ "results:#{other.game.public_id}:1", "seat_status:#{other.game.public_id}" ])
@@ -61,7 +61,7 @@ RSpec.describe "The results stream on pages", type: :request do
     end
   end
 
-  it "gives no stream to a stepped-in screen, a confirmation page or a results page (D2)" do
+  it "gives no stream to a stepped-in screen, a confirmation page or a results page" do
     stepped = sign_in_session(created.account).first
     stepped.post "/games/#{id}/host/seats/france/phases/1/step-in"
     stepped.get "/games/#{id}/host/seats/france/phases/1/orders"

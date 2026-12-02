@@ -4,7 +4,7 @@ require_relative "../support/stylesheets"
 RSpec.describe "Style guide", type: :request do
   components = %w[button link list field choice power-badge heading-text unit-icon supply-center-icon mono-text
                 join-code qr-card power-tile host-section callout phase-header banner confirm adjust-count unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer board-check drift-flag notice-page glyph changed-marker timeline event-log sc-table empty-state app-frame]
-  # The documented pairs other than the power pairs (spec FR-3).
+  # The documented pairs other than the power pairs.
   non_power_pair_count = Contrast::DOCUMENTED_PAIRS.size
 
   def flag = Rails.configuration.x.styleguide
@@ -21,7 +21,7 @@ RSpec.describe "Style guide", type: :request do
 
     let(:page) { Nokogiri::HTML5(response.body) }
 
-    it "responds with 200 and one section for each component (AC-5.1)" do
+    it "responds with 200 and one section for each component" do
       expect(response).to have_http_status(:ok)
       expect(page.css("section[data-component]").map { |s| s["data-component"] }).to match_array(components)
     end
@@ -119,7 +119,7 @@ RSpec.describe "Style guide", type: :request do
       expect(page.css("footer.app-footer").size).to eq(1) # the layout's own; the sample is a div
     end
 
-    it "shows static variants: each button variant, disabled, invalid, a disabled choice (AC-5.1)" do
+    it "shows static variants: each button variant, disabled, invalid, a disabled choice" do
       expect(page.css(".button").size).to be >= 8
       expect(page.css(".button--secondary, .button--danger").size).to be >= 4
       expect(page.css(".button[disabled], .button[aria-disabled=true]").size).to be >= 2
@@ -128,26 +128,26 @@ RSpec.describe "Style guide", type: :request do
       expect(page.css(".choice--disabled input[disabled]").size).to be >= 1
     end
 
-    it "ties every error to its control (AC-2.7)" do
+    it "ties every error to its control" do
       page.css(".control[aria-invalid=true]").each do |control|
         described = control["aria-describedby"].to_s.split
         expect(described.any? { |id| page.at_css("##{id}.field__error") }).to be(true)
       end
     end
 
-    it "shows each color token other than the power tokens as a labelled swatch (AC-5.4)" do
+    it "shows each color token other than the power tokens as a labelled swatch" do
       expected = Stylesheets.color_tokens.keys.reject { |n| n.match?(/\A--color-power-/) }
       shown = page.css(".sg-swatch__name").map(&:text)
       expect(shown).to match_array(expected)
     end
 
-    it "shows each non-power pair as a sample with its token names and minimum (AC-5.4)" do
+    it "shows each non-power pair as a sample with its token names and minimum" do
       samples = page.css(".sg-sample")
       expect(samples.size).to eq(non_power_pair_count)
       expect(samples.map { |s| s.at_css(".sg-sample__meta").text }).to all(match(/\S+ on \S+ \(min \d(\.\d)?\)/))
     end
 
-    it "shows exactly the documented pairs, and every class it uses exists (AC-5.4)" do
+    it "shows exactly the documented pairs, and every class it uses exists" do
       shown = StyleguideHelper::PAIRS.map { |fg, bg, min| [ fg, bg, min.to_f ] }
       expect(shown).to eq(Contrast::DOCUMENTED_PAIRS)
       css = File.read(File.join(Stylesheets::DIR, "styleguide.css"))
@@ -156,12 +156,12 @@ RSpec.describe "Style guide", type: :request do
       expect(missing).to be_empty, "styleguide.css lacks: #{missing.join(', ')}"
     end
 
-    it "shows the type scale and the spacing scale (AC-5.4)" do
+    it "shows the type scale and the spacing scale" do
       expect(page.css(".sg-type-step").size).to eq(5)
       expect(page.css(".sg-space-step").size).to eq(8)
     end
 
-    it "shows seven power badges, each with its name and token name beside it (AC-4.5)" do
+    it "shows seven power badges, each with its name and token name beside it" do
       badges = page.css("section[data-component=power-badge] .power-badge")
       expect(badges.map(&:text)).to match_array(%w[Austria England France Germany Italy Russia Turkey])
       expect(page.css(".sg-power__token").map(&:text)).to match_array(
@@ -169,7 +169,7 @@ RSpec.describe "Style guide", type: :request do
       )
     end
 
-    it "shows every power's army and fleet at 20, 32 and 48 pixels, one row on ice-pale (AC-7.10, 4.5)" do
+    it "shows every power's army and fleet at 20, 32 and 48 pixels, one row on ice-pale" do
       icons = page.css(".sg-units .unit-icon")
       expect(icons.size).to eq(42)
       expect(icons.map { |i| [ i["width"], i["class"][/unit-icon--(\w+)/, 1] ] }.tally.values.uniq).to eq([ 2 ])
@@ -184,7 +184,7 @@ RSpec.describe "Style guide", type: :request do
       end
     end
 
-    it "shows the join code, two QR cards and the host section on their own (AC-9.1)" do
+    it "shows the join code, two QR cards and the host section on their own" do
       expect(page.css("section[data-component=join-code] .join-code.mono").map { |e| e.text.strip }).to eq([ "ACD EFG" ])
       cards = page.css("section[data-component=qr-card] .qr-card")
       expect(cards.size).to eq(2)
@@ -380,7 +380,7 @@ RSpec.describe "Style guide", type: :request do
       expect(page.css("svg.glyph--absent").map { |svg| svg.parent["class"] }.uniq).to include("seat-status__state seat-status__absent")
     end
 
-    it "shows open power tiles as buttons and taken ones as plain text, each with a power name (AC-9.3)" do
+    it "shows open power tiles as buttons and taken ones as plain text, each with a power name" do
       names = %w[Austria England France Germany Italy Russia Turkey]
       section = page.at_css("section[data-component=power-tile]")
       open = section.css("button.power-tile")
@@ -394,7 +394,7 @@ RSpec.describe "Style guide", type: :request do
       expect(open.map { |t| t.text }).to all(satisfy { |text| names.any? { |n| text.include?(n) } && !text.include?("Taken") })
     end
 
-    it "shows each owner and the unowned look, named beside each (AC-7.10)" do
+    it "shows each owner and the unowned look, named beside each" do
       expect(page.css(".sg-supply .supply-center-icon").map { |i| i["class"][/--(\w+)\z/, 1] })
         .to match_array(%w[austria england france germany italy russia turkey unowned])
       expect(page.css(".sg-supply__name").map(&:text)).to match_array(%w[Austria England France Germany Italy Russia Turkey Unowned])
@@ -420,7 +420,7 @@ RSpec.describe "Style guide", type: :request do
     end
   end
 
-  describe "where it is not available (AC-5.2)" do
+  describe "where it is not available" do
     it "responds with 404 when the flag is off, as in production" do
       Rails.configuration.x.styleguide = false
       get "/styleguide"

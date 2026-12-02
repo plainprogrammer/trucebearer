@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# To 3 over HTTP: the host's confirmation and reopening, who may reach them, what every phone is told, and where a phone
+# Over HTTP: the host's confirmation and reopening, who may reach them, what every phone is told, and where a phone
 # that was on a page the reopening takes away is sent.
 RSpec.describe "Reopening a revealed phase", type: :request do
   include RulesHelpers

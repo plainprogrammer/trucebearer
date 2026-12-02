@@ -22,7 +22,7 @@ class Account < ApplicationRecord
 
   def can_add_passkey? = passkeys.count < PASSKEY_LIMIT
 
-  # Only spaces are trimmed, so a newline stays in and email_shaped? refuses it (AC-1.7). Not a String is no address.
+  # Only spaces are trimmed, so a newline stays in and email_shaped? refuses it. Not a String is no address.
   def self.normalize_email(value) = value.is_a?(String) ? value.gsub(/\A +| +\z/, "").downcase : nil
 
   def self.email_shaped?(value)

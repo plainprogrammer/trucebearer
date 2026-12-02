@@ -147,7 +147,7 @@ module GameAccess
   # Sets @step_in, which the layout draws the bar from, for a verified host (spec 026 D7).
   def load_step_in(game) = (@step_in = active_step_in(game))
 
-  # The seat of a stepped-in URL: the host's active step-in is for this power, or nil (D2, D4).
+  # The seat of a stepped-in URL: the host's active step-in is for this power, or nil.
   def stepped_in_seat(game, power)
     row = active_step_in(game)
     return nil unless row && row.seat.power == power
@@ -157,7 +157,7 @@ module GameAccess
     row.seat
   end
 
-  # Where "your own seat" is: the seat page, or the host page when this browser holds no seat of its own (D7).
+  # Where "your own seat" is: the seat page, or the host page when this browser holds no seat of its own.
   # The host's own seat counts, not a foreign seat cookie, which D5 sends to a confirmation.
   def own_seat_target(game = @game) = seat_of(game) == game.host_seat ? game_path(game.public_id) : game_host_path(game.public_id)
 

@@ -8,7 +8,7 @@ RSpec.describe "The phase on the seat page and the host page", type: :request do
   let(:game) { created.game }
   let(:id) { game.public_id }
 
-  describe "the seat page (AC-1.5)" do
+  describe "the seat page" do
     it "has a phase header with the player's badge, and the status list of the seven powers (spec 024 AC-2.1)" do
       game.take_seat!("france")
       created.session.get "/games/#{id}"
@@ -27,7 +27,7 @@ RSpec.describe "The phase on the seat page and the host page", type: :request do
       expect(page.text).not_to include("France")
     end
 
-    it "links to the orders page of the current phase and shows the seat's own count, never an order (AC-1.5)" do
+    it "links to the orders page of the current phase and shows the seat's own count, never an order" do
       created.session.get "/games/#{id}"
       page = Nokogiri::HTML5(created.session.response.body)
       expect(page.at_css("a.button[href='/games/#{id}/phases/1/orders']").text).to eq("Enter orders")
@@ -53,7 +53,7 @@ RSpec.describe "The phase on the seat page and the host page", type: :request do
     end
   end
 
-  describe "the host page (AC-1.6)" do
+  describe "the host page" do
     it "has a phase header without a badge, a Reveal button, and says nothing has been revealed" do
       created.session.get "/games/#{id}/host"
 

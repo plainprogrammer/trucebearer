@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# And the host-entered half of Story 4: what a revealed phase says about each absent or host-entered power, read from the
+# What a revealed phase says about each absent or host-entered power, read from the
 # stored result, the seats and who submitted, with the real engine making the results.
 RSpec.describe Absence do
   include ResultsFixtures

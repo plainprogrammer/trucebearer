@@ -17,7 +17,7 @@ RSpec.describe "results partials", type: :view do
 
   def rows_by_key(fragment) = fragment.css(".result-row").to_h { |row| [ [ row["data-power"], row["data-province"] ], row ] }
 
-  it "draws one row of every order kind, in words with full names, and 'Order for LON' for a unit that is not the power's own or not on the board (AC-1.3)" do
+  it "draws one row of every order kind, in words with full names, and 'Order for LON' for a unit that is not the power's own or not on the board" do
     phase = revealed_phase_with(game, outcomes: [
       [ order("hold", "england", "edi"), :held, true, false ],
       [ move_to("england", "lon", "nth"), :succeeded, true, false ],
@@ -41,7 +41,7 @@ RSpec.describe "results partials", type: :view do
     expect(rows[%w[england lon]].at_css(".unit-icon")).to be_present
   end
 
-  it "tags each symbol and the dislodged flag, row by row (AC-1.4)" do
+  it "tags each symbol and the dislodged flag, row by row" do
     phase = revealed_phase_with(game, dislodged: [ %w[england fleet lon], %w[england fleet edi], %w[england army lvp] ], outcomes: [
       [ order("convoy", "england", "lon", from: "lvp", to: "nwy"), :disrupted, true, true ],
       [ order("hold", "england", "edi"), :held, true, true ],
@@ -65,7 +65,7 @@ RSpec.describe "results partials", type: :view do
     expect(tags[%w[austria vie]]).to eq([ "Not a legal order" ])
   end
 
-  it "notes an implied hold's cause, and drops 'so it held' when it was dislodged; a void order and its implied hold are two rows (AC-1.6)" do
+  it "notes an implied hold's cause, and drops 'so it held' when it was dislodged; a void order and its implied hold are two rows" do
     phase = revealed_phase_with(game, dislodged: [ %w[england fleet lon] ], outcomes: [
       [ move_to("england", "edi", "wal"), :void, true, false ],
       [ order("hold", "england", "edi"), :held, false, false ], [ order("hold", "england", "lon"), :held, false, true ] ]) # implied holds, by province
@@ -76,7 +76,7 @@ RSpec.describe "results partials", type: :view do
     expect(fragment.css(".result-row[data-province=edi]").map { |row| row.css(".outcome-tag").map(&:text) }).to eq([ [ "Not a legal order" ], [ "Held" ] ])
   end
 
-  it "shows the paradox banner only when the stored result says so, and no practice note (AC-7.4, spec 029 AC-3.3)" do
+  it "shows the paradox banner only when the stored result says so, and no practice note (spec 029 AC-3.3)" do
     clean = revealed_phase_with(game, outcomes: [])
     expect(draw(clean).css("[data-paradox]")).to be_empty
     expect(draw(clean).at_css(".practice-note")).to be_nil
@@ -91,7 +91,7 @@ RSpec.describe "results partials", type: :view do
     expect(banner.text).not_to include("can't be trusted")
   end
 
-  it "has one banner for each dislodged unit, equal to the Dislodged tags, and none when banners is false (AC-2.2, AC-2.6)" do
+  it "has one banner for each dislodged unit, equal to the Dislodged tags, and none when banners is false" do
     phase = revealed_phase_with(game, dislodged: [ %w[england fleet lon] ], outcomes: [ [ order("hold", "england", "lon"), :held, true, true ] ])
 
     expect(draw(phase, kind: :host, banners: true).css("[data-dislodged]").size).to eq(draw(phase, kind: :host).css(".outcome-tag--dislodged").size)
@@ -99,7 +99,7 @@ RSpec.describe "results partials", type: :view do
     expect(draw(phase, kind: :host, banners: false).css("[data-dislodged]")).to be_empty
   end
 
-  it "uses the reading variant for the host and puts groups with a dislodged unit first (AC-2.1, AC-2.2)" do
+  it "uses the reading variant for the host and puts groups with a dislodged unit first" do
     phase = revealed_phase_with(game, dislodged: [ %w[france army par] ], outcomes: [
       [ order("hold", "england", "lon"), :held, true, false ], [ order("hold", "france", "par"), :held, true, true ] ])
     host = draw(phase, kind: :host, banners: true)
@@ -111,7 +111,7 @@ RSpec.describe "results partials", type: :view do
     expect(seat.css(".result-group--reading")).to be_empty
   end
 
-  it "heads the section with the phase title and offers a skip link only when asked (AC-1.9)" do
+  it "heads the section with the phase title and offers a skip link only when asked" do
     phase = revealed_phase_with(game, outcomes: [])
 
     expect(draw(phase, skip: true).at_css("h2").text).to eq("Results: Spring 1901 · Movement")

@@ -90,7 +90,7 @@ class OrderChoices
     end
   end
 
-  # ---- Move and retreat: orders grouped by destination province, in the order the gem lists them (D3)
+  # ---- Move and retreat: orders grouped by destination province, in the order the gem lists them
   def destinations(flow) = of_type(*flow.types).group_by { |_, h| h["type"] == "move_via_convoy" ? h["to"] : h["destination"]["province"] }
 
   def move_step(draft)

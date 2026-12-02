@@ -10,7 +10,7 @@ RSpec.describe Game do
       expect(Seat.last.power).to eq("france")
     end
 
-    it "stores digests and never a token (AC-2.4, AC-4.4)" do
+    it "stores digests and never a token" do
       started = Game.start!(host: host_account, power: "england")
       stored = [ Game, Seat ].flat_map { |model| model.pluck(*model.column_names) }.flatten.map(&:to_s)
 
@@ -27,7 +27,7 @@ RSpec.describe Game do
       expect(game).to be_open
     end
 
-    it "tries another code when an open game already holds it (AC-3.6)" do
+    it "tries another code when an open game already holds it" do
       allow(JoinCode).to receive(:generate).and_return("ACDEFG", "ACDEFG", "HJKMNP")
       first = Game.start!(host: host_account, power: "england").game
       second = Game.start!(host: host_account, power: "france").game
@@ -35,7 +35,7 @@ RSpec.describe Game do
       expect([ first.join_code, second.join_code ]).to eq(%w[ACDEFG HJKMNP])
     end
 
-    it "lets a new game take the code of a closed game (AC-3.7)" do
+    it "lets a new game take the code of a closed game" do
       allow(JoinCode).to receive(:generate).and_return("ACDEFG")
       first = Game.start!(host: host_account, power: "england").game
       first.close_joining!
@@ -94,7 +94,7 @@ RSpec.describe Game do
       expect { game.take_seat!("england") }.to raise_error(Game::SeatTaken)
     end
 
-    it "raises SeatTaken when the check was bypassed and the insert ran second (AC-4.6)" do
+    it "raises SeatTaken when the check was bypassed and the insert ran second" do
       game.take_seat!("france")
       expect { game.seats.create!(power: "france", token_digest: Token.digest("other"), held_since: Time.current) }.to raise_error(ActiveRecord::RecordNotUnique)
       expect { game.take_seat!("france") }.to raise_error(Game::SeatTaken)
@@ -129,20 +129,20 @@ RSpec.describe Game do
       let(:game) { described_class.start!(host: host_account, power: "germany").game }
       let!(:france) { game.take_seat!("france").first }
 
-      it "writes one reissues row for the open phase and the seat, one for each reissue (AC-10.2)" do
+      it "writes one reissues row for the open phase and the seat, one for each reissue" do
         game.reissue_seat!(france)
         game.reissue_seat!(france)
 
         expect(Reissue.where(seat: france, phase: game.current_phase).count).to eq(2)
       end
 
-      it "writes a row for the host's own seat too (AC-10.3)" do
+      it "writes a row for the host's own seat too" do
         game.reissue_seat!(game.host_seat)
 
         expect(Reissue.where(seat: game.host_seat).count).to eq(1)
       end
 
-      it "leaves the old token and no row when the row can't be written (AC-10.2)" do
+      it "leaves the old token and no row when the row can't be written" do
         digest = france.token_digest
         allow(Reissue).to receive(:record!).and_raise(ActiveRecord::RecordInvalid)
 
@@ -166,7 +166,7 @@ RSpec.describe Game do
   end
 
   describe "the host's seat and the step-in history (spec 026)" do
-    it "names the seat made with the game as the host's own, whoever joins later (D5)" do
+    it "names the seat made with the game as the host's own, whoever joins later" do
       game = described_class.start!(host: host_account, power: "germany").game
       game.take_seat!("england")
       game.take_seat!("france")
@@ -174,7 +174,7 @@ RSpec.describe Game do
       expect(game.host_seat.power).to eq("germany")
     end
 
-    it "lists this game's step-ins oldest first and no other game's (D1)" do
+    it "lists this game's step-ins oldest first and no other game's" do
       game = described_class.start!(host: host_account, power: "germany").game
       other = described_class.start!(host: host_account, power: "germany").game
       first = StepIn.record!(phase: game.current_phase, seat: game.take_seat!("england").first)
@@ -184,7 +184,7 @@ RSpec.describe Game do
       expect(game.step_in_history.to_a).to eq([ first, second ])
     end
 
-    it "lists this game's reissues and no other game's, and merges them with the step-ins, oldest first, a reissue before a step-in at the same instant (D10)" do
+    it "lists this game's reissues and no other game's, and merges them with the step-ins, oldest first, a reissue before a step-in at the same instant" do
       game = described_class.start!(host: host_account, power: "germany").game
       other = described_class.start!(host: host_account, power: "germany").game
       england = game.take_seat!("england").first
@@ -247,13 +247,13 @@ RSpec.describe Game do
         expect(game.current_phase).to eq(first)
       end
 
-      it "names the winner and the centers the step's position gives (AC-7.3)" do
+      it "names the winner and the centers the step's position gives" do
         victory = game.victory
 
         expect([ victory.power, victory.centers ]).to eq([ "germany", 18 ])
       end
 
-      it "gives the same answer every time it is asked (AC-7.3)" do
+      it "gives the same answer every time it is asked" do
         answers = Array.new(3) { game.reload.victory }
 
         expect(answers.uniq.size).to eq(1)
@@ -275,7 +275,7 @@ RSpec.describe Game do
       expect([ game.over?, game.victory ]).to eq([ true, nil ])
     end
 
-    describe "#adjustment_skipped? (D8)" do
+    describe "#adjustment_skipped?" do
       let(:balanced) { fall_retreat(units: [ [ :france, :army, :par ] ], ownership: { par: :france }) }
       let(:spring) { RulesEngine.next_phase(balanced).position }
 
@@ -285,7 +285,7 @@ RSpec.describe Game do
         expect(game.adjustment_skipped?).to be(true)
       end
 
-      it "stays true after the host edits the open phase's date, a unit or an owner (AC-1.9)" do
+      it "stays true after the host edits the open phase's date, a unit or an owner" do
         reveal_by_hand!(first, balanced, next_position: spring)
         number = game.open_phase.number
 

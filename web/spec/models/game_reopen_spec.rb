@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/rules_helpers"
 require_relative "../support/results_fixtures"
 
-# , 2 and 5: Game#reopen_latest!, what it removes, what it keeps and what it records.
+# Game#reopen_latest!, what it removes, what it keeps and what it records.
 RSpec.describe Game, "#reopen_latest!" do
   include RulesHelpers
   include ResultsFixtures

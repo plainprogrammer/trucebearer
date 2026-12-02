@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# And the results halves of AC-4.7 and AC-4.8: the exact sentences on the seat's and the
+# The exact sentences on the seat's and the
 # host's results pages and on the seat page's and host page's latest results, from results the real engine made.
 RSpec.describe "Results of a phase with absent powers", type: :request do
   include ResultsFixtures

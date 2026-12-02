@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/rules_helpers"
 require_relative "../support/results_fixtures"
 
-# And 5 over HTTP: the host's confirmation and the draw, who may reach them, the order in which a refusal answers, what every
+# Over HTTP: the host's confirmation and the draw, who may reach them, the order in which a refusal answers, what every
 # phone is told, how a drawn game reads on every page, and how reopening takes the draw back.
 RSpec.describe "Declaring a draw", type: :request do
   include RulesHelpers

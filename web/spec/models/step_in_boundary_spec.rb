@@ -6,7 +6,7 @@ RSpec.describe "The step-in boundary" do
   files = Dir.glob(File.join(root, "{app,lib,db}/**/*")).select { |path| File.file?(path) && !path.end_with?(".enc") }
   naming = files.select { |path| File.binread(path).force_encoding("UTF-8").scrub.match?(/\bStepIn\b/) }.map { |path| path.delete_prefix("#{root}/") }
 
-  it "names the StepIn constant only in its own files and the access and game code (AC-8.6)" do
+  it "names the StepIn constant only in its own files and the access and game code" do
     allowed = %w[app/models/step_in.rb app/models/game.rb app/controllers/step_ins_controller.rb app/controllers/concerns/game_access.rb]
     outside = naming.reject { |path| allowed.include?(path) }
 
@@ -37,7 +37,7 @@ RSpec.describe "The step-in boundary" do
     expect("class ReissuesController < ApplicationController").not_to match(reissue_pattern)
   end
 
-  it "holds no saved-orders association and no through association for reissues, and nothing else reads the table (AC-10.7)" do
+  it "holds no saved-orders association and no through association for reissues, and nothing else reads the table" do
     expect(File.read(File.join(root, "app/models/reissue.rb"))).not_to match(/saved_order|SavedOrder|orders_for/i)
     expect(File.read(File.join(root, "app/models/game.rb"))).not_to match(/through:\s*:?reissues/)
     readers = Dir.glob(File.join(root, "app/{views,controllers,helpers}/**/*")).select do |path|

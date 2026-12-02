@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec::Matchers.define_negated_matcher :not_change, :change
 
-# , Story 1 and Story 4 (the confirmation page): a game has a current phase, and the host's page names
+# A game has a current phase, and the host's page names
 # every power that has not submitted.
 RSpec.describe "The reveal confirmation page", type: :request do
   around { |example| with_passphrase { example.run } }

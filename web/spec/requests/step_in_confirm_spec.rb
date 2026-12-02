@@ -18,7 +18,7 @@ RSpec.describe "The step-in confirmation", type: :request do
 
   def page = Nokogiri::HTML5(host.response.body)
 
-  it "names France on a .confirm page and records nothing (AC-1.1)" do
+  it "names France on a .confirm page and records nothing" do
     host.get path
 
     expect(host.response).to have_http_status(:ok)
@@ -28,7 +28,7 @@ RSpec.describe "The step-in confirmation", type: :request do
     expect(cookie_lines(host.response).grep(/step_in_/)).to be_empty
   end
 
-  it "is a danger confirmation that names the phase and says what it means, and shows no order (AC-1.2)" do
+  it "is a danger confirmation that names the phase and says what it means, and shows no order" do
     france.save_orders!(game.current_phase, { "par" => json_of(rules_order(:hold, :france, :par)) })
     host.get path
 
@@ -44,14 +44,14 @@ RSpec.describe "The step-in confirmation", type: :request do
     expect(host.response.body).not_to match(/\bordered\b|\d of \d/)
   end
 
-  it "goes back to the host page with Back, and a GET writes nothing (AC-1.3)" do
+  it "goes back to the host page with Back, and a GET writes nothing" do
     host.get path
 
     expect(page.at_css(".confirm a.button--secondary")["href"]).to eq("/games/#{id}/host")
     expect(StepIn.count).to eq(0)
   end
 
-  describe "who may open it (AC-1.4, AC-1.5)" do
+  describe "who may open it" do
     it "gives a seat's phone, a stranger and another game's host the stranger response" do
       france_phone = open_session.tap { |session| session.get "/games/#{id}/seat-link", params: { token: france_and_token.last } }
       other_host = create_game(power: "england").session
@@ -79,7 +79,7 @@ RSpec.describe "The step-in confirmation", type: :request do
     end
   end
 
-  describe "the phase number (AC-1.7)" do
+  describe "the phase number" do
     it "sends a revealed number to the open phase's confirmation and writes nothing" do
       game.current_phase.reveal!
       host.get path

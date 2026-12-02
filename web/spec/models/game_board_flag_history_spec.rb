@@ -6,7 +6,7 @@ RSpec.describe "Game#board_flag_history" do
   let!(:england) { game.seats.find_by(power: "england") }
   let!(:france) { game.take_seat!("france").first }
 
-  it "returns every flag oldest first, in the shape #50 reads, with no note (AC-6.3)" do
+  it "returns every flag oldest first, in the shape #50 reads, with no note" do
     first = game.flag_board!(france, 1, "never shown")
     second = game.flag_board!(england, 1, "nor this")
     second.end!("dismissed", Time.utc(2026, 12, 1, 22, 0))
@@ -21,7 +21,7 @@ RSpec.describe "Game#board_flag_history" do
     expect(entries.last).to have_attributes(power: "england", cleared_by: "dismissed", cleared_at: Time.utc(2026, 12, 1, 22, 0))
   end
 
-  it "never selects the note column, so reading it from the row would raise (AC-6.3)" do
+  it "never selects the note column, so reading it from the row would raise" do
     game.flag_board!(france, 1, "never shown")
 
     entry = game.board_flag_history.first
@@ -30,7 +30,7 @@ RSpec.describe "Game#board_flag_history" do
     expect(entry.note).to be_nil
   end
 
-  it "spans every phase of the game and reports a flag left open in a revealed phase (AC-6.3)" do
+  it "spans every phase of the game and reports a flag left open in a revealed phase" do
     game.flag_board!(france, 1, nil)
     game.current_phase.reveal!
     game.flag_board!(england, 2, nil)
@@ -38,7 +38,7 @@ RSpec.describe "Game#board_flag_history" do
     expect(game.board_flag_history.map { |entry| [ entry.phase.number, entry.left_open? ] }).to eq([ [ 1, true ], [ 2, false ] ])
   end
 
-  it "is not part of the seat history, and is the history's own source with no note (AC-6.4)" do
+  it "is not part of the seat history, and is the history's own source with no note" do
     game.flag_board!(france, 1, nil)
 
     expect(game.seat_history).to be_empty
@@ -46,7 +46,7 @@ RSpec.describe "Game#board_flag_history" do
     expect(game.host_history.first.note).to be_nil
   end
 
-  it "reads no saved order and no submitted state (AC-6.5)" do
+  it "reads no saved order and no submitted state" do
     game.flag_board!(france, 1, nil)
     queries = []
     callback = ->(*, payload) { queries << payload[:sql] }

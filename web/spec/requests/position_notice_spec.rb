@@ -24,7 +24,7 @@ RSpec.describe "The board-changed notice and the history row", type: :request do
 
   def add(province: "bur") = host.post "#{base}/units", params: { unit: { power: "france", type: "army", province: province, coast: "" } }
 
-  describe "the seat's notice (AC-5.6, AC-5.7)" do
+  describe "the seat's notice" do
     it "tells a seat on its page and order screen that the host changed the board, with the time" do
       add
       england = phone(england_and_token.last)
@@ -83,7 +83,7 @@ RSpec.describe "The board-changed notice and the history row", type: :request do
     end
   end
 
-  describe "a stale phone (AC-5.8)" do
+  describe "a stale phone" do
     it "is refused the existing sentence for a unit the edit removed, and stores nothing" do
       england = phone(england_and_token.last)
       host.delete "#{base}/units/lon"
@@ -95,7 +95,7 @@ RSpec.describe "The board-changed notice and the history row", type: :request do
     end
   end
 
-  describe "the history page's rows of board changes (AC-6.2, AC-6.4)" do
+  describe "the history page's rows of board changes" do
     it "lists the edit in words, with the phase and the time, in the open phase's block of the history page, and not on the host page" do
       add
 
@@ -110,13 +110,13 @@ RSpec.describe "The board-changed notice and the history row", type: :request do
       expect(block.at_css("li time")["datetime"]).to be_present
     end
 
-    it "still says no phase has been revealed when there is no history (AC-6.4)" do
+    it "still says no phase has been revealed when there is no history" do
       host.get "/games/#{id}/history"
 
       expect(page(host).at_css("[data-history]").text).to include("No phase has been revealed yet.")
     end
 
-    it "words every kind of edit (AC-6.3)" do
+    it "words every kind of edit" do
       host.post "#{base}/units", params: { unit: { power: "france", type: "fleet", province: "spa", coast: "nc" } }
       host.patch "#{base}/units/spa", params: { unit: { province: "spa", coast: "sc" } }
       host.delete "#{base}/units/spa"
@@ -131,7 +131,7 @@ RSpec.describe "The board-changed notice and the history row", type: :request do
         "VEN given to Austria", "VEN set to nobody", "season and year set from Spring 1901 to Fall 1901" ].each { |words| expect(text).to include(words) }
     end
 
-    it "carries no order, count, token or submitted state, and is the same whatever the seats ordered (AC-6.6)" do
+    it "carries no order, count, token or submitted state, and is the same whatever the seats ordered" do
       add
       host.get "/games/#{id}/history"
       before = page(host).at_css("[data-history]").to_html

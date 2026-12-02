@@ -68,7 +68,7 @@ RSpec.describe "Your games", type: :request do
     expect(page(phone).at_css(".empty-state")).to be_nil
   end
 
-  describe "a legacy host cookie (AC-6.6)" do
+  describe "a legacy host cookie" do
     let(:legacy) { legacy_game }
     let(:id) { legacy.game.public_id }
 

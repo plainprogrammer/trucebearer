@@ -3,7 +3,7 @@ require "tmpdir"
 require_relative "../support/rules_helpers"
 require_relative "../support/results_fixtures"
 
-# And 2 and AC-8.3: the one history page every seat and the host can open, its timeline of revealed phases, the event log under
+# The one history page every seat and the host can open, its timeline of revealed phases, the event log under
 # each phase, who sees what, and that it reads the game with a fixed number of queries.
 RSpec.describe "The game history page", type: :request do
   include RulesHelpers
@@ -49,8 +49,8 @@ RSpec.describe "The game history page", type: :request do
     end
   end
 
-  describe "the timeline (Story 1)" do
-    it "lists the revealed phases newest first, each with 'revealed' and a time and a link to its results page, and not the open one (AC-1.1)" do
+  describe "the timeline" do
+    it "lists the revealed phases newest first, each with 'revealed' and a time and a link to its results page, and not the open one" do
       reveal_at(instant, 1)
       reveal_at(instant + 1.hour, 2)
       doc = history(germany_phone)
@@ -65,7 +65,7 @@ RSpec.describe "The game history page", type: :request do
       expect(germany_phone.response).to have_http_status(:ok)
     end
 
-    it "is an ordered list that holds the phases and nothing about the game's name, a step-in bar or an order (D1)" do
+    it "is an ordered list that holds the phases and nothing about the game's name, a step-in bar or an order" do
       reveal_at(instant, 1)
       doc = history(germany_phone)
 
@@ -75,7 +75,7 @@ RSpec.describe "The game history page", type: :request do
       expect(host.response.body).not_to include("The Long Quiet War")
     end
 
-    it "sends the host to the host's results pages and a seat to its own, and a browser with both cookies gets the host's view (AC-1.2)" do
+    it "sends the host to the host's results pages and a seat to its own, and a browser with both cookies gets the host's view" do
       reveal_at(instant, 1)
       reveal_at(instant + 1.hour, 2)
 
@@ -90,7 +90,7 @@ RSpec.describe "The game history page", type: :request do
       expect(host.response).to have_http_status(:ok)
     end
 
-    it "says 'No phase has been revealed yet.' with no timeline when nothing has happened, to the host and to a seat (AC-1.3)" do
+    it "says 'No phase has been revealed yet.' with no timeline when nothing has happened, to the host and to a seat" do
       [ host, germany_phone ].each do |viewer|
         doc = history(viewer)
 
@@ -99,7 +99,7 @@ RSpec.describe "The game history page", type: :request do
       end
     end
 
-    it "gives the host the reopening's row and not the sentence, and a seat the sentence, once the only phase was revealed and reopened (AC-1.3)" do
+    it "gives the host the reopening's row and not the sentence, and a seat the sentence, once the only phase was revealed and reopened" do
       reveal_at(instant, 1)
       travel_to(instant + 1.minute) { game.reopen_latest!(1) }
 
@@ -113,7 +113,7 @@ RSpec.describe "The game history page", type: :request do
       expect(seat_doc.at_css("[data-event-log]")).to be_nil
     end
 
-    it "keeps a reopened phase out of the timeline until it is revealed again, and then lists it once (AC-1.5)" do
+    it "keeps a reopened phase out of the timeline until it is revealed again, and then lists it once" do
       reveal_at(instant, 1)
       travel_to(instant + 1.minute) { game.reopen_latest!(1) }
       expect(timeline_texts(history(germany_phone))).to be_empty
@@ -125,7 +125,7 @@ RSpec.describe "The game history page", type: :request do
       expect(timeline_texts(history(host))).to eq([ "Spring 1901 · Movement revealed 12:02 PM UTC" ])
     end
 
-    it "is not a stepped-in page: a host stepped into a seat sees no step-in bar on it (D1)" do
+    it "is not a stepped-in page: a host stepped into a seat sees no step-in bar on it" do
       host.post "/games/#{id}/host/seats/france/phases/1/step-in"
       expect(host.response).to have_http_status(:redirect)
       host.get "/games/#{id}/host"
@@ -137,7 +137,7 @@ RSpec.describe "The game history page", type: :request do
     end
   end
 
-  describe "who can open it (AC-1.4)" do
+  describe "who can open it" do
     it "gives a stranger, a junk cookie and another game's host the one stranger response of every other page, and writes nothing" do
       histories = stranger_responses(created, suffix: "/history")
       hosts = stranger_responses(created, suffix: "/host")
@@ -173,7 +173,7 @@ RSpec.describe "The game history page", type: :request do
     end
   end
 
-  describe "the links in and back (AC-1.6, AC-1.8)" do
+  describe "the links in and back" do
     let(:history_href) { "/games/#{id}/history" }
 
     def link_to_history(doc) = doc.css("a[href='#{history_href}']")
@@ -239,13 +239,13 @@ RSpec.describe "The game history page", type: :request do
     end
   end
 
-  describe "the event log (Story 2)" do
+  describe "the event log" do
     before do
       make_events!(1)
       reveal_at(instant + 1.minute, 1)
     end
 
-    it "lists a step-in, a reissue and a board change made in phase 1 under it, oldest first in the kind order, with a time and no order (AC-2.1)" do
+    it "lists a step-in, a reissue and a board change made in phase 1 under it, oldest first in the kind order, with a time and no order" do
       england = game.seats.find_by(power: "england")
       england.save_orders!(phase(2), { "lon" => json_of(rules_order(:hold, :england, :lon)) }, submit: true)
       doc = history(germany_phone)
@@ -261,7 +261,7 @@ RSpec.describe "The game history page", type: :request do
       expect(log_texts(history(host).at_css("[data-timeline] > li"))).to eq([ "The host reissued France's seat at 12:00 PM UTC.", "The host stepped in for France at 12:00 PM UTC.", "The host changed the board: BEL given to Germany at 12:00 PM UTC." ])
     end
 
-    it "keeps the events of the open phase off a seat's page, and gives the host one block of them above the timeline, headed with its title (AC-2.2)" do
+    it "keeps the events of the open phase off a seat's page, and gives the host one block of them above the timeline, headed with its title" do
       england = game.seats.find_by(power: "england")
       england.save_orders!(phase(2), { "lon" => json_of(rules_order(:hold, :england, :lon)) }, submit: true)
       make_events!(2, time: instant + 5.minutes, change: { "action" => "owner_set", "center" => "hol", "to" => "germany" })
@@ -285,7 +285,7 @@ RSpec.describe "The game history page", type: :request do
     end
   end
 
-  describe "a phase revealed more than once (AC-2.8)" do
+  describe "a phase revealed more than once" do
     it "lists its events once and a reopening row for each reopening, oldest first" do
       make_events!(1)
       reveal_at(instant + 1.minute, 1)
@@ -304,14 +304,14 @@ RSpec.describe "The game history page", type: :request do
     end
   end
 
-  describe "reopenings and what the removed phase held (AC-2.4, AC-2.5, AC-2.6)" do
+  describe "reopenings and what the removed phase held" do
     before do
       reveal_at(instant, 1)
       make_events!(2, time: instant + 1.minute)
       travel_to(instant + 2.minutes) { game.reopen_latest!(1) }
     end
 
-    it "puts, in the host's open-phase block, the reopening's row with the removed phase's lines and no 'Results it replaced' link, and nothing in a seat's page (AC-2.6)" do
+    it "puts, in the host's open-phase block, the reopening's row with the removed phase's lines and no 'Results it replaced' link, and nothing in a seat's page" do
       doc = history(host)
       block = doc.at_css("[data-open-block]")
 
@@ -325,7 +325,7 @@ RSpec.describe "The game history page", type: :request do
       expect(seat_doc.css("[data-event-log]")).to be_empty
     end
 
-    it "tells a seat only that the removed phase was removed, under the phase once it is revealed again; the host reads what it held (AC-2.4)" do
+    it "tells a seat only that the removed phase was removed, under the phase once it is revealed again; the host reads what it held" do
       reveal_at(instant + 3.minutes, 1)
 
       seat_doc = history(germany_phone)
@@ -342,7 +342,7 @@ RSpec.describe "The game history page", type: :request do
     end
   end
 
-  describe "a reopening of a game that had ended (AC-2.5)" do
+  describe "a reopening of a game that had ended" do
     it "has a row with no removed-phase line, for a seat and for the host" do
       reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: centers.to_h { |center| [ center, :germany ] })
       expect(game).to be_over
@@ -362,7 +362,7 @@ RSpec.describe "The game history page", type: :request do
 
   # A row is one sentence that names who acted, with its time inline right after the verb phrase (never a line of its own), and the power
   # chip is hidden from a screen reader because the sentence names the power. The same holds for the lines of a removed phase and for a draw.
-  describe "a row is one sentence that names who acted (AC-2.9)" do
+  describe "a row is one sentence that names who acted" do
     def rows_of(doc) = doc.css("[data-event-log] > li, [data-removed] > li")
 
     def expect_sentence_rows(doc)
@@ -399,7 +399,7 @@ RSpec.describe "The game history page", type: :request do
     end
   end
 
-  describe "a standing draw (D4)" do
+  describe "a standing draw" do
     before do
       reveal_at(instant, 1)
       make_events!(2, time: instant + 1.minute)
@@ -457,7 +457,7 @@ RSpec.describe "The game history page", type: :request do
     end
   end
 
-  describe "a new kind of event (AC-2.7)" do
+  describe "a new kind of event" do
     around do |example|
       Dir.mktmpdir do |directory|
         FileUtils.mkdir_p(File.join(directory, "histories", "entries"))
@@ -494,7 +494,7 @@ RSpec.describe "The game history page", type: :request do
     end
   end
 
-  describe "the number of queries (AC-8.3)" do
+  describe "the number of queries" do
     # A game of `revealed` phases, each of the five kinds of entry at least once: a step-in, a reissue and a board change in phase 1, and a draw and
     # a reopening that withdrew it, under the last revealed phase, whose reveal came again; the open phase holds a step-in. Includes skips its
     # preload when there are no rows, so both games hold some of each kind or the counts would differ for the wrong reason.

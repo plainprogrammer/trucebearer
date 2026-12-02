@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/rules_helpers"
 require_relative "../support/results_fixtures"
 
-# (D7, D8): the host steps into a power nobody holds, with the unheld words and marker; a power with a seat is spec 026.
+# The host steps into a power nobody holds, with the unheld words and marker; a power with a seat is spec 026.
 RSpec.describe "Stepping into a power nobody holds", type: :request do
   include RulesHelpers
   include ResultsFixtures
@@ -34,7 +34,7 @@ RSpec.describe "Stepping into a power nobody holds", type: :request do
 
   def location_path(session = host) = URI(session.response.location).path
 
-  describe "the host page's list (AC-4.1)" do
+  describe "the host page's list" do
     [ true, false ].each do |open|
       it "has an unheld row with 'nobody holds it' and not the host's own power, joining #{open ? 'open' : 'closed'}" do
         game.take_seat!("france")
@@ -66,7 +66,7 @@ RSpec.describe "Stepping into a power nobody holds", type: :request do
     end
   end
 
-  describe "the confirmation page (AC-4.2)" do
+  describe "the confirmation page" do
     it "writes nothing, shows the unheld text, the joining sentence while joining is open, and the same buttons" do
       expect { host.get confirmation }.not_to change { [ Seat.count, StepIn.count ] }
 
@@ -99,7 +99,7 @@ RSpec.describe "Stepping into a power nobody holds", type: :request do
       expect(text).not_to include("join link")
     end
 
-    it "has no marker and the held words for a held seat (AC-4.10)" do
+    it "has no marker and the held words for a held seat" do
       game.take_seat!("france")
       host.get "/games/#{id}/host/seats/france/phases/1/step-in"
 
@@ -109,7 +109,7 @@ RSpec.describe "Stepping into a power nobody holds", type: :request do
     end
   end
 
-  describe "confirming (AC-4.3, AC-4.4)" do
+  describe "confirming" do
     it "makes one unheld seat and one step-in, and lands on the orders page with the bar" do
       expect { confirm }.to change(Seat, :count).by(1).and change(StepIn, :count).by(1)
 
@@ -142,7 +142,7 @@ RSpec.describe "Stepping into a power nobody holds", type: :request do
     end
   end
 
-  describe "a joiner who took the seat first, and a form without the marker (AC-4.5)" do
+  describe "a joiner who took the seat first, and a form without the marker" do
     it "writes no step-in and sends the host to the confirmation with the banner" do
       game.take_seat!("turkey")
       expect { confirm }.not_to change(StepIn, :count)
@@ -168,7 +168,7 @@ RSpec.describe "Stepping into a power nobody holds", type: :request do
     end
   end
 
-  describe "joining (AC-4.6)" do
+  describe "joining" do
     it "does not offer the power and refuses a join as taken" do
       confirm
       phone = open_session
@@ -182,7 +182,7 @@ RSpec.describe "Stepping into a power nobody holds", type: :request do
     end
   end
 
-  describe "ordering for the power (AC-4.7)" do
+  describe "ordering for the power" do
     it "reads Submitted on the status list and has a stepped in row in the history" do
       confirm
       host.put screen, params: { orders: { "ank" => hold(:turkey, :ank) }, submit: "1" }
@@ -196,7 +196,7 @@ RSpec.describe "Stepping into a power nobody holds", type: :request do
     end
   end
 
-  describe "the stranger and other answers (AC-4.12)" do
+  describe "the stranger and other answers" do
     it "gives the host's own power, a nonexistent power and a malformed number the stranger response, and writes nothing" do
       expect do
         %w[england narnia].each do |power|
@@ -281,7 +281,7 @@ RSpec.describe "Stepping into a power nobody holds", type: :request do
     end
   end
 
-  describe "signing in to an unheld seat (AC-4.11)" do
+  describe "signing in to an unheld seat" do
     before { confirm }
 
     it "never makes the seat the visitor's own" do
@@ -310,7 +310,7 @@ RSpec.describe "Stepping into a power nobody holds", type: :request do
     end
   end
 
-  describe "reissuing an unheld seat (AC-4.9)" do
+  describe "reissuing an unheld seat" do
     before do
       confirm
       host.put screen, params: { orders: { "ank" => hold(:turkey, :ank) }, submit: "1" }
@@ -349,7 +349,7 @@ RSpec.describe "Stepping into a power nobody holds", type: :request do
     end
   end
 
-  describe "a step-in into an unheld seat ends when the seat becomes held (AC-4.15)" do
+  describe "a step-in into an unheld seat ends when the seat becomes held" do
     it "draws no bar, makes the orders page the stranger response, and tells the player nothing about it" do
       confirm
       host.put screen, params: { orders: { "ank" => hold(:turkey, :ank) } }
@@ -388,7 +388,7 @@ RSpec.describe "Stepping into a power nobody holds", type: :request do
     end
   end
 
-  describe "a held seat (AC-4.10)" do
+  describe "a held seat" do
     it "is spec 026: a row, the owner's notice and the bar words" do
       france, token = game.take_seat!("france")
       expect { confirm("france", unheld: false) }.to change(StepIn, :count).by(1)

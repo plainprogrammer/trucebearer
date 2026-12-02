@@ -18,7 +18,7 @@ RSpec.describe "Board flags and the reveal and the reopening", type: :request do
   def flag(number = 1, note = "x") = france.post("/games/#{id}/phases/#{number}/board-flag", params: { flag: { note: note } })
   def reveal! = game.phases.find_by(number: 1).reveal!
 
-  it "shows the next phase no flag state and no banner after a reveal (AC-5.1)" do
+  it "shows the next phase no flag state and no banner after a reveal" do
     flag
     reveal!
 
@@ -29,7 +29,7 @@ RSpec.describe "Board flags and the reveal and the reopening", type: :request do
     expect(page(host).css(".drift-flag")).to be_empty
   end
 
-  it "shows an open flag's banner and open state again after a reopening, and keeps an ended one ended (AC-5.2)" do
+  it "shows an open flag's banner and open state again after a reopening, and keeps an ended one ended" do
     flag
     reveal!
     host.post "/games/#{id}/host/phases/1/reopen"
@@ -58,7 +58,7 @@ RSpec.describe "Board flags and the reveal and the reopening", type: :request do
     expect(text.downcase).not_to include("flag")
   end
 
-  it "is the stranger response for a phone that posts for the number a reopening removed (AC-5.5)" do
+  it "is the stranger response for a phone that posts for the number a reopening removed" do
     reveal!
     host.post "/games/#{id}/host/phases/1/reopen"
 
@@ -80,7 +80,7 @@ RSpec.describe "Board flags and the reveal and the reopening", type: :request do
     expect(page(host).css("[data-history] [data-event-log] li").map { |row| row.text.squish }.join(" ")).to include("reopened")
   end
 
-  it "keeps the word flag off the history page of a reopening, and lists the removed phase's drift flag as a line (AC-5.6)" do
+  it "keeps the word flag off the history page of a reopening, and lists the removed phase's drift flag as a line" do
     reveal!
     flag(2)
     host.post "/games/#{id}/host/phases/1/reopen"

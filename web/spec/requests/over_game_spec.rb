@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# (AC-7.2, AC-7.5, AC-7.6, AC-7.7, D11): a game with no open phase is over, and every page and write that needs an open
+# A game with no open phase is over, and every page and write that needs an open
 # phase answers without a loop or an error. The game is made over by revealing a won fall through the real engine.
 RSpec.describe "A game that is over", type: :request do
   include ResultsFixtures
@@ -54,7 +54,7 @@ RSpec.describe "A game that is over", type: :request do
     request.cookie_jar[name]
   end
 
-  describe "the pages that say who won (AC-7.2)" do
+  describe "the pages that say who won" do
     before { win! }
 
     it "is over, with no open phase" do
@@ -137,7 +137,7 @@ RSpec.describe "A game that is over", type: :request do
     end
   end
 
-  describe "every request that needs an open phase (AC-7.5)" do
+  describe "every request that needs an open phase" do
     before { win! }
 
     it "sends a seat's order screen and picker to the results" do
@@ -260,7 +260,7 @@ RSpec.describe "A game that is over", type: :request do
     end
   end
 
-  describe "the home page (AC-7.6)" do
+  describe "the home page" do
     before { win! }
 
     it "lists the game for a browser with a seat cookie, with the last phase's header" do
@@ -295,7 +295,7 @@ RSpec.describe "A game that is over", type: :request do
     end
   end
 
-  describe "what the reveal's banner says (AC-5.4)" do
+  describe "what the reveal's banner says" do
     def stage(owned)
       game.open_phase.update_columns(position: rules_position(units: [], ownership: owned.to_h { |c| [ c, :germany ] }, season: "fall", phase: "retreat"))
       host.post "/games/#{id}/host/phases/1/reveal"
@@ -317,7 +317,7 @@ RSpec.describe "A game that is over", type: :request do
     end
   end
 
-  describe "a fall that does not win (AC-7.7)" do
+  describe "a fall that does not win" do
     it "opens the next phase when the leading power ends the fall with 17 centers" do
       win!(centers.first(17))
 

@@ -32,7 +32,7 @@ RSpec.describe "The host's reading view", type: :request do
     expect(page.css("[data-game-over]")).to be_empty
   end
 
-  it "shows the host the reading view above the Host section, and the seat page the player version (AC-2.1, AC-2.4)" do
+  it "shows the host the reading view above the Host section, and the seat page the player version" do
     revealed_phase_with(game, outcomes: outcomes, dislodged: [ %w[france army par] ])
 
     host.get "/games/#{id}/host"
@@ -45,7 +45,7 @@ RSpec.describe "The host's reading view", type: :request do
     expect(page.css(".result-group--reading")).to be_empty # the host's own seat page is the player version
   end
 
-  it "starts with one banner for each dislodged unit, counted like the Dislodged tags, and lists a group holding one first (AC-2.2)" do
+  it "starts with one banner for each dislodged unit, counted like the Dislodged tags, and lists a group holding one first" do
     revealed_phase_with(game, outcomes: outcomes, dislodged: [ %w[france army par] ])
     host.get "/games/#{id}/host"
     section = page.at_css("section[data-results]")
@@ -58,7 +58,7 @@ RSpec.describe "The host's reading view", type: :request do
     expect(page.css("[data-dislodged]").size).to eq(1) # once on the page: the page's own banner loop is gone
   end
 
-  it "serves the host results page to the host only (AC-2.3)" do
+  it "serves the host results page to the host only" do
     revealed_phase_with(game, outcomes: outcomes, dislodged: [ %w[france army par] ])
     host.get "/games/#{id}/host/phases/1/results"
 
@@ -81,7 +81,7 @@ RSpec.describe "The host's reading view", type: :request do
     end
   end
 
-  it "shows an earlier phase's Dislodged tags and no banner there, and banners for the latest phase only (AC-2.6)" do
+  it "shows an earlier phase's Dislodged tags and no banner there, and banners for the latest phase only" do
     revealed_phase_with(game, outcomes: outcomes, dislodged: [ %w[france army par] ])
     revealed_phase_with(game, outcomes: [ [ hold.("england", "lon"), :held, true, true ] ], dislodged: [ %w[england fleet lon] ])
 
@@ -100,7 +100,7 @@ RSpec.describe "The host's reading view", type: :request do
     expect(page.css("[data-timeline] > li > a").map { |link| link["href"] }).to eq([ "/games/#{id}/host/phases/2/results", "/games/#{id}/host/phases/1/results" ])
   end
 
-  it "shows the host no order of the open phase, whatever the seats saved after the reveal (AC-2.5)" do
+  it "shows the host no order of the open phase, whatever the seats saved after the reveal" do
     revealed_phase_with(game, outcomes: outcomes)
     england = game.seats.find_by(power: "england")
     england.save_orders!(game.current_phase, { "lon" => json_of(move(:england, :lon, :eng)) }, submit: true)

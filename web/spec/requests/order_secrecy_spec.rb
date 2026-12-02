@@ -15,7 +15,7 @@ RSpec.describe "Order secrecy", type: :request do
 
   around { |example| with_passphrase { example.run } }
 
-  describe "the route table (AC-7.1)" do
+  describe "the route table" do
     it "classifies every route the app answers, and names the one that is not" do
       keys = Rails.application.routes.routes.map { |route| SecrecyRoutes.key_for(route) }.uniq
       unclassified = keys.reject { |key| SecrecyRoutes.classified?(key) }
@@ -144,7 +144,7 @@ RSpec.describe "Order secrecy", type: :request do
       open_session.tap { |session| session.get "/games/#{id}/seat-link", params: { token: england_seat_and_token.last } }
     end
 
-    it "has a reissue row and a step-in row in the history page the sweep compares, in the host's block of the open phase (AC-10.6)" do
+    it "has a reissue row and a step-in row in the history page the sweep compares, in the host's block of the open phase" do
       viewers
       created.session.get "/games/#{id}/history"
       history = Nokogiri::HTML5(created.session.response.body).at_css("[data-open-block]")
@@ -322,7 +322,7 @@ RSpec.describe "Order secrecy", type: :request do
       end
     end
 
-    it "answers every viewer but England the same whatever England has ordered (AC-7.2)" do
+    it "answers every viewer but England the same whatever England has ordered" do
       set_orders(:none)
       baseline = snapshot
       expect(baseline.values.flat_map(&:keys).uniq.size).to eq(SecrecyRoutes.sweeps(context).size)
@@ -406,7 +406,7 @@ RSpec.describe "Order secrecy", type: :request do
       end
     end
 
-    it "answers the same whether England has submitted or not, except the host's list of who has not and England's row of the status list (AC-7.2, AC-4.1, spec 024 AC-3.5)" do
+    it "answers the same whether England has submitted or not, except the host's list of who has not and England's row of the status list (spec 024 AC-3.5)" do
       set_orders(:all)
       unsubmitted = snapshot
       set_orders(:all, submit: true)
@@ -468,7 +468,7 @@ RSpec.describe "Order secrecy", type: :request do
         .to contain_exactly([ "results", "ResultsChannel" ], [ "seat_status", "SeatStatusChannel" ])
     end
 
-    it "never carries England's orders, its labels or its count in a reply to anyone else, a refusal included (AC-7.3)" do
+    it "never carries England's orders, its labels or its count in a reply to anyone else, a refusal included" do
       set_orders(:all)
       saved = england_seat.orders_for(phase).values
       replies = []
@@ -491,7 +491,7 @@ RSpec.describe "Order secrecy", type: :request do
       expect(SavedOrder.where(seat_id: england_seat.id).count).to eq(3) # nobody else's request touched England's orders
     end
 
-    it "shows the host no order, no count and no ordered units, only who has not submitted (AC-7.5)" do
+    it "shows the host no order, no count and no ordered units, only who has not submitted" do
       set_orders(:all)
       host = created.session
 
@@ -534,7 +534,7 @@ RSpec.describe "Order secrecy", type: :request do
       expect(row.at_css(".outcome-tag").text).to eq("Succeeded")
     end
 
-    # (AC-3.9, AC-4.4): the same viewers after the host has reopened phase 1. It is open again with its orders from before the
+    # The same viewers after the host has reopened phase 1. It is open again with its orders from before the
     # reveal, a reopening row is in the history, and the open phase's orders are as secret as ever.
     describe "after a reopening" do
       let!(:reopened_phase) do
@@ -547,7 +547,7 @@ RSpec.describe "Order secrecy", type: :request do
         first.reload
       end
 
-      it "answers every viewer but England the same whatever England orders in the reopened phase (AC-3.9, AC-4.4)" do
+      it "answers every viewer but England the same whatever England orders in the reopened phase" do
         expect(reopened_phase).to be_open
         set_orders(:none)
         baseline = snapshot
@@ -563,7 +563,7 @@ RSpec.describe "Order secrecy", type: :request do
         end
       end
 
-      it "shows no page of anyone but England an order of the reopened phase, England's own words included (AC-4.4)" do
+      it "shows no page of anyone but England an order of the reopened phase, England's own words included" do
         set_orders(:all)
         england = open_session.tap { |session| session.get "/games/#{id}/seat-link", params: { token: england_seat_and_token.last } }
         words = [ "Move to North Sea (NTH)", "Move to Yorkshire (YOR)" ]
@@ -655,7 +655,7 @@ RSpec.describe "Order secrecy", type: :request do
         end
       end
 
-      it "answers every viewer but England the same whatever England orders in the open phase (AC-5.3)" do
+      it "answers every viewer but England the same whatever England orders in the open phase" do
         expect(phase.number).to eq(2)
         set_orders2(:none)
         baseline = snapshot
@@ -677,7 +677,7 @@ RSpec.describe "Order secrecy", type: :request do
         expect(shot.fetch("another seat").keys.grep(/results.*\(revealed\)/)).not_to be_empty # the real results pages are in the snapshot
       end
 
-      it "differs, when England's submitted state flips, only in England's status row and the open number's reveal confirmation (AC-5.3)" do
+      it "differs, when England's submitted state flips, only in England's status row and the open number's reveal confirmation" do
         set_orders2(:all)
         unsubmitted = snapshot
         set_orders2(:all, submit: true)
@@ -693,7 +693,7 @@ RSpec.describe "Order secrecy", type: :request do
         only_status_row_differs(listed, unsubmitted, submitted)
       end
 
-      it "gives each viewer the answers of D4 and spec 026 D5, with controls (AC-5.4)" do
+      it "gives each viewer the answers of D4 and spec 026 D5, with controls" do
         set_orders2(:none)
         shot = snapshot
         status = ->(viewer, label) { shot.fetch(viewer).fetch(label).first }
@@ -728,7 +728,7 @@ RSpec.describe "Order secrecy", type: :request do
         [ hosts[0], hosts[1], "another seat", "a stranger" ].each { |viewer| expect(status.call(viewer, "#{stepped} [france]")).to eq(404), viewer }
       end
 
-      it "puts England's phase-1 order in the results and none of its phase-2 orders in any other viewer's rows or pages (AC-5.5)" do
+      it "puts England's phase-1 order in the results and none of its phase-2 orders in any other viewer's rows or pages" do
         json = ORDERS2.values_at(:all, :other).flat_map(&:values).map { |at, to| ERB::Util.html_escape(json_of(move(:england, at, to))) }
         %i[all other].each do |name|
           set_orders2(name)
@@ -1018,7 +1018,7 @@ RSpec.describe "Order secrecy", type: :request do
         end
       end
 
-      it "shows a revealed phase's orders only to the viewers with a right to them, and no order of the open phase (AC-6.6)" do
+      it "shows a revealed phase's orders only to the viewers with a right to them, and no order of the open phase" do
         set_variant(:all)
         created.session.post "/games/#{id}/host/phases/1/reveal"
         expect(game.reload.open_phase&.number).to eq(2)
@@ -1117,7 +1117,7 @@ RSpec.describe "Order secrecy", type: :request do
 
       def rows_of(session) = Nokogiri::HTML5(session.response.body).css(".unit-row__order").map { |row| row.text.squish }
 
-      it "shows the host stepped into England only England's orders, and nothing else on the host's pages moves (AC-8.3)" do
+      it "shows the host stepped into England only England's orders, and nothing else on the host's pages moves" do
         set_orders(:all)
         stepped_host.post "/games/#{id}/host/seats/england/phases/1/step-in"
         stepped_host.get england_screen
@@ -1136,7 +1136,7 @@ RSpec.describe "Order secrecy", type: :request do
         expect(read.call).to eq(before)
       end
 
-      it "writes the record before any request shows France's order (AC-8.4)" do
+      it "writes the record before any request shows France's order" do
         france = game.seats.find_by(power: "france")
         france.save_orders!(phase, { "par" => json_of(rules_order(:hold, :france, :par)) })
         confirmation = "/games/#{id}/host/seats/france/phases/1/step-in"
@@ -1154,7 +1154,7 @@ RSpec.describe "Order secrecy", type: :request do
         expect(log.map { |entry| entry[:shows_order] }).to eq([ false, false, false, true ]) # the first request that shows it comes after the INSERT
       end
 
-      it "shows the host's pages no order, count or ordered unit of any seat while stepped in (AC-8.5)" do
+      it "shows the host's pages no order, count or ordered unit of any seat while stepped in" do
         set_orders(:all, submit: true)
         stepped_host.post "/games/#{id}/host/seats/france/phases/1/step-in"
 

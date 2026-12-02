@@ -37,13 +37,13 @@ RSpec.describe "Seat status broadcast" do
     expect(game.seat_status_message).to be_nil
   end
 
-  it "sends nothing for a save that does not submit (AC-3.3)" do
+  it "sends nothing for a save that does not submit" do
     seat.save_orders!(phase, hold_lon)
 
     expect(payloads).to be_empty
   end
 
-  it "sends one broadcast when a submitted seat changes an order, and England's row then says Not submitted (AC-2.3)" do
+  it "sends one broadcast when a submitted seat changes an order, and England's row then says Not submitted" do
     seat.save_orders!(phase, {}, submit: true)
     seat.save_orders!(phase, hold_lon)
 
@@ -51,14 +51,14 @@ RSpec.describe "Seat status broadcast" do
     expect(state_of(payloads.last, "england")).to eq("Not submitted")
   end
 
-  it "sends nothing when an edit and a re-submit end where they began (D3, AC-3.3)" do
+  it "sends nothing when an edit and a re-submit end where they began" do
     seat.save_orders!(phase, {}, submit: true)
     seat.save_orders!(phase, hold_lon, submit: true)
 
     expect(payloads.size).to eq(1)
   end
 
-  it "sends nothing when the save is refused, stale or on a revealed phase (AC-2.6)" do
+  it "sends nothing when the save is refused, stale or on a revealed phase" do
     expect { seat.save_orders!(phase, { "par" => "{}" }, submit: true) }.to raise_error(Seat::Refusal)
     stale = Seat.find(seat.id) # a second copy of the seat, loaded before the host reissues it
     game.reissue_seat!(seat) # a seat that had not submitted: no message, and the copy's digest is now stale
@@ -72,7 +72,7 @@ RSpec.describe "Seat status broadcast" do
     expect(payloads).to be_empty
   end
 
-  it "keeps the save, and its answer, when the cable call raises, and logs only the exception's class (D7, AC-5.4)" do
+  it "keeps the save, and its answer, when the cable call raises, and logs only the exception's class" do
     allow(Turbo::StreamsChannel).to receive(:broadcast_stream_to).and_raise(IOError, "secret detail")
     allow(Rails.logger).to receive(:warn)
 
@@ -87,17 +87,17 @@ RSpec.describe "Seat status broadcast" do
     expect(game.seat_status_message).to eq(payloads.last)
   end
 
-  it "generates public ids in the shape the channels parse (D10)" do
+  it "generates public ids in the shape the channels parse" do
     expect(game.public_id).to match(/\A#{Game::PUBLIC_ID_PATTERN}\z/)
   end
 
-  it "does not hide a template that raises (D7)" do
+  it "does not hide a template that raises" do
     allow(ApplicationController).to receive(:render).and_raise(RuntimeError, "boom")
 
     expect { seat.save_orders!(phase, {}, submit: true) }.to raise_error(RuntimeError, "boom")
   end
 
-  it "sends one broadcast when the host reissues a submitted seat (AC-2.4), and none for a seat that had not submitted" do
+  it "sends one broadcast when the host reissues a submitted seat, and none for a seat that had not submitted" do
     seat.save_orders!(phase, {}, submit: true)
     game.reissue_seat!(seat)
     expect(payloads.size).to eq(2)
@@ -109,7 +109,7 @@ RSpec.describe "Seat status broadcast" do
     expect(payloads.size).to eq(3)
   end
 
-  it "sends one broadcast at a reveal, England Not submitted and the six powers nobody holds Absent, and none for a reveal that finds the phase done (AC-2.5)" do
+  it "sends one broadcast at a reveal, England Not submitted and the six powers nobody holds Absent, and none for a reveal that finds the phase done" do
     seat.save_orders!(phase, {}, submit: true)
     expect(phase.reveal!.status).to eq(:revealed)
 

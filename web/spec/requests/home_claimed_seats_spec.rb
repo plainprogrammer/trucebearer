@@ -39,8 +39,8 @@ RSpec.describe "Claimed seats on the home page", type: :request do
     sql
   end
 
-  describe "a new device finds the claimed game (Story 1)" do
-    it "lists it as the account's seat, with no cookie and without the host line (AC-1.1)" do
+  describe "a new device finds the claimed game" do
+    it "lists it as the account's seat, with no cookie and without the host line" do
       game, = claimed_game
       phone = fresh_phone
       phone.get "/"
@@ -51,7 +51,7 @@ RSpec.describe "Claimed seats on the home page", type: :request do
       expect(page(phone).at_css(".empty-state")).to be_nil
     end
 
-    it "opens the seat page from the card, and the home page sets and deletes no game cookie (AC-1.2)" do
+    it "opens the seat page from the card, and the home page sets and deletes no game cookie" do
       game, = claimed_game
       phone = fresh_phone
       phone.get "/"
@@ -62,7 +62,7 @@ RSpec.describe "Claimed seats on the home page", type: :request do
       expect(page(phone).at_css("h1").text).to include("You hold France")
     end
 
-    it "lists nothing for a signed-out browser, another account, or a session ended elsewhere (AC-1.3)" do
+    it "lists nothing for a signed-out browser, another account, or a session ended elsewhere" do
       claimed_game
       mine = fresh_phone
       mine.get "/"
@@ -81,7 +81,7 @@ RSpec.describe "Claimed seats on the home page", type: :request do
       expect(hrefs(mine)).to be_empty
     end
 
-    it "lists a game that is over, with its last phase's title (AC-1.4)" do
+    it "lists a game that is over, with its last phase's title" do
       game, = claimed_game
       reveal_position!(game, units: [], orders: [])
       game.declare_draw!(1)
@@ -93,7 +93,7 @@ RSpec.describe "Claimed seats on the home page", type: :request do
       expect(card_text(phone)).to include(game.phases.order(:number).last.title)
     end
 
-    it "lists two claimed games, newest game first, each with its own link (AC-1.5)" do
+    it "lists two claimed games, newest game first, each with its own link" do
       older, = claimed_game
       newer, = claimed_game
       older.update_columns(created_at: 2.days.ago)
@@ -104,7 +104,7 @@ RSpec.describe "Claimed seats on the home page", type: :request do
       expect(hrefs(phone)).to eq([ "/games/#{newer.public_id}", "/games/#{older.public_id}" ])
     end
 
-    it "drops a claimed game that has no phase, and still draws the page (AC-1.6)" do
+    it "drops a claimed game that has no phase, and still draws the page" do
       broken, = claimed_game
       kept, = claimed_game
       broken.phases.delete_all
@@ -116,8 +116,8 @@ RSpec.describe "Claimed seats on the home page", type: :request do
     end
   end
 
-  describe "one card per game (Story 2)" do
-    it "shows a hosted game whose host seat the account claimed once, with the seat's power, on the seat page (AC-2.1)" do
+  describe "one card per game" do
+    it "shows a hosted game whose host seat the account claimed once, with the seat's power, on the seat page" do
       mine = Game.start!(host: ann, power: "germany").game
       mine.host_seat.claim_by(ann)
       phone = fresh_phone
@@ -127,7 +127,7 @@ RSpec.describe "Claimed seats on the home page", type: :request do
       expect(card_text(phone)).to include("You host this game").and include("Germany")
     end
 
-    it "shows a hosted game whose other seat the account claimed once, without a power, on the host page (AC-2.1)" do
+    it "shows a hosted game whose other seat the account claimed once, without a power, on the host page" do
       mine = Game.start!(host: ann, power: "germany").game
       mine.take_seat!("italy").first.claim_by(ann)
       phone = fresh_phone
@@ -138,7 +138,7 @@ RSpec.describe "Claimed seats on the home page", type: :request do
       expect(card_text(phone)).not_to include("Italy")
     end
 
-    it "shows the cookie's seat when a valid cookie and the account name different seats of one game (AC-2.2)" do
+    it "shows the cookie's seat when a valid cookie and the account name different seats of one game" do
       game, = claimed_game(power: "italy")
       france, france_token = game.take_seat!("france")
       expect(france.account_id).to be_nil
@@ -151,7 +151,7 @@ RSpec.describe "Claimed seats on the home page", type: :request do
       expect(card_text(phone)).not_to include("Italy")
     end
 
-    it "keeps a game a valid host cookie makes claimable under Claim your games only, and lists it by the claim elsewhere (AC-2.3)" do
+    it "keeps a game a valid host cookie makes claimable under Claim your games only, and lists it by the claim elsewhere" do
       legacy = legacy_game
       id = legacy.game.public_id
       legacy.game.take_seat!("france").first.claim_by(ann)
@@ -168,7 +168,7 @@ RSpec.describe "Claimed seats on the home page", type: :request do
       expect(section_hrefs(other, "Claim your games")).to be_empty
     end
 
-    it "puts claimed and hosted games in one list, newest game first (AC-2.4)" do
+    it "puts claimed and hosted games in one list, newest game first" do
       hosted = Game.start!(host: ann, power: "england").game
       claimed, = claimed_game
       hosted.update_columns(created_at: 2.days.ago)
@@ -180,8 +180,8 @@ RSpec.describe "Claimed seats on the home page", type: :request do
     end
   end
 
-  describe "a seat that ended no longer lists its game (Story 3)" do
-    it "drops a game the account released (AC-3.1)" do
+  describe "a seat that ended no longer lists its game" do
+    it "drops a game the account released" do
       game, = claimed_game
       mine = fresh_phone
       mine.get "/"
@@ -194,7 +194,7 @@ RSpec.describe "Claimed seats on the home page", type: :request do
       expect(hrefs(fresh)).to be_empty
     end
 
-    it "drops a game whose seat the host reissued (AC-3.2)" do
+    it "drops a game whose seat the host reissued" do
       game, seat = claimed_game
       mine = fresh_phone
       mine.get "/"
@@ -207,7 +207,7 @@ RSpec.describe "Claimed seats on the home page", type: :request do
       expect(hrefs(fresh)).to be_empty
     end
 
-    it "still lists a released seat's game when the browser holds a valid seat cookie of it (AC-3.3)" do
+    it "still lists a released seat's game when the browser holds a valid seat cookie of it" do
       game = Game.start!(host: make_account(email: unique_email), power: "england").game
       seat, token = game.take_seat!("france")
       seat.claim_by(ann)
@@ -221,8 +221,8 @@ RSpec.describe "Claimed seats on the home page", type: :request do
     end
   end
 
-  describe "queries and limits (Story 4)" do
-    it "makes five statements on games, seats and phases for an account that hosts and holds claims, however many (AC-4.1)" do
+  describe "queries and limits" do
+    it "makes five statements on games, seats and phases for an account that hosts and holds claims, however many" do
       Game.start!(host: ann, power: "england")
       claimed_game
       phone = fresh_phone
@@ -239,12 +239,12 @@ RSpec.describe "Claimed seats on the home page", type: :request do
       expect(hrefs(phone).size).to eq(10)
     end
 
-    it "makes no statement for a signed-out request with no cookies (AC-4.1)" do
+    it "makes no statement for a signed-out request with no cookies" do
       claimed_game
       expect(game_queries(open_session)).to be_empty
     end
 
-    it "lists the 40 newest claimed games and no more, and each source gives its own 40 (AC-4.2)" do
+    it "lists the 40 newest claimed games and no more, and each source gives its own 40" do
       games = Array.new(41) { |i| claimed_game.first.tap { |game| game.update_columns(created_at: Time.utc(2026, 1, 1) + i.hours) } }
       phone = fresh_phone
       phone.get "/"
@@ -257,8 +257,8 @@ RSpec.describe "Claimed seats on the home page", type: :request do
     end
   end
 
-  describe "order secrecy (Story 5)" do
-    it "shows no order, no submission state, and nothing of the other seats (AC-5.1)" do
+  describe "order secrecy" do
+    it "shows no order, no submission state, and nothing of the other seats" do
       game, = claimed_game
       bob.update!(name: "Bobby")
       game.host_seat.claim_by(bob) # England comes before ann's France, so a wrong seat choice shows

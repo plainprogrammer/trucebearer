@@ -7,7 +7,7 @@ class StepInsController < ApplicationController
   def show; end
 
   def create
-    entry = @game.step_in!(@phase, @power, unheld: params[:unheld] == "1") # written before the redirect, so before any page shows an order (AC-2.1)
+    entry = @game.step_in!(@phase, @power, unheld: params[:unheld] == "1") # written before the redirect, so before any page shows an order
     case entry.status
     when :recorded
       remember_step_in(@game, entry.row)
@@ -25,7 +25,7 @@ class StepInsController < ApplicationController
     end
   end
 
-  # Leaving ends this browser's step-in. It always redirects, so a repeat is harmless (AC-3.5).
+  # Leaving ends this browser's step-in. It always redirects, so a repeat is harmless.
   def destroy
     cookies.delete(step_in_cookie_name(@game.public_id))
     redirect_to own_seat_target(@game), status: :see_other
@@ -33,8 +33,8 @@ class StepInsController < ApplicationController
 
   private
 
-  # A power the game's map has that is not the host's own. Its seat may not exist yet (a power nobody holds, docs/behavior/orders.md, "Stepping into a seat"); anything else
-  # is the stranger response (AC-1.5).
+  # A power the game's map has that is not the host's own. Its seat may not exist yet (a power nobody holds, docs/behavior/orders.md, "Stepping into a power nobody holds"); anything else
+  # is the stranger response.
   def find_power_and_seat
     @power = params[:power].to_s
     return stranger!(@game) unless RulesEngine.powers.any? { |power| power.id.to_s == @power }
@@ -43,7 +43,7 @@ class StepInsController < ApplicationController
     stranger!(@game) if @seat && @seat == @game.host_seat
   end
 
-  # A later, unknown or malformed number is a stranger; a revealed one goes to the open phase's confirmation (AC-1.7).
+  # A later, unknown or malformed number is a stranger; a revealed one goes to the open phase's confirmation.
   def find_phase_or_redirect
     @phase = find_phase(@game)
     current = @game.current_phase

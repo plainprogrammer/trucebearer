@@ -34,7 +34,7 @@ RSpec.describe PositionEdit do
       bad.each { |detail| expect(described_class.new(phase: phase, detail: detail)).not_to be_valid, detail.inspect }
     end
 
-    it "never changes and is never deleted (AC-6.5)" do
+    it "never changes and is never deleted" do
       row = described_class.create!(phase: phase, detail: SHAPES["owner_set"])
 
       expect { row.update!(detail: SHAPES["unit_added"]) }.to raise_error(ActiveRecord::ReadOnlyRecord)
@@ -58,7 +58,7 @@ RSpec.describe PositionEdit do
       expect([ nil, :movement, :retreat, :adjustment ].map { |kind| added.clears_orders?(kind) }).to eq([ true ] * 4)
     end
 
-    it "has no column that could hold an order (AC-6.7)" do
+    it "has no column that could hold an order" do
       expect(described_class.column_names).to match_array(%w[id phase_id detail created_at])
     end
   end

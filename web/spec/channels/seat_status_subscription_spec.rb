@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/results_fixtures"
 
 # Spec 024 D4, D10: the signed name is the capability. SeatStatusChannel verifies it (through Turbo's own parent), accepts only the
-# game's status stream, and sends the current snapshot as the subscriber arrives (AC-4.3, AC-9.1, AC-9.2).
+# game's status stream, and sends the current snapshot as the subscriber arrives.
 RSpec.describe SeatStatusChannel, type: :channel do
   include ResultsFixtures
 
@@ -15,7 +15,7 @@ RSpec.describe SeatStatusChannel, type: :channel do
 
   before { stub_connection }
 
-  it "transmits one snapshot on subscribing, and England's row reads Submitted when England has submitted (AC-9.1)" do
+  it "transmits one snapshot on subscribing, and England's row reads Submitted when England has submitted" do
     game.seats.find_by(power: "england").save_orders!(game.current_phase, {}, submit: true)
     subscribe(signed_stream_name: signed(:seat_status, game.public_id))
 
@@ -26,7 +26,7 @@ RSpec.describe SeatStatusChannel, type: :channel do
     expect(rows(transmissions.first)).to include("england" => "Submitted", "france" => "Absent")
   end
 
-  it "transmits one more when a client resubscribes, and England reads Not submitted and the six powers nobody holds read Absent (AC-9.1)" do
+  it "transmits one more when a client resubscribes, and England reads Not submitted and the six powers nobody holds read Absent" do
     subscribe(signed_stream_name: signed(:seat_status, game.public_id))
     subscribe(signed_stream_name: signed(:seat_status, game.public_id))
 
@@ -43,14 +43,14 @@ RSpec.describe SeatStatusChannel, type: :channel do
     expect(transmissions).to be_empty
   end
 
-  it "confirms a subscription with the game's signed status name and streams from the status stream (AC-4.3)" do
+  it "confirms a subscription with the game's signed status name and streams from the status stream" do
     subscribe(signed_stream_name: signed(:seat_status, game.public_id))
 
     expect(subscription).to be_confirmed
     expect(subscription).to have_stream_from("seat_status:#{game.public_id}")
   end
 
-  it "rejects an unsigned name, a name signed with another key, and no name (AC-4.3)" do
+  it "rejects an unsigned name, a name signed with another key, and no name" do
     subscribe(signed_stream_name: "seat_status:#{game.public_id}")
     expect(subscription).to be_rejected
 
@@ -71,7 +71,7 @@ RSpec.describe SeatStatusChannel, type: :channel do
     "a short id" => ->(game) { [ :seat_status, game.public_id[0, 11] ] },
     "a long id" => ->(game) { [ :seat_status, "#{game.public_id}x" ] }
   }.each do |label, streamables|
-    it "rejects a verified name for #{label}, and transmits nothing (AC-9.2)" do
+    it "rejects a verified name for #{label}, and transmits nothing" do
       subscribe(signed_stream_name: signed(*streamables.call(game)))
 
       expect(subscription).to be_rejected
@@ -79,7 +79,7 @@ RSpec.describe SeatStatusChannel, type: :channel do
     end
   end
 
-  it "rejects a verified name with a trailing newline, and values that are not strings (AC-9.2)" do
+  it "rejects a verified name with a trailing newline, and values that are not strings" do
     [ "seat_status:#{game.public_id}\n", [ "seat_status:#{game.public_id}" ], { "a" => 1 }, 42 ].each do |value|
       subscribe(signed_stream_name: Turbo.signed_stream_verifier.generate(value))
 
@@ -88,7 +88,7 @@ RSpec.describe SeatStatusChannel, type: :channel do
     expect(transmissions).to be_empty
   end
 
-  it "hears nothing of another game's status, or of a broadcast to the game itself (AC-4.4)" do
+  it "hears nothing of another game's status, or of a broadcast to the game itself" do
     subscribe(signed_stream_name: signed(:seat_status, game.public_id))
     other.broadcast_seat_status
     Turbo::StreamsChannel.broadcast_update_to(game, target: "x", content: "y")

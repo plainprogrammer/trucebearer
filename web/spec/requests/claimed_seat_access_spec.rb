@@ -30,7 +30,7 @@ RSpec.describe "Opening a claimed seat by its account", type: :request do
 
   before { france.claim_by(ann) }
 
-  describe "the pages of the seat (AC-2.1, AC-2.2, AC-2.8)" do
+  describe "the pages of the seat" do
     before { france.save_orders!(game.current_phase, { "par" => hold(:france, :par) }) }
 
     it "answers the game page for the account, with the cookie's content and no cookie set" do
@@ -76,7 +76,7 @@ RSpec.describe "Opening a claimed seat by its account", type: :request do
     end
   end
 
-  describe "who does not get in (AC-2.3, AC-2.4)" do
+  describe "who does not get in" do
     it "gives a signed-out browser and another account the stranger page" do
       stranger = open_session
       stranger.get "/games/#{id}"
@@ -113,7 +113,7 @@ RSpec.describe "Opening a claimed seat by its account", type: :request do
     end
   end
 
-  describe "the cookie and the account together (AC-2.5, AC-2.6, AC-3.1, AC-3.2)" do
+  describe "the cookie and the account together" do
     it "answers the cookie's seat when the cookie is valid and the account holds another seat" do
       italy, = game.take_seat!("italy")
       italy.claim_by(bob)
@@ -137,7 +137,7 @@ RSpec.describe "Opening a claimed seat by its account", type: :request do
       expect(page(held).at_css("h1").text).to eq("You hold France")
     end
 
-    it "keeps the cookie's phone in the seat, signed out, after the account signed out everywhere (AC-3.1, AC-3.2)" do
+    it "keeps the cookie's phone in the seat, signed out, after the account signed out everywhere" do
       cookie = cookie_phone
       signed_in(ann).delete "/session/others"
       cookie.get "/games/#{id}"
@@ -147,7 +147,7 @@ RSpec.describe "Opening a claimed seat by its account", type: :request do
     end
   end
 
-  describe "joining (AC-2.7)" do
+  describe "joining" do
     it "sends the account that holds a seat from the join page and the join post to the game, and takes no seat" do
       phone = other_phone
       phone.get "/join/#{game.join_code}"
@@ -199,7 +199,7 @@ RSpec.describe "Opening a claimed seat by its account", type: :request do
     end
   end
 
-  describe "the host browser (AC-9.3, AC-1.8)" do
+  describe "the host browser" do
     it "sends a host browser whose account holds another seat to that seat's step-in confirmation, and shows no order" do
       italy = game.take_seat!("italy").first
       italy.save_orders!(game.current_phase, { "ven" => hold(:italy, :ven) })
@@ -240,7 +240,7 @@ RSpec.describe "Opening a claimed seat by its account", type: :request do
     end
   end
 
-  describe "a browser that never signs in (AC-6.4)" do
+  describe "a browser that never signs in" do
     it "plays as before: joins, holds the seat by cookie, no account anywhere" do
       phone = open_session
       phone.get "/join/#{game.join_code}"

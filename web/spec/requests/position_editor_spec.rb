@@ -23,7 +23,7 @@ RSpec.describe "The position editor", type: :request do
   def banner(kind, session = host) = page(session).at_css(".banner--#{kind}")&.text.to_s.squish
 
   # ---- Story 1: the first test ----
-  it "adds an army in Burgundy to France, and refuses a fleet there in plain words (AC-1.1, AC-1.2)" do
+  it "adds an army in Burgundy to France, and refuses a fleet there in plain words" do
     add
 
     expect(host.response).to have_http_status(:see_other)
@@ -38,7 +38,7 @@ RSpec.describe "The position editor", type: :request do
     expect(position).to eq(before)
   end
 
-  describe "the add form (AC-1.3)" do
+  describe "the add form" do
     it "has the fields, a segmented army or fleet with army selected, and no script" do
       host.get "#{base}/units/new"
 
@@ -54,22 +54,22 @@ RSpec.describe "The position editor", type: :request do
     end
   end
 
-  describe "adding a unit (Story 1)" do
-    it "stores a fleet on a chosen coast (AC-1.4)" do
+  describe "adding a unit" do
+    it "stores a fleet on a chosen coast" do
       add(power: "france", type: "fleet", province: "spa", coast: "sc")
 
       unit = position.units.find { |u| u.location.province == :spa }
       expect([ unit.type, unit.location.coast ]).to eq(%i[fleet sc])
     end
 
-    it "refuses a fleet with no coast where one is needed (AC-1.4)" do
+    it "refuses a fleet with no coast where one is needed" do
       add(type: "fleet", province: "spa")
 
       expect(host.response).to have_http_status(:unprocessable_content)
       expect(banner(:danger)).to include("A fleet in Spain must say which coast it is on.")
     end
 
-    it "refuses an army with a coast, and a coast the province doesn't have (AC-1.5)" do
+    it "refuses an army with a coast, and a coast the province doesn't have" do
       add(province: "spa", coast: "nc")
       expect(banner(:danger)).to include("An army doesn't stand on a coast. Leave the coast blank.")
 
@@ -79,7 +79,7 @@ RSpec.describe "The position editor", type: :request do
       expect(banner(:danger)).to include("Paris has no north coast.")
     end
 
-    it "refuses an occupied province (AC-1.6)" do
+    it "refuses an occupied province" do
       before = position
       add(province: "par")
 
@@ -88,13 +88,13 @@ RSpec.describe "The position editor", type: :request do
       expect(position).to eq(before)
     end
 
-    it "refuses an army at sea (AC-1.7)" do
+    it "refuses an army at sea" do
       add(province: "nth")
 
       expect(banner(:danger)).to include("An army can't stand in North Sea: it is a sea province.")
     end
 
-    it "puts the earlier stage first when two rules break (AC-1.9)" do
+    it "puts the earlier stage first when two rules break" do
       add(type: "fleet", province: "par", coast: "nc")
 
       expect(banner(:danger)).to include("Paris has no north coast.")
@@ -110,7 +110,7 @@ RSpec.describe "The position editor", type: :request do
       expect(doc.at_css("input[name='unit[type]'][value=fleet]")["checked"]).to eq("checked")
     end
 
-    it "answers a bad or odd field with a Choose sentence, never a 500 (AC-1.8)" do
+    it "answers a bad or odd field with a Choose sentence, never a 500" do
       cases = {
         { power: "", type: "army", province: "bur", coast: "" } => "Choose a power.",
         { power: "narnia", type: "army", province: "bur", coast: "" } => "Choose a power.",
@@ -138,7 +138,7 @@ RSpec.describe "The position editor", type: :request do
 
   # ---- Story 2: moving and removing ----
   describe "a unit's page" do
-    it "shows a move form and a remove button (AC-2.1)" do
+    it "shows a move form and a remove button" do
       host.get "#{base}/units/lon"
 
       expect(host.response).to have_http_status(:ok)
@@ -147,7 +147,7 @@ RSpec.describe "The position editor", type: :request do
       expect(doc.at_css("form[action='#{base}/units/lon'] input[name=_method][value=delete]")).to be_present
     end
 
-    it "moves a unit to a free province, keeping its power and type (AC-2.1)" do
+    it "moves a unit to a free province, keeping its power and type" do
       host.patch "#{base}/units/lon", params: { unit: { province: "nth", coast: "" } }
 
       expect(host.response).to have_http_status(:see_other)
@@ -155,7 +155,7 @@ RSpec.describe "The position editor", type: :request do
       expect(units).not_to include([ "england", "fleet", "lon" ])
     end
 
-    it "refuses a move to an occupied province, to a province that can't hold the type, and with a wrong coast (AC-2.2)" do
+    it "refuses a move to an occupied province, to a province that can't hold the type, and with a wrong coast" do
       before = position
       host.patch "#{base}/units/lon", params: { unit: { province: "edi", coast: "" } }
       expect(banner(:danger)).to include("Edinburgh already holds a unit.")
@@ -167,7 +167,7 @@ RSpec.describe "The position editor", type: :request do
       expect(position).to eq(before)
     end
 
-    it "moves a fleet between a province's coasts, and refuses a move to where it is (AC-2.3)" do
+    it "moves a fleet between a province's coasts, and refuses a move to where it is" do
       add(type: "fleet", province: "spa", coast: "nc")
       host.patch "#{base}/units/spa", params: { unit: { province: "spa", coast: "sc" } }
 
@@ -182,7 +182,7 @@ RSpec.describe "The position editor", type: :request do
       expect(PositionEdit.count).to eq(count)
     end
 
-    it "removes a unit, and then a second removal and the page are the stranger response (AC-2.4)" do
+    it "removes a unit, and then a second removal and the page are the stranger response" do
       host.delete "#{base}/units/lon"
 
       expect(host.response).to have_http_status(:see_other)
@@ -193,7 +193,7 @@ RSpec.describe "The position editor", type: :request do
       expect(host.response).to have_http_status(:not_found)
     end
 
-    it "is the stranger response for a province that isn't on the map or holds no unit (AC-2.5)" do
+    it "is the stranger response for a province that isn't on the map or holds no unit" do
       before = position
       %w[xyz bur LON lon.json].each do |province|
         host.get "#{base}/units/#{province}"
@@ -206,7 +206,7 @@ RSpec.describe "The position editor", type: :request do
       expect(position).to eq(before)
     end
 
-    it "keeps the stored position loadable and refused steps harmless over a sequence of edits (AC-2.6)" do
+    it "keeps the stored position loadable and refused steps harmless over a sequence of edits" do
       steps = [
         -> { add(province: "bur") }, -> { add(province: "bur") }, -> { host.patch "#{base}/units/bur", params: { unit: { province: "mun", coast: "" } } },
         -> { host.patch "#{base}/units/mun", params: { unit: { province: "nth", coast: "" } } }, -> { add(type: "fleet", province: "stp", coast: "nc") },
@@ -226,14 +226,14 @@ RSpec.describe "The position editor", type: :request do
 
   # ---- Story 3: owners ----
   describe "who owns a supply center" do
-    it "lists exactly the 34 supply centers (AC-3.5)" do
+    it "lists exactly the 34 supply centers" do
       host.get "#{base}/owners"
 
       expect(page.css("select[name='owner[center]'] option[value]:not([value=''])").size).to eq(34)
       expect(page.css("select[name='owner[power]'] option").map { |o| o["value"] }).to include("nobody", "france")
     end
 
-    it "sets and clears an owner (AC-3.1, AC-3.2)" do
+    it "sets and clears an owner" do
       host.put "#{base}/owners", params: { owner: { center: "bel", power: "germany" } }
 
       expect(host.response).to have_http_status(:see_other)
@@ -243,7 +243,7 @@ RSpec.describe "The position editor", type: :request do
       expect(position.ownership).not_to have_key(:bel)
     end
 
-    it "refuses a province that isn't a supply center, a value that isn't a province and an unknown power (AC-3.3)" do
+    it "refuses a province that isn't a supply center, a value that isn't a province and an unknown power" do
       host.put "#{base}/owners", params: { owner: { center: "bur", power: "france" } }
       expect(banner(:danger)).to include("Burgundy is not a supply center.")
       host.put "#{base}/owners", params: { owner: { center: "xyz", power: "france" } }
@@ -253,7 +253,7 @@ RSpec.describe "The position editor", type: :request do
       expect(host.response).to have_http_status(:unprocessable_content)
     end
 
-    it "refuses an owner that is already the owner, and an unowned center set to nobody (AC-3.4)" do
+    it "refuses an owner that is already the owner, and an unowned center set to nobody" do
       host.put "#{base}/owners", params: { owner: { center: "lon", power: "england" } }
       expect(banner(:danger)).to include("That is already the position.")
       host.put "#{base}/owners", params: { owner: { center: "bel", power: "nobody" } }
@@ -263,7 +263,7 @@ RSpec.describe "The position editor", type: :request do
 
   # ---- Story 4: the date ----
   describe "the season and year" do
-    it "sets them, leaves the phase number alone and renames the phase (AC-4.1)" do
+    it "sets them, leaves the phase number alone and renames the phase" do
       host.put "#{base}/date", params: { date: { season: "fall", year: "1901" } }
 
       expect(host.response).to have_http_status(:see_other)
@@ -271,7 +271,7 @@ RSpec.describe "The position editor", type: :request do
       expect(game.current_phase.title).to eq("Fall 1901 · Movement")
     end
 
-    it "refuses a year that is blank, not a whole number, or out of range (AC-4.2)" do
+    it "refuses a year that is blank, not a whole number, or out of range" do
       [ "", "abc", "1900", "2000", "19.01", "0x76D", "1_901", " 1902", "١٩٠٢" ].each do |year|
         host.put "#{base}/date", params: { date: { season: "fall", year: year } }
 
@@ -281,14 +281,14 @@ RSpec.describe "The position editor", type: :request do
       expect(position.year).to eq(1901)
     end
 
-    it "refuses a season that isn't spring or fall, and the same date (AC-4.3, AC-4.4)" do
+    it "refuses a season that isn't spring or fall, and the same date" do
       host.put "#{base}/date", params: { date: { season: "winter", year: "1901" } }
       expect(banner(:danger)).to include("Choose a season.")
       host.put "#{base}/date", params: { date: { season: "spring", year: "1901" } }
       expect(banner(:danger)).to include("That is already the position.")
     end
 
-    it "carries into the next reveal (AC-4.5)" do
+    it "carries into the next reveal" do
       host.put "#{base}/date", params: { date: { season: "fall", year: "1901" } }
       game.current_phase.reveal!
 
@@ -308,7 +308,7 @@ RSpec.describe "The position editor", type: :request do
       expect(doc.css("svg.supply-center-icon").size).to be >= 7
     end
 
-    it "says what an edit did, in words, with the orders sentence after a banner (D6)" do
+    it "says what an edit did, in words, with the orders sentence after a banner" do
       add
       host.follow_redirect!
 
@@ -342,7 +342,7 @@ RSpec.describe "The position editor", type: :request do
 
     def rows = page.css("a.unit-row").map { |a| a["href"].split("/").last }
 
-    it "clears every seat's orders after an owner edit that leaves one build due, says so, and tells the seat (AC-5.5)" do
+    it "clears every seat's orders after an owner edit that leaves one build due, says so, and tells the seat" do
       host.put "#{base}/owners", params: { owner: { center: "nwy", power: "germany" } }
       host.follow_redirect!
 
@@ -363,7 +363,7 @@ RSpec.describe "The position editor", type: :request do
       expect(england.orders_for(phase.reload).keys).to match_array(%w[lon edi])
     end
 
-    it "reads the builds again from the new position after a unit fills a home center (AC-5.3)" do
+    it "reads the builds again from the new position after a unit fills a home center" do
       host.get orders
       expect(rows).to eq(%w[edi lon lvp])
 
@@ -376,7 +376,7 @@ RSpec.describe "The position editor", type: :request do
   end
 
   # ---- Story 7: host only ----
-  describe "who may use it (AC-7.1)" do
+  describe "who may use it" do
     let(:routes) do
       [ [ :get, base ], [ :get, "#{base}/units/new" ], [ :post, "#{base}/units" ], [ :get, "#{base}/units/lon" ], [ :patch, "#{base}/units/lon" ],
         [ :delete, "#{base}/units/lon" ], [ :get, "#{base}/owners" ], [ :put, "#{base}/owners" ], [ :get, "#{base}/date" ], [ :put, "#{base}/date" ] ]
@@ -412,7 +412,7 @@ RSpec.describe "The position editor", type: :request do
       end
     end
 
-    it "is indistinguishable from an unknown game for a stranger (AC-7.7)" do
+    it "is indistinguishable from an unknown game for a stranger" do
       stranger = open_session
       stranger.get base
       existing = comparable(stranger.response, id)
@@ -422,7 +422,7 @@ RSpec.describe "The position editor", type: :request do
     end
   end
 
-  describe "forgery protection (AC-7.2)" do
+  describe "forgery protection" do
     around do |example|
       original = ActionController::Base.allow_forgery_protection
       example.run
@@ -450,7 +450,7 @@ RSpec.describe "The position editor", type: :request do
     end
   end
 
-  describe "phase numbers (AC-7.3)" do
+  describe "phase numbers" do
     it "is the stranger response for a later, unknown or malformed number" do
       %w[2 0 01 -1 abc 1.0].each do |number|
         host.get "/games/#{id}/host/phases/#{number}/position"
@@ -474,7 +474,7 @@ RSpec.describe "The position editor", type: :request do
       expect(host.response).to have_http_status(:see_other)
     end
 
-    it "sends the host to the host page when the phase is revealed under the edit's lock (AC-7.11)" do
+    it "sends the host to the host page when the phase is revealed under the edit's lock" do
       allow_any_instance_of(Game).to receive(:edit_position!).and_raise(Phase::Revealed) # rubocop:disable RSpec/AnyInstance
 
       add
@@ -496,7 +496,7 @@ RSpec.describe "The position editor", type: :request do
     end
   end
 
-  describe "what the pages show (AC-7.4, AC-7.8)" do
+  describe "what the pages show" do
     let!(:france_and_token) { game.take_seat!("france") }
 
     def pages
@@ -533,7 +533,7 @@ RSpec.describe "The position editor", type: :request do
     end
   end
 
-  describe "while the host is stepped into a seat (AC-7.10)" do
+  describe "while the host is stepped into a seat" do
     let!(:france_and_token) { game.take_seat!("france") }
 
     it "records the edit as a position edit and still shows the step-in bar" do

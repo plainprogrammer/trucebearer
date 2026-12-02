@@ -31,7 +31,7 @@ Rails.application.routes.draw do
     post "host/seats/:power/reissue", to: "reissues#create"
     get "host/seats/:power/qr", to: "reissues#qr", as: :game_seat_qr
 
-    # Stepping into another seat (spec 026). The confirmation and the record carry the phase number, as the reveal does (D9).
+    # Stepping into another seat (spec 026). The confirmation and the record carry the phase number, as the reveal does.
     get "host/seats/:power/phases/:number/step-in", to: "step_ins#show", as: :game_step_in, constraints: { number: %r{[^/]+} }
     post "host/seats/:power/phases/:number/step-in", to: "step_ins#create", as: nil, constraints: { number: %r{[^/]+} }
     delete "host/seats/:power/step-in", to: "step_ins#destroy", as: :game_leave_step_in
@@ -108,7 +108,7 @@ Rails.application.routes.draw do
     post "passkeys", to: "passkeys#create", as: :account_passkeys, defaults: { format: :json }
     get "passkeys/:id/remove", to: "passkeys#remove", as: :remove_account_passkey, constraints: { id: /\d+/ }
     delete "passkeys/:id", to: "passkeys#destroy", as: :account_passkey, constraints: { id: /\d+/ }
-    # Releasing a claimed seat (spec 044 D9): a seat is named by its game's public id, which is unique for an account (D8).
+    # Releasing a claimed seat (spec 044 D9): a seat is named by its game's public id, which is unique for an account.
     get "seats/:public_id/release", to: "seat_releases#show", as: :release_account_seat, constraints: { public_id: %r{[^/]+} }
     delete "seats/:public_id", to: "seat_releases#destroy", as: :account_seat, constraints: { public_id: %r{[^/]+} }
   end

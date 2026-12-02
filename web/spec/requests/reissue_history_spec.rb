@@ -29,7 +29,7 @@ RSpec.describe "The reissue history", type: :request do
     page.at_css(".qr-card__link").text[/token=(.+)\z/, 1]
   end
 
-  it "shows France's reissue on the history page, under the open phase's title, with the time and no order (AC-10.1)" do
+  it "shows France's reissue on the history page, under the open phase's title, with the time and no order" do
     france.save_orders!(game.current_phase, { "par" => json_of(rules_order(:hold, :france, :par)) }, submit: true)
     travel_to(Time.utc(2026, 11, 26, 20, 40)) { reissue("france") }
     open_history_page
@@ -42,7 +42,7 @@ RSpec.describe "The reissue history", type: :request do
     expect(history.text).not_to match(/\bHold\b|\bPAR\b|ordered|Submitted|\d of \d|token/)
   end
 
-  it "carries no token or link of the reissue in the history (AC-10.6)" do
+  it "carries no token or link of the reissue in the history" do
     token = reissue_and_read_token("france")
     open_history_page
 
@@ -51,7 +51,7 @@ RSpec.describe "The reissue history", type: :request do
     expect(host.response.body).not_to include(token)
   end
 
-  it "lists a step-in and reissues together in time order, and keeps an earlier phase's rows after its reveal (AC-10.4)" do
+  it "lists a step-in and reissues together in time order, and keeps an earlier phase's rows after its reveal" do
     game.take_seat!("england")
     first_title = game.current_phase.title
     travel_to(Time.utc(2026, 11, 26, 20, 30)) { host.post "/games/#{id}/host/seats/england/phases/1/step-in" }
@@ -67,7 +67,7 @@ RSpec.describe "The reissue history", type: :request do
     expect(history.css("[data-event-log] > li").map { |row| reading_text(row) }).to eq([ "The host reissued England's seat at 10:00 PM UTC." ])
   end
 
-  it "reads with the table's time zone (AC-6.5)" do
+  it "reads with the table's time zone" do
     travel_to(Time.utc(2026, 11, 26, 20, 40)) { reissue("france") }
     original = ENV["TRUCEBEARER_TIME_ZONE"]
     begin
@@ -80,14 +80,14 @@ RSpec.describe "The reissue history", type: :request do
     expect(history.text).to include("3:40 PM EST")
   end
 
-  it "says so when nothing has happened (AC-6.4)" do
+  it "says so when nothing has happened" do
     open_history_page
 
     expect(page.at_css("[data-history]").text).to include("No phase has been revealed yet.")
     expect(page.css("[data-history] li")).to be_empty
   end
 
-  it "writes no row for a reissue that is refused (AC-10.2)" do
+  it "writes no row for a reissue that is refused" do
     stranger = open_session
     stranger.post "/games/#{id}/host/seats/france/reissue"
     france_phone = open_session
@@ -99,7 +99,7 @@ RSpec.describe "The reissue history", type: :request do
     expect(Reissue.count).to eq(0)
   end
 
-  it "adds nothing to any seat's own pages, and shows the history only to the host (AC-10.8)" do
+  it "adds nothing to any seat's own pages, and shows the history only to the host" do
     england_token = game.take_seat!("england").last
     france_token = reissue_and_read_token("france")
     phones = [ france_token, england_token ].map do |token|

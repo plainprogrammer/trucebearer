@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 026 Story 7 (D5): a reissued seat link opened on a browser signed in as the host account is a step-in, never a quiet takeover.
+# Spec 026 Story 7: a reissued seat link opened on a browser signed in as the host account is a step-in, never a quiet takeover.
 RSpec.describe "The reissue gap", type: :request do
   include RulesHelpers
 
@@ -31,7 +31,7 @@ RSpec.describe "The reissue gap", type: :request do
 
   before { france.save_orders!(game.current_phase, { "par" => hold(:france, :par) }) }
 
-  it "sends the host to France's confirmation and stores no seat cookie, the host's own seat cookie untouched (AC-7.1)" do
+  it "sends the host to France's confirmation and stores no seat cookie, the host's own seat cookie untouched" do
     link = reissue("france")
     own_seat_cookie = host.cookies["seat_#{id}"]
 
@@ -49,7 +49,7 @@ RSpec.describe "The reissue gap", type: :request do
     expect(host.response.body).not_to include("Hold")
   end
 
-  it "is an ordinary step-in once confirmed, and the new token is stored nowhere (AC-7.2)" do
+  it "is an ordinary step-in once confirmed, and the new token is stored nowhere" do
     link = reissue("france")
     token = link[/token=([^&]+)/, 1]
     host.get link
@@ -62,7 +62,7 @@ RSpec.describe "The reissue gap", type: :request do
     expect(page.at_css(".banner--warning").text).to include("Acting as France")
   end
 
-  it "sets the seat cookie as before when the host reopens their own reissued seat (AC-7.3)" do
+  it "sets the seat cookie as before when the host reopens their own reissued seat" do
     link = reissue("germany")
     before = host.cookies["seat_#{id}"]
 
@@ -75,7 +75,7 @@ RSpec.describe "The reissue gap", type: :request do
     expect(StepIn.count).to eq(0)
   end
 
-  it "makes a phone that is not signed in as the host the seat's new holder, as before (AC-7.4)" do
+  it "makes a phone that is not signed in as the host the seat's new holder, as before" do
     link = reissue("france")
     phone = open_session
 
@@ -86,7 +86,7 @@ RSpec.describe "The reissue gap", type: :request do
     expect(StepIn.count).to eq(0)
   end
 
-  describe "a browser signed in as the host that holds another seat's cookie (AC-7.5)" do
+  describe "a browser signed in as the host that holds another seat's cookie" do
     let(:browser) do
       open_session.tap do |session|
         session.get "/games/#{id}/seat-link", params: { token: france_and_token.last }
@@ -125,7 +125,7 @@ RSpec.describe "The reissue gap", type: :request do
     end
   end
 
-  it "answers a wrong, old or malformed token the same signed in as the host and signed out (AC-7.6)" do
+  it "answers a wrong, old or malformed token the same signed in as the host and signed out" do
     reissue("france")
     old = france_and_token.last # dead since the reissue
     [ old, Token.generate, "x" ].each do |token|
@@ -140,7 +140,7 @@ RSpec.describe "The reissue gap", type: :request do
     end
   end
 
-  it "tells the host on the reissue page that opening the link on their own phone is stepping in (AC-7.7)" do
+  it "tells the host on the reissue page that opening the link on their own phone is stepping in" do
     host.get "/games/#{id}/host/seats/france/reissue"
 
     text = page.at_css(".confirm").text.squish
@@ -148,7 +148,7 @@ RSpec.describe "The reissue gap", type: :request do
     expect(text).to include("counts as stepping into this seat")
   end
 
-  describe "a host browser with no seat of its own (AC-3.9)" do
+  describe "a host browser with no seat of its own" do
     it "lands on the host page after Leave and from the submit bar's own-seat link" do
       second_phone = sign_in_session(created.account).first
       second_phone.post confirmation
@@ -161,7 +161,7 @@ RSpec.describe "The reissue gap", type: :request do
     end
   end
 
-  describe "the host page's way in (AC-1.6)" do
+  describe "the host page's way in" do
     it "lists each power but the host's own, linking to its confirmation, with no order, count or submitted state" do
       france.save_orders!(game.current_phase, {}, submit: true)
       host.get "/games/#{id}/host"

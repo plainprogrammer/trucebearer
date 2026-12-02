@@ -34,24 +34,24 @@ RSpec.describe "Forgery protection", type: :request do
     expect(state).to eq(before)
   end
 
-  it "refuses a new game without a token (AC-11.1)" do
+  it "refuses a new game without a token" do
     post_without_token "/games", passphrase: GameFlow::PASSPHRASE, power: "france"
   end
 
-  it "refuses a code lookup without a token (AC-11.1)" do
+  it "refuses a code lookup without a token" do
     post_without_token "/join", code: game.join_code
   end
 
-  it "refuses taking a power without a token (AC-11.1)" do
+  it "refuses taking a power without a token" do
     post_without_token "/join/#{game.join_code}/seat", power: "france"
   end
 
-  it "refuses closing joining without a token (AC-11.1)" do
+  it "refuses closing joining without a token" do
     post_without_token "/games/#{id}/host/close"
     expect(game.reload.joining_closed_at).to be_nil
   end
 
-  it "refuses reissuing a seat without a token (AC-11.1)" do
+  it "refuses reissuing a seat without a token" do
     post_without_token "/games/#{id}/host/seats/england/reissue"
   end
 

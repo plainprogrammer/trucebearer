@@ -21,7 +21,7 @@ RSpec.describe "The step-in screens", type: :system do
     expect(small).to be_empty, "#{label}: controls under 44 by 44: #{small.join(', ')}"
   end
 
-  it "walks the host into France's seat and out again, and shows France its notice (AC-9.1, AC-9.2)" do
+  it "walks the host into France's seat and out again, and shows France its notice" do
     started = Game.start!(host: host_account, power: "germany")
     game = started.game
     id = game.public_id
@@ -75,7 +75,7 @@ RSpec.describe "The step-in screens", type: :system do
     end
   end
 
-  it "shows the history page with a step-in, a reissue, board changes and a reveal at 360 pixels, and no History on the host page (AC-9.1; spec 026 AC-11.8)" do
+  it "shows the history page with a step-in, a reissue, board changes and a reveal at 360 pixels, and no History on the host page (spec 026 AC-11.8)" do
     started = Game.start!(host: host_account, power: "germany")
     game = started.game
     id = game.public_id

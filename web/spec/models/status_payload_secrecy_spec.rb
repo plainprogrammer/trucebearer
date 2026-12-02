@@ -123,12 +123,12 @@ RSpec.describe "The status payload", type: :channel do
     found
   end
 
-  it "has the same payloads, in the same count and order, whatever the orders are (AC-3.2)" do
+  it "has the same payloads, in the same count and order, whatever the orders are" do
     expect(quiet.size).to eq(6) # a join sends a snapshot too
     expect(busy).to eq(quiet)
   end
 
-  it "matches an exact allowlist of elements, attributes and text (AC-3.1)" do
+  it "matches an exact allowlist of elements, attributes and text" do
     (quiet + busy + catch_ups).each { |payload| expect(violations(payload)).to be_empty }
   end
 
@@ -152,13 +152,13 @@ RSpec.describe "The status payload", type: :channel do
     expect(seen.uniq).to include("Absent", "Not submitted", "Submitted") # the games above have six powers nobody holds
   end
 
-  it "sends a subscriber, byte for byte, the latest broadcast for the same state, and the same in both games (AC-9.3)" do
+  it "sends a subscriber, byte for byte, the latest broadcast for the same state, and the same in both games" do
     expect(quiet_run[:catch_ups].size).to eq(6)
     (quiet_run[:catch_ups] + busy_run[:catch_ups]).each { |sent, latest| expect(sent).to eq(latest) }
     expect(busy_run[:catch_ups].map(&:first)).to eq(quiet_run[:catch_ups].map(&:first))
   end
 
-  it "broadcasts nothing when a subscriber arrives (AC-9.3)" do
+  it "broadcasts nothing when a subscriber arrives" do
     game = Game.start!(host: host_account, power: "england").game
     stream = "seat_status:#{game.public_id}"
     expect(ActionCable.server).not_to receive(:broadcast)
@@ -166,7 +166,7 @@ RSpec.describe "The status payload", type: :channel do
     expect { catch_up(game) }.not_to(change { ActionCable.server.pubsub.broadcasts(stream).size })
   end
 
-  it "has no province, order word, count, phase title or game id in its text, and no digit anywhere (AC-3.4)" do
+  it "has no province, order word, count, phase title or game id in its text, and no digit anywhere" do
     named = %w[lon nth eng edi lvp par bur yor] # every province the orders above name, by abbreviation
     provinces = named + named.map { |id| RulesEngine.province_name(id) }
     words = [ "Move", "Hold", "Support", "Convoy", "by convoy", "ordered", "units", "Spring", "Fall", "Movement" ]

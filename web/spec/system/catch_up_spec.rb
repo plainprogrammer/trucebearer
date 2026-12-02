@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# Spec 024 Story 9 (AC-9.6): a phone whose socket was cut off while the state changed is caught up when the socket comes back.
+# Spec 024 Story 9: a phone whose socket was cut off while the state changed is caught up when the socket comes back.
 # England's browser is the page under test. The consumer is closed and reopened from the test alone, so no hook is added to the app's
 # JavaScript; what changes in the meantime is changed on the server side (France's submit through the model, the reveal through the
 # host's own confirmation page in a second session). The test cable adapter delivers inside this process.
@@ -62,7 +62,7 @@ RSpec.describe "Catching up after a disconnect", type: :system do
     end
   end
 
-  it "shows a seat page what changed while its socket was closed, without a reload (AC-9.6)" do
+  it "shows a seat page what changed while its socket was closed, without a reload" do
     with_viewport(360) do
       open_seat_page
       disconnect
@@ -76,7 +76,7 @@ RSpec.describe "Catching up after a disconnect", type: :system do
     end
   end
 
-  it "is sent a snapshot on reconnecting that changes nothing when nothing was missed (AC-9.6)" do
+  it "is sent a snapshot on reconnecting that changes nothing when nothing was missed" do
     france.save_orders!(game.current_phase, {}, submit: true)
     with_viewport(360) do
       open_seat_page
@@ -90,7 +90,7 @@ RSpec.describe "Catching up after a disconnect", type: :system do
     end
   end
 
-  it "redraws a page for the next phase, with the results, when the reveal happened while its socket was closed (AC-9.6)" do
+  it "redraws a page for the next phase, with the results, when the reveal happened while its socket was closed" do
     with_viewport(360) do
       open_seat_page
       first_title = find(".phase-header__title").text

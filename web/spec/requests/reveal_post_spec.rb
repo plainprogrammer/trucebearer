@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# To 6 over HTTP: the host reveals, a repeat does nothing, a failure changes nothing, and a late save is refused.
+# Over HTTP: the host reveals, a repeat does nothing, a failure changes nothing, and a late save is refused.
 RSpec.describe "Revealing a phase", type: :request do
   include RulesHelpers
 
@@ -18,7 +18,7 @@ RSpec.describe "Revealing a phase", type: :request do
 
   def stranger_page?(response) = response.status == 404 && response.body.include?("We can't find that page.")
 
-  describe "who may reveal (AC-4.4)" do
+  describe "who may reveal" do
     it "gives the stranger response, and changes nothing, to a seat phone that is not signed in as the host, to no cookie, and to another game's host" do
       other = create_game(power: "france")
 
@@ -39,7 +39,7 @@ RSpec.describe "Revealing a phase", type: :request do
     end
   end
 
-  describe "the reveal (AC-4.5)" do
+  describe "the reveal" do
     it "locks, adjudicates and opens the next phase, and the host page says what happened" do
       england.save_orders!(game.current_phase, { "lon" => json_of(move(:england, :lon, :nth)) }, submit: true)
 
@@ -57,7 +57,7 @@ RSpec.describe "Revealing a phase", type: :request do
       expect(page.at_css("[data-timeline]").text).to include("Spring 1901 · Movement")
     end
 
-    it "reveals while joining is still open (AC-4.13)" do
+    it "reveals while joining is still open" do
       expect(game).to be_open
 
       host.post reveal_path
@@ -66,7 +66,7 @@ RSpec.describe "Revealing a phase", type: :request do
     end
   end
 
-  describe "a repeat (AC-4.8)" do
+  describe "a repeat" do
     it "adjudicates once however often the button is pressed, and says so the second time" do
       allow(RulesEngine).to receive(:adjudicate).and_call_original
 
@@ -80,7 +80,7 @@ RSpec.describe "Revealing a phase", type: :request do
       expect(page.css(".banner--info").map(&:text)).to eq([ "That phase was already revealed." ])
     end
 
-    it "does not reveal the next phase when the old page is sent again (D7)" do
+    it "does not reveal the next phase when the old page is sent again" do
       host.post reveal_path
       host.post reveal_path
       host.post reveal_path
@@ -90,7 +90,7 @@ RSpec.describe "Revealing a phase", type: :request do
     end
   end
 
-  describe "when it fails (AC-4.10)" do
+  describe "when it fails" do
     it "answers 422 without the error's message, logs the class and no message, and changes nothing" do
       allow(RulesEngine).to receive(:adjudicate).and_raise(RulesEngine::InvalidInput, "secret order text")
       log = StringIO.new
@@ -110,7 +110,7 @@ RSpec.describe "Revealing a phase", type: :request do
       Rails.logger.stop_broadcasting_to(captured)
     end
 
-    it "answers 422 the same way when the next phase cannot be worked out (AC-5.6)" do
+    it "answers 422 the same way when the next phase cannot be worked out" do
       allow(RulesEngine).to receive(:next_phase).and_raise(RulesEngine::InvalidInput, "secret position text")
 
       host.post reveal_path
@@ -156,7 +156,7 @@ RSpec.describe "Revealing a phase", type: :request do
 
   # Amends this: the host can take back the latest reveal, one phase at a time, through one confirmation and one POST. Nothing
   # else reopens, undoes or deletes a phase.
-  describe "no undo (AC-4.12)" do
+  describe "no undo" do
     it "has no route that undoes or deletes a phase, and one host-only route that reopens the latest revealed phase" do
       routes = Rails.application.routes.routes.map { |route| [ route.verb, route.path.spec.to_s.sub("(.:format)", "") ] }
       phase_routes = routes.select { |_, path| path.include?("phases") }
@@ -191,7 +191,7 @@ RSpec.describe "Revealing a phase", type: :request do
     end
   end
 
-  describe "a save after the reveal (AC-6.1 to AC-6.3)" do
+  describe "a save after the reveal" do
     it "is refused with 409 and the sentence, and nothing lands in the next phase" do
       england_phone = created.session
       england_phone.get "/games/#{id}/phases/1/orders" # the page is open on the phone
@@ -210,7 +210,7 @@ RSpec.describe "Revealing a phase", type: :request do
     end
   end
 
-  describe "dislodged units (AC-5.4)" do
+  describe "dislodged units" do
     # A real dislodgement: Germany's supported attack on France's holding army in Burgundy (spec 029 AC-2.1).
     def save_dislodging_orders(phase = game.current_phase)
       phase.update_columns(position: rules_position(units: [ %i[germany army mun], %i[germany army ruh], %i[france army bur] ]))

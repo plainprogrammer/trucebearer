@@ -12,7 +12,7 @@ RSpec.describe "Real results (spec 029 D4)", type: :request do
 
   def tags(page, power, province) = page.css(".result-group[data-power=#{power}] .result-row[data-province=#{province}] .outcome-tag").map(&:text)
 
-  describe "DATC 6.D.9: a dislodged holder and an unmatched support (AC-4.1)" do
+  describe "DATC 6.D.9: a dislodged holder and an unmatched support" do
     let(:created) { create_game(power: "italy") }
     let(:game) { created.game }
     let(:id) { game.public_id }
@@ -45,7 +45,7 @@ RSpec.describe "Real results (spec 029 D4)", type: :request do
     end
   end
 
-  describe "DATC 6.F.14: the simplest convoy paradox (AC-4.2)" do
+  describe "DATC 6.F.14: the simplest convoy paradox" do
     let(:created) { create_game(power: "england") }
     let(:game) { created.game }
     let(:id) { game.public_id }

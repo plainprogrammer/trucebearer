@@ -33,7 +33,7 @@ RSpec.describe "Reopening a phase on every phone", type: :system do
     end
   end
 
-  it "moves a seat page, an order screen of the next phase and a picker step to the seat page with the notice (AC-3.4)" do
+  it "moves a seat page, an order screen of the next phase and a picker step to the seat page with the notice" do
     with_viewport(360) do
       visit "/games/#{id}/seat-link?token=#{england.last}"
       visit "/games/#{id}/phases/2/orders"
@@ -66,7 +66,7 @@ RSpec.describe "Reopening a phase on every phone", type: :system do
     end
   end
 
-  it "takes a phone from the results to the notice and back to the results with the change marked, without a reload (AC-8.2)" do
+  it "takes a phone from the results to the notice and back to the results with the change marked, without a reload" do
     with_viewport(360) do
       visit "/games/#{id}/seat-link?token=#{france.last}"
       visit "/games/#{id}"

@@ -17,7 +17,7 @@ RSpec.describe "Creating a game", type: :request do
 
   def game_cookie_lines(response) = cookie_lines(response).grep(/\A(?:host|seat)_/)
 
-  describe "with no passphrase set and a signed-in account (AC-1.1, AC-2.2, AC-2.3)" do
+  describe "with no passphrase set and a signed-in account" do
     it "makes a game hosted by the account, with the host's own seat cookie and no host cookie" do
       expect { phone.post "/games", params: { power: "england" } }
         .to change(Game, :count).by(1).and change(Seat, :count).by(1)
@@ -71,7 +71,7 @@ RSpec.describe "Creating a game", type: :request do
     end
   end
 
-  describe "a signed-out browser (AC-1.2)" do
+  describe "a signed-out browser" do
     [ [ nil, "no passphrase set" ], [ "open sesame", "a passphrase set" ] ].each do |setting, label|
       context "with #{label}" do
         before { with_passphrase_set(setting) if setting }
@@ -96,7 +96,7 @@ RSpec.describe "Creating a game", type: :request do
     end
   end
 
-  describe "a game made by an account (AC-1.3)" do
+  describe "a game made by an account" do
     it "has no host token, and the old link is a stranger's 404 but the host's redirect" do
       phone.post "/games", params: { power: "england" }
       game = Game.last
@@ -116,7 +116,7 @@ RSpec.describe "Creating a game", type: :request do
     end
   end
 
-  describe "the passphrase, when it is set (AC-2.1, AC-2.4)" do
+  describe "the passphrase, when it is set" do
     before { with_passphrase_set }
 
     it "shows the field on the new-game page and never puts a value in it" do
@@ -173,7 +173,7 @@ RSpec.describe "Creating a game", type: :request do
     end
   end
 
-  describe "a power that is not one of the seven (AC-1.4)" do
+  describe "a power that is not one of the seven" do
     [ "", nil, "narnia" ].each do |power|
       it "refuses #{power.inspect} and creates nothing" do
         expect { phone.post "/games", params: { power: power }.compact }.not_to change { [ Game.count, Seat.count ] }

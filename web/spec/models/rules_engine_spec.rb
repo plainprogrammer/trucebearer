@@ -6,24 +6,24 @@ RSpec.describe RulesEngine do
 
   let(:start) { RulesEngine.starting_position }
 
-  it "gives the classic starting position, with 22 units (AC-2.1)" do
+  it "gives the classic starting position, with 22 units" do
     expect([ start.map, start.season, start.year, start.phase ]).to eq([ "classic", :spring, 1901, :movement ])
     expect(start.units.size).to eq(22)
   end
 
-  it "checks England's hold in London as legal (AC-2.2)" do
+  it "checks England's hold in London as legal" do
     order = RulesEngine.load_order({ "format" => 1, "type" => "hold", "power" => "england", "at" => "lon" })
     result = RulesEngine.check(start, order)
     expect(result.legal).to be(true)
     expect(result.reasons).to eq([])
   end
 
-  it "gives a reason for an illegal order (AC-2.3)" do
+  it "gives a reason for an illegal order" do
     result = RulesEngine.check(start, rules_order(:hold, :france, :lon))
     expect([ result.legal, result.reasons ]).to eq([ false, [ :foreign_unit ] ])
   end
 
-  it "lists legal orders starting with the hold, and every one passes check (AC-2.4)" do
+  it "lists legal orders starting with the hold, and every one passes check" do
     fleet = start.units.find { |u| u.location.province == :lon }
     orders = RulesEngine.legal_orders(start, fleet)
     expect(orders.first).to eq(rules_order(:hold, :england, :lon))
@@ -55,7 +55,7 @@ RSpec.describe RulesEngine do
         .map { |h| { "format" => 1 }.merge(h) }
     end
 
-    it "round-trips each kind through JSON (AC-2.5)" do
+    it "round-trips each kind through JSON" do
       order_hashes.each do |h|
         order = RulesEngine.load_order(JSON.parse(JSON.generate(h)))
         expect(order.to_h).to eq(h)
@@ -95,7 +95,7 @@ RSpec.describe RulesEngine do
       expect(RulesEngine.load_check_result(nil)).to be_nil
     end
 
-    it "raises InvalidInput, naming the offending key or value, for a bad hash (AC-2.6)" do
+    it "raises InvalidInput, naming the offending key or value, for a bad hash" do
       good = start.to_h
       hold = order_hashes.first
       verdict = RulesEngine.check(start, rules_order(:hold, :england, :lon)).to_h

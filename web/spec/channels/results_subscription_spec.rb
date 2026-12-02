@@ -9,7 +9,7 @@ RSpec.describe ResultsChannel, type: :channel do
 
   before { stub_connection }
 
-  it "streams from the game's results stream and transmits nothing for an open phase (AC-9.4)" do
+  it "streams from the game's results stream and transmits nothing for an open phase" do
     subscribe(signed_stream_name: signed(:results, game.public_id, 1))
 
     expect(subscription).to be_confirmed
@@ -17,7 +17,7 @@ RSpec.describe ResultsChannel, type: :channel do
     expect(transmissions).to be_empty
   end
 
-  it "transmits the reveal's own refresh to a page drawn for a phase that has been revealed since, and nothing for the open phase (AC-9.4)" do
+  it "transmits the reveal's own refresh to a page drawn for a phase that has been revealed since, and nothing for the open phase" do
     game.current_phase.reveal!
     broadcast = JSON.parse(ActionCable.server.pubsub.broadcasts("results:#{game.public_id}").last)
     subscribe(signed_stream_name: signed(:results, game.public_id, 1))
@@ -30,7 +30,7 @@ RSpec.describe ResultsChannel, type: :channel do
     expect(transmissions.size).to eq(1)
   end
 
-  it "is the same message a reveal broadcasts: one element with the one attribute action (AC-9.4)" do
+  it "is the same message a reveal broadcasts: one element with the one attribute action" do
     expect(game.results_refresh_message).to eq(%(<turbo-stream action="refresh"></turbo-stream>))
     expect(Nokogiri::HTML5.fragment(game.results_refresh_message).children.first.attributes.keys).to eq([ "action" ])
   end
@@ -46,7 +46,7 @@ RSpec.describe ResultsChannel, type: :channel do
     "a game that does not exist" => ->(_g) { [ :results, "AAAAAAAAAAAA", 1 ] },
     "an id with a suffix" => ->(g) { [ :results, "#{g.public_id}x", 1 ] }
   }.each do |label, streamables|
-    it "rejects a verified name with #{label}, and transmits nothing (AC-9.2)" do
+    it "rejects a verified name with #{label}, and transmits nothing" do
       game.current_phase.reveal! # so that a loose reading of the name would find a revealed phase to refresh
       subscribe(signed_stream_name: signed(*streamables.call(game)))
 
@@ -68,7 +68,7 @@ RSpec.describe ResultsChannel, type: :channel do
     end
   end
 
-  it "rejects an unsigned name, another key's name, no name, a trailing newline and values that are not strings (AC-9.2)" do
+  it "rejects an unsigned name, another key's name, no name, a trailing newline and values that are not strings" do
     forged = ActiveSupport::MessageVerifier.new("another key", serializer: JSON).generate("results:#{game.public_id}:1")
     [ "results:#{game.public_id}:1", forged, nil ].each do |name|
       name ? subscribe(signed_stream_name: name) : subscribe

@@ -20,7 +20,7 @@ RSpec.describe "The order screen", type: :request do
   # The unit icon's tag holds the power's initial as text, so rows are read from their body.
   def rows = page.css(".unit-row__body").map { |row| row.text.squish }
 
-  it "lists England's three units with 'holds', and the submit bar says '0 of 3 ordered' (AC-1.1)" do
+  it "lists England's three units with 'holds', and the submit bar says '0 of 3 ordered'" do
     phone.get path
 
     expect(phone.response).to have_http_status(:ok)
@@ -29,7 +29,7 @@ RSpec.describe "The order screen", type: :request do
     expect(page.at_css(".save-status__rest").text).to eq("Saved")
   end
 
-  it "reads a stored order in words, counts a hold, and links each row to its step 1 (AC-1.2, AC-1.3, AC-1.4)" do
+  it "reads a stored order in words, counts a hold, and links each row to its step 1" do
     england.save_orders!(phase, { "lon" => json_of(move(:england, :lon, :nth)), "lvp" => json_of(rules_order(:hold, :england, :lvp)) })
     phone.get path
 
@@ -40,7 +40,7 @@ RSpec.describe "The order screen", type: :request do
     expect(page.text).not_to include("units ordered")
   end
 
-  it "says Not submitted with the Submit button, then Submitted without it, and a changed order brings the button back (AC-4.1 to AC-4.4)" do
+  it "says Not submitted with the Submit button, then Submitted without it, and a changed order brings the button back" do
     phone.get path
     expect(page.at_css(".submit-bar__state").text).to eq("Not submitted")
     phone.put path, params: { submit: "1" } # 0 orders may submit
@@ -54,10 +54,10 @@ RSpec.describe "The order screen", type: :request do
     phone.follow_redirect!
     expect(page.at_css(".submit-bar__state").text).to eq("Not submitted")
     expect(page.at_css(".submit-bar button").text.squish).to eq("Submit orders 1 of 3 ordered")
-    expect(page.css(".banner")).to be_empty # no "Orders saved." banner (D4)
+    expect(page.css(".banner")).to be_empty # no "Orders saved." banner
   end
 
-  it "reads Not saved on the answer to a refused save, and stays on the screen (AC-1.8, AC-3.2, AC-4.5)" do
+  it "reads Not saved on the answer to a refused save, and stays on the screen" do
     phone.put path, params: { orders: { "lon" => json_of(move(:england, :lon, :bel)) } }
 
     expect(phone.response).to have_http_status(:unprocessable_content)
@@ -66,7 +66,7 @@ RSpec.describe "The order screen", type: :request do
     expect(page.css(".unit-row").size).to eq(3)
   end
 
-  it "reads plainly for a fleet's move and an army's walkable move, and marks a convoy-only one (AC-1.9)" do
+  it "reads plainly for a fleet's move and an army's walkable move, and marks a convoy-only one" do
     game.current_phase.update_columns(position: rules_position(units: [ [ :england, :army, :lon ], [ :england, :fleet, :nth ] ]))
     england.save_orders!(phase.reload, { "lon" => json_of(move(:england, :lon, :nwy)), "nth" => json_of(move(:england, :nth, :nwy)) })
     phone.get path
@@ -74,7 +74,7 @@ RSpec.describe "The order screen", type: :request do
     expect(rows).to eq([ "Army in London (LON) Move to Norway (NWY), needs a convoy", "Fleet in North Sea (NTH) Move to Norway (NWY)" ])
   end
 
-  it "answers a stranger, the host account without a seat cookie, and another game's seat with the stranger response (AC-1.7)" do
+  it "answers a stranger, the host account without a seat cookie, and another game's seat with the stranger response" do
     host_only = sign_in_session(created.account).first
     sessions = { "no cookie" => open_session, "the host account without a seat cookie" => host_only, "another game's seat" => create_game.session }
     sessions.each do |name, session|
@@ -83,7 +83,7 @@ RSpec.describe "The order screen", type: :request do
     end
   end
 
-  it "walks one order from the list with only the page's own links and forms, no script needed (AC-3.5)" do
+  it "walks one order from the list with only the page's own links and forms, no script needed" do
     phone.get path
     phone.get page.at_css("a.unit-row[href$='/lon']")["href"]
     phone.get page.css(".picker a.list__row").find { |a| a.text.squish == "Move" }["href"]
@@ -95,7 +95,7 @@ RSpec.describe "The order screen", type: :request do
     expect(rows[1]).to eq("Fleet in London (LON) Move to North Sea (NTH)")
   end
 
-  it "carries the phase header with the power badge and the no-store headers (AC-1.5)" do
+  it "carries the phase header with the power badge and the no-store headers" do
     phone.get path
     expect(page.at_css(".phase-header .power-badge--england")).to be_present
     expect(phone.response.headers["Cache-Control"]).to include("no-store")

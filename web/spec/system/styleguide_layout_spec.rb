@@ -22,7 +22,7 @@ RSpec.describe "Style guide layout", type: :system do
       end
     end
 
-    it "makes every tappable control at least 44 by 44 pixels at #{width} pixels wide (AC-1.2)" do
+    it "makes every tappable control at least 44 by 44 pixels at #{width} pixels wide" do
       with_viewport(width) do
         visit "/styleguide"
         expect(evaluate_script("window.innerWidth")).to eq(width)
@@ -43,7 +43,7 @@ RSpec.describe "Style guide layout", type: :system do
     end
   end
 
-  it "has no horizontal scroll at 360 pixels wide (AC-1.2)" do
+  it "has no horizontal scroll at 360 pixels wide" do
     with_viewport(360) do
       visit "/styleguide"
       expect(evaluate_script("window.innerWidth")).to eq(360)
@@ -54,7 +54,7 @@ RSpec.describe "Style guide layout", type: :system do
   end
 
   describe "the phase header, banner and confirmation page" do
-    it "sets the phase header in mono capitals with the badge at the end of the row, and nothing scrolls sideways (AC-8.1)" do
+    it "sets the phase header in mono capitals with the badge at the end of the row, and nothing scrolls sideways" do
       with_viewport(360) do
         visit "/styleguide"
         expect(page).to have_css(".phase-header .power-badge")
@@ -88,7 +88,7 @@ RSpec.describe "Style guide layout", type: :system do
       end
     end
 
-    it "gives every confirmation button and link at least 44 by 44 pixels, and draws the banner kinds apart (AC-8.3, 8.2)" do
+    it "gives every confirmation button and link at least 44 by 44 pixels, and draws the banner kinds apart" do
       with_viewport(360) do
         visit "/styleguide"
         expect(page).to have_css(".confirm .button")
@@ -115,7 +115,7 @@ RSpec.describe "Style guide layout", type: :system do
   end
 
   describe "the join code, power tiles and QR card" do
-    it "sets the join code in mono at least as large as the 2xl step, on one line that fits (AC-9.7)" do
+    it "sets the join code in mono at least as large as the 2xl step, on one line that fits" do
       with_viewport(360) do
         visit "/styleguide"
         expect(page).to have_css(".join-code")
@@ -151,7 +151,7 @@ RSpec.describe "Style guide layout", type: :system do
       end
     end
 
-    it "draws a taken tile dashed, white and muted, and an open tile solid (AC-9.3)" do
+    it "draws a taken tile dashed, white and muted, and an open tile solid" do
       with_viewport(360) do
         visit "/styleguide"
         expect(page).to have_css(".power-tile--taken")
@@ -178,7 +178,7 @@ RSpec.describe "Style guide layout", type: :system do
       end
     end
 
-    it "puts each QR code on white, at least 200 pixels wide, with a four-module quiet zone (AC-9.8)" do
+    it "puts each QR code on white, at least 200 pixels wide, with a four-module quiet zone" do
       with_viewport(360) do
         visit "/styleguide"
         expect(page).to have_css(".qr-card .qr-card__code path")
@@ -211,7 +211,7 @@ RSpec.describe "Style guide layout", type: :system do
   end
 
   describe "the action area at the bottom of the screen" do
-    it "stays fixed to the bottom of the viewport as the page scrolls, and the content scrolls clear of it (AC-3.2, AC-3.3, AC-3.10)" do
+    it "stays fixed to the bottom of the viewport as the page scrolls, and the content scrolls clear of it" do
       with_viewport(360) do
         visit "/styleguide"
         expect(evaluate_script("getComputedStyle(document.querySelector('.app-actions')).position")).to eq("sticky")
@@ -232,16 +232,16 @@ RSpec.describe "Style guide layout", type: :system do
           JS
         end
 
-        # The area sits on the bottom edge wherever the page is scrolled to (AC-3.2).
+        # The area sits on the bottom edge wherever the page is scrolled to.
         expect(readings.map { |r| r["gap"] }).to all(be_within(tolerance).of(0))
-        # At the end, the last of the content ends at or above the area (AC-3.3).
+        # At the end, the last of the content ends at or above the area.
         expect(readings.last["clear"]).to be <= tolerance
-        # Once scrolled, the header has gone out of view with the content (AC-3.10).
+        # Once scrolled, the header has gone out of view with the content.
         expect(readings.last["headerTop"]).to be < 0
       end
     end
 
-    it "does not cover the control that has the focus (AC-3.6)" do
+    it "does not cover the control that has the focus" do
       with_viewport(360) do
         visit "/styleguide"
 

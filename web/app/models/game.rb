@@ -161,10 +161,9 @@ class Game < ApplicationRecord
 
   # Tells every open seat page and host page which seats have submitted. One snapshot of the seven states, rendered from
   # Phase#seat_statuses and nothing else, on a stream of its own that only the seat and host pages subscribe to (spec 024
-  # D1, D2, D4). The message is built by seat_status_message, which SeatStatusChannel also sends to a subscriber as it arrives
-  # (D10), so a broadcast and a catch-up cannot differ. With broadcast_results_refresh below, it is one of the only two places the
+  # D1, D2, D4). The message is built by seat_status_message, which SeatStatusChannel also sends to a subscriber as it arrives, so a broadcast and a catch-up cannot differ. With broadcast_results_refresh below, it is one of the only two places the
   # app sends to the cable; spec/models/status_broadcast_scan_spec.rb enforces that. The render is outside the rescue so a broken
-  # template raises everywhere; the cable call is inside it so a stored save is never answered with an error (D7).
+  # template raises everywhere; the cable call is inside it so a stored save is never answered with an error.
   def broadcast_seat_status
     message = seat_status_message
     return unless message # an over game has no open phase and no list to update
@@ -380,7 +379,7 @@ class Game < ApplicationRecord
   # position through RulesEngine, refuses a change that changes nothing, stores the position, clears every seat's orders when the edit
   # clears them (units moved; in an adjustment phase an owner edit too, docs/behavior/orders.md, "What a seat has to do"), and writes the record, all in one transaction.
   # Returns the new PositionEdit row. The status stream hears of it after the commit when a submitted state was withdrawn, as for a
-  # reissue (spec 024 D3), and after every edit of a retreat or adjustment phase, whose duties are read from the position (D16).
+  # reissue (spec 024 D3), and after every edit of a retreat or adjustment phase, whose duties are read from the position.
   def edit_position!(number, intent)
     withdrew = false
     duties_move = false

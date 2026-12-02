@@ -7,7 +7,7 @@ RSpec.describe OutcomeHelper, type: :helper do
       %w[void held no_route bounced succeeded unmatched cut disrupted given disbanded ignored dislodged])
   end
 
-  it "words each one (AC-1.4)" do
+  it "words each one" do
     words = { "succeeded" => "Succeeded", "bounced" => "Bounced", "no_route" => "No route", "held" => "Held", "given" => "Given",
               "cut" => "Support cut", "unmatched" => "Not used", "disrupted" => "Convoy disrupted",
               "void" => "Not a legal order", "disbanded" => "Disbanded", "ignored" => "Not carried out", "dislodged" => "Dislodged" }
