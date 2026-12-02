@@ -22,7 +22,7 @@ module DatcReportTools
     LABELS = { preferred: "Preferred", paradox: "Preferred, paradox rule", departure: "Departure",
                not_encoded: "Not encoded" }.freeze
 
-    # The facts no fixture holds (FR-3), in the gem's own words.
+    # The facts no fixture holds (see docs/testing.md, "The DATC compliance report"), in the gem's own words.
     SECTIONS = {
       "6.A" => "legality of single orders and simple moves",
       "6.B" => "fleets, coasts and split-coast provinces",
@@ -101,8 +101,8 @@ module DatcReportTools
         - [`ruleset.md`](ruleset.md#choices): every choice the engine makes, keyed by DATC section.
         - [Departures from preferred results](ruleset.md#departures-from-preferred-results).
         - The contract: [DATC scope](interface.md#datc-scope), [for retreats](interface.md#datc-scope-for-retreats) and [for adjustments](interface.md#datc-scope-for-adjustments).
-        - The specs that encoded the cases: [005 movement phase](specs/005-movement-phase-interface/spec.md), [014 adjudication](specs/014-adjudicate-movement/spec.md), [015 convoys](specs/015-convoys/spec.md), [036 retreats](specs/036-retreats/spec.md), [037 adjustments](specs/037-adjustments/spec.md), [039 convoy paradoxes](specs/039-convoy-paradoxes/spec.md). [038 next phase](specs/038-next-phase/spec.md) has no DATC cases; its choices are in `ruleset.md`.
-        - This report: [040](specs/040-datc-report/spec.md).
+        - How the fixtures are written and how this report is generated and checked: [`testing.md`](testing.md#datc-fixtures) and [the report's rules](testing.md#the-datc-compliance-report).
+        - How the engine decides, convoy paradoxes included: [`algorithm.md`](algorithm.md).
       MARKDOWN
     end
 

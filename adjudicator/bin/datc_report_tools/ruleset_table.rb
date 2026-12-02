@@ -27,7 +27,7 @@ module DatcReportTools
 
     def rows_citing(case_id) = rows.select { |row| self.class.cases_named(row.section).include?(case_id) }
 
-    # The row that records the paradox rule: found by its question, not by its position (FR-3).
+    # The row that records the paradox rule: found by its question, not by its position, so the citation survives a reordering of the table.
     def paradox_row
       found = rows_with_section("4.A.2").select { |row| row.question.include?("convoy paradox") }
       unless found.size == 1
