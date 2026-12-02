@@ -794,4 +794,21 @@
       transition: none;
     }
   }
+
+  /* ---- Long press: no text selection; no link preview or menu on cards and rows ---- */
+  .button,
+  button.power-tile,
+  .choice,
+  .segmented__label,
+  a.list__row,
+  button.list__row,
+  a.game-card {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  a.list__row,
+  a.game-card {
+    -webkit-touch-callout: none;
+  }
 }
