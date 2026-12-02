@@ -14,7 +14,8 @@ Each part of this repository carries its own LICENSE file.
   Root files                             AGPL-3.0-or-later
   adjudicator/ (trucebearer-adjudicator) AGPL-3.0-or-later, with one
                                          file excepted (see below)
-  Native app shells (when they exist)    MPL-2.0
+  mobile/ (the native app shells)        MPL-2.0, with two kinds of file
+                                         excepted (see below)
   assets/ (artwork, icons, the brand     CC BY-SA 4.0
     package, the logo and wordmark,
     and the base maps with their
@@ -60,6 +61,17 @@ under the MIT License. The license text is beside them in
 web/app/assets/images/glyphs/LICENSE.
 See web/NOTICE for the details.
 
+Two kinds of file inside mobile/ are not under that folder's license. The
+first is the app icon images in
+mobile/ios/Trucebearer/Assets.xcassets/AppIcon.appiconset/. They are
+rendered from the masters in assets/brand/masters/ and stay under
+CC BY-SA 4.0 (see assets/brand/README.md). The second is
+mobile/ios/TrucebearerUITests/Fixtures/turbo.js, an unchanged copy of Turbo,
+(C) 37signals LLC, as shipped in the turbo-rails gem. It is used only by the
+iOS shell's tests, is not part of the app, and stays under the MIT License.
+The license text is beside it in
+mobile/ios/TrucebearerUITests/Fixtures/TURBO-LICENSE.
+
 Trademarks
 ----------
 The Trucebearer name and logo are trademarks of James Thompson. Anyone may
@@ -84,6 +96,9 @@ The adjudication approach follows Lucas B. Kruijswijk's "The Math of
 Adjudication".
 
 The interface glyphs are from Tabler Icons by Paweł Kuna (MIT License).
+
+The native app shells are built with Hotwire Native by 37signals (MIT
+License).
 
 The coastlines of the base maps in assets/map/ are made with Natural Earth,
 free vector and raster map data at naturalearthdata.com. Natural Earth is in
