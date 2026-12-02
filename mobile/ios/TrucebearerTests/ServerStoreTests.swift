@@ -7,6 +7,8 @@ import Testing
 
 @testable import Trucebearer
 
+/// Pins how the server is remembered (mobile/docs/server.md, "Remembering the server").
+///
 /// Every suite here also sees the argument domain, where the scheme's `-ServerOrigin` launch
 /// argument sits. Each test therefore sets that domain itself and restores it afterwards,
 /// and the suite runs serially so no test sees another's domain.

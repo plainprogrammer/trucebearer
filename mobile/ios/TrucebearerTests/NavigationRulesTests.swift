@@ -8,7 +8,8 @@ import Testing
 
 @testable import Trucebearer
 
-/// Pins the bundled path configuration: which pages push and which open as sheets.
+/// Pins the bundled path configuration: which pages push and which open as sheets
+/// (mobile/docs/navigation.md, "The rules file" and "Sheets").
 /// The library hands a file's rules over synchronously only on the main thread.
 @MainActor
 struct NavigationRulesTests {

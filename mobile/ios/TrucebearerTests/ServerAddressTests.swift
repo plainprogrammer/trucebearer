@@ -7,6 +7,7 @@ import Testing
 
 @testable import Trucebearer
 
+/// Pins what the Server screen accepts and how it stores it (mobile/docs/server.md, "Addresses").
 struct ServerAddressTests {
   struct Accepted: Sendable, CustomTestStringConvertible {
     let input: String

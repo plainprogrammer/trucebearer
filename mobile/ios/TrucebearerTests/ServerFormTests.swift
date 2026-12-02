@@ -25,6 +25,7 @@ final class FakeChecker: ServerChecking, @unchecked Sendable {
   }
 }
 
+/// Pins Save and its messages (mobile/docs/server.md, "The Server screen").
 @MainActor
 struct ServerFormTests {
   private let suite = "ServerFormTests-\(UUID().uuidString)"

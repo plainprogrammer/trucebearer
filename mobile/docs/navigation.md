@@ -1,0 +1,63 @@
+# Navigation
+
+Which pages push onto the stack, which open as sheets, and why. These rules bind both shells: they live in one file both platform libraries read, and a shell's own navigation code goes no further than the start page's Server button and switching servers (`server.md`).
+
+## The rules file
+
+`mobile/path-configuration.json` is in Hotwire Native's path-configuration format, which the iOS and Android libraries both read. It is bundled in each app, and it is the only source of rules: no copy is fetched from the server, so a shell behaves the same against every instance and every web release.
+
+Each rule has a list of regular-expression `patterns` and a set of `properties`. Every rule whose pattern matches a page's location applies, in the order the file lists them, and a later rule's property replaces an earlier one's. The file has three rules, in this order:
+
+| Rule | Patterns | Properties | What it does |
+|---|---|---|---|
+| Every page | `.*` | `context: default`, `pull_to_refresh_enabled: true` | Pushes the page, and lets a person pull down to reload it |
+| The start page | `^/$` | `presentation: replace_root` | Resets the stack to the start page |
+| Sheets | one pattern per sheet page (below) | `context: modal`, `pull_to_refresh_enabled: false` | Opens the page as a sheet. Pull to refresh is off because pulling down is how a person dismisses a sheet |
+
+The file's `settings` are empty.
+
+**Sheet patterns are anchored at both ends.** Each starts with `^` and ends with `/?(\?.*)?$`, so it matches the page with or without a trailing slash and with any query string, and nothing longer. The library matches a rule against the path and the query string together, so a pattern without that ending would miss a sheet page that carries a query, and a pattern without `^` would match the same words deeper in another path. Game pages are written `^/games/[^/]+/…`, where `[^/]+` stands for the game's public id or another single path segment; an order picker's province is `[^/?]+`, so a query string is never read as part of it.
+
+**The rules are pinned by a test.** A table of paths, each marked as a sheet, a push or the start page, is checked against the bundled file on every run. A path added to or taken from the sheets below changes that table in the same pull request.
+
+## Pushing, and going back
+
+- **A page pushes by default.** Any location no rule marks as a sheet pushes onto the stack, with the platform's Back to return.
+- **Unknown paths push.** A page the file has never heard of gets the catch-all rule, so an older or newer web release never breaks a shell: the worst case is a form that pushes instead of opening as a sheet.
+- **The library's own stack behavior is kept.** Going to the page directly below the top one pops back to it, and going to the page already on top replaces it. No shell adds navigation code for this.
+- **The start page resets the stack.** Exactly `/` replaces the whole stack with itself. The web header's "Trucebearer" link is on every page, so without this a person who follows it would pile a second start page on top of a deep stack.
+- **The start page is the current server's.** A shell recognises the start page by an exact match between the location and the current server's start URL (its origin followed by `/`). Only that page carries the "Server" button (`server.md`, "Reaching the Server screen").
+- **Sign-in pushes.** `/sign-in` and its steps (`/sign-in/check`, `/sign-in/link` and the rest) are not sheets. Signing in takes several steps and ends on a different page from the one it started on, so a sheet would buy nothing.
+- **Links to another host open in the system's in-app browser.** This is the library's default, and no rule changes it. On iOS that browser is Safari's view controller; on Android it is a Custom Tab.
+
+## Sheets
+
+A page opens as a sheet when it is a single form or a confirmation, reached from a page the person goes back to afterwards. The sheet slides up over that page and leaves it in place underneath, so finishing or dismissing the sheet returns the person to where they were.
+
+These pages are sheets (`:game` is a game's public id, and the other `:` names are single path segments):
+
+| Page | Path |
+|---|---|
+| Creating a game | `/games/new` |
+| Closing a game (host) | `/games/:game/host/close` |
+| Revealing a phase (host) | `/games/:game/host/phases/:number/reveal` |
+| Reopening a phase (host) | `/games/:game/host/phases/:number/reopen` |
+| Drawing a game (host) | `/games/:game/host/phases/:number/draw` |
+| Stepping in for a seat (host) | `/games/:game/host/seats/:power/phases/:number/step-in` |
+| Reissuing a seat's link (host) | `/games/:game/host/seats/:power/reissue` |
+| The order picker for one province | `/games/:game/phases/:number/orders/:province` |
+| The order picker, while stepped in for a seat (host) | `/games/:game/host/seats/:power/phases/:number/orders/:province` |
+| Adding a unit in the position editor (host) | `/games/:game/host/phases/:number/position/units/new` |
+| Adding a passkey | `/account/passkeys/new` |
+| Removing a passkey | `/account/passkeys/:id/remove` |
+| Releasing a claimed seat | `/account/seats/:id/release` |
+
+Every other page pushes. In particular the game page, the host page, the history, the orders list, the results pages, the position editor and its other screens, the seat QR page, the host and seat link pages, the join pages, the account page, the About page and sign-in all push: each is a page a person reads or moves on from, not a single form they return from.
+
+When a web release adds a page that is a single form or confirmation, or turns one into something else, the sheets here and in the rules file change in a `mobile` pull request of their own (`docs/repository-layout.md`, "The native shells").
+
+## Not yet known
+
+The manual check in `mobile/README.md` settles this.
+
+- **A sheet whose page redirects to sign-in.** What a shell does when a sheet's page sends a signed-out person to `/sign-in` (for example `/games/new`) is recorded here once the manual check has been walked. The library's behavior is kept, whatever it is; if it is poor, that becomes a `web` or `mobile` Issue, not custom navigation code.

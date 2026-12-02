@@ -64,6 +64,7 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
   }
 }
 
+/// Pins what counts as a server answering (mobile/docs/server.md, "The check").
 @Suite(.serialized)
 struct ServerCheckerTests {
   private let address = ServerAddress(stored: "https://play.example.org")!

@@ -10,9 +10,10 @@ You are working on the native app shells, built with Hotwire Native. Each shell 
 |---|---|
 | `ios/` | The iOS shell: the Xcode project, its sources and its tests |
 | `android/` | The Android shell, once it is built. For now a `README.md` only |
-| `docs/` | This side's documents, and `docs/specs/` while a feature is built |
+| `docs/` | This side's documents (below), and `docs/specs/` while a feature is built |
+| `path-configuration.json` | The navigation rules both shells bundle (`docs/navigation.md`) |
 
-Everything here is MPL-2.0 (`LICENSE`).
+Everything here is MPL-2.0 (`LICENSE`), except the app icon images, which stay CC BY-SA 4.0, and the UI tests' copy of Turbo, which stays MIT (root `NOTICE`).
 
 ## Stack
 
@@ -25,10 +26,13 @@ Everything here is MPL-2.0 (`LICENSE`).
 - Minimum iOS 17.2, because the web app turns away browsers older than Safari 17.2 and a web view reports the system's version. iPhone only (`TARGETED_DEVICE_FAMILY = 1`). Swift 6 language mode (`SWIFT_VERSION = 6`).
 - The bundle identifier is `app.trucebearer.ios` and the display name is `Trucebearer`. The test bundles are `app.trucebearer.ios.tests` and `app.trucebearer.ios.uitests`.
 - The default server is `https://play.trucebearer.app`.
+- The native bar uses the web header's colors (`BarBackground` Ice, `BarText` Iron) and the app is light only, because the web app is (`README.md`, "Icon and colors").
 - The only dependency is Hotwire Native (`https://github.com/hotwired/hotwire-native-ios`), pinned at an exact version, with `Package.resolved` committed. Adding another needs a reason in the pull request.
 - No signing identity or team ID is committed. `DEVELOPMENT_TEAM` comes from the untracked `ios/Local.xcconfig`; `ios/Local.xcconfig.example` shows the one line.
 - The app holds no test-only code. Tests change what the app does only through launch arguments.
 - No bridge components.
+- The user agent is Hotwire Native's default, which marks a request as coming from a shell (`docs/architecture.md`, "The boundary between the app and the native shells").
+- No associated domains, so a scanned join QR code or an emailed sign-in link opens the phone's browser, not the app. Whether the shells get them, with passkeys, is Issue #217.
 - Every `.swift` file starts with these three lines, the MPL-2.0 file notice:
 
   ```swift
@@ -39,7 +43,7 @@ Everything here is MPL-2.0 (`LICENSE`).
 
 ## Testing
 
-- Test first. Unit tests use Swift Testing, in `ios/TrucebearerTests/`, hosted by the app. UI tests use XCUITest, in `ios/TrucebearerUITests/`.
+- Test first. Unit tests use Swift Testing, in `ios/TrucebearerTests/`, hosted by the app. UI tests use XCUITest, in `ios/TrucebearerUITests/`. They run against the pages in `ios/TrucebearerUITests/Fixtures/`, served over `http://127.0.0.1` by a small server in the UI test bundle built on Apple's Network framework, so CI needs no Rails server and no test package. The pages load one unchanged copy of Turbo, which ships only in the test bundle.
 - `ios/bin/ci` runs every check, in order, and stops at the first failure: the license notice on every Swift file, `swift format lint --strict`, and `xcodebuild test` on an iPhone simulator. Run it before every pull request. CI runs the same script on every pull request that touches `mobile/`. Set `IOS_DESTINATION` to test on another simulator, for example `IOS_DESTINATION="platform=iOS Simulator,name=iPhone 17 Pro" ios/bin/ci`.
 - The scheme's Test action launches the app with `-ServerOrigin http://127.0.0.1:59999`, so the app that hosts the unit tests never loads the hosted instance.
 - Formatting follows `swift format`'s defaults. `swift format --in-place --recursive ios` fixes most findings.
@@ -51,5 +55,8 @@ Everything here is MPL-2.0 (`LICENSE`).
 
 ## Documents and specs
 
+- `docs/navigation.md` says which pages push and which open as sheets, and why. `docs/server.md` says how a server is chosen, remembered and checked, the Server screen and its copy, and the screen shown when the server cannot be reached. Both bind every shell; change the document in the same pull request as the behavior it states.
+- `docs/android.md` is the plan for the Android shell (Issue #214).
+- `README.md` holds the build steps and the manual check, which is walked before a pull request that changes how a shell behaves.
 - A feature's spec and plan live in `docs/specs/` while the feature is built, named for the Issue (root `AGENTS.md`, "Specs"). The pull request that ships the feature folds the spec's lasting rules into this side's documents in `docs/` and deletes the spec and its plan.
 - Record each change under "Unreleased" in `CHANGELOG.md` in the pull request that makes it.
