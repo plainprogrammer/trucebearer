@@ -1,15 +1,15 @@
 # Repository layout
 
-How this repository is organized, and how work moves between the adjudicator gem and the Rails app. Written 24 November 2026, updated 2 December 2026 (the guide).
+How this repository is organized, and how work moves between the adjudicator gem, the Rails app and the native shells. Written 24 November 2026, updated 2 December 2026 (the guide and the native shells).
 
 ## Intent
 
-The repository holds three projects: the `trucebearer-adjudicator` gem, the Rails app, and the guide to playing with the app. Agents should be able to work on any one without knowing what the other sides are doing at that moment. Most of the early work will be in the gem, then the focus moves to app integration.
+The repository holds four projects: the `trucebearer-adjudicator` gem, the Rails app, the guide to playing with the app, and the native app shells. Agents should be able to work on any one without knowing what the other sides are doing at that moment. Most of the early work will be in the gem, then the focus moves to app integration.
 
 ## Goals
 
 - Each side has its own instructions, tests and conventions, and an agent working on one side never loads the other side's instructions.
-- Work crosses the boundary only through GitHub Issues and tagged gem releases.
+- Work crosses a boundary only through GitHub Issues, tagged gem releases and the pages the app serves.
 - A change in the gem cannot break the app until someone deliberately upgrades the app.
 
 ## Non-goals
@@ -38,18 +38,18 @@ For how the app depends on the gem (decided 30 November 2026: the app keeps pinn
 trucebearer/
 ├── AGENTS.md            shared rules for every agent
 ├── CLAUDE.md            imports AGENTS.md
-├── .ruby-version        the Ruby both sides use
+├── .ruby-version        the Ruby every Ruby side uses
 ├── README.md
 ├── CONTRIBUTING.md      how contributions are licensed
 ├── LICENSE              AGPL-3.0-or-later (root files)
 ├── NOTICE               license map, trademark acknowledgement and credits
 ├── TRADEMARKS.md        how the name and logo may be used
 ├── assets/              original artwork: icons, brand package (logo, wordmark, app icons) (CC BY-SA 4.0)
-├── docs/                decisions both sides rely on (CC BY-SA 4.0)
+├── docs/                decisions more than one side relies on (CC BY-SA 4.0)
 ├── .github/
-│   ├── ISSUE_TEMPLATE/  adjudicator request, interface change
+│   ├── ISSUE_TEMPLATE/  adjudicator request, interface change, web request
 │   ├── pull_request_template.md
-│   └── workflows/       adjudicator.yml, web.yml, early-warning.yml (CI), web-image.yml (the app's image)
+│   └── workflows/       adjudicator.yml, web.yml, early-warning.yml, mobile-ios.yml (CI), web-image.yml (the app's image)
 ├── adjudicator/         the gem
 │   ├── AGENTS.md  CLAUDE.md  README.md  CHANGELOG.md  LICENSE
 │   ├── bin/             release and development scripts
@@ -68,6 +68,12 @@ trucebearer/
     ├── index.html       the guide's single page
     ├── capture/         the scene specs, the camera helper, the compositor and bin/film (AGPL-3.0-or-later, its own LICENSE)
     └── video/           the finished clips and posters (Git LFS)
+└── mobile/              the native app shells (MPL-2.0)
+    ├── AGENTS.md  CLAUDE.md  README.md  CHANGELOG.md  LICENSE
+    ├── path-configuration.json   the navigation rules both shells bundle
+    ├── docs/            navigation.md, server.md, android.md, specs/ (only while a feature is built)
+    ├── ios/             the Xcode project, its sources, tests and bin/ci
+    └── android/         reserved for the Android shell
 ```
 
 Agent instructions live in `AGENTS.md` files so that tools other than Claude Code can read them. Each `CLAUDE.md` contains one line that imports its `AGENTS.md`. Claude Code loads instruction files from the working folder up to the root, so an agent started in `adjudicator/` sees the root rules and the gem's rules, and never the app's.
@@ -82,7 +88,7 @@ Agent instructions live in `AGENTS.md` files so that tools other than Claude Cod
 5. **The app upgrades.** A pull request of its own moves the pin to the new git tag (`adjudicator-vX.Y.Z`; Bundler's `glob:` finds the gemspec inside it), after reading the CHANGELOG and any open "Interface change" Issues. The app never pins by RubyGems version. Each tag and its RubyGems release carry the same version, so the two never disagree.
 6. **An app release.** Independent of steps 1 to 5. In `web/`, run `bin/release major|minor|patch|X.Y.Z` (try `--dry-run` first). It moves the "Unreleased" entries of `web/CHANGELOG.md` under the new version, commits, and tags `web-vX.Y.Z`. That tag is the app's one version: there is no version file. The first release takes an explicit version, for example `0.1.0`, and the script makes no prereleases. It never pushes; it prints the command that pushes the commit and the tag together. It refuses any uncommitted change in the repository and warns on any branch but `main` (a detached checkout is fine), so run it from a clean checkout of `main`. A detached worktree of `origin/main` is the way when your own working copy carries local edits. After the push: watch the "Web image" run, make the package public on the first release ("Checking the image job" below), and deploy with `bin/kamal deploy --skip-push --version=X.Y.Z`. `web/README.md`, "Releasing", has the steps, including `git fetch --tags` first.
 
-Each pull request touches one side only: `adjudicator/`, `web/` or `guide/`. Root files change in pull requests of their own.
+Each pull request touches one side only: `adjudicator/`, `web/`, `guide/` or `mobile/`. Root files change in pull requests of their own.
 
 ## The guide
 
@@ -91,10 +97,18 @@ Each pull request touches one side only: `adjudicator/`, `web/` or `guide/`. Roo
 - **Why the clips are in Git LFS.** The clips are binary, about 1 MB each, and every re-film replaces all of them. `guide/.gitattributes` sends `guide/video/` to Git LFS so that `main`'s history doesn't grow by the whole set each time. A clone needs `git lfs install` to get the clips; without it the page's sources and scripts are all still there. This is the only folder with media on `main`: pull request media stays on `pr-media`.
 - **Publishing.** Not settled yet. For now the maintainer reviews the page as a private artifact built from `guide/index.html` and `guide/video/`.
 
+## The native shells
+
+- **What they are.** `mobile/` holds the native apps, built with Hotwire Native: `mobile/ios/` in Swift, and `mobile/android/` in Kotlin once it is built. Each is a thin shell. Every screen is a page the Rails app serves, and the shell adds native navigation around it: push and back for ordinary pages, a sheet for single forms and confirmations. It is a project of its own, labeled `mobile`, with its own `AGENTS.md`. `docs/architecture.md`, "The boundary between the app and the native shells", says what the shells rely on.
+- **How work moves between `mobile/` and `web/`.** A shell works against the web app as it is served, at any release, so nothing in `mobile/` waits for a web change. When a shell would work better with something from the app, an Issue is opened with the "Web request" template and labeled `web`, and the shell carries on without it. A `mobile` pull request never changes `web/`, and a `web` pull request never changes `mobile/`. When a web change alters which pages are forms or confirmations, the navigation rules in `mobile/path-configuration.json` are updated in a `mobile` pull request of their own.
+- **What the two shells share.** The navigation rules, in `mobile/path-configuration.json`, and the documents in `mobile/docs/` that state the rules once for both platforms. They share no code.
+- **Versions.** The shells are not part of a release yet. They run on a simulator and on a development phone, and are not distributed through the stores.
+- **Pull request media.** A `mobile` pull request that changes a screen publishes simulator screenshots to its `<PR number>/` folder on `pr-media`, by hand in a temporary worktree, because `web/bin/pr-media` captures only the web app's system specs.
+
 ## Specs and system documents
 
-- **Two kinds of document.** A system document describes the system as it is now: `docs/architecture.md` for decisions both sides rely on, and each side's own `docs/` for the rest. A spec and its plan are working documents for one feature.
-- **A spec lives only while its feature is built.** It sits in `adjudicator/docs/specs/` or `web/docs/specs/`, in the one-side pull request that builds the feature. That same pull request folds the spec's lasting rules into the system documents and deletes the spec and its plan. Chores, releases and `decision` Issues never get a spec.
+- **Two kinds of document.** A system document describes the system as it is now: `docs/architecture.md` for decisions more than one side relies on, and each side's own `docs/` for the rest. A spec and its plan are working documents for one feature.
+- **A spec lives only while its feature is built.** It sits in `adjudicator/docs/specs/`, `web/docs/specs/` or `mobile/docs/specs/`, in the one-side pull request that builds the feature. That same pull request folds the spec's lasting rules into the system documents and deletes the spec and its plan. Chores, releases and `decision` Issues never get a spec.
 - **System documents hold present-tense facts.** Each rule is stated once, with its reason where the reason isn't obvious. They hold no changelog rows, review rounds or plans, and they never say what an earlier version did. Code comments and tests point at the document and section, or give the reason, and never cite a spec number.
 - **Where the retired specs live.** In git history, which keeps every file and its merged pull request. The last commit on `main` before the first of #182's web and adjudicator pull requests merged still holds every pre-1.0 spec: `aaf3535effefaf62a1d53f14209995b8d67445d4`. `git log --no-renames --diff-filter=D --name-only -- web/docs/specs/` lists the commits that deleted files there, newest first (use `adjudicator/docs/specs/` for the gem), and `git show <that commit>^:<path>` reads a file as it stood. `--no-renames` matters because a deleted spec can look like a rename of the document that took its rules.
 
@@ -115,6 +129,7 @@ Each pull request touches one side only: `adjudicator/`, `web/` or `guide/`. Roo
 
 - **Gem job.** In `.github/workflows/adjudicator.yml`. Runs when `adjudicator/**` or the root `.ruby-version` changes, and runs the gem's specs, using the Ruby version in the root `.ruby-version`.
 - **App job.** In `.github/workflows/web.yml`. Runs when `web/**`, `assets/icons/**`, `assets/brand/**`, the root `.ruby-version` or the workflow file itself changes, and runs the app's specs against the gem release pinned in `web/Gemfile`.
+- **iOS shell job.** In `.github/workflows/mobile-ios.yml`. Runs when `mobile/**` changes, on a macOS runner with Xcode, and runs one script, `mobile/ios/bin/ci`, which checks the license notices and formatting and runs the unit and UI tests in a simulator. The steps live in that script, on the mobile side, so the workflow file rarely changes. It needs no signing and no secret.
 - **Early warning job.** In `.github/workflows/early-warning.yml`. Runs when `adjudicator/**` changes in a pull request, when `adjudicator/**` or `web/**` changes on `main`, or when started by hand. It runs the app's specs against the gem's latest code. It never blocks a merge, and it must never be a required check. It warns that the next gem release will break the app. It sets `ADJUDICATOR_PATH` to the gem's folder, and `web/Gemfile` then uses that folder in place of the pinned release.
 - **Image job.** In `.github/workflows/web-image.yml`. Builds the app's Docker image from `web/Dockerfile`, for `linux/amd64`, the same file Kamal uses when you build your own image. Pushing a tag `web-vX.Y.Z` (or `web-vX.Y.Z-prerelease`) publishes `ghcr.io/plainprogrammer/trucebearer:X.Y.Z`; a stable tag also moves `:X.Y` and `:latest`, a prerelease tag moves neither, and a tag of any other shape fails the job. The tags carry no `v`, so they suit Kamal's `--version` option: `web/config/deploy.yml` points at this registry, and Kamal pulls the image by version instead of building it. It logs in to the registry on the VM with `KAMAL_REGISTRY_USERNAME` and `KAMAL_REGISTRY_PASSWORD`, set on the deploy machine, even though the package is public. The image carries `LABEL service="web"` in `web/Dockerfile`, and Kamal refuses a pulled image without it. `:latest` follows the most recent stable tag pushed, so push tags in version order. The image gets the standard OCI labels (source, revision, version, created, title, description, url, licenses) and two build arguments, `TRUCEBEARER_VERSION` (`X.Y.Z`, with any prerelease suffix) and `TRUCEBEARER_COMMIT` (the tagged commit's full SHA). A pull request that changes the workflow file, or a manual run, builds the image and discards it: no sign-in, no push. The job holds `packages: write` and signs in with the run's own `GITHUB_TOKEN`.
 

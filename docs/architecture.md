@@ -1,6 +1,6 @@
 # Architecture
 
-The technical decisions both sides of the repository build on. If new evidence suggests one of them is wrong, raise it in an Issue rather than working around it.
+The technical decisions the sides of the repository build on. If new evidence suggests one of them is wrong, raise it in an Issue rather than working around it.
 
 ## Stack
 
@@ -8,13 +8,14 @@ The technical decisions both sides of the repository build on. If new evidence s
 |---|---|
 | Language | Ruby 4.0.10, pinned in the root `.ruby-version` |
 | App framework | Rails 8.1 with Turbo and Stimulus, built ready for a Hotwire Native wrapper |
+| Native shells | Hotwire Native, in `mobile/`: iOS in Swift first, Android in Kotlin next. See "The boundary between the app and the native shells" |
 | Front end | No build step: Propshaft, import maps, plain modern CSS |
 | Database | SQLite, with Solid Queue, Solid Cache and Solid Cable |
 | Live updates | Turbo Streams over Solid Cable |
 | Deployment | Kamal to a single server; self-hosters run the same Docker image |
 | Sign-in | Passkeys on the `webauthn` gem, with an emailed sign-in link as fallback; no passwords stored. Arrives in 1.0 (see "Targets" and "Accounts and sign-in") |
-| Testing | RSpec on both sides |
-| License | AGPL-3.0-or-later for the app (with a section 7(c) disclosure term) and the gem; MPL-2.0 for future native shells; CC BY-SA 4.0 for assets and docs. See `NOTICE` |
+| Testing | RSpec on the Ruby sides; Swift Testing and XCUITest for the iOS shell |
+| License | AGPL-3.0-or-later for the app (with a section 7(c) disclosure term) and the gem; MPL-2.0 for the native shells in `mobile/`; CC BY-SA 4.0 for assets and docs. See `NOTICE` |
 
 ### Ruby upgrades
 
@@ -83,6 +84,19 @@ The gem does not know games, seats, accounts, hosts, clocks, persistence, HTTP, 
 
 Everything that crosses the boundary is an immutable value object built on Ruby's `Data`, except read-only queries such as the map, which have no hash form. What the app stores or replays (positions, orders, check results, adjudication results and next-phase results) has a documented hash form, reached through `to_h` and rebuilt through `from_h`, and that hash form carries a `format` version. The app stores the hash form as JSON, so any phase can be replayed from what was saved. Objects that only appear nested inside a stored object have a hash form too, but no `format` of their own. The contract is written down in `adjudicator/docs/interface.md`.
 
+## The boundary between the app and the native shells
+
+Decided 2 December 2026 ([#212](https://github.com/plainprogrammer/trucebearer/issues/212), [#213](https://github.com/plainprogrammer/trucebearer/issues/213)).
+
+- **Thin shells.** A shell adds native navigation and nothing else. Every screen is a page the app serves, and a shell never hides or replaces what a page shows. A feature is built in the app, not in a shell.
+- **Any instance, any release.** A shell opens `https://play.trucebearer.app` unless the person gives it another host, so it meets self-hosted instances at every release. A shell therefore never needs a particular web release to work: anything it would like from the app is optional, and it has a built-in fallback.
+- **What a shell relies on from the app.** Three things, which the app keeps stable:
+  - Every screen is a Turbo Drive page with a meaningful URL and a title, as `web/AGENTS.md`, "Ready for Hotwire Native", requires.
+  - `GET /up` answers 200 with no session when the app is running. A shell requests it before saving a host the person typed.
+  - A shell marks its requests with Hotwire Native's user agent, which the app may use to tell a shell from a browser.
+- **Navigation rules.** Which pages push and which open as sheets is decided by `mobile/path-configuration.json`, bundled in each shell. A path it does not know pushes, so an older or newer web release never breaks a shell.
+- **Not part of a release.** The shells run on a simulator and a development phone. They are in no version of the app, and they are not distributed through the stores.
+
 ## Accounts and sign-in
 
 Decided 30 November 2026 ([#32](https://github.com/plainprogrammer/trucebearer/issues/32)). Accounts arrive in 1.0. Since [#43](https://github.com/plainprogrammer/trucebearer/issues/43) the playtest's host link is retired.
@@ -91,7 +105,7 @@ Decided 30 November 2026 ([#32](https://github.com/plainprogrammer/trucebearer/i
 - **Passkeys.** The one new dependency is the `webauthn` gem. Rails has no passkeys of its own yet, and the gem does the security-critical part of the protocol. The app writes the rest: credential storage, the two ceremonies (registering and signing in) and a small Stimulus controller. On the browser side there is no JavaScript library: the browsers' own passkey JSON helpers are loaded through import maps. All passkey code stays in one model and one concern, so a later move to Rails' own passkeys (rails/rails#57100) is a contained change.
 - **Emailed link.** The fallback when a person has no passkey on the device. The link comes from `generates_token_for`, lasts 15 minutes and works once; the app stores a digest of each link it issues. The email also carries a short code that can be typed instead. Requests for a link are rate-limited per IP address and per email address.
 - **No mail server.** A self-hoster can run without email. The app then writes the link and code to its log, and a rake task prints a sign-in link for an address. A second task, `games:assign`, sets a game's host account; it is how the maintainer attaches a game whose host lost its link, or recovers from a lost account. `web/README.md` documents all three. Once someone has a passkey, email is not needed.
-- **Native shells.** 1.0 is web only. Passkeys in a native web view are tied to domains compiled into the app, so they would work only for the hosted instance. The typed code keeps sign-in possible in a future shell. This is settled again when the shells start, after testing on devices.
+- **Native shells.** The 1.0 release is the web app; the shells have started in `mobile/` and are in no release yet. Passkeys in a native web view are tied to domains compiled into the app, so they could work only for the hosted instance. The typed code keeps sign-in possible in a shell on any instance. Whether the hosted instance serves the files that let passkeys and app links work inside a shell is open, and is settled in [#217](https://github.com/plainprogrammer/trucebearer/issues/217) once the iOS shell has been tried on a phone.
 - **No admin role.** There is no separate admin in 1.0. The host of the first game signs up like anyone else.
 - **Creating a game.** The host of a game is the signed-in account that created it. The host link, the host token and the host cookie grant no host right. The instance passphrase stays in 1.0 as an optional setting ([#43](https://github.com/plainprogrammer/trucebearer/issues/43), decided 30 November 2026); the rule is under `TRUCEBEARER_PASSPHRASE` in "Hosting". A signed-in host finds their games under "Your games" on the home page.
 - **Claiming a playtest game.** A game created before [#43](https://github.com/plainprogrammer/trucebearer/issues/43) has no host account. Its old host link, or the old host cookie still in the host's browser, lets a signed-in account claim it once. The claim attaches the game to that account and retires the link. A host who is not signed in is sent to sign in and then back to the claim page.
