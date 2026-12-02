@@ -48,11 +48,21 @@ RSpec.describe "Who writes and broadcasts the status" do
     expect(calls).to eq("app/models/phase.rb" => 1, "app/models/game.rb" => 3) # in Game: the definition, the reopening and the draw
   end
 
+  it "calls broadcast_host_flags_refresh only from flag_board!, dismiss_board_flag! and edit_position!, once each" do
+    game = text.call(Rails.root.join("app/models/game.rb").to_s)
+
+    expect(named.call(/broadcast_host_flags_refresh/)).to eq(%w[app/models/game.rb])
+    %w[flag_board! dismiss_board_flag! edit_position!].each do |name|
+      expect(game[/def #{Regexp.escape(name)}.*?\n  end\n/m]).to include("broadcast_host_flags_refresh"), name
+    end
+    expect(code.call(Rails.root.join("app/models/game.rb").to_s).scan("broadcast_host_flags_refresh").size).to eq(4) # the definition and the three calls
+  end
+
   it "names the cable only in Game's message and broadcast methods and in the two channels, which send a subscriber the same messages " do
-    cable = /Turbo::StreamsChannel|Turbo::Broadcastable|ActionCable|\bbroadcasts\w*|\.broadcast\b|\bbroadcast_(?!seat_status\b|results_refresh\b)\w+/
+    cable = /Turbo::StreamsChannel|Turbo::Broadcastable|ActionCable|\bbroadcasts\w*|\.broadcast\b|\bbroadcast_(?!seat_status\b|results_refresh\b|host_flags_refresh\b)\w+/
     naming = files.select { |f| code.call(f).match?(cable) }.map(&rel)
     outside = code.call(Rails.root.join("app/models/game.rb").to_s)
-    %w[broadcast_seat_status seat_status_message broadcast_results_refresh refresh_message].each { |name| outside = outside.sub(/def #{name}.*?\n  end\n/m, "") }
+    %w[broadcast_seat_status seat_status_message broadcast_results_refresh broadcast_host_flags_refresh refresh_message].each { |name| outside = outside.sub(/def #{name}.*?\n  end\n/m, "") }
 
     expect(naming).to match_array(%w[app/models/game.rb app/channels/application_cable/connection.rb] + channels) # the connection names ActionCable as its parent only
     expect(code.call(Rails.root.join("app/channels/application_cable/connection.rb").to_s)).not_to match(/Turbo|\bbroadcast\w*|\btransmit\b|\bstream_\w+/)
@@ -86,11 +96,12 @@ RSpec.describe "Who writes and broadcasts the status" do
   end
 
   it "control: the patterns do catch the macros and writes they are there to stop" do
-    cable = /Turbo::StreamsChannel|Turbo::Broadcastable|ActionCable|\bbroadcasts\w*|\.broadcast\b|\bbroadcast_(?!seat_status\b|results_refresh\b)\w+/
+    cable = /Turbo::StreamsChannel|Turbo::Broadcastable|ActionCable|\bbroadcasts\w*|\.broadcast\b|\bbroadcast_(?!seat_status\b|results_refresh\b|host_flags_refresh\b)\w+/
     [ "broadcasts_to ->(s) { [:x] }", "broadcasts_refreshes", "broadcasts", "include Turbo::Broadcastable", "ActionCable.server.broadcast(a, b)",
       "broadcast_refresh_to(x)", "Turbo::StreamsChannel.broadcast_refresh_to(:results, id)" ].each { |line| expect(line).to match(cable), line }
     expect("game.broadcast_seat_status").not_to match(cable)
     expect("game.broadcast_results_refresh").not_to match(cable)
+    expect("game.broadcast_host_flags_refresh").not_to match(cable)
     # The ways a third sender would show itself: a transmit outside the channels, a channel class in another file.
     [ "transmit game.seat_status_message", "transmit(x)" ].each { |line| expect(line).to match(/\btransmit\b/), line }
     expect("class OtherChannel < Turbo::StreamsChannel").to match(cable)
@@ -110,6 +121,8 @@ RSpec.describe "Who writes and broadcasts the status" do
                     source.call("app/models/game.rb", /def broadcast_seat_status.*?\n  end\n/m),
                     source.call("app/models/game.rb", /def seat_status_message.*?\n  end\n/m),
                     source.call("app/models/game.rb", /def broadcast_results_refresh.*?\n  end\n/m),
+                    source.call("app/models/game.rb", /def broadcast_host_flags_refresh.*?\n  end\n/m),
+                    source.call("app/models/game.rb", /def open_flag_marker.*?\n  end\n/m),
                     source.call("app/models/game.rb", /def refresh_message.*?\n  end\n/m),
                     source.call("app/channels/seat_status_channel.rb"), source.call("app/channels/results_channel.rb"),
                     source.call("app/models/phase.rb", /def seat_statuses.*?\n  end\n/m) ]

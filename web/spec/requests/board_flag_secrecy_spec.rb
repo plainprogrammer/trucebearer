@@ -24,8 +24,8 @@ RSpec.describe "Board flags and secrecy", type: :request do
     end
   end
 
-  it "sends nothing over the cable for a flag or a dismissal" do
-    expect(Turbo::StreamsChannel).not_to receive(:broadcast_stream_to)
+  it "sends only the content-free host-flag refresh over the cable, once for a flag and once for a dismissal" do
+    expect(Turbo::StreamsChannel).to receive(:broadcast_stream_to).with(:host_flags, id, content: game.refresh_message).twice
 
     france.post "/games/#{id}/phases/1/board-flag", params: { flag: { note: note } }
     host.post "/games/#{id}/host/phases/1/board-flags/#{BoardFlag.sole.id}/dismiss"
