@@ -210,13 +210,13 @@ class Game < ApplicationRecord
   # and the pages' access checks decide what each phone then sees. Only Phase#reveal!, Game#reopen_latest! and Game#declare_draw! call it, and
   # spec/models/status_broadcast_scan_spec.rb enforces that. A failed cable call never fails a reveal, a reopening or a draw that has already been stored.
   def broadcast_results_refresh
-    Turbo::StreamsChannel.broadcast_stream_to(:results, public_id, content: results_refresh_message)
+    Turbo::StreamsChannel.broadcast_stream_to(:results, public_id, content: refresh_message)
   rescue StandardError => error
     Rails.logger.warn("results broadcast failed: #{error.class}")
   end
 
   # The one refresh message: what a reveal broadcasts, and what ResultsChannel sends a page that missed it.
-  def results_refresh_message
+  def refresh_message
     Turbo::StreamsChannel.turbo_stream_refresh_tag(request_id: nil)
   end
 

@@ -29,6 +29,6 @@ RSpec.describe "The source that draws a game's name" do
     game = started.game
 
     expect(game.seat_status_message).not_to include("Quartzfield")
-    expect(game.results_refresh_message).not_to include("Quartzfield")
+    expect(game.refresh_message).not_to include("Quartzfield")
   end
 end

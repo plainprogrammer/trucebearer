@@ -52,7 +52,7 @@ RSpec.describe "Who writes and broadcasts the status" do
     cable = /Turbo::StreamsChannel|Turbo::Broadcastable|ActionCable|\bbroadcasts\w*|\.broadcast\b|\bbroadcast_(?!seat_status\b|results_refresh\b)\w+/
     naming = files.select { |f| code.call(f).match?(cable) }.map(&rel)
     outside = code.call(Rails.root.join("app/models/game.rb").to_s)
-    %w[broadcast_seat_status seat_status_message broadcast_results_refresh results_refresh_message].each { |name| outside = outside.sub(/def #{name}.*?\n  end\n/m, "") }
+    %w[broadcast_seat_status seat_status_message broadcast_results_refresh refresh_message].each { |name| outside = outside.sub(/def #{name}.*?\n  end\n/m, "") }
 
     expect(naming).to match_array(%w[app/models/game.rb] + channels)
     expect(outside).not_to match(cable)
@@ -75,7 +75,7 @@ RSpec.describe "Who writes and broadcasts the status" do
   end
 
   it "defines the two messages only in Game" do
-    expect(named.call(/def (?:seat_status_message|results_refresh_message)\b/)).to eq([ "app/models/game.rb" ])
+    expect(named.call(/def (?:seat_status_message|refresh_message)\b/)).to eq([ "app/models/game.rb" ])
   end
 
   it "control: the patterns do catch the macros and writes they are there to stop" do
@@ -103,7 +103,7 @@ RSpec.describe "Who writes and broadcasts the status" do
                     source.call("app/models/game.rb", /def broadcast_seat_status.*?\n  end\n/m),
                     source.call("app/models/game.rb", /def seat_status_message.*?\n  end\n/m),
                     source.call("app/models/game.rb", /def broadcast_results_refresh.*?\n  end\n/m),
-                    source.call("app/models/game.rb", /def results_refresh_message.*?\n  end\n/m),
+                    source.call("app/models/game.rb", /def refresh_message.*?\n  end\n/m),
                     source.call("app/channels/seat_status_channel.rb"), source.call("app/channels/results_channel.rb"),
                     source.call("app/models/phase.rb", /def seat_statuses.*?\n  end\n/m) ]
 

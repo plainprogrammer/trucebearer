@@ -184,7 +184,7 @@ RSpec.describe Game, "#declare_draw!" do
     it "sends the content-free results refresh once, after the commit, and nothing for a refused draw" do
       with_orders_in_phase_two!
 
-      expect(Turbo::StreamsChannel).to receive(:broadcast_stream_to).with(:results, game.public_id, content: game.results_refresh_message).once
+      expect(Turbo::StreamsChannel).to receive(:broadcast_stream_to).with(:results, game.public_id, content: game.refresh_message).once
       game.declare_draw!(1)
       expect { game.declare_draw!(1) }.to raise_error(Game::DrawRefused) # no second message: `.once` above fails if one is sent
     end

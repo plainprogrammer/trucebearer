@@ -33,12 +33,12 @@ RSpec.describe "Board flags and secrecy", type: :request do
 
   it "does not change the status snapshot or the results refresh by a flag" do
     status = game.seat_status_message
-    refresh = game.results_refresh_message
+    refresh = game.refresh_message
 
     france.post "/games/#{id}/phases/1/board-flag", params: { flag: { note: note } }
 
     expect(game.reload.seat_status_message).to eq(status)
-    expect(game.results_refresh_message).to eq(refresh)
+    expect(game.refresh_message).to eq(refresh)
   end
 
   it "puts the note only on the host page, the host's reveal screen and the flagging seat's own page" do
