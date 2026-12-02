@@ -54,13 +54,20 @@ RSpec.describe "Who writes and broadcasts the status" do
     outside = code.call(Rails.root.join("app/models/game.rb").to_s)
     %w[broadcast_seat_status seat_status_message broadcast_results_refresh refresh_message].each { |name| outside = outside.sub(/def #{name}.*?\n  end\n/m, "") }
 
-    expect(naming).to match_array(%w[app/models/game.rb] + channels)
+    expect(naming).to match_array(%w[app/models/game.rb app/channels/application_cable/connection.rb] + channels) # the connection names ActionCable as its parent only
+    expect(code.call(Rails.root.join("app/channels/application_cable/connection.rb").to_s)).not_to match(/Turbo|\bbroadcast\w*|\btransmit\b|\bstream_\w+/)
     expect(outside).not_to match(cable)
     channels.each do |path|
       channel = code.call(Rails.root.join(path).to_s)
       expect(channel.sub("< Turbo::StreamsChannel", "")).not_to match(cable), path # the parent class is the only mention
       expect(channel).not_to match(/\brender\b|\bbroadcast\w*|Submission|\bsubmissions\b|SavedOrder|saved_orders?|orders_for/), path
     end
+  end
+
+  it "reads the account cookie in the access concern and the cable connection only" do
+    readers = files.select { |f| code.call(f).match?(/account_session|Authentication::COOKIE|\bCOOKIE\b/) && !f.end_with?(".erb") }.map(&rel)
+
+    expect(readers).to match_array(%w[app/controllers/concerns/authentication.rb app/channels/application_cable/connection.rb])
   end
 
   it "sends to a subscriber (transmit) only from the two channels, once each" do

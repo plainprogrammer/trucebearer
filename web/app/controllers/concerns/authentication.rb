@@ -1,6 +1,7 @@
 # The account session of a request: the cookie, the row behind it, and the three things a controller does with it.
 # It never touches the guest cookies (host_, seat_, step_in_). Two game access checks read it: host? and `seat_of`, a seat's
-# second way in; no stranger response or stream does.
+# second way in; no stranger response does. The cable connection is the one other reader (ApplicationCable::Connection), to
+# identify the account of a socket for the host-flag stream, and it writes nothing.
 module Authentication
   extend ActiveSupport::Concern
 
