@@ -80,7 +80,7 @@ struct ServerCheckerTests {
     #expect(await checker().answers(address))
   }
 
-  @Test(arguments: [404, 500])
+  @Test(arguments: [204, 404, 500])
   func aNon200StatusDoesNotAnswer(_ status: Int) async {
     StubURLProtocol.reset([address.healthURL: .respond(status: status)])
     #expect(await checker().answers(address) == false)

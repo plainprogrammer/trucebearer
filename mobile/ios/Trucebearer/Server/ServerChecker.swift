@@ -11,9 +11,22 @@ protocol ServerChecking: Sendable {
 /// Asks a server's health route whether it answers. Only a direct 200 counts: a redirect is
 /// not followed, because a server that sends the app elsewhere is not the server asked for.
 struct ServerChecker: ServerChecking {
+  /// A private session, so an answer never comes from a cache and no cookie goes with the
+  /// question. The resource timeout bounds the whole check, because the request's own timeout
+  /// only limits the wait between bytes and a server that trickles them would hold Save.
+  private static let checkingSession: URLSession = {
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+    configuration.urlCache = nil
+    configuration.httpCookieStorage = nil
+    configuration.httpShouldSetCookies = false
+    configuration.timeoutIntervalForResource = 10
+    return URLSession(configuration: configuration)
+  }()
+
   private let session: URLSession
 
-  init(session: URLSession = .shared) {
+  init(session: URLSession = Self.checkingSession) {
     self.session = session
   }
 

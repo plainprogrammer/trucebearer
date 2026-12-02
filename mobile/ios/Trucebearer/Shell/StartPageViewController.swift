@@ -6,7 +6,8 @@ import HotwireNative
 import UIKit
 
 /// The server's start page, with a "Server" bar button that leads to choosing another server.
-/// Only the start page carries the button, so it is always one Back away and never in a sheet.
+/// Only the start page carries the button, so it is never inside a sheet and never competes
+/// with Back; the web header's "Trucebearer" link returns to the start page from anywhere.
 final class StartPageViewController: HotwireWebViewController {
   private let onServer: () -> Void
 

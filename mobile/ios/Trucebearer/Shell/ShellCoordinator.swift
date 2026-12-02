@@ -65,9 +65,10 @@ final class ShellCoordinator: @preconcurrency NavigatorDelegate {
       StartPageViewController(url: proposal.url) { [weak self] in self?.showServerScreen() })
   }
 
-  /// A page that failed because the server could not be reached gets the connection error
-  /// screen, which offers another server. Every other failure (an HTTP status, or Turbo not
-  /// loading) means the server answered, so the library's own error view stays.
+  /// A page that failed with no usable HTTP answer gets the connection error screen, which
+  /// offers another server (mobile/docs/server.md, the "Can't reach" screen). An HTTP error
+  /// status, or Turbo not loading, means the server answered, so the library's own error view
+  /// stays.
   func visitableDidFailRequest(
     _ visitable: Visitable, error: HotwireNativeError, retryHandler: RetryBlock?
   ) {

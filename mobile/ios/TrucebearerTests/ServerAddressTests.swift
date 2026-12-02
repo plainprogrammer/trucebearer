@@ -34,6 +34,9 @@ struct ServerAddressTests {
     Accepted(input: "http://127.0.0.1:8123", origin: "http://127.0.0.1:8123"),
     Accepted(input: "http://[::1]:3000", origin: "http://[::1]:3000"),
     Accepted(input: "192.168.1.20:3000", origin: "https://192.168.1.20:3000"),
+    Accepted(input: "http://169.254.10.20", origin: "http://169.254.10.20"),
+    Accepted(input: "http://172.31.255.1", origin: "http://172.31.255.1"),
+    Accepted(input: "https://010.0.0.5", origin: "https://010.0.0.5"),
   ]
 
   static let refused: [Refused] = [
@@ -53,6 +56,11 @@ struct ServerAddressTests {
     Refused(input: "http://010.0.0.5", error: .insecure),
     Refused(input: "http://192.168.01.20", error: .insecure),
     Refused(input: "http://127.0.0.01", error: .insecure),
+    Refused(input: "http://localhost.evil.com", error: .insecure),
+    Refused(input: "http://10.0.0.5.evil.com", error: .insecure),
+    Refused(input: "http://127.1", error: .insecure),
+    Refused(input: "http://172.15.0.1", error: .insecure),
+    Refused(input: "http://foo.local.", error: .notAnAddress),
   ]
 
   @Test(arguments: accepted)

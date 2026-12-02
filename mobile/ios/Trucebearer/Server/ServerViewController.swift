@@ -97,7 +97,7 @@ final class ServerViewController: UIViewController {
     let frame = scroll.frameLayoutGuide
     NSLayoutConstraint.activate([
       scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-      scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+      scroll.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
       scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       stack.topAnchor.constraint(equalTo: content.topAnchor, constant: 24),
@@ -125,11 +125,13 @@ final class ServerViewController: UIViewController {
     Task { [weak self, form] in
       let result = await form.submit(text)
       guard let self else { return }
-      self.setSubmitting(false)
       switch result {
       case .success(let address):
+        // The controls stay disabled while the sheet closes, so nothing can be tapped on the
+        // way out.
         self.onSaved(address)
       case .failure(let error):
+        self.setSubmitting(false)
         self.show(form.message(for: error))
       }
     }

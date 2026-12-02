@@ -78,6 +78,23 @@ final class ServerUITests: XCTestCase {
   }
 
   @MainActor
+  func testChangingTheServerFromTheErrorScreenLoadsItsStartPage() throws {
+    let (app, _) = try launchOnUnreachableServer()
+    let other = try startServer(startTitle: "Other start")
+
+    app.buttons["error-change-server"].tap()
+    let field = app.textFields["server-field"]
+    XCTAssertTrue(field.waitForExistence(timeout: 5))
+    replaceText(in: field, with: other.origin)
+    app.buttons["server-save"].tap()
+
+    let bar = app.navigationBars["Other start"]
+    XCTAssertTrue(bar.waitForExistence(timeout: 15))
+    XCTAssertTrue(bar.buttons["server-button"].exists)
+    XCTAssertFalse(app.buttons["error-try-again"].exists)
+  }
+
+  @MainActor
   func testChangingTheServerLoadsItsStartPage() throws {
     let first = try startServer()
     let second = try startServer(startTitle: "Other start")
