@@ -12,7 +12,7 @@ class Account < ApplicationRecord
   # No dependent option: an account that hosts a game cannot be deleted (the foreign key refuses it, spec 043 D8).
   has_many :hosted_games, class_name: "Game", foreign_key: :host_account_id, inverse_of: :host_account
 
-  normalizes :name, with: ->(value) { CleanName.call(value) } # the rules of a game's name, shared with it (docs/behavior/games-and-joining.md, "The game name")
+  normalizes :name, with: ->(value) { CleanName.call(value) } # the same rules as a game's name (docs/behavior/games-and-joining.md, "The game name")
   normalizes :email, with: ->(value) { Account.normalize_email(value).to_s }
   attribute :webauthn_id, default: -> { SecureRandom.urlsafe_base64(32) } # the passkey user handle: 32 random bytes, never the address
   # No uniqueness validation: the unique index is the rule, so a race between two redemptions is a RecordNotUnique that

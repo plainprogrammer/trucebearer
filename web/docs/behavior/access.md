@@ -19,7 +19,7 @@ A guest holds a seat by a secret token kept in a cookie. The server keeps only a
 - **Comparison** is `ActiveSupport::SecurityUtils.secure_compare` on digests of equal length, never `==`. A presented seat token is compared against each of the game's seats in turn (seven at most) and a seat is never looked up by digest; the unique index on a digest is a safeguard, not a lookup.
 - **The cookie** is named `seat_<public id>`, signed, permanent, `HttpOnly` and `SameSite=Lax`, and `Secure` when `force_ssl` is on or the app runs in production (which it does in production). Its value is the token, signed. A phone holds at most one per game.
 - **A cookie whose token does not match** is a stranger's: the stranger response deletes it (`secrecy.md`, "The stranger response").
-- **A seat** has a game, a power (one of the seven the rules engine reports, checked in the model as well as by the database's unique index on game and power), and a token digest (unique). Nothing shows a player another seat's token, digest or phone.
+- **A seat** has a game and a power (one of the seven the rules engine reports, checked in the model as well as by the database's unique index on game and power). It has a token digest (unique) and `held_since`, the time it first had a token; a power nobody holds has a seat with neither, a check keeps the two together, and the unique index on the digest allows several such seats because SQLite allows several nulls. It may also name the account that claimed it, one seat for each account in a game (`Seat claims`, below). Nothing shows a player another seat's token, digest or phone.
 - The token is never put in a cookie in the clear, in a response header, or in a path. It is in a query string, so the log filter hides it.
 
 ## Seat links and reissue
@@ -34,6 +34,7 @@ A seat link is `/games/<id>/seat-link?token=<token>`. It is how a seat reaches a
   - The old cookie gets the stranger page and is deleted on its next request; the old token in a seat link is the stranger response.
   - A power with no seat, a power that is not one of the seven, and a request from anyone but the host are the stranger response and change nothing. A game that is over has no phase to reissue in: the request goes to the host page.
   - No page shown to a seat mentions the reissue.
+- **The Seats list** on the host page shows all seven powers. A seat that is held links to its reissue page. A seat nobody holds (made by a step-in into a power nobody holds) links there too, saying "Nobody holds this seat". A power with no seat says "Open" while joining is open, and "Nobody holds this seat" after. In a game that is over the rows have no links: a held seat says "Seated".
 
 ## Seat claims
 

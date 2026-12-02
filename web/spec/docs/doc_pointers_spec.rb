@@ -72,6 +72,28 @@ RSpec.describe "Pointers from code and tests to the system documents" do
     expect(problems).to be_empty, problems.join("\n")
   end
 
+  it "finds pointers to check, so a change of form cannot make the check pass with nothing to look at" do
+    pointers = scanned.sum do |path|
+      File.foreach(path).sum { |line| line.scan(mention).count { |name, quoted, _| behavior_docs.include?(name) && quoted } }
+    end
+    expect(pointers).to be > 10
+  end
+
+  it "has cross-references between the behavior documents that name a document and a heading that exist" do
+    problems = []
+    (behavior_docs.map { |name| behavior.join("#{name}.md") }).each do |path|
+      File.read(path).scan(/`([a-z-]+\.md)`, "([^"\n]+)"/) do |file, heading|
+        target = behavior.join(file)
+        if !target.exist?
+          problems << "#{path.basename} names #{file}, which does not exist"
+        elsif !headings.call(target).include?(heading)
+          problems << "#{path.basename} names the heading #{heading.inspect}, which #{file} does not have"
+        end
+      end
+    end
+    expect(problems).to be_empty, problems.join("\n")
+  end
+
   it "knows only the documents it lists, so a pointer to a misspelled document fails" do
     unknown = []
     scanned.each do |path|

@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Every screen the feature adds, at phone width and at 768 pixels, has no sideways
+# Every screen of creating and joining a game, at phone width and at 768 pixels, has no sideways
 # scroll and no tappable control under 44 by 44 CSS pixels. Geometry is read in the page, as in the style guide spec.
 RSpec.describe "Screens of creating and joining a game", type: :system do
   around { |example| with_passphrase { example.run } }

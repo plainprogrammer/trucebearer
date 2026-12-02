@@ -1,7 +1,7 @@
 require "rails_helper"
 
 # A game's optional name, from the create form to the card and the host page, at 360 pixels.
-# SCREENSHOTS=<dir> also writes the screenshots of the screens.
+# SCREENSHOTS=<dir> also writes the screenshots of the create form, the home page and the host page.
 RSpec.describe "Naming a game", type: :system do
   around { |example| with_passphrase { example.run } }
 
