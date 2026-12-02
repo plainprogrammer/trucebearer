@@ -6,7 +6,7 @@ class SeatLinksController < ApplicationController
     game = find_game
     seat = game&.seat_for(params[:token])
     return stranger!(game) unless seat
-    # A host browser never takes another seat's token (spec 026 D5): the link leads to the confirmation and nothing is stored.
+    # A host browser never takes another seat's token: the link leads to the confirmation and nothing is stored.
     if host?(game) && seat != game.host_seat
       open = game.open_phase
       return game_over!(game) unless open # an over game has no step-in to confirm either

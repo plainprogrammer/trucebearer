@@ -175,7 +175,7 @@ RSpec.describe "Revealing a phase", type: :request do
         [ "GET", "/games/:public_id/host/phases/:number/draw" ], [ "POST", "/games/:public_id/host/phases/:number/draw" ],
         # Spec 049: a seat's board flag, and the host's dismissal of one by its id; neither touches a phase.
         [ "POST", "/games/:public_id/phases/:number/board-flag" ], [ "POST", "/games/:public_id/host/phases/:number/board-flags/:id/dismiss" ],
-        # Spec 026: the step-in confirmation and its record carry the phase number, and neither touches a phase.
+        # The step-in confirmation and its record carry the phase number, and neither touches a phase.
         [ "GET", "/games/:public_id/host/seats/:power/phases/:number/step-in" ], [ "POST", "/games/:public_id/host/seats/:power/phases/:number/step-in" ],
         [ "GET", "/games/:public_id/host/seats/:power/phases/:number/orders" ], [ "PUT", "/games/:public_id/host/seats/:power/phases/:number/orders" ],
         [ "GET", "/games/:public_id/host/seats/:power/phases/:number/orders/:province" ],

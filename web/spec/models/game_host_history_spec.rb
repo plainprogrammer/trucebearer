@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 026 D11 and Story 11: Game#host_history, the one list the history page reads, and its order.
+# Game#host_history, the one list the history page reads, and its order.
 RSpec.describe Game, "#host_history" do
   include RulesHelpers
   include ActiveSupport::Testing::TimeHelpers
@@ -15,7 +15,7 @@ RSpec.describe Game, "#host_history" do
 
   def summary = game.host_history.map { |entry| [ entry.kind, entry.phase.number ] }
 
-  it "lists a phase's reissue, step-in and edit, then its reveal, then the next phase's rows, at one instant (AC-11.2)" do
+  it "lists a phase's reissue, step-in and edit, then its reveal, then the next phase's rows, at one instant" do
     now = Time.current.change(usec: 0)
     travel_to(now) do
       game.edit_position!(1, add_army)
@@ -48,7 +48,7 @@ RSpec.describe Game, "#host_history" do
     expect(entry.created_at).to eq(Time.utc(2026, 11, 26, 20, 42))
   end
 
-  it "never lists the open phase as a reveal, whatever it holds (AC-11.5)" do
+  it "never lists the open phase as a reveal, whatever it holds" do
     france.save_orders!(phase, { "par" => json_of(rules_order(:hold, :france, :par)) }, submit: true)
 
     expect(game.host_history).to be_empty

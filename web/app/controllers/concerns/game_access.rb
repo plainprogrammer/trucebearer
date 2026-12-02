@@ -63,7 +63,7 @@ module GameAccess
   # when it fails verification for that id; an unknown game counts as a failure. A cookie that verifies is kept. A host_ cookie
   # verifies only while it is still a claim proof (spec 043 D5).
   def stranger!(game = nil)
-    @step_in = @stepped_in_page = nil # a stranger page is one answer for everyone: no bar (spec 026 D7)
+    @step_in = @stepped_in_page = nil # a stranger page is one answer for everyone: no bar
     public_id = params[:public_id].to_s
     KINDS.each do |kind|
       # A path id that is not a public id never names a cookie of ours, and Rack refuses odd cookie names.
@@ -92,7 +92,7 @@ module GameAccess
   end
 
   # The seat a seat-scoped page acts for. On an own URL it is the cookie's seat. On a stepped-in URL (a :power in the path, never
-  # in the query) it is the seat the host's active step-in names (spec 026 D2, D4).
+  # in the query) it is the seat the host's active step-in names.
   def require_seat
     @game = find_game
     power = request.path_parameters[:power]
@@ -111,7 +111,7 @@ module GameAccess
   end
 
   # A browser signed in as the game's host account (host?) and holding a seat other than the host's own is not that seat: it is sent to that seat's step-in
-  # confirmation for the open phase, and the foreign seat cookie goes (spec 026 D5). True when it redirected.
+  # confirmation for the open phase, and the foreign seat cookie goes. True when it redirected.
   def send_to_step_in(game, seat)
     return false unless host?(game) && seat != game.host_seat
 
@@ -127,14 +127,14 @@ module GameAccess
 
   def step_in_cookie_name(public_id) = "step_in_#{public_id}"
 
-  # Signed, httponly, lax, and no expiry: a session cookie. The value is the row's id and nothing else (spec 026 D2).
+  # Signed, httponly, lax, and no expiry: a session cookie. The value is the row's id and nothing else.
   def remember_step_in(game, row)
     cookies.signed[step_in_cookie_name(game.public_id)] =
       { value: row.id, httponly: true, same_site: :lax, secure: !!(Rails.configuration.force_ssl || Rails.env.production?) }
   end
 
   # The active step-in of this request, or nil: the signed-in account is the host (host?), the cookie verifies and names a row, the row is of this
-  # game and still active (spec 026 D2). A row made while its seat was unheld ends when the seat becomes held, so the host cannot
+  # game and still active. A row made while its seat was unheld ends when the seat becomes held, so the host cannot
   # read the orders of a player they handed the seat to. It never raises and never sets or deletes the cookie.
   def active_step_in(game)
     return nil unless host?(game)
@@ -144,7 +144,7 @@ module GameAccess
     row if row && row.phase.game_id == game.id && row.seat.game_id == game.id && row.active? && !row.seat.became_held_after?(row.created_at)
   end
 
-  # Sets @step_in, which the layout draws the bar from, for a verified host (spec 026 D7).
+  # Sets @step_in, which the layout draws the bar from, for a verified host.
   def load_step_in(game) = (@step_in = active_step_in(game))
 
   # The seat of a stepped-in URL: the host's active step-in is for this power, or nil.
@@ -158,10 +158,10 @@ module GameAccess
   end
 
   # Where "your own seat" is: the seat page, or the host page when this browser holds no seat of its own.
-  # The host's own seat counts, not a foreign seat cookie, which D5 sends to a confirmation.
+  # The host's own seat counts, not a foreign seat cookie, which is sent to the step-in confirmation (docs/behavior/orders.md, "Stepping into a seat").
   def own_seat_target(game = @game) = seat_of(game) == game.host_seat ? game_path(game.public_id) : game_host_path(game.public_id)
 
-  # The order screen's address for the seat this page acts for: the own URL, or the stepped-in one (spec 026 D4).
+  # The order screen's address for the seat this page acts for: the own URL, or the stepped-in one.
   # The partials pass their own `game` (the style guide has no @game); a page's own game is the default.
   def orders_path_for(number, game = @game)
     return game_seat_orders_path(game.public_id, number) unless @stepped_in_page

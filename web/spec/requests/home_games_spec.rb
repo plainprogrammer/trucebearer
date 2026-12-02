@@ -117,7 +117,7 @@ RSpec.describe "Your games", type: :request do
   it "makes one card of a hosted game that also has a seat cookie" do # AC-6.2
     started = Game.start!(host: host_account, power: "england")
     id = started.game.public_id
-    phone = seat_phone(started) # the seat cookie first: a signed-in host's seat link stores nothing (spec 026 D5)
+    phone = seat_phone(started) # the seat cookie first: a signed-in host's seat link stores nothing
     sign_in_session(host_account, session: phone)
     phone.get "/"
 

@@ -1,4 +1,4 @@
-# One row each time the host confirms entering another seat (spec 026 D1). Append-only: the model refuses update and destroy.
+# One row each time the host confirms entering another seat. Append-only: the model refuses update and destroy.
 class CreateStepIns < ActiveRecord::Migration[8.1]
   def change
     create_table :step_ins do |t|

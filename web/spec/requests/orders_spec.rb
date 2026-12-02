@@ -24,7 +24,7 @@ RSpec.describe "Saving orders", type: :request do
   end
 
   # The equivalents of the plain form's examples, which the picker screens replaced:
-  describe "the order screen (replaces AC-2.11; spec 023 AC-1.1 to AC-1.6)" do
+  describe "the order screen" do
     def rows = page.css(".unit-row__body").map { |row| row.text.squish }
 
     it "has a row for each of the seat's units, none of another power's, and no select" do
@@ -66,7 +66,7 @@ RSpec.describe "Saving orders", type: :request do
   end
 
   describe "saving" do
-    it "stores an order for each unit and goes back to the page, saved, with no banner (spec 023 D4)" do
+    it "stores an order for each unit and goes back to the page, saved, with no banner" do
       orders = { "lon" => json_of(move(:england, :lon, :nth)), "edi" => json_of(rules_order(:hold, :england, :edi)),
                  "lvp" => json_of(move(:england, :lvp, :yor)) }
 
@@ -112,7 +112,7 @@ RSpec.describe "Saving orders", type: :request do
 
       expect(phone.flash.to_h).to eq({ "banner" => { "kind" => "info", "text" => "Submitted." } })
       phone.follow_redirect!
-      phone.put path, params: { orders: { "lon" => json_of(rules_order(:hold, :england, :lon)) } } # a plain save sets no flash (spec 023 D4)
+      phone.put path, params: { orders: { "lon" => json_of(rules_order(:hold, :england, :lon)) } } # a plain save sets no flash
       expect(phone.flash.to_h).to be_empty
     end
   end
@@ -308,7 +308,7 @@ RSpec.describe "Saving orders", type: :request do
     end
   end
 
-  describe "after the host has revealed the phase (AC-6.1 to AC-6.3, the page and the refusal)" do
+  describe "after the host has revealed the phase (the page and the refusal)" do
     before { reveal_directly }
 
     it "refuses a save with 409 and a sentence, and links to the current phase" do

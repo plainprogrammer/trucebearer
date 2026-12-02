@@ -29,7 +29,7 @@ RSpec.describe "Claiming a seat", type: :request do
 
   def seat_rows = Seat.order(:id).pluck(:id, :account_id, :token_digest, :held_since)
 
-  describe "a signed-in holder by cookie (AC-1.2)" do
+  describe "a signed-in holder by cookie" do
     it "claims the seat, writes only the account, and shows the banner on the seat page" do
       france.save_orders!(game.current_phase, { "par" => hold(:france, :par) }, submit: true)
       digest = france.token_digest
@@ -79,7 +79,7 @@ RSpec.describe "Claiming a seat", type: :request do
       expect(france.reload.account_id).to eq(ann.id)
     end
 
-    it "lets a reissued seat's new holder claim it (AC-4.5)" do
+    it "lets a reissued seat's new holder claim it" do
       token = game.reissue_seat!(france)
       phone = sign_in_session(bob).first
       phone.get "/games/#{id}/seat-link", params: { token: token }
@@ -89,7 +89,7 @@ RSpec.describe "Claiming a seat", type: :request do
     end
   end
 
-  describe "the order of answers (AC-1.9)" do
+  describe "the order of answers" do
     it "gives the stranger page to a request with no valid seat cookie, signed in or not, and writes nothing" do
       before = seat_rows
       signed_out = open_session
@@ -117,7 +117,7 @@ RSpec.describe "Claiming a seat", type: :request do
       expect(seat_rows).to eq(before)
     end
 
-    it "stores this game's own page as the return after sign-in, and nothing else (AC-6.2, spec 043 D12)" do
+    it "stores this game's own page as the return after sign-in, and nothing else (spec 043 D12)" do
       phone = france_phone
       phone.post path
 
@@ -134,7 +134,7 @@ RSpec.describe "Claiming a seat", type: :request do
       expect(stranger.cookies["sign_in_return"]).to be_nil
     end
 
-    it "sends a host browser with a foreign seat cookie to the step-in confirmation, deletes that cookie and writes nothing (spec 026 D5)" do
+    it "sends a host browser with a foreign seat cookie to the step-in confirmation, deletes that cookie and writes nothing" do
       before = seat_rows
       host = created.session
       host.cookies["seat_#{id}"] = signed_cookie_value("seat_#{id}", france_and_token.last) # a foreign seat cookie in the host's browser (the seat link would not store it)
@@ -157,7 +157,7 @@ RSpec.describe "Claiming a seat", type: :request do
     end
   end
 
-  describe "the refusals (AC-1.5, AC-5.1, AC-5.2)" do
+  describe "the refusals" do
     it "refuses a seat another account holds with a warning banner, and writes nothing" do
       france.claim_by(ann)
       before = seat_rows
@@ -201,7 +201,7 @@ RSpec.describe "Claiming a seat", type: :request do
     end
   end
 
-  describe "a seat claimed and then reissued (AC-1.6)" do
+  describe "a seat claimed and then reissued" do
     it "ends with the new token and no account" do
       phone = france_phone(ann)
       phone.post path
@@ -211,7 +211,7 @@ RSpec.describe "Claiming a seat", type: :request do
     end
   end
 
-  describe "the host browser in an over game (AC-1.8)" do
+  describe "the host browser in an over game" do
     it "gets the game-over answer, never a claim" do
       allow_any_instance_of(Game).to receive(:open_phase).and_return(nil)
       allow_any_instance_of(Game).to receive(:over?).and_return(true)

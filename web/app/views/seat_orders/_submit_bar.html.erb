@@ -1,4 +1,4 @@
-<%# The submit bar in the sticky action area (spec 023 D9). locals: game, phase, submitted, ordered, total, state (for the save status), shortfall (the sentence for fewer orders than due, or nil; optional) %>
+<%# The submit bar in the sticky action area. locals: game, phase, submitted, ordered, total, state (for the save status), shortfall (the sentence for fewer orders than due, or nil; optional) %>
 <% shortfall = local_assigns[:shortfall] %>
 <div class="submit-bar">
   <%= render "shared/save_status", state: state %>

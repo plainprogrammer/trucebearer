@@ -1,4 +1,4 @@
-# One time the host reissued a seat, in the phase that was open (spec 026 D10). It never changes and is never deleted. It holds no
+# One time the host reissued a seat, in the phase that was open. It never changes and is never deleted. It holds no
 # order, no count of orders, and nothing about the token.
 class Reissue < ApplicationRecord
   belongs_to :phase

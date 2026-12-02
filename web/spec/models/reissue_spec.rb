@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 026 D10, AC-10.5: the record is append-only and holds no order.
+# The record is append-only and holds no order.
 RSpec.describe Reissue do
   let(:game) { Game.start!(host: host_account, power: "germany").game }
   let(:france) { game.take_seat!("france").first }

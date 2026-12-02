@@ -1,6 +1,6 @@
 require "spec_helper"
 
-# Spec 026 AC-8.6: who may name the step-in record. A text scan is a tripwire, not a proof: review still matters.
+# Who may name the step-in record. A text scan is a tripwire, not a proof: review still matters.
 RSpec.describe "The step-in boundary" do
   root = File.expand_path("../..", __dir__)
   files = Dir.glob(File.join(root, "{app,lib,db}/**/*")).select { |path| File.file?(path) && !path.end_with?(".enc") }
@@ -23,7 +23,7 @@ RSpec.describe "The step-in boundary" do
 
   reissue_pattern = /\bReissue(?:\.\w|::|\s*<)/ # a method call, a scope or a subclass: not the word ending a sentence (the step-in words end with "Reissue.")
 
-  it "names the Reissue constant only in its own file and Game (AC-10.7, a guard: it passes as soon as the model is in)" do
+  it "names the Reissue constant only in its own file and Game (a guard: it passes as soon as the model is in)" do
     reissue_users = files.select { |path| File.binread(path).force_encoding("UTF-8").scrub.match?(reissue_pattern) }.map { |path| path.delete_prefix("#{root}/") }
 
     expect(reissue_users).to match_array(%w[app/models/reissue.rb app/models/game.rb])
@@ -47,7 +47,7 @@ RSpec.describe "The step-in boundary" do
     expect(readers).to be_empty, "reads the reissues table outside the boundary: #{readers.join(', ')}"
   end
 
-  it "names the host history's reveal entry only in Game, and reads host_history in no view, controller or helper (spec 026 AC-11.7)" do
+  it "names the host history's reveal entry only in Game, and reads host_history in no view, controller or helper" do
     users = files.select { |path| File.binread(path).force_encoding("UTF-8").scrub.match?(/\bRevealEntry\b/) }.map { |path| path.delete_prefix("#{root}/") }
     readers = Dir.glob(File.join(root, "app/{views,controllers,helpers}/**/*")).select { |path| File.file?(path) && File.read(path).match?(/\bhost_history\b/) }
                  .map { |path| path.delete_prefix("#{root}/") }

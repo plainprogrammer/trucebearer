@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 026 Story 6: the seat's owner is told, and the game's history keeps the step-ins.
+# The seat's owner is told, and the game's history keeps the step-ins.
 RSpec.describe "Step-in notices and history", type: :request do
   include RulesHelpers
 

@@ -4,7 +4,7 @@ class Seat < ApplicationRecord
   belongs_to :account, optional: true # the account that claimed this guest seat as a second way in (spec 044 D1); the token and cookie are untouched
   has_many :saved_orders, dependent: :destroy
   has_many :submissions, dependent: :destroy
-  has_many :step_ins, dependent: :restrict_with_exception # the host's entries into this seat (spec 026): a record, never deleted except with a phase a reopening removes, where the reopening keeps a snapshot; the rows hold no order
+  has_many :step_ins, dependent: :restrict_with_exception # the host's entries into this seat: a record, never deleted except with a phase a reopening removes, where the reopening keeps a snapshot; the rows hold no order
 
   class Refusal < StandardError; end # the message is the sentence the player sees
   class Stale < StandardError; end # the seat's token digest changed while a save was running
@@ -66,7 +66,7 @@ class Seat < ApplicationRecord
 
   def submitted?(phase) = submissions.exists?(phase_id: phase.id)
 
-  # When the host entered this seat in the phase, oldest first (spec 026 D6). Times only: no order, no count of orders. A step-in made
+  # When the host entered this seat in the phase, oldest first. Times only: no order, no count of orders. A step-in made
   # while the seat was unheld is not the owner's to be told of: only those at or after held_since count.
   def step_in_times(phase)
     times = step_ins.where(phase_id: phase.id).order(:id).pluck(:created_at)

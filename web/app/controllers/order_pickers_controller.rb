@@ -1,4 +1,4 @@
-# One picker step for one of the seat's units (spec 023 D1, D2, FR-2). A GET never writes: the last pick is a form that PUTs to the
+# One picker step for one of the seat's units. A GET never writes: the last pick is a form that PUTs to the
 # orders endpoint. The headers run before the unit check, so the stranger page of a wrong province carries them too; it shows every
 # seat the same thing, so nothing leaks.
 class OrderPickersController < ApplicationController

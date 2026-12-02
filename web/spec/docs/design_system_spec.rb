@@ -53,7 +53,7 @@ RSpec.describe "The design-system document" do
     end
   end
 
-  it "lists the parts of Issue 23 as built, with their classes and partials (spec 023 AC-6.5)" do
+  it "lists the parts of Issue 23 as built, with their classes and partials" do
     %w[.unit-row .picker .submit-bar].each do |klass|
       line = doc.lines.find { |l| l.include?("`#{klass}`") && l.include?("#23") && l.match?(/built/i) }
       expect(line).not_to be_nil, "no catalog line names #{klass} with #23 and built"

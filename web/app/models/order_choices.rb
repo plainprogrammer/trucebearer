@@ -1,4 +1,4 @@
-# What one unit can be told to do, as the picker's steps (spec 023 D1, D3, FR-2). Every choice is made from RulesEngine.legal_orders;
+# What one unit can be told to do, as the picker's steps. Every choice is made from RulesEngine.legal_orders;
 # the model reads each order's hash form and names no gem class. step(draft) says which page the draft leads to, or nil when it names
 # no legal choice (the caller sends the player back to step 1). A movement unit, a dislodged unit and a unit of an
 # adjustment phase are read the same way: the position's phase says which steps there are.

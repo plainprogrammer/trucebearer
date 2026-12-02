@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 026 D1, D2: the record is append-only, and it is active only while the phase is open and for 30 minutes.
+# The record is append-only, and it is active only while the phase is open and for 30 minutes.
 RSpec.describe StepIn do
   include ActiveSupport::Testing::TimeHelpers
 
@@ -22,7 +22,7 @@ RSpec.describe StepIn do
     expect { described_class.record!(phase: phase, seat: other) }.to raise_error(ActiveRecord::RecordInvalid)
   end
 
-  it "can't be changed or deleted (AC-2.7)" do
+  it "can't be changed or deleted" do
     row = described_class.record!(phase: phase, seat: france)
 
     expect { row.update!(seat: game.seats.first) }.to raise_error(ActiveRecord::ReadOnlyRecord)
@@ -37,12 +37,12 @@ RSpec.describe StepIn do
   describe "#active?" do
     let!(:row) { described_class.record!(phase: phase, seat: france) }
 
-    it "is active at 29 minutes and not at 31 (AC-5.2)" do
+    it "is active at 29 minutes and not at 31" do
       travel(29.minutes) { expect(row.active?).to be(true) }
       travel(31.minutes) { expect(row.active?).to be(false) }
     end
 
-    it "ends when the phase is revealed (AC-5.1)" do
+    it "ends when the phase is revealed" do
       phase.reveal!
 
       expect(row.active?).to be(false)

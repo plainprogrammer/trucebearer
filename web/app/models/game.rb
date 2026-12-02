@@ -199,14 +199,14 @@ class Game < ApplicationRecord
     Turbo::StreamsChannel.turbo_stream_refresh_tag(request_id: nil)
   end
 
-  # The host's own seat: the lowest id. Game.start! makes it in the game's own transaction and no path deletes a seat (spec 026 D5).
+  # The host's own seat: the lowest id. Game.start! makes it in the game's own transaction and no path deletes a seat.
   def host_seat = seats.min_by(&:id)
 
-  # Every step-in of this game, oldest first, for the history page (spec 026 D6). Read through the phases, never through an
+  # Every step-in of this game, oldest first, for the history page. Read through the phases, never through an
   # association that reaches saved orders.
   def step_in_history = StepIn.joins(:phase).where(phases: { game_id: id }).includes(:phase, :seat).order(:id)
 
-  # Every reissue of this game, oldest first (spec 026 D10). Read through the phases, as the step-ins are.
+  # Every reissue of this game, oldest first. Read through the phases, as the step-ins are.
   def reissue_history = Reissue.joins(:phase).where(phases: { game_id: id }).includes(:phase, :seat).order(:id)
 
   # Every hand edit of the position in this game, oldest first (spec 027 D4). Read through the phases, as the other histories are.
@@ -229,7 +229,7 @@ class Game < ApplicationRecord
   end
 
   # Every board flag of this game, oldest first (spec 049 D11). Read through the phases, as the other histories are. It is a
-  # source of the history page (HISTORY_SOURCES, docs/behavior/results-and-history.md, "Game history") and so of host_history, and not of seat_history, which is spec 026 and 027's reader.
+  # source of the history page (HISTORY_SOURCES, docs/behavior/results-and-history.md, "Game history") and so of host_history, and not of seat_history, which is the step-ins' and the position edits' reader.
   def board_flag_history
     BoardFlag.joins(:phase).where(phases: { game_id: id })
              .select("board_flags.id, board_flags.phase_id, board_flags.seat_id, board_flags.created_at, board_flags.cleared_at, board_flags.cleared_by")
@@ -253,7 +253,7 @@ class Game < ApplicationRecord
   # a place in the kind order and a template in app/views/histories/entries (board drift, #49, was the first to use it).
   HISTORY_SOURCES = %i[reissue_history step_in_history board_flag_history position_edit_history reveal_entries reopening_entries draw_entries].freeze
 
-  # Spec 026 D11: the kind order at one instant. A reveal comes last of the seat events, because it closes the phase they belong to, and a
+  # The kind order at one instant. A reveal comes last of the seat events, because it closes the phase they belong to, and a
   # reopening comes after the reveal it undoes. A draw shares the reopening's place and is told apart by its rank. A board
   # flag comes before the position edit that ends it (spec 049 D11), so at one instant the flag reads first.
   SEAT_HISTORY_ORDER = { reissue: 0, step_in: 1, board_flag: 2, position_edit: 3, reveal: 4, reopening: 5, draw: 5 }.freeze
@@ -268,8 +268,8 @@ class Game < ApplicationRecord
   end
 
   # The reissues, the step-ins and the position edits together, oldest first. No page reads it now (the history page reads history_entries); it stays
-  # as the named reader of specs 026 and 027, which three specs still read. At the same instant a reissue comes before a step-in
-  # (spec 026 D10) and a position edit after both (spec 027 D4).
+  # because three test files still read it. At the same instant a reissue comes before a step-in
+  # and a position edit after both.
   def seat_history
     (reissue_history.to_a + step_in_history.to_a + position_edit_history.to_a)
       .sort_by { |entry| [ entry.created_at, SEAT_HISTORY_ORDER.fetch(entry.kind), entry.id ] }
@@ -285,14 +285,14 @@ class Game < ApplicationRecord
     rows
   end
 
-  # The game's one history (spec 026 D11): every source's entries, oldest first. At one instant the rows of an earlier phase
+  # The game's one history: every source's entries, oldest first. At one instant the rows of an earlier phase
   # come first, then within a phase a reissue, a step-in, a position edit, the reveal, then a draw or a reopening in the order they happened (rank), then
   # the id (compared within one kind).
   def history_entries
     HISTORY_SOURCES.flat_map { |source| send(source).to_a }
                    .sort_by { |entry| [ entry.created_at, entry.phase.number, SEAT_HISTORY_ORDER.fetch(entry.kind), entry.try(:rank).to_i, entry.id ] }
   end
-  alias_method :host_history, :history_entries # spec 026 D11's name, kept; it now also lists the draws
+  alias_method :host_history, :history_entries # kept as an alias; it also lists the draws
 
   # When the latest edit that moved units was made in this phase, or nil: what a seat's notice says (spec 027 D3).
   def board_cleared_at(phase)
@@ -341,7 +341,7 @@ class Game < ApplicationRecord
       seat.account_id_will_change! # a claim ends with the token (spec 044 D7): the NULL is written with the new digest, never left to change tracking
       seat.update!(token_digest: Token.digest(token), held_since: seat.held_since || Time.current, account_id: nil)
       withdrawn = seat.clear_orders!(phase)
-      Reissue.record!(phase: phase, seat: seat) # spec 026 D10: the reissue and its record stand or fall together
+      Reissue.record!(phase: phase, seat: seat) # the reissue and its record stand or fall together
       withdrawn # the block's value, as before: whether a submission was removed (spec 024 D3)
     end
     broadcast_seat_status if withdrew || became_held # the seat had submitted and no longer has (spec 024 D3), or a power nobody held now has a holder

@@ -1,4 +1,4 @@
-# A seat's own orders for one phase: the order screen (spec 023) and the endpoint behind every pick. The
+# A seat's own orders for one phase: the order screen and the endpoint behind every pick. The
 # endpoint, its partial-update meaning and its refusals are unchanged.
 class SeatOrdersController < ApplicationController
   include OrderScreen

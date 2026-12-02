@@ -33,6 +33,7 @@ A seat link is `/games/<id>/seat-link?token=<token>`. It is how a seat reaches a
   - The response redirects to a page that shows a QR code for the seat, with the power's badge as its caption and the link as text, once, with `Cache-Control: no-store` and the Turbo no-cache tag. The token reaches that page in the one-request flash, held in the encrypted session cookie, so a reload does not make a second token; a reload shows no code and sends the host back to the host page with a sentence saying a new code can be issued.
   - The old cookie gets the stranger page and is deleted on its next request; the old token in a seat link is the stranger response.
   - A power with no seat, a power that is not one of the seven, and a request from anyone but the host are the stranger response and change nothing. A game that is over has no phase to reissue in: the request goes to the host page.
+  - The confirmation also says: "If you open the new link on your own phone, that counts as stepping into this seat: you will be asked to confirm, and it is recorded." (`orders.md`, "Stepping into a seat", "The reissue gap").
   - No page shown to a seat mentions the reissue.
 - **The Seats list** on the host page shows all seven powers. A seat that is held links to its reissue page. A seat nobody holds (made by a step-in into a power nobody holds) links there too, saying "Nobody holds this seat". A power with no seat says "Open" while joining is open, and "Nobody holds this seat" after. In a game that is over the rows have no links: a held seat says "Seated".
 

@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 026 Story 7: a reissued seat link opened on a browser signed in as the host account is a step-in, never a quiet takeover.
+# A reissued seat link opened on a browser signed in as the host account is a step-in, never a quiet takeover.
 RSpec.describe "The reissue gap", type: :request do
   include RulesHelpers
 

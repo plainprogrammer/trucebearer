@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 023 Story 7: five units, a full set of orders, 360 pixels wide, within 18 taps and 45 seconds (D7).
+# Five units, a full set of orders, 360 pixels wide, within 18 taps and 45 seconds.
 RSpec.describe "Entering orders with the pickers", type: :system do
   include RulesHelpers
 
@@ -40,7 +40,7 @@ RSpec.describe "Entering orders with the pickers", type: :system do
     started
   end
 
-  it "enters orders for five units and submits in at most 18 taps and 45 seconds (AC-7.1, AC-7.2)" do
+  it "enters orders for five units and submits in at most 18 taps and 45 seconds" do
     started = start_game_with([ [ :england, :army, :lvp ], [ :england, :fleet, :edi ], [ :england, :fleet, :lon ],
                                 [ :england, :army, :yor ], [ :england, :fleet, :mao ] ])
     game = started.game
@@ -86,7 +86,7 @@ RSpec.describe "Entering orders with the pickers", type: :system do
     end
   end
 
-  it "completes a by-land-or-convoy move, a convoy order and the other steps, with no sideways scroll and no small control (AC-7.3, AC-7.4)" do
+  it "completes a by-land-or-convoy move, a convoy order and the other steps, with no sideways scroll and no small control" do
     started = start_game_with([ [ :england, :army, :lon ], [ :england, :fleet, :nth ], [ :england, :fleet, :mao ] ])
     seat = started.game.seats.find_by(power: "england")
     @taps = 0
@@ -117,7 +117,7 @@ RSpec.describe "Entering orders with the pickers", type: :system do
     end
   end
 
-  it "shows 'Saving…' while a form is being submitted and the resting text otherwise (AC-3.6)" do
+  it "shows 'Saving…' while a form is being submitted and the resting text otherwise" do
     started = start_game_with(RulesEngine.starting_position.units.select { |u| u.power == :england }.map { |u| [ :england, u.type, u.location.province ] })
     with_viewport(360) do
       visit "/games/#{started.game.public_id}/phases/1/orders"

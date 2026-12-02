@@ -70,14 +70,14 @@ RSpec.describe "Order secrecy", type: :request do
       expect(SecrecyRoutes::APP.reject { |_key, entry| %i[all none].include?(entry[:revealed]) }.keys).to be_empty # every entry says
     end
 
-    it "marks as showing orders only the seat page, the orders page, the picker and the endpoint (spec 023 AC-5.1)" do
+    it "marks as showing orders only the seat page, the orders page, the picker and the endpoint" do
       showing = SecrecyRoutes::APP.select { |_key, entry| entry[:shows] == :own }.keys
 
       expect(showing).to match_array([ "GET /games/:public_id", "GET /games/:public_id/phases/:number/orders",
                                        "GET /games/:public_id/phases/:number/orders/:province", "PUT /games/:public_id/phases/:number/orders" ])
     end
 
-    it "marks as showing one seat's orders to the host, inside a step-in, only the three stepped-in routes (spec 026 AC-8.1)" do
+    it "marks as showing one seat's orders to the host, inside a step-in, only the three stepped-in routes" do
       stepped_in = SecrecyRoutes::APP.select { |_key, entry| entry[:shows] == :stepped_in }.keys
 
       expect(stepped_in).to match_array([ "GET /games/:public_id/host/seats/:power/phases/:number/orders",
@@ -105,7 +105,7 @@ RSpec.describe "Order secrecy", type: :request do
     let(:id) { game.public_id }
     let!(:england_seat_and_token) do
       seat, = game.take_seat!("england")
-      [ seat, game.reissue_seat!(seat) ] # a reissue row is in the history before any baseline (spec 026 AC-10.6)
+      [ seat, game.reissue_seat!(seat) ] # a reissue row is in the history before any baseline
     end
     let!(:france_seat_and_token) { game.take_seat!("france") }
     # A position edit is in the history before any baseline (spec 027 AC-7.6). An owner edit keeps orders, so England's orders stay what the examples set.
@@ -120,7 +120,7 @@ RSpec.describe "Order secrecy", type: :request do
     let(:viewers) do
       host_without_seat = sign_in_session(created.account).first
       france = open_session.tap { |session| session.get "/games/#{id}/seat-link", params: { token: france_seat_and_token.last } }
-      # The host with France's seat cookie is sent away, and its first own-seat request deletes that cookie (spec 026 D5), so the
+      # The host with France's seat cookie is sent away, and its first own-seat request deletes that cookie, so the
       # sweep puts it back before every request (see `snapshot`); otherwise the next snapshot would be a host with no seat.
       wearing_france = open_session.tap do |session|
         session.get "/games/#{id}/seat-link", params: { token: france_seat_and_token.last }
@@ -352,7 +352,7 @@ RSpec.describe "Order secrecy", type: :request do
         expect(status.call(viewer, seat_results)).to eq(viewer == "the host, with France's seat cookie" ? 303 : 404), viewer
       end
 
-      # The step-in controls (spec 026 AC-8.2): the host without a step-in is a stranger on England's stepped-in URLs, the host stepped into
+      # The step-in controls: the host without a step-in is a stranger on England's stepped-in URLs, the host stepped into
       # France reaches France's and not England's, and the host with France's seat cookie is sent to its confirmation.
       stepped = "GET /games/:public_id/host/seats/:power/phases/:number/orders"
       [ "the host, with a seat of its own", "the host, with no seat", "another seat", "a stranger" ].each do |viewer|
@@ -371,7 +371,7 @@ RSpec.describe "Order secrecy", type: :request do
       end
     end
 
-    it "sweeps real picker pages: France reaches its own deep step, England its own (spec 023 AC-5.2)" do
+    it "sweeps real picker pages: France reaches its own deep step, England its own" do
       set_orders(:none)
       baseline = snapshot
       label = "GET /games/:public_id/phases/:number/orders/:province"
@@ -382,7 +382,7 @@ RSpec.describe "Order secrecy", type: :request do
       expect(england_phone.response).to have_http_status(:ok)
     end
 
-    it "shows England no order of France's on any picker page, the support steps that list France's unit included (spec 023 AC-5.3)" do
+    it "shows England no order of France's on any picker page, the support steps that list France's unit included" do
       # A French army stands in Wales, next to England's units, so England's support steps list it: a unit on the board is public.
       phase.update_columns(position: rules_position(units: [ [ :england, :fleet, :lon ], [ :england, :fleet, :edi ], [ :england, :army, :lvp ],
                                                               [ :france, :army, :wal ] ]))
@@ -597,8 +597,8 @@ RSpec.describe "Order secrecy", type: :request do
 
       def stream_names(body) = Nokogiri::HTML5(body).css("turbo-cable-stream-source").map { |source| Turbo.signed_stream_verifier.verified(source["signed-stream-name"]) }
 
-      it "has a reveal row, with a reissue, a step-in and a position edit row, in the history page the sweep compares (spec 026 AC-11.6)" do
-        viewers # makes the step-in, as the AC-10.6 example does
+      it "has a reveal row, with a reissue, a step-in and a position edit row, in the history page the sweep compares" do
+        viewers # makes the step-in, as the reissue-history control example does
         created.session.get "/games/#{id}/history"
         history = Nokogiri::HTML5(created.session.response.body).at_css("[data-history]")
         text = history.css("li").map { |row| row.text.squish }.join(" ")
@@ -693,7 +693,7 @@ RSpec.describe "Order secrecy", type: :request do
         only_status_row_differs(listed, unsubmitted, submitted)
       end
 
-      it "gives each viewer the answers of D4 and spec 026 D5, with controls" do
+      it "gives each viewer the results pages' answers and the step-in redirect, with controls" do
         set_orders2(:none)
         shot = snapshot
         status = ->(viewer, label) { shot.fetch(viewer).fetch(label).first }
@@ -706,7 +706,7 @@ RSpec.describe "Order secrecy", type: :request do
         expect(status.call("another seat", "#{seat_results} (revealed)")).to eq(200)
         expect(status.call(hosts[0], "#{seat_results} (revealed)")).to eq(200)
         expect(status.call(hosts[1], "#{seat_results} (revealed)")).to eq(404) # the host with no seat holds no seat cookie
-        expect(status.call(hosts[2], "#{seat_results} (revealed)")).to eq(303) # sent to the step-in confirmation (spec 026 D5)
+        expect(status.call(hosts[2], "#{seat_results} (revealed)")).to eq(303) # sent to the step-in confirmation
         expect(status.call("a stranger", "#{seat_results} (revealed)")).to eq(404)
         # The open number has no results page for anyone: the stranger page, or for the host wearing France's seat cookie the step-in redirect.
         [ "another seat", hosts[0], hosts[1], hosts[3], "a stranger" ].each { |viewer| expect(status.call(viewer, seat_results)).to eq(404), viewer }
@@ -1001,7 +1001,7 @@ RSpec.describe "Order secrecy", type: :request do
         end
       end
 
-      it "shows the host stepped into England England's orders, and the host's own pages none (spec 026 holds for the new phases)" do
+      it "shows the host stepped into England England's orders, and the host's own pages none (the step-in rules hold for the new phases)" do
         set_variant(:all)
         stepped = open_session.tap do |session|
           sign_in_session(created.account, session: session)
@@ -1110,8 +1110,8 @@ RSpec.describe "Order secrecy", type: :request do
       end
     end
 
-    # Spec 026: the one sanctioned way for the host to see or change another seat's orders before the reveal.
-    describe "the step-in (spec 026 Story 8)" do
+    # The one sanctioned way for the host to see or change another seat's orders before the reveal.
+    describe "the step-in" do
       let(:stepped_host) { sign_in_session(created.account).first }
       let(:england_screen) { "/games/#{id}/host/seats/england/phases/1/orders" }
 

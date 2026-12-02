@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/rules_helpers"
 require_relative "../support/results_fixtures"
 
-# The host steps into a power nobody holds, with the unheld words and marker; a power with a seat is spec 026.
+# The host steps into a power nobody holds, with the unheld words and marker; a power with a seat is an ordinary step-in.
 RSpec.describe "Stepping into a power nobody holds", type: :request do
   include RulesHelpers
   include ResultsFixtures
@@ -57,7 +57,7 @@ RSpec.describe "Stepping into a power nobody holds", type: :request do
       end
     end
 
-    it "keeps the spec 026 intro when every row is a held seat" do
+    it "keeps the ordinary intro when every row is a held seat" do
       %w[france germany italy russia turkey austria].each { |power| game.take_seat!(power) }
       host.get "/games/#{id}/host"
 
@@ -389,7 +389,7 @@ RSpec.describe "Stepping into a power nobody holds", type: :request do
   end
 
   describe "a held seat" do
-    it "is spec 026: a row, the owner's notice and the bar words" do
+    it "is an ordinary step-in: a row, the owner's notice and the bar words" do
       france, token = game.take_seat!("france")
       expect { confirm("france", unheld: false) }.to change(StepIn, :count).by(1)
       expect(location_path).to eq("/games/#{id}/host/seats/france/phases/1/orders")

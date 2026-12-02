@@ -5,7 +5,7 @@ class SeatClaimsController < ApplicationController
     game = find_game
     seat = game && cookie_seat_of(game)
     return stranger!(game) unless seat
-    return if send_to_step_in(game, seat) # a host browser's foreign seat is a step-in to confirm, never a claim (spec 026 D5)
+    return if send_to_step_in(game, seat) # a host browser's foreign seat is a step-in to confirm, never a claim
 
     return sign_in_then_back(game) unless signed_in?
 

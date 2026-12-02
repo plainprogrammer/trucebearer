@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 026 Story 9: the step-in screens at 360 pixels, with no sideways scroll, controls of at least 44 by 44, and the way back in view.
+# The step-in screens at 360 pixels, with no sideways scroll, controls of at least 44 by 44, and the way back in view.
 RSpec.describe "The step-in screens", type: :system do
   include RulesHelpers
 
@@ -75,7 +75,7 @@ RSpec.describe "The step-in screens", type: :system do
     end
   end
 
-  it "shows the history page with a step-in, a reissue, board changes and a reveal at 360 pixels, and no History on the host page (spec 026 AC-11.8)" do
+  it "shows the history page with a step-in, a reissue, board changes and a reveal at 360 pixels, and no History on the host page" do
     started = Game.start!(host: host_account, power: "germany")
     game = started.game
     id = game.public_id
