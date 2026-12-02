@@ -10,10 +10,9 @@ Run commands from `web/`. Never run two rspec runs at once. Every phase is test 
 |---|---|
 | `app/views/layouts/application.html.erb` | wrap the `<header>` element, and only it, in `<% unless hotwire_native_app? %> … <% end %>` |
 | `app/views/home/index.html.erb` | one `<% if hotwire_native_app? %>` block after "Join a game" and before the lost-seat partial |
-| `spec/support/native_agents.rb` (new), `spec/rails_helper.rb` | the user agent strings as constants, and the one `require_relative` line for them |
+| `spec/support/system.rb` | `NativeAgents` (the user agent strings, loaded for every spec) and the `with_user_agent` helper beside `with_viewport` |
 | `spec/requests/native_header_spec.rb` (new) | AC-1.x, AC-2.1b, AC-2.2, AC-2.3, AC-2.4, AC-3.x, AC-4.x |
 | `spec/system/native_header_screens_spec.rb` (new) | AC-5.1 |
-| `spec/support/system.rb` | `with_user_agent` helper beside `with_viewport` |
 | `spec/system/native_header_media_spec.rb` (new) | PR media, tagged `media: true` |
 | `docs/design-system.md`, `docs/behavior/access.md`, `docs/behavior/games-and-joining.md`, `CHANGELOG.md` | AC-6.1, AC-6.2 |
 | `docs/specs/215-native-header/` | deleted in the last commit before the pull request is ready |
@@ -22,7 +21,7 @@ Nothing in `config/routes.rb`, `app/helpers/` or `app/assets/` changes, so nothi
 
 ## Phase 0: capture the browser baseline (before any code changes)
 
-**Satisfies** AC-2.1 (the "once" proof). The tree's `app/` is still identical to `main`, so the bodies captured now are what `main` serves.
+**Satisfies** AC-2.1 (the "once" proof). First show that the tree serves what `main` does: `git diff origin/main --stat -- app config Gemfile.lock` is empty (fetch `main` first over https if `origin/main` is stale). The bodies captured now are then what `main` serves.
 
 A throwaway spec outside the repo (in the session scratchpad, never committed) writes the browser-agent bodies of `/` signed out, `/` signed in, `/join` and `/sign-in` to a directory given by `BODIES_DIR`:
 
@@ -38,6 +37,7 @@ RSpec.describe "capture", type: :request do
     { "home" => "/", "join" => "/join", "sign-in" => "/sign-in" }.each do |name, path|
       get path, headers: chrome
       File.write(File.join(dir, "#{name}.html"), response.body)
+      File.write(File.join(dir, "#{name}.headers"), response.headers.to_h.except("X-Request-Id", "X-Runtime", "Date", "Set-Cookie", "ETag").sort.map { |k, v| "#{k}: #{v}" }.join("\n"))
     end
     browser, = sign_in_session(make_account)
     browser.get "/", headers: chrome
@@ -46,13 +46,13 @@ RSpec.describe "capture", type: :request do
 end
 ```
 
-Command: `BODIES_DIR=$SCRATCH/before bundle exec rspec $SCRATCH/capture_spec.rb`. Expected: 1 example, 0 failures, four files written. The same command with `BODIES_DIR=$SCRATCH/after` runs in Phase 5, then `diff -r $SCRATCH/before $SCRATCH/after` (asset digests are unchanged because no asset changes; if one differs, mask with `sed -E 's/-[0-9a-f]{8,}\./-DIGEST./g'` on both sides and say so). The command and its empty diff go in the pull request description.
+Command: `BODIES_DIR=$SCRATCH/before bundle exec rspec $SCRATCH/capture_spec.rb`. Expected: 1 example, 0 failures, four body files and their `.headers` files written (FR-2 says headers are unchanged too). The same command with `BODIES_DIR=$SCRATCH/after` runs in Phase 5, then `diff -r $SCRATCH/before $SCRATCH/after` (asset digests are unchanged because no asset changes; if one differs, mask with `sed -E 's/-[0-9a-f]{8,}\./-DIGEST./g'` on both sides and say so). The command and its empty diff go in the pull request description.
 
 ## Phase 1: the header is left out for a native request
 
 **Satisfies** FR-1, FR-4, AC-1.1 to AC-1.3, AC-2.2, AC-4.1, AC-4.2.
 
-First `spec/support/native_agents.rb`, loaded by a `require_relative "support/native_agents"` line added to `spec/rails_helper.rb` beside the other support requires (that file lists them one by one):
+First the constants, added at the end of `spec/support/system.rb` (which `rails_helper` already requires for every spec, so `rails_helper.rb` does not change and cannot collide with another change to its require list):
 
 ```ruby
 # The user agents the native shells send (the marker is the application name, so the iOS agent has no Version/ or Safari/ token).
@@ -62,6 +62,7 @@ module NativeAgents
   LEGACY = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Turbo Native iOS"
   OLD_IOS = IOS.sub("17_2", "16_0")
   OLD_ANDROID = ANDROID.sub("Chrome/131", "Chrome/100")
+  OLD_CHROME = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/100.0.0.0 Safari/537.36"
   CHROME = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
   LOOKALIKE = "#{CHROME} Native Browser"
 end
@@ -73,7 +74,7 @@ Failing spec first (`spec/requests/native_header_spec.rb`):
 require "rails_helper"
 
 # A native shell's page has no header of its own: the native bar already shows the title and Back
-# (docs/design-system.md, "The frame").
+# (docs/design-system.md, "Stylesheet rules").
 RSpec.describe "The native header", type: :request do
   def page = Nokogiri::HTML5(response.body)
   def native(agent) = { "User-Agent" => agent }
@@ -110,7 +111,7 @@ RSpec.describe "The native header", type: :request do
       get "/", headers: native(agent)
       expect(response).to have_http_status(:ok)
     end
-    [ NativeAgents::OLD_IOS, NativeAgents::OLD_ANDROID ].each do |agent|
+    [ NativeAgents::OLD_IOS, NativeAgents::OLD_ANDROID, NativeAgents::OLD_CHROME ].each do |agent|
       get "/", headers: native(agent)
       expect(response).to have_http_status(:not_acceptable)
     end
@@ -194,16 +195,17 @@ Implementation, in `home/index.html.erb`, between the "Join a game" line and the
   <%= render "shared/lost_seat" %>
 ```
 
-Before writing "is on no other page", run `grep -n "sign_in_path\|account_path" app/views/sign_in_checks app/views/accounts` and drop a path from the list if it holds that link by design; use only `/join`, `/about` and `/` (with the row asserted to appear once) when in doubt.
+Before writing "is on no other page", run `grep -rn "sign_in_path\|account_path" app/views/sign_in_checks app/views/accounts` and drop a path from the list if it holds that link by design; use only `/join`, `/about` and `/` (with the row asserted to appear once) when in doubt.
 
 Also in this phase, AC-2.1b and AC-2.3, in a second describe:
 
 ```ruby
   describe "native equals browser, minus the header and the home row" do
-    def strip(html)
+    # The home row is removed on the home page only: the seat page's callout has its own "Your account" button, which must stay.
+    def strip(html, path)
       doc = Nokogiri::HTML5(html)
       doc.css("body > header.app-header").each(&:remove)
-      doc.css("main a.button--secondary[href='/account'], main a.button--secondary[href='/sign-in']").each(&:remove)
+      doc.css("main > .stack > a.button--secondary:last-of-type[href='/account'], main > .stack > a.button--secondary:last-of-type[href='/sign-in']").each(&:remove) if path == "/"
       doc.to_html.gsub(/\s+/, " ")
     end
 
@@ -213,7 +215,7 @@ Also in this phase, AC-2.1b and AC-2.3, in a second describe:
       PATHS.each do |path|
         get path, headers: native(NativeAgents::CHROME);  plain = response.body
         get path, headers: native(NativeAgents::IOS);     shell = response.body
-        expect(strip(shell)).to eq(strip(plain)), path
+        expect(strip(shell, path)).to eq(strip(plain, path)), path
       end
     end
 
@@ -234,13 +236,35 @@ Also in this phase, AC-2.1b and AC-2.3, in a second describe:
   end
 ```
 
-The signed-in pages in the table (`/account`, the home page) are covered with a `sign_in_session` shell in a third example of the same shape. For the game pages the spec builds a started game with the helper the other request specs use (`grep -n "Game.start!" spec/requests/host_spec.rb` shows the call) and compares the seat page and the host page under the host's cookie, which `spec/support/game_flow.rb` documents.
+The signed-in pages and the game pages are one more example of the same shape. `create_game` (`spec/support/game_flow.rb`) returns `created` whose `created.session` is signed in as the host and holds the host's own seat cookie:
 
-Run `bundle exec rspec spec/requests/native_header_spec.rb`, then implement, then re-run: all pass. Run `bundle exec rspec spec/requests/home_games_spec.rb spec/requests/resume_game_spec.rb spec/requests/root_spec.rb spec/requests/home_claimed_seats_spec.rb` (the home page's other specs, all browser variant). Commit: "Add the Sign in and Account row to the native home page".
+```ruby
+    it "differs only by the header and the row, signed in and on the game pages" do
+      member, = sign_in_session(make_account)
+      %w[/ /account].each do |path|
+        member.get path, headers: native(NativeAgents::CHROME); plain = member.response.body
+        member.get path, headers: native(NativeAgents::IOS);    shell = member.response.body
+        expect(strip(shell, path)).to eq(strip(plain, path)), path
+      end
 
-## Phase 3: the structural guard
+      created = create_game
+      host = created.session
+      [ "/games/#{created.game.public_id}", "/games/#{created.game.public_id}/host" ].each do |path|
+        host.get path, headers: native(NativeAgents::CHROME); plain = host.response.body
+        host.get path, headers: native(NativeAgents::IOS);    shell = host.response.body
+        expect(strip(shell, path)).to eq(strip(plain, path)), path
+      end
+    end
+```
 
-**Satisfies** AC-2.4 and the flash and banner part of AC-4.1.
+Before writing it, read `create_game` (`grep -n "def create_game" -A12 spec/support/game_flow.rb`) and use its real return shape.
+
+Run `bundle exec rspec spec/requests/native_header_spec.rb`: only "adds Sign in" and "adds Account" fail (for the missing buttons); the browser-only, other-pages, equality, Cache-Control and either-order examples are guards that pass before the change and must keep passing. Then implement and re-run: all pass. Run `bundle exec rspec spec/requests/home_games_spec.rb spec/requests/resume_game_spec.rb spec/requests/root_spec.rb spec/requests/home_claimed_seats_spec.rb` (the home page's other specs, all browser variant). Commit: "Add the Sign in and Account row to the native home page".
+
+## Phase 3: the structural guard and a rendered notice
+
+
+**Satisfies** AC-2.4 and AC-4.1. First one rendered example in `native_header_spec.rb`: `reissues_controller.rb` redirects with a `notice:` (read it for the path and setup, and use the nearest request spec as the pattern); the example follows the redirect with `follow_redirect!(headers: native(NativeAgents::IOS))` and asserts `main p[role=status]` is present and `body > header` is not. If that flow needs more setup than it is worth, use the seat-claim banner the same way.
 
 The check reads the layout source, so it passes only once Phase 1's change exists; it is written after Phase 1, and its power to fail is proved by a third example that applies the same expressions to strings:
 
@@ -248,35 +272,33 @@ The check reads the layout source, so it passes only once Phase 1's change exist
   describe "the layout source" do
     let(:source) { Rails.root.join("app/views/layouts/application.html.erb").read }
 
-    it "has one native conditional, and it wraps only the header element" do
-      expect(source.scan("hotwire_native_app?").size).to eq(1)
+    # One check, run on the real layout and on a mutated copy, so a guard that cannot fail would show.
+    def conditionals(source) = source.scan(/(?:hotwire|turbo)_native_app\?/).size
+    def wrapped(source) = source[/<%\s*unless (?:hotwire|turbo)_native_app\?\s*%>\n(.*?)<%\s*end\s*%>/m, 1]
+    def only_the_header?(source)
+      block = wrapped(source)
+      conditionals(source) == 1 && block.present? && block.strip.start_with('<header class="app-header">') &&
+        block.strip.end_with("</header>") && block.scan("<header").size == 1
+    end
 
-      block = source[/<%\s*unless hotwire_native_app\?\s*%>\n(.*?)<%\s*end\s*%>/m, 1]
-      expect(block).to be_present
-      expect(block.strip).to start_with('<header class="app-header">').and end_with("</header>")
-      expect(block.scan("<header").size).to eq(1)
+    it "has one native conditional, and it wraps only the header element" do
+      expect(only_the_header?(source)).to be(true)
     end
 
     it "keeps the flash lines and the banner inside main, outside the conditional" do
       main = source[%r{<main.*?</main>}m]
       expect(main).to include("flash[:banner]", "flash[:notice]")
-      expect(main).not_to include("hotwire_native_app?")
+      expect(main).not_to match(/native_app\?/)
+    end
+
+    it "would catch a second conditional, an alias, or a wider block" do
+      expect(only_the_header?(source + "<%= turbo_native_app? %>")).to be(false)
+      expect(only_the_header?(source.sub("</header>\n    <% end %>", "</header>\n    <main></main>\n    <% end %>"))).to be(false)
     end
   end
 ```
 
-Add the guard's own proof to the same describe, with the check written as a lambda the two examples share:
-
-```ruby
-    it "would catch a second conditional or a wider block" do
-      wider = "<% unless hotwire_native_app? %>\n<header class=\"app-header\"></header>\n<main></main>\n<% end %>\n<%= hotwire_native_app? %>"
-      expect(wider.scan("hotwire_native_app?").size).to eq(2)
-      block = wider[/<%\s*unless hotwire_native_app\?\s*%>\n(.*?)<%\s*end\s*%>/m, 1]
-      expect(block.strip).not_to end_with("</header>")
-    end
-```
-
-Run it: expected pass. Commit: "Guard that the layout's only native conditional wraps the header".
+Run it: expected pass (the third example proves the check can fail). Commit: "Guard that the layout's only native conditional wraps the header".
 
 ## Phase 4: geometry in a real browser
 
@@ -306,7 +328,7 @@ Run it: expected pass. Commit: "Guard that the layout's only native conditional 
 require "rails_helper"
 
 # A native shell's pages at phone width: no header, nothing sideways, the home page's three buttons a full tap high, and the action
-# area still at the bottom of a tall viewport (docs/design-system.md, "The frame").
+# area still at the bottom of a tall viewport (docs/design-system.md, "Stylesheet rules").
 RSpec.describe "Pages inside a native shell", type: :system do
   around { |example| with_passphrase { example.run } }
 
@@ -322,9 +344,10 @@ RSpec.describe "Pages inside a native shell", type: :system do
           expect(widths["scroll"]).to be <= widths["client"]
           sizes = evaluate_script("Array.from(document.querySelectorAll('main a.button')).map((a) => { const r = a.getBoundingClientRect(); return [r.width, r.height]; })")
           expect(sizes.size).to eq(3)
+          column = evaluate_script("document.querySelector('main > .stack').getBoundingClientRect().width")
           sizes.each do |w, h|
             expect(h).to be >= 43.5
-            expect(w).to be >= 43.5
+            expect(w).to be_within(1).of(column) # as wide as the column
           end
           # Only main's own top padding (--space-5) sits above the first content: no empty band where the header was.
           gap = evaluate_script("document.querySelector('main h1').getBoundingClientRect().top - document.querySelector('main').getBoundingClientRect().top")
@@ -340,16 +363,16 @@ end
 
 (The Android agent is used because the override must carry Chrome 120 or later for `allow_browser`; it carries Chrome 131.) A second example checks the action area: it visits a seat's order screen, the page `about_screens_spec.rb` uses for its sticky bar (copy that spec's game setup), asserts `.app-actions` bottom equals `window.innerHeight` within half a pixel at 800 pixels high, and that no `header` exists.
 
-Run `bundle exec rspec spec/system/native_header_screens_spec.rb`: the examples fail first on `have_no_css("header")` (before Phase 1's change the layout drew it; since Phase 1 is already done, the failure the implementer sees first is the missing `with_user_agent` helper, NoMethodError), then pass once the helper exists. Commit: "Check a native shell's pages at phone width".
+Add an example that visits `/` after the `with_user_agent` block and expects the header back, so the override is shown to reach the server and to clear (later system specs depend on that). Run `bundle exec rspec spec/system/native_header_screens_spec.rb`: the examples fail first on `have_no_css("header")` (before Phase 1's change the layout drew it; since Phase 1 is already done, the failure the implementer sees first is the missing `with_user_agent` helper, NoMethodError), then pass once the helper exists. Commit: "Check a native shell's pages at phone width".
 
 ## Phase 5: documents, changelog, media, proof and retirement
 
 **Satisfies** AC-6.1, AC-6.2, the media requirement, AC-2.1.
 
-1. `docs/design-system.md`, "The frame": rewrite the opening ("Every page has the same frame: a header …") to say a browser's page has the header and a native shell's does not, add the rule from the spec's "The rule the design system gets" section, and reword "never hides the header or action area (a native wrapper decides that)" to "never hides the header or action area with CSS: the layout leaves the header out for a native request, and the native bar shows the title". Amend "Accessibility" ("The layout owns the landmarks (`header`, `main`)") to name the landmarks per variant, the `.app-header` line in the catalog (a browser-only part), and manual check 4 (the header, content and action area keep clear of the unsafe edges: "in a browser" for the header).
+1. `docs/design-system.md`, "The frame": rewrite the opening ("Every page has the same frame: a header …") to say a browser's page has the header and a native shell's does not, add the rule from the spec's "The rule the design system gets" section, and reword "never hides the header or action area (a native wrapper decides that)" to "never hides the header or action area with CSS: the layout leaves the header out for a native request, and the native bar shows the title". Keep what `spec/docs/design_system_spec.rb` checks in the catalog line (`.app-column`, `.app-header__name`, `.app-header__link`, `.app-actions__inner`, "App frame") and keep `.app-header__link` named elsewhere in the document. Amend "Accessibility" ("The layout owns the landmarks (`header`, `main`)") to name the landmarks per variant, the `.app-header` line in the catalog (a browser-only part), and manual check 4 (the header, content and action area keep clear of the unsafe edges: "in a browser" for the header).
 2. `docs/behavior/access.md`, "Where sign-in is reached": the header link in a browser, the home page row in a native shell, and the home page's existing "Sign in to host a game" button; and the "apart from the header link" line at its "Guest play is untouched" bullet.
-3. `docs/behavior/games-and-joining.md`: the "Create a game" line near line 68, the "No cards" line near 76 and the route table row for `/` near 99 say the native home page has one more button. Run `bundle exec rspec spec/docs` to prove every pointer still leads to a real heading.
-4. `CHANGELOG.md`, under "Unreleased" / "Added" (first bullet): "Inside the native app the page has no header (#215). A request with Hotwire Native's user agent gets the page without its header, since the native bar already shows the title and Back, and the home page gets a "Sign in" or "Account" button under "Join a game". A browser's page is unchanged. No new setting." (Check `grep -n "^### " CHANGELOG.md | head` for the right sub-heading under Unreleased, and add after the newest entry's neighbors without touching any other entry, so a merge with other pull requests' entries keeps both.)
+3. `docs/behavior/games-and-joining.md`: the "Create a game" line near line 68, the "No cards" line near 76, the lost-seat line near 79 (it stays "below the buttons") and the route table row for `/` near 99 say the native home page has one more button. Run `bundle exec rspec spec/docs` to prove every pointer still leads to a real heading.
+4. `CHANGELOG.md`, under "Unreleased" / "Added" (first bullet): "Inside the native app the page has no header (#215). A request with Hotwire Native's user agent gets the page without its header, since the native bar already shows the title and Back, and the home page gets a "Sign in" or "Account" button under "Join a game". A browser's page is unchanged. No new setting." (It is the first bullet under "Unreleased" / "### Added": the list is newest first. If another pull request's first bullet conflicts, keep both lines.)
 5. Media: `spec/system/native_header_media_spec.rb`, `media: true`, copied from `spec/system/pr_media_example_spec.rb`: inside `with_viewport(360, 640)`, screenshot `/` in a browser agent ("home-browser"), with `with_user_agent(NativeAgents::ANDROID)` ("home-native", signed out) and again signed in via `sign_in_browser` ("home-native-signed-in"), and the same for a game's seat page ("seat-browser", "seat-native"). `bin/pr-media --only spec/system/native_header_media_spec.rb <pull request number>` runs after the draft pull request exists.
 6. Proof of AC-2.1: run the Phase 0 command into `$SCRATCH/after` and `diff -r`; record the command and the (empty) diff in the pull request description.
 7. Retire the spec: `git rm -r docs/specs/215-native-header` in the last commit before `gh pr ready`, after folding what is lasting into the documents above. `bundle exec rspec spec/docs/retired_specs_spec.rb` passes. No code, test or system document cites the spec number or the Issue number of a follow-up (the follow-up Issue goes in the pull request description only).
@@ -368,4 +391,4 @@ Run `bundle exec rspec spec/system/native_header_screens_spec.rb`: the examples 
 
 ## Self-review
 
-FR-1 and FR-4 are Phase 1; FR-3 Phase 2; FR-2 Phases 0, 2 and 3; FR-5 holds by design (the static pages and 406 page do not use the layout; asserted by the 406 example); FR-6 holds with no change (the style guide keeps its `div.app-header` sample; Phase 1's `body > header` selectors do not match it); FR-7 holds because no file outside the table changes. D4 (caching) is asserted by the Cache-Control and either-order examples; the stream and fragment claims are reasoning about code that this change does not touch.
+FR-1 and FR-4 are Phase 1; FR-3 Phase 2; FR-2 Phases 0, 2 and 3; FR-5 holds by design (the static pages and the 406 page do not use the layout and are not touched; the 406 example shows only the status); FR-6 holds with no change (the style guide keeps its `div.app-header` sample; Phase 1's `body > header` selectors do not match it); FR-7 holds because no file outside the table changes. D4 (caching) is asserted by the Cache-Control and either-order examples; the stream and fragment claims are reasoning about code that this change does not touch.
