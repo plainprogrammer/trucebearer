@@ -1,4 +1,4 @@
-# Cookies, verification, the stranger response and the rate-limit helpers for every game page (spec FR-2, FR-6, FR-8).
+# Cookies, verification, the stranger response and the rate-limit helpers for every game page (docs/behavior/access.md, "Seat tokens and cookies"; docs/behavior/secrecy.md, "The stranger response").
 module GameAccess
   extend ActiveSupport::Concern
 
@@ -12,7 +12,7 @@ module GameAccess
   def cookie_name(kind, public_id) = "#{kind}_#{public_id}"
 
   # For the seat cookie only: remember(:seat, ...). A host is a signed-in account now, so nothing stores a host_ cookie any more.
-  # Signed, permanent, httponly and lax. Secure when force_ssl is on or in production, which sets it (spec FR-2, AC-11.4).
+  # Signed, permanent, httponly and lax. Secure when force_ssl is on or in production, which sets it.
   def remember(kind, game, token)
     cookies.signed.permanent[cookie_name(kind, game.public_id)] =
       { value: token, httponly: true, same_site: :lax, secure: !!(Rails.configuration.force_ssl || Rails.env.production?) }
@@ -59,7 +59,7 @@ module GameAccess
     cookie_seat_of(game) || (Current.account && game.seats.to_a.find { |seat| seat.account_id == Current.account.id })
   end
 
-  # The one answer for every request that has no right to a page (spec D4, FR-6). A presented cookie is deleted only
+  # The one answer for every request that has no right to a page (docs/behavior/secrecy.md, "The stranger response"). A presented cookie is deleted only
   # when it fails verification for that id; an unknown game counts as a failure. A cookie that verifies is kept. A host_ cookie
   # verifies only while it is still a claim proof (spec 043 D5).
   def stranger!(game = nil)
@@ -177,7 +177,7 @@ module GameAccess
 
   def too_many_tries = render("strangers/too_many", status: :too_many_requests)
 
-  # IPv4 by address, IPv6 by its first 64 bits (spec FR-8). An IPv4-mapped IPv6 address counts as its IPv4 address.
+  # IPv4 by address, IPv6 by its first 64 bits (docs/behavior/secrecy.md, "Guessing is slowed down"). An IPv4-mapped IPv6 address counts as its IPv4 address.
   def client_key
     address = IPAddr.new(request.remote_ip)
     address = address.native

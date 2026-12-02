@@ -1,4 +1,4 @@
-# Random tokens and their digests (spec D2). A token is 24 bytes from SecureRandom, 192 bits.
+# Random tokens and their digests. A token is 24 bytes from SecureRandom, 192 bits.
 # Only the SHA-256 digest is ever stored. Both sides of a comparison are digests, so they have one
 # length and secure_compare does not leak one.
 module Token

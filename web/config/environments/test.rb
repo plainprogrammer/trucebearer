@@ -20,7 +20,7 @@ Rails.application.configure do
 
   # Show full error reports.
   config.consider_all_requests_local = true
-  # A store that remembers: rate_limit does nothing on the null store (spec 021 FR-8).
+  # A store that remembers: rate_limit does nothing on the null store.
   config.cache_store = :memory_store
 
   # Render exception templates for rescuable exceptions and raise for other exceptions.

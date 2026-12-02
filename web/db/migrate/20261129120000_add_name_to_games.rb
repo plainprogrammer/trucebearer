@@ -1,4 +1,4 @@
-# Spec 121: an optional name for a game. Null means no name; the table refuses an empty or over-long one (D1).
+# An optional name for a game. Null means no name; the table refuses an empty or over-long one.
 class AddNameToGames < ActiveRecord::Migration[8.1]
   def change
     add_column :games, :name, :string

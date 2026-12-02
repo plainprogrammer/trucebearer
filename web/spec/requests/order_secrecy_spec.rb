@@ -99,7 +99,7 @@ RSpec.describe "Order secrecy", type: :request do
       Rails.application.env_config["action_dispatch.show_detailed_exceptions"] = original
     end
 
-    let(:game_name) { "Quartzfield table" } # spec 121: the sweep's game has a name, to see where it shows (it is not the style guide sample's)
+    let(:game_name) { "Quartzfield table" } # the sweep's game has a name, to see where it shows (it is not the style guide sample's)
     let!(:created) { create_game(power: "germany", name: game_name) }
     let(:game) { created.game }
     let(:id) { game.public_id }
@@ -195,7 +195,7 @@ RSpec.describe "Order secrecy", type: :request do
       expect(checked).to be >= 8 * 12
     end
 
-    it "lists on the home page exactly what each viewer's cookies verify for (spec 028 AC-3.9)" do
+    it "lists on the home page exactly what each viewer's cookies verify for" do
       viewers
       listed = viewers.to_h do |name, session|
         session.cookies["seat_#{id}"] = @wearing_france_cookie if name == "the host, with France's seat cookie"
@@ -218,7 +218,7 @@ RSpec.describe "Order secrecy", type: :request do
       expect(listed["a valid legacy host cookie"].map(&:first)).not_to include("/games/#{id}", "/games/#{id}/host")
     end
 
-    it "shows the game's name only to a browser that belongs to the game (spec 121 AC-4.3)" do
+    it "shows the game's name only to a browser that belongs to the game" do
       set_orders(:none)
       name_in_exactly_the_allowed_pages(snapshot)
     end
@@ -254,7 +254,7 @@ RSpec.describe "Order secrecy", type: :request do
       england_seat.save_orders!(phase, {}, submit: true) if submit
     end
 
-    # Status, body (whitespace and request-specific tokens normalized), and the headers and cookies spec 021 AC-5.5 compares.
+    # Status, body (whitespace and request-specific tokens normalized), and the headers and cookies that every stranger response is compared on (docs/behavior/secrecy.md, "The stranger response").
     def normalized(response)
       status, body, headers, cookies = comparable(response, id)
       body = body.gsub(/(name="csrf-token" content=")[^"]*/, '\1TOKEN').gsub(/(name="authenticity_token" value=")[^"]*/, '\1TOKEN')
@@ -276,7 +276,7 @@ RSpec.describe "Order secrecy", type: :request do
       end
     end
 
-    # Spec 121 AC-4.3: the game's name is in a response if and only if it is the home page for a viewer whose cookies verify, or the host
+    # The game's name is in a response if and only if it is the home page for a viewer whose cookies verify, or the host
     # page for a viewer who is the host account. An exact set: no other pair may hold it and every allowed pair must. (The home page lists
     # the account's own games, spec 043 D6, so the two hosts without a seat cookie are on the home list too.)
     def name_home_viewers = [ "another seat", "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ]
@@ -669,7 +669,7 @@ RSpec.describe "Order secrecy", type: :request do
         end
       end
 
-      it "shows the game's name in the same pages after a reveal, results pages included (spec 121 AC-4.3)" do
+      it "shows the game's name in the same pages after a reveal, results pages included" do
         set_orders2(:none)
         shot = snapshot
 

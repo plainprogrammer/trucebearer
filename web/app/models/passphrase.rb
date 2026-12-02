@@ -1,4 +1,4 @@
-# The instance passphrase (spec FR-5, D3). It lives in the environment, never on screen.
+# The instance passphrase (docs/behavior/games-and-joining.md, "Creating a game"). It lives in the environment, never on screen.
 module Passphrase
   ENV_NAME = "TRUCEBEARER_PASSPHRASE"
 

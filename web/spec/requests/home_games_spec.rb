@@ -121,7 +121,7 @@ RSpec.describe "Your games", type: :request do
     sign_in_session(host_account, session: phone)
     phone.get "/"
 
-    expect(hrefs(phone)).to eq([ "/games/#{id}" ]) # the host's own seat page, as spec 028 D5 has it
+    expect(hrefs(phone)).to eq([ "/games/#{id}" ]) # the host's own seat page
     expect(card_text(phone)).to include("England").and include("You host this game")
 
     other = open_session # the same game as a host with no cookie: one card, to the host page
@@ -171,7 +171,7 @@ RSpec.describe "Your games", type: :request do
     expect(hrefs(phone)).to eq(games.last(40).reverse.map { |game| "/games/#{game.public_id}/host" })
   end
 
-  it "reads the games of an account in a number of queries that does not grow with the games" do # spec 043 D6, spec 028 D3
+  it "reads the games of an account in a number of queries that does not grow with the games" do # spec 043 D6
     ann = make_account
     count = lambda do |phone|
       queries = []

@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 121: an optional name for a game, from the create form to the host page.
+# An optional name for a game, from the create form to the host page (docs/behavior/games-and-joining.md, "The game name").
 RSpec.describe "Naming a game", type: :request do
   # The passphrase variable is set, so the form has the field and the wrong-passphrase examples apply (spec 043 D2).
   around { |example| with_passphrase { example.run } }
@@ -164,7 +164,7 @@ RSpec.describe "Naming a game", type: :request do
       expect(session.response.body).not_to include("Keep the name")
     end
 
-    it "still answers every kind of wrong passphrase alike when the same name is posted each time (spec 021 AC-1.4)" do
+    it "still answers every kind of wrong passphrase alike when the same name is posted each time" do
       without_token = ->(body) { body.gsub(/(authenticity_token|csrf-token)[^>]*>/, "") }
       session = signed_in_phone
       post_game(name: "Friday group", passphrase: "wrong", session: session)
@@ -220,7 +220,7 @@ RSpec.describe "Naming a game", type: :request do
     end
   end
 
-  # A phone that holds the seat of a game that Game.start! made (:seat) and is signed in as its host account (:host), as spec 028's
+  # A phone that holds the seat of a game that Game.start! made (:seat) and is signed in as its host account (:host), as the home page's
   # request specs build them.
   def phone_for(started, *kinds)
     open_session.tap do |session|
@@ -252,7 +252,7 @@ RSpec.describe "Naming a game", type: :request do
       expect(card.text).to include("England")
     end
 
-    it "shows the date as the title and no second date for a game with no name, as spec 028 shipped it" do
+    it "shows the date as the title and no second date for a game with no name" do
       started = Game.start!(host: host_account, power: "england")
       phone = phone_for(started, :seat)
       phone.get "/"

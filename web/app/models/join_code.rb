@@ -1,4 +1,4 @@
-# The six-character code (spec FR-3). 22 characters with no look-alikes: none of 0 O Q 1 I L 2 Z 5 S 8 B U V.
+# The six-character code (docs/behavior/games-and-joining.md, "The join code"). 22 characters with no look-alikes: none of 0 O Q 1 I L 2 Z 5 S 8 B U V.
 module JoinCode
   ALPHABET = %w[A C D E F G H J K M N P R T W X Y 3 4 6 7 9].freeze
   LENGTH = 6

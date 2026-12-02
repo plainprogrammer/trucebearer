@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 028 Story 1: a phone that holds a seat is led back to its game from the home page, and a phone with no cookie sees no game.
+# A phone that holds a seat is led back to its game from the home page, and a phone with no cookie sees no game.
 RSpec.describe "Resuming a game", type: :request do
   let(:started) { Game.start!(host: host_account, power: "england") }
   let(:game) { started.game }

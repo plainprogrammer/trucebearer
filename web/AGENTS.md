@@ -21,6 +21,13 @@ Don't keep a `.ruby-version` or a `.github/` in this folder. The root `.ruby-ver
 - **Pull request media.** Any pull request that changes a screen or an interaction shows it: phone-width screenshots, and for an interaction a short GIF (a few seconds, a handful of frames, under about 2 MB) with its MP4. Capture them from a system spec tagged `media: true` with the `media` helper (`spec/support/media.rb`; copy `spec/system/pr_media_example_spec.rb`), then run `bin/pr-media --only <your media spec> <pull request number>` once the draft pull request exists. It publishes to `pr-media/<number>/` on the orphan `pr-media` branch and prints the Markdown for the description. Never commit media to `main` or a feature branch. Capture is off unless `MEDIA=1`, so it never slows CI. `web/README.md`, "Pull request media", has the details.
 - The checks that need a real iPhone (pinch zoom, safe-area insets, the iOS toolbar, `:active` on touch) stay manual. See Issue #71.
 
+## Documents and specs
+
+- The system documents in `docs/` describe the app as it is now: `docs/behavior/` for what the app does (one file for each area), `docs/gem-boundary.md` for how it uses the adjudicator, and `docs/design-system.md` for tokens and components. `docs/README.md` is the index. Read the document for an area before you change it.
+- A feature's spec and plan are working documents. While the feature is built they live in a `specs/` folder in `docs/`, named for the Issue (root `AGENTS.md`, "Specs"). **The pull request that ships the feature folds the spec's lasting rules into the matching behavior document and deletes the spec and its plan.** A rule is written once, as a present-tense fact with its reason where the reason isn't obvious. A document holds no changelog rows, review rounds or build history.
+- A code comment or a test description gives the reason itself, or points at a document and a heading in one line, for example `(docs/behavior/access.md, "Seat claims")`. Never cite a spec number, a decision such as D3 or an acceptance criterion such as AC-1.2. `spec/docs/doc_pointers_spec.rb` checks that every pointer leads to a real heading, so a heading that a pointer names is not renamed without updating the pointer.
+- The specs written before 1.0 are being folded into these documents by Issue #182. Until its pull requests merge, a spec folder still in `docs/` is an old one, not a pattern to follow.
+
 ## Ready for Hotwire Native
 
 Native apps come later through Hotwire Native, so build for it from the start:

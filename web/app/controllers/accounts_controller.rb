@@ -21,7 +21,7 @@ class AccountsController < ApplicationController
   def load_page
     @passkeys = Current.account.passkeys.order(:created_at, :id)
     @name = Current.account.name
-    # The seats this account claimed, newest game first as spec 028 D3 orders games (spec 044 D15): two queries, whatever the count.
+    # The seats this account claimed, newest game first, as the home page orders games (spec 044 D15): two queries, whatever the count.
     @claimed = Current.account.claimed_seats.includes(:game).sort_by { |seat| [ -seat.game.created_at.to_f, -seat.game_id ] }
   end
 

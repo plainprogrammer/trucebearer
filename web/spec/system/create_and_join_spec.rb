@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 021, Story 10: a game is created and joined in real browsers, each session with its own cookies.
+# A game is created and joined in real browsers, each session with its own cookies.
 RSpec.describe "Creating a game and joining it", type: :system do
   around { |example| with_passphrase { example.run } }
 

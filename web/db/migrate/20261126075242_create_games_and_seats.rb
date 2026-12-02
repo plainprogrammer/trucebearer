@@ -9,7 +9,7 @@ class CreateGamesAndSeats < ActiveRecord::Migration[8.1]
     end
     add_index :games, :public_id, unique: true
     add_index :games, :host_token_digest, unique: true
-    # Unique only while joining is open: a closed game frees its code (spec FR-3).
+    # Unique only while joining is open: a closed game frees its code.
     add_index :games, :join_code, unique: true, where: "joining_closed_at IS NULL", name: "index_games_on_join_code_while_open"
 
     create_table :seats do |t|

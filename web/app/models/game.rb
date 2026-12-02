@@ -48,13 +48,13 @@ class Game < ApplicationRecord
 
   CODE_TRIES = 5
 
-  NAME_LIMIT = CleanName::LIMIT # characters, counted after cleaning (spec 121 D2); the games_name_is_none_or_1_to_40 check says the same
+  NAME_LIMIT = CleanName::LIMIT # characters, counted after cleaning; the games_name_is_none_or_1_to_40 check says the same
 
-  # A game's name is cleaned in CleanName, which an account's name shares (spec 042 D1): the rules are spec 121 D2's.
+  # A game's name is cleaned in CleanName, which an account's name shares (spec 042 D1): the rules are in docs/behavior/games-and-joining.md, "The game name".
   def self.clean_name(value) = CleanName.call(value)
 
   # Active Record turns an array assigned to a string attribute into text before this runs, so the controller cleans the raw
-  # parameter first (spec 121 FR-1).
+  # parameter first.
   normalizes :name, with: ->(value) { clean_name(value) }
   validates :name, length: { maximum: NAME_LIMIT }
 
@@ -73,7 +73,7 @@ class Game < ApplicationRecord
   def self.assign_host!(game, account) = game.update_columns(host_account_id: account.id, host_token_digest: nil)
 
   # Makes a game hosted by the account, and the host's own seat, in one step. There is no host token (spec 043 D1). A clash on the
-  # join code (or the public id) is retried (spec FR-3).
+  # join code (or the public id) is retried (docs/behavior/games-and-joining.md, "The join code").
   def self.start!(power:, host:, name: nil)
     tries = 0
     begin
@@ -91,7 +91,7 @@ class Game < ApplicationRecord
     end
   end
 
-  # The one open game that holds this code, or nil. Unknown, closed and malformed codes are all nil (spec D4).
+  # The one open game that holds this code, or nil. Unknown, closed and malformed codes are all nil (docs/behavior/games-and-joining.md, "Joining a game").
   def self.open_by_code(input)
     code = JoinCode.normalize(input)
     code && where(joining_closed_at: nil).find_by(join_code: code)
@@ -310,13 +310,13 @@ class Game < ApplicationRecord
 
   def host_token?(token) = Token.match?(token, host_token_digest)
 
-  # Compares against every seat (seven at most) and never looks one up by digest (spec FR-2). An unheld seat has no token, so it is
+  # Compares against every seat (seven at most) and never looks one up by digest (docs/behavior/access.md, "Seat tokens and cookies"). An unheld seat has no token, so it is
   # skipped and no value can match it (spec 048 D7).
   def seat_for(token)
     seats.to_a.find { |seat| seat.held? && Token.match?(token, seat.token_digest) }
   end
 
-  # Takes a power for a new phone. Returns [seat, token]. Joining is checked inside the transaction (spec FR-7).
+  # Takes a power for a new phone. Returns [seat, token]. Joining is checked inside the transaction (docs/behavior/games-and-joining.md, "Joining a game").
   def take_seat!(power)
     token = Token.generate
     seat = transaction do

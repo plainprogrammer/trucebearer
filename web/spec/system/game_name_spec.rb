@@ -1,7 +1,7 @@
 require "rails_helper"
 
-# Spec 121 Story 5: a game's optional name, from the create form to the card and the host page, at 360 pixels.
-# SCREENSHOTS=<dir> also writes the screenshots of AC-5.4.
+# A game's optional name, from the create form to the card and the host page, at 360 pixels.
+# SCREENSHOTS=<dir> also writes the screenshots of the create form, the home page and the host page.
 RSpec.describe "Naming a game", type: :system do
   around { |example| with_passphrase { example.run } }
 
@@ -40,7 +40,7 @@ RSpec.describe "Naming a game", type: :system do
     expect(page).to have_css("h1", text: "Your game") # the game exists once the host page shows
   end
 
-  it "shows a host's name on the host page and on a player's card, and the date for a game with none (AC-5.1)" do
+  it "shows a host's name on the host page and on a player's card, and the date for a game with none" do
     with_viewport(360) do
       create_game(name: "Friday group")
       expect(page).to have_css("h1", text: "Your game")
@@ -73,7 +73,7 @@ RSpec.describe "Naming a game", type: :system do
     end
   end
 
-  it "keeps a 40-character name with no spaces inside the form, the card and the host page at 360 pixels (AC-5.2, AC-5.3)" do
+  it "keeps a 40-character name with no spaces inside the form, the card and the host page at 360 pixels" do
     sign_in_browser(host_account)
     with_viewport(360) do
       visit "/games/new"
@@ -111,7 +111,7 @@ RSpec.describe "Naming a game", type: :system do
     end
   end
 
-  it "writes the screenshots of the home page with a named and an unnamed card (AC-5.4)" do
+  it "writes the screenshots of the home page with a named and an unnamed card" do
     with_viewport(360) do
       create_game(name: "Friday group")
       visit "/"

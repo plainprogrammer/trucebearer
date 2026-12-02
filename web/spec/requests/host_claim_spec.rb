@@ -12,7 +12,7 @@ RSpec.describe "Claiming a playtest game", type: :request do
 
   def page(phone) = Nokogiri::HTML5(phone.response.body)
 
-  # What the stranger page is for a game that does not exist, asked the same way (spec 021 AC-5.5): the baseline every failure must equal.
+  # What the stranger page is for a game that does not exist, asked the same way: the baseline every failure must equal.
   def unknown(verb, **params)
     Rails.cache.clear # the :links rate limit counts these requests too
     open_session.tap { |phone| phone.public_send(verb, "/games/#{GameFlow::MISSING_ID}/host-link", params: params) }

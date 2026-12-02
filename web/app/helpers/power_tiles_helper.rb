@@ -1,6 +1,6 @@
 module PowerTilesHelper
   # Seven tiles. An open tile is a submit button named power, a taken tile is a plain div that says "Taken".
-  # Each shows the power's badge, so its name is always text (spec AC-9.3). Names come through RulesEngine.
+  # Each shows the power's badge, so its name is always text. Names come through RulesEngine.
   def power_tiles(taken: [])
     items = RulesEngine.powers.map do |power|
       id = power.id.to_s
@@ -13,6 +13,6 @@ module PowerTilesHelper
     tag.ul(safe_join(items), class: "power-tiles")
   end
 
-  # A power's name as the rules engine reports it (spec FR-7).
+  # A power's name as the rules engine reports it.
   def power_name(id) = RulesEngine.powers.find { |power| power.id.to_s == id.to_s }&.name
 end

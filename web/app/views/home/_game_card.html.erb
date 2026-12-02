@@ -1,4 +1,4 @@
-<%# The game card (spec 028 D3, D9; spec 121 D3): one link to a game. The title is the game's name or, with none, "Started <date>";
+<%# The game card: one link to a game. The title is the game's name or, with none, "Started <date>";
     a named game also shows its date as a note. locals: entry (game, phase, power, host, href, claim) %>
 <%= link_to entry.href, class: "game-card" do %>
   <p class="game-card__title"><% if entry.game.name %><%= entry.game.name %><% else %>Started <%= game_started(entry.game) %><% end %></p>

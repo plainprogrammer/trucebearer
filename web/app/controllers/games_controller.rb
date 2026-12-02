@@ -5,7 +5,7 @@ class GamesController < ApplicationController
   def new; end
 
   def create
-    # When the instance has a passphrase the comparison always runs, so a missing guess takes the same path (spec 021 AC-1.7).
+    # When the instance has a passphrase the comparison always runs, so a missing guess takes the same path.
     # Without one, creating needs only the account (spec 043 D2).
     return form_error("That passphrase isn't right.") if Passphrase.configured? && !Passphrase.correct?(params[:passphrase])
 
@@ -47,7 +47,7 @@ class GamesController < ApplicationController
 
   def form_error(message)
     @error = message
-    @name = Game.clean_name(params[:name])&.first(Game::NAME_LIMIT) # the host's own text back, cut so a huge post is not echoed (spec 121 D2)
+    @name = Game.clean_name(params[:name])&.first(Game::NAME_LIMIT) # the host's own text back, cut so a huge post is not echoed
     render :new, status: :unprocessable_content
   end
 end

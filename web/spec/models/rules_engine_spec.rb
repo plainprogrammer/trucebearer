@@ -31,7 +31,7 @@ RSpec.describe RulesEngine do
   end
 
   describe ".powers" do
-    it "lists the seven powers of the classic map, each with an id and a name (spec 021 FR-12)" do
+    it "lists the seven powers of the classic map, each with an id and a name" do
       expect(RulesEngine.powers.map(&:id)).to eq(%i[austria england france germany italy russia turkey])
       expect(RulesEngine.powers.map(&:name)).to eq(RulesEngine.powers.map { |power| power.id.to_s.capitalize })
     end

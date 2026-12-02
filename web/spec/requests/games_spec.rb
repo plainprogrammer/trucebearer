@@ -192,7 +192,7 @@ RSpec.describe "Creating a game", type: :request do
     end
   end
 
-  describe "the cookies it sets (AC-11.2, AC-11.3 of spec 021)" do
+  describe "the cookies it sets" do
     def create_a_game = phone.post("/games", params: { power: "england" })
 
     it "marks the seat cookie HttpOnly and SameSite=Lax, and Secure when force_ssl is on" do

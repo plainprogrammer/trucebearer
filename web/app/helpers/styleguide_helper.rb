@@ -87,7 +87,7 @@ module StyleguideHelper
   SAMPLE_BARE_FLAG = SAMPLE_FLAG.new(Time.utc(2026, 12, 1, 20, 42), nil, nil, nil, "france", 2).freeze
   SAMPLE_EDITED_FLAG = SAMPLE_FLAG.new(Time.utc(2026, 12, 1, 20, 42), Time.utc(2026, 12, 1, 20, 50), "edit", nil, "france", 3).freeze
   SAMPLE_DISMISSED_FLAG = SAMPLE_FLAG.new(Time.utc(2026, 12, 1, 20, 42), Time.utc(2026, 12, 1, 20, 50), "dismissed", nil, "france", 4).freeze
-  # The game card's forms (spec 028 D3, spec 121), with no database: a game that knows when it started and, for the last one, its name.
+  # The game card's forms, with no database: a game that knows when it started and, for the last one, its name.
   SAMPLE_CARD_GAME = Struct.new(:created_at, :name).new(Time.utc(2026, 11, 21, 12), nil).freeze
   SAMPLE_NAMED_CARD_GAME = Struct.new(:created_at, :name).new(Time.utc(2026, 11, 21, 12), "Friday group").freeze
   SAMPLE_ENTRIES = [
