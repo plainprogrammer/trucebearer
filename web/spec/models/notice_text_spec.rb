@@ -1,7 +1,7 @@
 require "rails_helper"
 require "tempfile"
 
-# Spec 051 D6, FR-2, AC-4.5: the disclaimer is read from web/NOTICE, and a damaged NOTICE fails here before it can drop the paragraph.
+# The disclaimer is read from web/NOTICE, and a damaged NOTICE fails here before it can drop the paragraph.
 RSpec.describe NoticeText do
   it "returns the last paragraph of web/NOTICE with its line breaks joined" do
     last = File.read(Rails.root.join("NOTICE")).split(/\n{2,}/).map { |text| text.split.join(" ") }.reject(&:empty?).last

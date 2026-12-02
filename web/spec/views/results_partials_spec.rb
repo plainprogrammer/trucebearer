@@ -76,7 +76,7 @@ RSpec.describe "results partials", type: :view do
     expect(fragment.css(".result-row[data-province=edi]").map { |row| row.css(".outcome-tag").map(&:text) }).to eq([ [ "Not a legal order" ], [ "Held" ] ])
   end
 
-  it "shows the paradox banner only when the stored result says so, and no practice note (spec 029 AC-3.3)" do
+  it "shows the paradox banner only when the stored result says so, and no practice note" do
     clean = revealed_phase_with(game, outcomes: [])
     expect(draw(clean).css("[data-paradox]")).to be_empty
     expect(draw(clean).at_css(".practice-note")).to be_nil
@@ -84,7 +84,7 @@ RSpec.describe "results partials", type: :view do
     odd = revealed_phase_with(Game.start!(host: host_account, power: "england").game, outcomes: [], paradox: true)
     expect(draw(odd).css("[data-paradox].banner--warning").size).to eq(1)
 
-    # Spec 045 D4, AC-3.3: the engine settles a paradox now, so the banner says what it did and no longer calls the outcomes untrustworthy.
+    # The engine settles a paradox now, so the banner says what it did and no longer calls the outcomes untrustworthy.
     paradox_sentence = "Warning: The rules engine found a convoy paradox in this phase and settled it with the Szykman rule: each convoying fleet caught in it counts as holding. If your table settles paradoxes another way, settle this phase by hand."
     banner = draw(odd).at_css("[data-paradox].banner--warning")
     expect(banner.text.squish).to eq(paradox_sentence)

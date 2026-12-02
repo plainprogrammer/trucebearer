@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 024 Story 6: two real browsers at 360 pixels. The test cable adapter delivers inside this process, so a message
+# Two real browsers at 360 pixels. The test cable adapter delivers inside this process, so a message
 # sent by one session's request reaches the other session's open page.
 RSpec.describe "Live submission status", type: :system do
   def screenshot(name)
@@ -36,7 +36,7 @@ RSpec.describe "Live submission status", type: :system do
   let(:game) { started.game }
   let!(:england) { game.take_seat!("england") }
 
-  it "shows the host England's submit and England's change of mind without a reload (AC-6.1)" do
+  it "shows the host England's submit and England's change of mind without a reload" do
     with_viewport(360) do
       sign_in_as_host(started)
       expect(page).to have_css("h1", text: "Your game")
@@ -64,7 +64,7 @@ RSpec.describe "Live submission status", type: :system do
     end
   end
 
-  it "shows a seat page the same change, and Back shows the current state, not a snapshot (AC-2.2, AC-5.2)" do
+  it "shows a seat page the same change, and Back shows the current state, not a snapshot" do
     france = game.take_seat!("france")
 
     with_viewport(360) do

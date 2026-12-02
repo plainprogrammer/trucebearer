@@ -100,7 +100,7 @@
     border-top: var(--border-width) solid var(--color-border);
   }
 
-  /* ---- Seat status (spec 024) ---- */
+  /* ---- Seat status ---- */
   .seat-status__row {
     display: flex;
     align-items: center;

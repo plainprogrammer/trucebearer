@@ -110,7 +110,7 @@ RSpec.describe "Reopening a revealed phase", type: :request do
       expect(page.at_css(".phase-header__title").text).to eq("Spring 1901 · Movement")
     end
 
-    it "refuses an earlier phase, an open phase and a repeat with a banner, and changes nothing (AC-1.2, AC-1.3, AC-1.3a, AC-1.6)" do
+    it "refuses an earlier phase, an open phase and a repeat with a banner, and changes nothing" do
       second_reveal = game.phases.find_by(number: 2)
       second_reveal.reveal!
 
@@ -428,7 +428,7 @@ RSpec.describe "Reopening a revealed phase", type: :request do
     expect(raw("seat_status").last).not_to match(/Fall|Spring|saved order|removed|Movement/) # the seven states, as always
   end
 
-  it "shows the host page no reopen entry while the open phase is itself reopened (AC-1.3a)" do
+  it "shows the host page no reopen entry while the open phase is itself reopened" do
     reveal_first!
     game.phases.find_by(number: 2).reveal!
     host.post "/games/#{id}/host/phases/2/reopen"
@@ -450,7 +450,7 @@ RSpec.describe "Reopening a revealed phase", type: :request do
     expect(banners).to include("That phase was taken back.")
   end
 
-  it "shows a stepped-in host no bar after the reopening until it confirms again (AC-4.2a)" do
+  it "shows a stepped-in host no bar after the reopening until it confirms again" do
     host.post "/games/#{id}/host/seats/france/phases/1/step-in"
     phase1.reveal!
     host.post reopen_path
@@ -471,7 +471,7 @@ RSpec.describe "Reopening a revealed phase", type: :request do
     expect(stranger_page?(host.response)).to be(true)
   end
 
-  it "ends a step-in made before the reveal when the phase is reopened, and needs a new confirmation (AC-4.2a)" do
+  it "ends a step-in made before the reveal when the phase is reopened, and needs a new confirmation" do
     host.post "/games/#{id}/host/seats/france/phases/1/step-in"
     host.get "/games/#{id}/host/seats/france/phases/1/orders"
     expect(host.response).to have_http_status(:ok)

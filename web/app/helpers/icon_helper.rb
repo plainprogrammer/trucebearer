@@ -1,5 +1,5 @@
 # The only way to draw a unit or a supply center, as power_badge is the only way to draw a
-# badge (spec 020 FR-10). The drawings are copies of the master artwork in the repository's
+# badge. The drawings are copies of the master artwork in the repository's
 # root icons folder, kept in app/assets/images/icons/ (the Docker build context is web/).
 # Each part is named by an id in the artwork; the id becomes a class, so a page with many
 # icons never repeats an id.

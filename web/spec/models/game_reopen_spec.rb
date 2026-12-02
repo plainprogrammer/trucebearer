@@ -62,7 +62,7 @@ RSpec.describe Game, "#reopen_latest!" do
     expect(fall.position.to_h["units"].map { |u| u.dig("location", "province") }).to include("nth")
   end
 
-  describe "refusals (AC-1.2, AC-1.3, AC-1.3a, AC-1.6)" do
+  describe "refusals" do
     it "refuses the open phase: nothing is revealed" do
       expect { game.reopen_latest!(1) }.to raise_error(Game::NotReopenable) { |error| expect(error.reason).to eq(:not_revealed) }
       expect(Reopening.count).to eq(0)
@@ -147,7 +147,7 @@ RSpec.describe Game, "#reopen_latest!" do
     expect(game.reopen_preview.orders).to eq(2)
   end
 
-  it "records the position the replaced results came from, which a later board edit does not change (AC-2.5a)" do
+  it "records the position the replaced results came from, which a later board edit does not change" do
     reveal_first!
     edited = first_phase.position
     game.reopen_latest!(1)
@@ -248,7 +248,7 @@ RSpec.describe Game, "#reopen_latest!" do
       end
     end
 
-    it "reads the latest revealed phase from the database under the lock, not from the query cache (D10, #168)" do
+    it "reads the latest revealed phase from the database under the lock, not from the query cache (#168)" do
       reveal_first!
 
       ActiveRecord::Base.cache do
@@ -283,7 +283,7 @@ RSpec.describe Game, "#reopen_latest!" do
     end
   end
 
-  describe "a step-in made before the reopening (D8, AC-4.2a)" do
+  describe "a step-in made before the reopening" do
     it "is over with the reopening, and one made after it is active" do
       england.save_orders!(first_phase, { "lon" => hold(:england, :lon) })
       before = StepIn.record!(phase: first_phase, seat: france)

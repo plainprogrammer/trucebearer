@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 024 D6, FR-1: the status list, its live region and its rows.
+# The status list, its live region and its rows.
 RSpec.describe SeatStatusHelper, type: :helper do
   let(:statuses) do
     RulesEngine.powers.map { |power| Phase::Status.new(power: power.id.to_s, submitted: power.id.to_s == "england") }

@@ -36,7 +36,7 @@ module ResultsFixtures
     end
   end
 
-  # Stores a result the real engine made, for a phase of any kind (spec 045 AC-4.2): the open phase is revealed with it and the next opens.
+  # Stores a result the real engine made, for a phase of any kind: the open phase is revealed with it and the next opens.
   # position: is the position that was adjudicated (a retreat or adjustment position), which a results page reads the units of.
   def revealed_phase_with_result(game, adjudication, position: nil)
     phase = game.current_phase
@@ -46,7 +46,7 @@ module ResultsFixtures
     phase.reload
   end
 
-  # Reveals a phase from a position and orders, the way the host would (spec 029 D4): the open phase's position is set from
+  # Reveals a phase from a position and orders, the way the host would: the open phase's position is set from
   # units ([[power, type, province], ...]), each power's orders are saved through its seat (the seat is taken when the game has
   # none), and Phase#reveal! adjudicates them. orders: [[type, power, at, {extra fields}], ...]. Returns the revealed phase.
   # season:, year:, ownership:, phase: and dislodged: set the rest of the position, so a fall, a retreat position or an

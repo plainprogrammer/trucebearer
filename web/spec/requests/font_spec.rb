@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "The font is served by this app (AC-6.2, 6.3)", type: :request do
+RSpec.describe "The font is served by this app", type: :request do
   it "links a stylesheet whose font url is a local path that answers with the file" do
     get "/styleguide"
     hrefs = Nokogiri::HTML5(response.body).css("link[rel=stylesheet]").map { |l| l["href"] }

@@ -78,7 +78,7 @@ RSpec.describe "The Kamal deploy configuration" do
     end
   end
 
-  describe "the About page's settings (spec 051 D3, AC-8.1)" do
+  describe "the About page's settings" do
     names = %w[TRUCEBEARER_MODIFICATIONS TRUCEBEARER_MODIFIED_ON TRUCEBEARER_OPERATOR_CONTACT TRUCEBEARER_SOURCE_URL]
 
     it "passes each as a clear value and none as a secret" do

@@ -114,7 +114,7 @@ module Stylesheets
 end
 
 module Contrast
-  # The documented pairs (spec FR-3), other than the power pairs.
+  # The documented pairs, other than the power pairs.
   # [foreground, background, minimum ratio]. Each pair appears once, with its
   # higher minimum where the spec lists two uses.
   DOCUMENTED_PAIRS = [

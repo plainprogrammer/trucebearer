@@ -1,6 +1,6 @@
 require "spec_helper"
 
-RSpec.describe "The inlined artwork (AC-7.8, 7.9)" do
+RSpec.describe "The inlined artwork" do
   web = File.expand_path("../..", __dir__)
   masters = File.expand_path("../assets/icons", web)
   copies = File.join(web, "app/assets/images/icons")
@@ -27,7 +27,7 @@ RSpec.describe "The inlined artwork (AC-7.8, 7.9)" do
     expect(hits).to be_empty, hits.join(", ")
   end
 
-  it "draws an svg only in the icon helper (AC-7.8)" do
+  it "draws an svg only in the icon helper" do
     files = Dir.glob(File.join(web, "app/{views,helpers}/**/*")).select { |f| File.file?(f) }
     hits = files.select { |f| File.read(f).include?("<svg") }.map { |f| f.delete_prefix("#{web}/") }
     expect(hits - [ "app/helpers/icon_helper.rb" ]).to be_empty

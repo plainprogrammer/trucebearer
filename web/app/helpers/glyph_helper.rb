@@ -1,4 +1,4 @@
-# The only way to draw a glyph from the interface set (spec 082): fourteen Tabler Icons drawings (MIT), copied unchanged into
+# The only way to draw a glyph from the interface set: fourteen Tabler Icons drawings (MIT), copied unchanged into
 # app/assets/images/glyphs/ (see SOURCE.txt there). The game's own icons are never taken from a set; unit_icon and
 # supply_center_icon draw those. The files are read once, when this module loads, as IconHelper reads its drawings.
 module GlyphHelper

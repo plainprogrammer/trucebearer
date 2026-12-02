@@ -2,7 +2,7 @@ require "spec_helper"
 require "digest"
 require_relative "../support/stylesheets"
 
-RSpec.describe "The self-hosted monospace (AC-6.2, 8.1 to 8.4)" do
+RSpec.describe "The self-hosted monospace" do
   root = File.expand_path("../..", __dir__)
   fonts = File.join(root, "app/assets/fonts")
   file = "IBMPlexMono-Medium-Latin1.woff2"
@@ -11,12 +11,12 @@ RSpec.describe "The self-hosted monospace (AC-6.2, 8.1 to 8.4)" do
   let(:sheets) { Stylesheets.files.to_h { |f| [ File.basename(f), Stylesheets.read(f) ] } }
   let(:notice) { File.read(File.join(root, "NOTICE")) }
 
-  it "holds exactly one font file and the license beside it (AC-8.3)" do
+  it "holds exactly one font file and the license beside it" do
     expect(Dir.children(fonts)).to match_array([ file, "OFL.txt" ])
     expect(File.read(File.join(fonts, "OFL.txt"))).to include("SIL OPEN FONT LICENSE Version 1.1")
   end
 
-  it "records the file's SHA-256, source and license in NOTICE (AC-8.3, 8.4)" do
+  it "records the file's SHA-256, source and license in NOTICE" do
     sha = Digest::SHA256.file(File.join(fonts, file)).hexdigest
     expect(notice).to include("SHA-256: #{sha}")
     expect(notice).to include("IBM Plex Mono")
@@ -24,12 +24,12 @@ RSpec.describe "The self-hosted monospace (AC-6.2, 8.1 to 8.4)" do
     expect(notice).to include("SIL Open Font License")
   end
 
-  it "carries the CC BY-SA 4.0 notice for the inlined artwork (AC-8.4)" do
+  it "carries the CC BY-SA 4.0 notice for the inlined artwork" do
     expect(notice).to include("app/assets/images/icons")
     expect(notice).to include("CC BY-SA 4.0")
   end
 
-  it "has exactly one @font-face, whose one url() is a bare file name, with swap and a weight range (AC-6.2)" do
+  it "has exactly one @font-face, whose one url() is a bare file name, with swap and a weight range" do
     faces = sheets.values.flat_map { |css| css.scan(face) }
     expect(faces.size).to eq(1)
     block = faces.first
@@ -41,7 +41,7 @@ RSpec.describe "The self-hosted monospace (AC-6.2, 8.1 to 8.4)" do
     expect(sheets.values.join("\n").gsub(face, "")).not_to match(/url\(/i)
   end
 
-  it "reads --font-mono only in the .mono rule, which uses the regular weight token (AC-8.2)" do
+  it "reads --font-mono only in the .mono rule, which uses the regular weight token" do
     css = sheets.values.join("\n")
     readers = Stylesheets.rules(css).select { |_, body| body.include?("var(--font-mono)") }
     expect(readers.map(&:first)).to eq([ ".mono" ])

@@ -9,7 +9,7 @@ RSpec.describe "The phase on the seat page and the host page", type: :request do
   let(:id) { game.public_id }
 
   describe "the seat page" do
-    it "has a phase header with the player's badge, and the status list of the seven powers (spec 024 AC-2.1)" do
+    it "has a phase header with the player's badge, and the status list of the seven powers" do
       game.take_seat!("france")
       created.session.get "/games/#{id}"
 
@@ -20,7 +20,7 @@ RSpec.describe "The phase on the seat page and the host page", type: :request do
       expect(page.at_css("#seat-status [data-power='england'] .seat-status__state").text).to eq("Not submitted")
       expect(page.text).to include("Keep this page. The host reveals each phase when the table is ready.")
       expect(page.text).not_to include("The host will start the game")
-      # Another power appears only as a row of the status list (spec 024 AC-2.1): never an order, a count or a link of its own.
+      # Another power appears only as a row of the status list: never an order, a count or a link of its own.
       expect(page.css(".power-badge--france").size).to eq(1)
       expect(page.css("#seat-status .power-badge--france").size).to eq(1)
       page.at_css("#seat-status").remove
@@ -42,7 +42,7 @@ RSpec.describe "The phase on the seat page and the host page", type: :request do
       expect(page.at_css("select")).to be_nil
     end
 
-    it "says Submitted in the seat's own row once the seat has submitted, and Absent in the others, which nobody holds (spec 024 AC-2.1)" do
+    it "says Submitted in the seat's own row once the seat has submitted, and Absent in the others, which nobody holds" do
       Submission.create!(phase: game.current_phase, seat: game.seats.find_by(power: "england"))
       created.session.get "/games/#{id}"
 

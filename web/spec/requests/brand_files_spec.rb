@@ -1,12 +1,12 @@
 require "rails_helper"
 require_relative "../support/brand_icons"
 
-# Spec 052 AC-1.3 and AC-2.5: every URL the head links is answered, and the seven files are served as the files they are.
+# Every URL the head links is answered, and the seven files are served as the files they are.
 RSpec.describe "The brand files, served", type: :request do
   public_dir = File.expand_path("../../public", __dir__)
 
   BrandIcons::NAMES.each do |name|
-    it "serves /#{name} as an image with the file's own bytes (AC-2.5)" do
+    it "serves /#{name} as an image with the file's own bytes" do
       get "/#{name}"
 
       expect(response).to have_http_status(:ok)
@@ -15,7 +15,7 @@ RSpec.describe "The brand files, served", type: :request do
     end
   end
 
-  it "answers 200 to every icon, apple-touch and manifest href of the layout's head (AC-1.3)" do
+  it "answers 200 to every icon, apple-touch and manifest href of the layout's head" do
     get "/"
     hrefs = Nokogiri::HTML5(response.body).css("head link").filter_map { |link| link["href"] if link["rel"].match?(/icon|manifest/) }
 

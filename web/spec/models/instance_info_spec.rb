@@ -1,13 +1,13 @@
 require "rails_helper"
 
-# Spec 051 FR-1: what the About page says about this instance, decided from a hash so no case touches the process environment.
+# What the About page says about this instance, decided from a hash so no case touches the process environment.
 RSpec.describe InstanceInfo do
   let(:sha) { "0123456789abcdef0123456789abcdef01234567" }
 
   def build(env = {}) = described_class.build(env)
 
-  describe "the build arguments (D1, D2)" do
-    it "counts a build as published when both are well-formed (AC-1.1)" do
+  describe "the build arguments" do
+    it "counts a build as published when both are well-formed" do
       info = build("TRUCEBEARER_VERSION" => "0.3.1", "TRUCEBEARER_COMMIT" => sha)
 
       expect(info).to be_published
@@ -19,7 +19,7 @@ RSpec.describe InstanceInfo do
       expect(info.commit_url).to eq("https://github.com/plainprogrammer/trucebearer/commit/#{sha}")
     end
 
-    it "accepts a prerelease suffix (AC-1.3)" do
+    it "accepts a prerelease suffix" do
       info = build("TRUCEBEARER_VERSION" => "1.0.0-rc.1", "TRUCEBEARER_COMMIT" => sha)
 
       expect(info).to be_published
@@ -27,7 +27,7 @@ RSpec.describe InstanceInfo do
     end
 
     [ nil, "", "  ", "v1.2.3", "1.2", "1.2.3.4", "1.2.x", "1.2.3 4" ].each do |version|
-      it "reads version #{version.inspect} as not published and keeps neither value (AC-2.2, AC-2.3)" do
+      it "reads version #{version.inspect} as not published and keeps neither value" do
         info = build("TRUCEBEARER_VERSION" => version, "TRUCEBEARER_COMMIT" => sha)
 
         expect(info).not_to be_published
@@ -36,7 +36,7 @@ RSpec.describe InstanceInfo do
     end
 
     [ nil, "", " ", "a" * 39, "a" * 41, "A" * 40, "g" * 40 ].each do |commit|
-      it "reads commit #{commit.inspect} as not published and keeps neither value (AC-2.2, AC-2.3)" do
+      it "reads commit #{commit.inspect} as not published and keeps neither value" do
         info = build("TRUCEBEARER_VERSION" => "1.2.3", "TRUCEBEARER_COMMIT" => commit)
 
         expect(info).not_to be_published
@@ -44,12 +44,12 @@ RSpec.describe InstanceInfo do
       end
     end
 
-    it "reads no arguments as not published (AC-2.1)" do
+    it "reads no arguments as not published" do
       expect(build).not_to be_published
     end
   end
 
-  describe "the operator's values (D3)" do
+  describe "the operator's values" do
     it "treats blank as unset, trims, and squishes whitespace and newlines to single spaces" do
       info = build("TRUCEBEARER_MODIFICATIONS" => "  Changed\n the   order\tpickers ", "TRUCEBEARER_OPERATOR_CONTACT" => " \n ")
 
@@ -64,7 +64,7 @@ RSpec.describe InstanceInfo do
     end
   end
 
-  describe "the date (D4, AC-3.4)" do
+  describe "the date" do
     it "reads a calendar date" do
       expect(build("TRUCEBEARER_MODIFIED_ON" => "2026-11-20").modified_on).to eq(Date.new(2026, 11, 20))
     end
@@ -76,19 +76,19 @@ RSpec.describe InstanceInfo do
     end
   end
 
-  describe "the source URL (D5)" do
+  describe "the source URL" do
     it "keeps an http or https URL with a host" do
       expect(build("TRUCEBEARER_SOURCE_URL" => "https://git.example.org/me/trucebearer").source_url).to eq("https://git.example.org/me/trucebearer")
       expect(build("TRUCEBEARER_SOURCE_URL" => "http://git.example.org/x").source_url).to eq("http://git.example.org/x")
     end
 
     [ "javascript:alert(1)", "ftp://x", "not a url", "https://", "https://user:token@git.example.org/x", "https://user@git.example.org/x", "", nil ].each do |text|
-      it "ignores #{text.inspect} (AC-4.2)" do
+      it "ignores #{text.inspect}" do
         expect(build("TRUCEBEARER_SOURCE_URL" => text).source_url).to be_nil
       end
     end
 
-    it "offers the project's repository as the source only when the operator reports no modifications (D5)" do
+    it "offers the project's repository as the source only when the operator reports no modifications" do
       repo = described_class::REPOSITORY
 
       expect(build.source_link_url).to eq(repo)
@@ -98,7 +98,7 @@ RSpec.describe InstanceInfo do
     end
   end
 
-  describe "the repository links (D7, AC-4.4, AC-4.8)" do
+  describe "the repository links" do
     it "points license files at the tag for a published build and at main otherwise" do
       published = build("TRUCEBEARER_VERSION" => "0.3.1", "TRUCEBEARER_COMMIT" => sha)
 
@@ -108,7 +108,7 @@ RSpec.describe InstanceInfo do
     end
   end
 
-  it "reads the process environment through .current and nothing else (AC-1.4)" do
+  it "reads the process environment through .current and nothing else" do
     expect(described_class.current).to eq(described_class.build(ENV))
   end
 end

@@ -8,7 +8,7 @@ RSpec.describe GlyphHelper, type: :helper do
   describe "#glyph" do
     names.each do |name|
       [ name.to_sym, name ].each do |given|
-        it "draws #{given.inspect} as one decorative inline svg (AC-2.1)" do
+        it "draws #{given.inspect} as one decorative inline svg" do
           fragment = Nokogiri::HTML5.fragment(helper.glyph(given))
           svg = fragment.at_css("svg")
 
@@ -21,17 +21,17 @@ RSpec.describe GlyphHelper, type: :helper do
       end
     end
 
-    it "is decorative by default and says so when asked (AC-2.1)" do
+    it "is decorative by default and says so when asked" do
       expect(helper.glyph(:info)).to eq(helper.glyph(:info, decorative: true))
     end
 
     [ "unknown", "check", "", nil, :nope, 3 ].each do |bad|
-      it "raises ArgumentError for #{bad.inspect} (AC-2.2)" do
+      it "raises ArgumentError for #{bad.inspect}" do
         expect { helper.glyph(bad) }.to raise_error(ArgumentError, /\Aunknown glyph/)
       end
     end
 
-    it "gives a glyph that is not decorative a role and its label (AC-2.3)" do
+    it "gives a glyph that is not decorative a role and its label" do
       svg = svg_of(helper.glyph(:info, decorative: false, label: "Information"))
 
       expect(svg["role"]).to eq("img")
@@ -40,17 +40,17 @@ RSpec.describe GlyphHelper, type: :helper do
     end
 
     [ {}, { label: nil }, { label: "" }, { label: "  " } ].each do |extra|
-      it "raises ArgumentError for decorative: false with #{extra.inspect} (AC-2.4)" do
+      it "raises ArgumentError for decorative: false with #{extra.inspect}" do
         expect { helper.glyph(:info, decorative: false, **extra) }.to raise_error(ArgumentError)
       end
     end
 
-    it "raises ArgumentError for a label on a decorative glyph (AC-2.5)" do
+    it "raises ArgumentError for a label on a decorative glyph" do
       expect { helper.glyph(:info, label: "Information") }.to raise_error(ArgumentError)
       expect { helper.glyph(:info, decorative: true, label: "Information") }.to raise_error(ArgumentError)
     end
 
-    it "escapes a label, so it is never markup (AC-2.6)" do
+    it "escapes a label, so it is never markup" do
       html = helper.glyph(:info, decorative: false, label: %(<b>"&))
       fragment = Nokogiri::HTML5.fragment(html)
 
@@ -61,7 +61,7 @@ RSpec.describe GlyphHelper, type: :helper do
     end
 
     names.each do |name|
-      it "leaves no comment, text, id, title, image or url() in #{name} (AC-2.7)" do
+      it "leaves no comment, text, id, title, image or url() in #{name}" do
         html = helper.glyph(name)
         doc = Nokogiri::XML(html)
 
@@ -74,7 +74,7 @@ RSpec.describe GlyphHelper, type: :helper do
       end
     end
 
-    it "writes no self-closing tag, so the markup is the same text after an HTML parse and write (spec 082 D5; the seat list's helper spec compares them)" do
+    it "writes no self-closing tag, so the markup is the same text after an HTML parse and write (the seat list's helper spec compares them)" do
       names.each do |name|
         html = helper.glyph(name)
 
@@ -83,7 +83,7 @@ RSpec.describe GlyphHelper, type: :helper do
       end
     end
 
-    it "reads no file when it draws (AC-2.8)" do
+    it "reads no file when it draws" do
       helper # the view is set up before the stubs, which would catch its own reads
       allow(File).to receive(:read).and_raise("read per call")
       allow(File).to receive(:open).and_raise("open per call")

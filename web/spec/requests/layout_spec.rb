@@ -13,7 +13,7 @@ RSpec.describe "Layout", type: :request do
     expect(viewport).not_to include("maximum-scale")
   end
 
-  it "has one header and one main landmark, supplied by the layout (AC-6.6)" do
+  it "has one header and one main landmark, supplied by the layout" do
     expect(page.css("header").size).to eq(1)
     expect(page.css("main").size).to eq(1)
     expect(page.at_css("main h1").text).to eq("Trucebearer")
@@ -25,11 +25,11 @@ RSpec.describe "Layout", type: :request do
     expect(link["href"]).to eq("/")
   end
 
-  it "renders no action area when the page gives none (AC-3.7)" do
+  it "renders no action area when the page gives none" do
     expect(page.css(".app-actions")).to be_empty
   end
 
-  it "does not link to the style guide (AC-5.3)" do
+  it "does not link to the style guide" do
     expect(page.css("a[href*=styleguide]")).to be_empty
   end
 

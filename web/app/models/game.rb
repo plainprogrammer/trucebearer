@@ -1,5 +1,5 @@
 class Game < ApplicationRecord
-  # The shape of a public id, as Game.start! generates it with SecureRandom.alphanumeric(12). The channels parse stream names with it (spec 024 D10).
+  # The shape of a public id, as Game.start! generates it with SecureRandom.alphanumeric(12). The channels parse stream names with it.
   PUBLIC_ID_PATTERN = /[A-Za-z0-9]{12}/
 
   # The account that hosts the game. A playtest game has none until it is claimed, and keeps its host token digest
@@ -160,8 +160,7 @@ class Game < ApplicationRecord
   def history = phases.where.not(revealed_at: nil)
 
   # Tells every open seat page and host page which seats have submitted. One snapshot of the seven states, rendered from
-  # Phase#seat_statuses and nothing else, on a stream of its own that only the seat and host pages subscribe to (spec 024
-  # D1, D2, D4). The message is built by seat_status_message, which SeatStatusChannel also sends to a subscriber as it arrives, so a broadcast and a catch-up cannot differ. With broadcast_results_refresh below, it is one of the only two places the
+  # Phase#seat_statuses and nothing else, on a stream of its own that only the seat and host pages subscribe to (docs/behavior/live-updates.md, "Live status"). The message is built by seat_status_message, which SeatStatusChannel also sends to a subscriber as it arrives, so a broadcast and a catch-up cannot differ. With broadcast_results_refresh below, it is one of the only two places the
   # app sends to the cable; spec/models/status_broadcast_scan_spec.rb enforces that. The render is outside the rescue so a broken
   # template raises everywhere; the cable call is inside it so a stored save is never answered with an error.
   def broadcast_seat_status
@@ -175,7 +174,7 @@ class Game < ApplicationRecord
     end
   end
 
-  # The one status message: a single morph of the seven rows into the page's live list (spec 024 D2, D10), or nil when the game is over.
+  # The one status message: a single morph of the seven rows into the page's live list, or nil when the game is over.
   def seat_status_message
     open = open_phase
     return nil unless open # an over game has no list of who has submitted
@@ -194,7 +193,7 @@ class Game < ApplicationRecord
     Rails.logger.warn("results broadcast failed: #{error.class}")
   end
 
-  # The one refresh message: what a reveal broadcasts, and what ResultsChannel sends a page that missed it (spec 024 D10).
+  # The one refresh message: what a reveal broadcasts, and what ResultsChannel sends a page that missed it.
   def results_refresh_message
     Turbo::StreamsChannel.turbo_stream_refresh_tag(request_id: nil)
   end
@@ -342,9 +341,9 @@ class Game < ApplicationRecord
       seat.update!(token_digest: Token.digest(token), held_since: seat.held_since || Time.current, account_id: nil)
       withdrawn = seat.clear_orders!(phase)
       Reissue.record!(phase: phase, seat: seat) # the reissue and its record stand or fall together
-      withdrawn # the block's value, as before: whether a submission was removed (spec 024 D3)
+      withdrawn # the block's value, as before: whether a submission was removed
     end
-    broadcast_seat_status if withdrew || became_held # the seat had submitted and no longer has (spec 024 D3), or a power nobody held now has a holder
+    broadcast_seat_status if withdrew || became_held # the seat had submitted and no longer has, or a power nobody held now has a holder
     token
   end
 
@@ -379,7 +378,7 @@ class Game < ApplicationRecord
   # position through RulesEngine, refuses a change that changes nothing, stores the position, clears every seat's orders when the edit
   # clears them (units moved; in an adjustment phase an owner edit too, docs/behavior/orders.md, "What a seat has to do"), and writes the record, all in one transaction.
   # Returns the new PositionEdit row. The status stream hears of it after the commit when a submitted state was withdrawn, as for a
-  # reissue (spec 024 D3), and after every edit of a retreat or adjustment phase, whose duties are read from the position.
+  # reissue, and after every edit of a retreat or adjustment phase, whose duties are read from the position.
   def edit_position!(number, intent)
     withdrew = false
     duties_move = false
@@ -471,7 +470,7 @@ class Game < ApplicationRecord
         target
       end
     end
-    broadcast_seat_status # the reopened phase keeps who had submitted, so the list changes (spec 024 D3)
+    broadcast_seat_status # the reopened phase keeps who had submitted, so the list changes
     broadcast_results_refresh # and every phone reloads
     target.reload
   end

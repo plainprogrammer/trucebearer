@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# Spec 024 D4, D10: the signed name is the capability. SeatStatusChannel verifies it (through Turbo's own parent), accepts only the
+# The signed name is the capability. SeatStatusChannel verifies it (through Turbo's own parent), accepts only the
 # game's status stream, and sends the current snapshot as the subscriber arrives.
 RSpec.describe SeatStatusChannel, type: :channel do
   include ResultsFixtures

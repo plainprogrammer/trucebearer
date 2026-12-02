@@ -30,7 +30,7 @@ Rails.application.configure do
   config.assume_ssl = true
 
   # Origins besides the app's own that may open the live-update socket. Unset keeps Rails' default: only the app's own
-  # address (spec 024 D5, README "Live updates").
+  # address (docs/behavior/live-updates.md, "Live status"; README "Live updates").
   config.action_cable.allowed_request_origins = CableOrigins.parse(ENV["TRUCEBEARER_CABLE_ORIGINS"])
 
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.

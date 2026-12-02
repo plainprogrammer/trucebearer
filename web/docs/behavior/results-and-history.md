@@ -36,4 +36,13 @@ After a reveal every phone shows the results of the revealed phase, grouped by p
 
 ## Pages and URLs
 
-Not yet written: lands with the #182 results pull request.
+All under `/games/<id>`.
+
+| Method and path | Who | What |
+|---|---|---|
+| `GET /phases/<n>/results` | seat | The player version of one revealed phase's results. An open, later, unknown or malformed number is the stranger response (a reopened phase goes to the seat's own page) |
+| `GET /host/phases/<n>/results` | host | The reading view of one revealed phase's results |
+| `GET /history` | host or seat | The game's history: the standings and how it ended, the open phase's block (host only), the timeline and the event log |
+| `GET /phases/<n>/replaced/<reopening>` | host or seat | The results a reopening replaced, as they were revealed; the last segment is the reopening's number among its phase's, 1 for the first |
+
+Every page is a plain Turbo Drive page with a meaningful URL and no write verb, and sends `Cache-Control: no-store`.

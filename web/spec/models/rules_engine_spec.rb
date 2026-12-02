@@ -67,7 +67,7 @@ RSpec.describe RulesEngine do
       end
     end
 
-    it "returns an order of each of the nine classes as it is (spec 045 AC-2.2)" do
+    it "returns an order of each of the nine classes as it is" do
       expect(order_hashes.map { |h| h["type"] }.uniq.size).to eq(9)
       order_hashes.each do |h|
         order = RulesEngine.load_order(h)
@@ -75,7 +75,7 @@ RSpec.describe RulesEngine do
       end
     end
 
-    it "returns an object of the right kind as it is, and nil as nil (AC-2.5a)" do
+    it "returns an object of the right kind as it is, and nil as nil" do
       order = rules_order(:hold, :england, :lon)
       expect(RulesEngine.load_order(order)).to equal(order)
       expect(RulesEngine.load_position(start)).to equal(start)
@@ -84,7 +84,7 @@ RSpec.describe RulesEngine do
       expect([ RulesEngine.load_order(nil), RulesEngine.load_position(nil), RulesEngine.load_check_result(nil) ]).to all(be_nil)
     end
 
-    it "raises InvalidInput naming a value of the wrong kind (AC-2.5b)" do
+    it "raises InvalidInput naming a value of the wrong kind" do
       [ 5, "hold", [], rules_order(:hold, :england, :lon) ].each do |bad|
         expect { RulesEngine.load_position(bad) }.to raise_error(RulesEngine::InvalidInput, /#{Regexp.escape(bad.inspect)}/)
       end

@@ -107,7 +107,7 @@ RSpec.describe Phase, "#reveal!" do
       expect_untouched
     end
 
-    it "raises Conflict and rolls back when the conditional write finds the phase already revealed (the backstop of D8)" do
+    it "raises Conflict and rolls back when the conditional write finds the phase already revealed (the backstop)" do
       real = RulesEngine.adjudicate(RulesEngine.starting_position, [])
       id = phase.id
       allow(RulesEngine).to receive(:adjudicate).and_wrap_original do |original, *args|

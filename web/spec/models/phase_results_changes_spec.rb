@@ -66,7 +66,7 @@ RSpec.describe PhaseResults, "after a reopening" do
     expect([ results.changed_count, changed_rows(results) ]).to eq([ 0, [] ])
   end
 
-  it "counts a withdrawn build as an order taken out, not as changed (AC-6.1a)" do
+  it "counts a withdrawn build as an order taken out, not as changed" do
     game2 = Game.start!(host: host_account, power: "germany").game
     germany = game2.seats.find_by(power: "germany")
     adjustment = game2.phases.find_by(number: 1)
@@ -115,7 +115,7 @@ RSpec.describe PhaseResults, "after a reopening" do
     expect(results.taken_out_count).to eq(1) # the build in mun has no outcome now
   end
 
-  it "marks a retreat given up as a changed row, because the gem gives that unit an implied disband, and reports nothing taken out (AC-6.1a, AC-6.4)" do
+  it "marks a retreat given up as a changed row, because the gem gives that unit an implied disband, and reports nothing taken out" do
     game2 = Game.start!(host: host_account, power: "germany").game
     germany = game2.seats.find_by(power: "germany")
     retreat = game2.phases.find_by(number: 1)
@@ -151,7 +151,7 @@ RSpec.describe PhaseResults, "after a reopening" do
     expect(results.taken_out_count).to eq(0)
   end
 
-  it "reads no saved order (AC-6.5; the gem boundary spec scans the app and the specs for the gem's names)" do
+  it "reads no saved order (the gem boundary spec scans the app and the specs for the gem's names)" do
     source = File.read(Rails.root.join("app/models/phase_results.rb"))
 
     expect(source).not_to match(/SavedOrder|saved_orders?|orders_for/)

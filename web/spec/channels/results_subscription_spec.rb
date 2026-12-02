@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 024 D10, AC-9.2, AC-9.4: the results name carries the phase the page was drawn for. ResultsChannel streams the game's results
+# The results name carries the phase the page was drawn for. ResultsChannel streams the game's results
 # stream, and sends the reveal's own refresh to a subscriber whose phase has been revealed since.
 RSpec.describe ResultsChannel, type: :channel do
   let(:game) { Game.start!(host: host_account, power: "england").game }

@@ -2,7 +2,7 @@ require "rails_helper"
 
 # One table of words of our own for what became of an order.
 RSpec.describe OutcomeHelper, type: :helper do
-  it "maps exactly the eleven documented symbols and the dislodged flag (spec 045 AC-4.1)" do
+  it "maps exactly the eleven documented symbols and the dislodged flag" do
     expect(OutcomeHelper::OUTCOME_WORDS.keys).to match_array(
       %w[void held no_route bounced succeeded unmatched cut disrupted given disbanded ignored dislodged])
   end

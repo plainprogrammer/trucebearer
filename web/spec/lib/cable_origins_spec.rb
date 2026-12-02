@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 024 D5, AC-7.1: the setting that names the origins, besides its own, that may open the live-update socket.
+# The setting that names the origins, besides its own, that may open the live-update socket.
 RSpec.describe CableOrigins do
   it "gives no origins for nothing, a blank or only separators" do
     expect([ nil, "", "  ", " ,, " ].map { |value| CableOrigins.parse(value) }).to all(eq([]))

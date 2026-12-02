@@ -36,7 +36,7 @@ RSpec.describe "The results stream on pages", type: :request do
     end
   end
 
-  it "names the channel that carries each source: the status channel and the results channel, on the pages that have them (spec 024 AC-9.5)" do
+  it "names the channel that carries each source: the status channel and the results channel, on the pages that have them" do
     [ "/games/#{id}", "/games/#{id}/host" ].each do |path|
       host.get path
       expect(page(host).css("turbo-cable-stream-source").to_h { |source| [ source["channel"], Turbo.signed_stream_verifier.verified(source["signed-stream-name"]) ] })

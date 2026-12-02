@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 082 Stories 3 to 5: the glyph before the word, in the one writer of each component, adding no text and no input.
+# To 5: the glyph before the word, in the one writer of each component, adding no text and no input.
 RSpec.describe "Glyphs in the partials", type: :view do
   def drawn(partial, **locals) = Nokogiri::HTML5.fragment(render(partial: partial, locals: locals))
   def glyph_of(node) = node.element_children.first

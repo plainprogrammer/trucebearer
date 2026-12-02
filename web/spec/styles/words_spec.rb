@@ -1,6 +1,6 @@
 require "spec_helper"
 
-RSpec.describe "Words and names (AC-6.5)" do
+RSpec.describe "Words and names" do
   root = File.expand_path("../..", __dir__)
   # Built from pieces so this file does not contain the words it forbids.
   # The full word in any case, a word starting with the three letters (after a

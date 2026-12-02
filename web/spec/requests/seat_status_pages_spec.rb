@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 024 FR-3, FR-5, D8, D9: the status list on the seat page and the host's controls, correct on a plain page load.
+# The status list on the seat page and the host's controls, correct on a plain page load.
 RSpec.describe "The status list on the pages", type: :request do
   around { |example| with_passphrase { example.run } }
 

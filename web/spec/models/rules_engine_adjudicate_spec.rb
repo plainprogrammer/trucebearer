@@ -1,18 +1,18 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 029: RulesEngine.adjudicate and load_adjudication answer with the gem. It replaces the stand-in's spec.
+# RulesEngine.adjudicate and load_adjudication answer with the gem.
 RSpec.describe "RulesEngine.adjudicate and load_adjudication" do
   include RulesHelpers
 
   let(:start) { RulesEngine.starting_position }
   let(:result) { RulesEngine.adjudicate(start, [ move(:england, :lon, :nth) ]) }
 
-  it "has no stand_in? any more (AC-3.2)" do
+  it "has no stand_in? any more" do
     expect(RulesEngine).not_to respond_to(:stand_in?)
   end
 
-  describe "load_adjudication (AC-2.3)" do
+  describe "load_adjudication" do
     it "returns an object as it is, builds one from its hash form, and passes nil" do
       expect(RulesEngine.load_adjudication(result)).to equal(result)
       expect(RulesEngine.load_adjudication(result.to_h)).to eq(result)
@@ -33,7 +33,7 @@ RSpec.describe "RulesEngine.adjudicate and load_adjudication" do
     end
   end
 
-  it "loads a paradox result, a retreat result and an adjustment result, and refuses an ignored outcome in a movement result (spec 045 AC-2.4)" do
+  it "loads a paradox result, a retreat result and an adjustment result, and refuses an ignored outcome in a movement result" do
     to = ->(at, province) { rules_order(:retreat, :austria, at, destination: { "province" => province.to_s, "coast" => nil }) }
     retreat_position = rules_position(units: [ %i[turkey army ser], %i[italy army gre], %i[russia army vie], %i[germany army tyr] ], phase: "retreat",
                                       dislodged: [ %i[austria army ser bul], %i[austria army gre bul], %i[austria army vie gal], %i[italy army tyr mun] ])
@@ -55,21 +55,21 @@ RSpec.describe "RulesEngine.adjudicate and load_adjudication" do
     expect { RulesEngine.load_adjudication(stray) }.to raise_error(RulesEngine::InvalidInput, /adjustment phase/)
   end
 
-  describe "adjudicate (AC-2.4, AC-2.5)" do
+  describe "adjudicate" do
     it "gives the documented result for a legal move" do
       expect(result.outcomes.first.result).to eq(:succeeded)
       expect(result.paradox).to be(false)
       expect(result.position.phase).to eq(:retreat)
     end
 
-    it "raises InvalidInput for an argument of the wrong class, or two orders for one province, and nothing for a position's phase (spec 045 AC-2.1)" do
+    it "raises InvalidInput for an argument of the wrong class, or two orders for one province, and nothing for a position's phase" do
       expect { RulesEngine.adjudicate(nil, []) }.to raise_error(RulesEngine::InvalidInput)
       expect { RulesEngine.adjudicate(start, nil) }.to raise_error(RulesEngine::InvalidInput)
       twice = [ rules_order(:hold, :england, :lon), move(:england, :lon, :nth) ]
       expect { RulesEngine.adjudicate(start, twice) }.to raise_error(RulesEngine::InvalidInput)
     end
 
-    it "resolves a retreat position and an adjustment position, with no orders, instead of raising (spec 045 AC-2.1)" do
+    it "resolves a retreat position and an adjustment position, with no orders, instead of raising" do
       retreat = rules_position(units: [ %i[turkey army ser] ], phase: "retreat", dislodged: [ %i[austria army ser bul] ])
       result = RulesEngine.adjudicate(retreat, [])
       expect(result.position.phase).to eq(:retreat)
@@ -81,7 +81,7 @@ RSpec.describe "RulesEngine.adjudicate and load_adjudication" do
       expect(adjudicated.outcomes.map(&:result)).to eq(%i[disbanded disbanded])
     end
 
-    it "bounces both armies of a swap with no convoy (the stand-in let both succeed)" do
+    it "bounces both armies of a swap with no convoy" do
       swap = [ move(:austria, :vie, :bud), move(:austria, :bud, :vie) ]
       expect(RulesEngine.adjudicate(start, swap).outcomes.first(2).map(&:result)).to eq(%i[bounced bounced])
     end
