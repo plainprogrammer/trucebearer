@@ -11,11 +11,10 @@ module PositionEditsHelper
       .fetch(reason, "That isn't possible on the map.")
   end
 
-  # Whether saving an owner edit clears the seats' saved orders in this phase. It asks the record's own rule, so the words
-  # shown before saving cannot differ from what saving does (docs/behavior/board.md, "The position editor").
-  def owner_edit_clears_orders?(phase)
-    PositionEdit.new(detail: { "action" => "owner_set" }).clears_orders?(phase.position.phase)
-  end
+  # Whether saving an owner edit clears the seats' saved orders in this phase: only in an adjustment phase, where owners decide
+  # the builds and disbands due (docs/behavior/board.md, "The position editor"). PositionEdit#clears_orders? holds the same rule
+  # for what saving does; the request specs for the editor keep the words and the rule together.
+  def owner_edit_clears_orders?(phase) = phase.position.phase == :adjustment
 
   # The record of one change as plain text: "France's army added in BUR", "Italy's fleet moved from NAP to ION".
   def position_edit_text(detail)
