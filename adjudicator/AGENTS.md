@@ -50,7 +50,7 @@ Run the specs with `bundle exec rspec`; `bundle exec rake` does the same. Develo
 
 ## Specs and documents
 
-A feature gets a spec and a plan while it is built (a folder named for its Issue number, under `specs/` in this gem's `docs/` folder); they are working documents. The pull request that ships the feature folds the spec's lasting rules into the documents above (`docs/interface.md`, `docs/ruleset.md`, `docs/algorithm.md`, `docs/map-format.md`, `docs/testing.md`), states each rule once as a present-tense fact with its reason, and deletes the spec and the plan. Git history and the merged pull requests keep the record. The documents above describe the gem as it is now: never write "spec 044 said X, then spec 181 changed it".
+A feature gets a spec and a plan while it is built (a folder named for its Issue number, under `specs/` in this gem's `docs/` folder); they are working documents. The pull request that ships the feature folds the spec's lasting rules into the documents above (`docs/interface.md`, `docs/ruleset.md`, `docs/algorithm.md`, `docs/map-format.md`, `docs/testing.md`), states each rule once as a present-tense fact with its reason, and deletes the spec and the plan. Git history and the merged pull requests keep the record. The documents above describe the gem as it is now: never write that an earlier spec said one thing and a later one changed it.
 
 No code comment, test or description cites a spec, a decision number or an acceptance criterion: give the reason itself, or point at a section of a document (for example `docs/algorithm.md, "Convoy paradoxes"`). `spec/docs/retired_specs_spec.rb` fails when one comes back.
 
