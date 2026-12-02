@@ -1,0 +1,12 @@
+// The settings every target and configuration shares. Both of the project's
+// configurations are based on this file.
+
+SDKROOT = iphoneos
+IPHONEOS_DEPLOYMENT_TARGET = 17.2
+TARGETED_DEVICE_FAMILY = 1
+SWIFT_VERSION = 6
+CODE_SIGN_STYLE = Automatic
+
+// The signing team is personal, so it is never committed. Copy
+// Local.xcconfig.example to Local.xcconfig and put your team ID there.
+#include? "Local.xcconfig"

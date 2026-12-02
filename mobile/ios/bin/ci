@@ -1,0 +1,31 @@
+#!/bin/sh
+# Checks and tests the iOS shell: the license notices, the formatting, and the
+# unit and UI tests in a simulator. CI runs this script; so can you.
+set -eu
+
+cd "$(dirname "$0")/.."
+
+echo "== License notices"
+notice='// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.'
+missing=$(
+  find . -name '*.swift' -not -path './DerivedData/*' | while IFS= read -r file; do
+    [ "$(head -n 3 "$file")" = "$notice" ] || echo "$file"
+  done
+)
+if [ -n "$missing" ]; then
+  echo "These Swift files do not start with the MPL notice:"
+  echo "$missing"
+  exit 1
+fi
+
+echo "== Formatting"
+swift format lint --strict --recursive .
+
+echo "== Tests"
+xcodebuild test \
+  -project Trucebearer.xcodeproj \
+  -scheme Trucebearer \
+  -destination "${IOS_DESTINATION:-platform=iOS Simulator,name=iPhone 17}" \
+  CODE_SIGNING_ALLOWED=NO
