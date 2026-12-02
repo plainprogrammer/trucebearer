@@ -4,6 +4,7 @@
 
 - [ ] `adjudicator/`
 - [ ] `web/`
+- [ ] `guide/`
 - [ ] Root files only (`AGENTS.md`, `docs/`, `.github/`, license files)
 
 ## What and why

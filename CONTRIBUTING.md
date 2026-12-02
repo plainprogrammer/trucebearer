@@ -12,6 +12,7 @@ A contribution is licensed under the nearest `LICENSE` file at or above the file
 | `adjudicator/` | AGPL-3.0-or-later, except the DATC reference copy (see `NOTICE`) |
 | Native app shells (when they exist) | MPL-2.0 |
 | `assets/`, `docs/` | CC BY-SA 4.0 |
+| `guide/` | CC BY-SA 4.0, except `guide/capture/` (the scripts that film the app), which is AGPL-3.0-or-later |
 | Root files | AGPL-3.0-or-later |
 
 By opening a pull request you confirm that you have the right to contribute the work under that license. You keep the copyright in what you write.
@@ -19,7 +20,7 @@ By opening a pull request you confirm that you have the right to contribute the 
 ## Before you start
 
 - Read `AGENTS.md` at the root and in the folder you are working in. The rules there apply to people as well as agents.
-- A pull request changes one side only: `adjudicator/` or `web/`. Root files, `docs/`, `.github/` and license files go in pull requests of their own.
+- A pull request changes one side only: `adjudicator/`, `web/` or `guide/`. Root files, `docs/`, `.github/` and license files go in pull requests of their own.
 - Never copy text from the game's rulebook or from the DATC document. Write explanations in your own words and cite section numbers. The one exception is the unmodified reference copy of the DATC at `adjudicator/docs/reference/datc-v3.4.html`, which is for reading only: quotes from it stay forbidden everywhere else, and no other copy of the DATC may be added.
 - Don't copy or translate code from other engines. Read them as references only.
 - Write the test first, with RSpec.

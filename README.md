@@ -10,9 +10,10 @@ Status: planning. There is no working code yet.
 |---|---|
 | `adjudicator/` | `trucebearer-adjudicator`, the rules engine, as a plain Ruby gem |
 | `web/` | The Rails app |
+| `guide/` | How to Play with Trucebearer: a guide for players and hosts, with short phone clips |
 | `docs/` | Architecture and repository layout |
 
-The two folders are separate projects. The app depends on tagged releases of the gem. See `docs/repository-layout.md`.
+The three folders are separate projects. The app depends on tagged releases of the gem, and the guide films the app. See `docs/repository-layout.md`.
 
 ## License
 
@@ -24,6 +25,7 @@ Trucebearer is free software, and as much of it as possible is copyleft. Each fo
 | `adjudicator/` (the gem) | AGPL-3.0-or-later |
 | Native app shells (when they exist) | MPL-2.0 |
 | `assets/` and `docs/` | CC BY-SA 4.0 |
+| `guide/` | CC BY-SA 4.0 for the guide's text, page and clips; AGPL-3.0-or-later for its capture scripts in `guide/capture/` |
 
 You may run Trucebearer under its name and logo, modified or not, commercially or not, as long as you disclose modifications and don't present yourself as the official project. See `TRADEMARKS.md`.
 
