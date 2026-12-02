@@ -65,9 +65,9 @@ trucebearer/
 │   └── Dockerfile  Gemfile
 └── guide/               How to Play with Trucebearer (CC BY-SA 4.0)
     ├── AGENTS.md  CLAUDE.md  README.md  LICENSE  storyboard.md
-    ├── capture/         the scene specs, the camera helper and the compositor (AGPL-3.0-or-later, its own LICENSE)
-    ├── video/           the finished clips and posters (Git LFS)
-    └── page/            the guide's single page
+    ├── index.html       the guide's single page
+    ├── capture/         the scene specs, the camera helper, the compositor and bin/film (AGPL-3.0-or-later, its own LICENSE)
+    └── video/           the finished clips and posters (Git LFS)
 ```
 
 Agent instructions live in `AGENTS.md` files so that tools other than Claude Code can read them. Each `CLAUDE.md` contains one line that imports its `AGENTS.md`. Claude Code loads instruction files from the working folder up to the root, so an agent started in `adjudicator/` sees the root rules and the gem's rules, and never the app's.
@@ -89,7 +89,7 @@ Each pull request touches one side only: `adjudicator/`, `web/` or `guide/`. Roo
 - **What it is.** `guide/` holds "How to Play with Trucebearer": one scrolling page, a chapter for each thing a player or a host does, each with a short phone clip and directions. It is a project of its own, labeled `guide`, with its own `AGENTS.md`.
 - **How it films the app.** The scene specs in `guide/capture/scenes/` drive the real app in headless Chrome at phone width, through the app's system-spec harness: they run from `web/` with `bundle exec rspec`, load `web/`'s `rails_helper` and use its test helpers. They read `web/` and never change it. If an app change breaks a scene, the fix belongs in `guide/`; if the guide needs something from the app, it opens a `web` Issue. The compositor turns the stills into clips with ImageMagick and ffmpeg, which are developer-machine tools, not dependencies of either other side.
 - **Why the clips are in Git LFS.** The clips are binary, about 1 MB each, and every re-film replaces all of them. `guide/.gitattributes` sends `guide/video/` to Git LFS so that `main`'s history doesn't grow by the whole set each time. A clone needs `git lfs install` to get the clips; without it the page's sources and scripts are all still there. This is the only folder with media on `main`: pull request media stays on `pr-media`.
-- **Publishing.** Not settled yet. For now the maintainer reviews the page as a private artifact built from `guide/page/` and `guide/video/`.
+- **Publishing.** Not settled yet. For now the maintainer reviews the page as a private artifact built from `guide/index.html` and `guide/video/`.
 
 ## Specs and system documents
 
