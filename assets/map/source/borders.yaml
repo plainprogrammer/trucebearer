@@ -1,0 +1,173 @@
+# Province borders and sea boundaries for the classic map, in lon/lat.
+# Authored 2026-12-01 from real geography (rivers, ranges, approximate frontiers
+# of about 1900, headland-to-headland lines) and the game's adjacency graph.
+# No published board was used. Land lines may overshoot the coast; sea lines may
+# overshoot onto land; the builder clips both. Junctions are shared vertices.
+
+# --- Britain ---------------------------------------------------------------
+- {id: cly-edi, kind: land, basis: "Northern Highlands watershed, then the Great Glen and the Southern Uplands", line: [[-4.1, 58.7], [-4.2, 57.9], [-4.2, 57.1], [-4.15, 56.4], [-3.6, 55.55]]}
+- {id: cly-lvp, kind: land, basis: "Nith valley to the Solway Firth", line: [[-3.6, 55.55], [-3.9, 55.0], [-3.95, 54.75]]}
+- {id: edi-lvp, kind: land, basis: "Cheviot Hills, approximate Anglo-Scottish border", line: [[-3.6, 55.55], [-2.6, 55.05]]}
+- {id: edi-yor, kind: land, basis: "Cheviots to the Northumberland coast", line: [[-2.6, 55.05], [-1.85, 55.4], [-1.4, 55.5]]}
+- {id: lvp-yor, kind: land, basis: "Pennine watershed", line: [[-2.6, 55.05], [-2.4, 54.3], [-2.1, 53.15]]}
+- {id: lvp-wal, kind: land, basis: "Dee valley to the Dee estuary", line: [[-2.1, 53.15], [-2.9, 53.25], [-3.3, 53.45]]}
+- {id: wal-yor, kind: land, basis: "Trent valley, west Midlands", line: [[-2.1, 53.15], [-1.1, 52.4]]}
+- {id: lon-yor, kind: land, basis: "Nene valley to the Wash", line: [[-1.1, 52.4], [0.0, 52.75], [0.4, 53.0]]}
+- {id: lon-wal, kind: land, basis: "Cotswolds and Salisbury Plain to Poole Bay", line: [[-1.1, 52.4], [-1.6, 51.6], [-1.95, 50.95], [-2.0, 50.5]]}
+
+# --- Scandinavia and the Baltic -------------------------------------------
+- {id: nwy-swe, kind: land, basis: "Norwegian-Swedish frontier along the Scandinavian range", line: [[11.0, 59.0], [12.0, 59.9], [12.5, 61.0], [12.2, 62.3], [12.1, 63.5], [14.0, 65.0], [16.5, 67.5], [18.5, 68.5], [20.6, 69.05]]}
+- {id: fin-nwy, kind: land, basis: "Norwegian-Finnish frontier along the Tana valley", line: [[20.6, 69.05], [23.0, 68.5], [25.5, 68.6], [28.6, 68.6]]}
+- {id: nwy-stp, kind: land, basis: "Pasvik valley to the Varangerfjord", line: [[28.6, 68.6], [29.5, 69.4], [31.0, 69.9]]}
+- {id: fin-swe, kind: land, basis: "Torne valley", line: [[20.6, 69.05], [23.5, 67.5], [23.7, 66.8], [24.15, 65.7]]}
+- {id: fin-stp, kind: land, basis: "Approximate 1900 frontier of the Grand Duchy of Finland, west of Lake Ladoga to the Sestra", line: [[28.6, 68.6], [28.5, 68.0], [29.8, 66.5], [30.0, 64.5], [30.5, 62.0], [29.9, 60.2], [29.85, 60.05]]}
+- {id: lvn-stp, kind: land, basis: "Narva river and Lake Peipus", line: [[28.0, 59.6], [28.0, 59.4], [27.8, 58.8], [27.8, 58.3], [29.0, 57.3]]}
+- {id: mos-stp, kind: land, basis: "Valdai Hills and the upper Volga watershed", line: [[29.0, 57.3], [33.0, 58.0], [40.0, 58.5], [46.0, 59.0]]}
+- {id: lvn-mos, kind: land, basis: "Upper Daugava (Dvina) watershed", line: [[29.0, 57.3], [28.5, 56.0], [27.8, 54.3]]}
+- {id: lvn-pru, kind: land, basis: "Neman (Memel) river frontier", line: [[20.9, 55.6], [21.6, 55.2], [23.2, 54.6]]}
+- {id: lvn-war, kind: land, basis: "Neman to the upper Berezina", line: [[23.2, 54.6], [25.5, 54.2], [27.8, 54.3]]}
+- {id: mos-war, kind: land, basis: "Berezina and Pripet marshes", line: [[27.8, 54.3], [30.5, 51.6]]}
+- {id: mos-ukr, kind: land, basis: "Desna and the forest-steppe line", line: [[30.5, 51.6], [34.0, 51.8], [37.0, 50.5]]}
+- {id: mos-sev, kind: land, basis: "Upper Don to the lower Volga", line: [[37.0, 50.5], [41.0, 51.0], [45.0, 51.0]]}
+- {id: ukr-war, kind: land, basis: "Pripet marshes to the upper Bug", line: [[30.5, 51.6], [27.5, 51.0], [24.5, 50.4]]}
+- {id: gal-ukr, kind: land, basis: "Approximate 1900 Austro-Russian frontier on the Zbruch", line: [[24.5, 50.4], [25.3, 49.2], [26.3, 48.3]]}
+- {id: rum-ukr, kind: land, basis: "Dniester valley", line: [[26.3, 48.3], [27.5, 48.2], [28.8, 47.4]]}
+- {id: sev-ukr, kind: land, basis: "Southern Bug and Donets steppe line", line: [[28.8, 47.4], [31.5, 48.4], [34.5, 49.6], [37.0, 50.5]]}
+- {id: rum-sev, kind: land, basis: "Lower Dniester to its estuary", line: [[28.8, 47.4], [29.6, 46.5], [30.6, 45.95]]}
+- {id: arm-sev, kind: land, basis: "Greater Caucasus watershed to Batumi", line: [[41.45, 41.6], [42.5, 41.2], [45.3, 41.3]]}
+
+# --- Germany, Poland and the Low Countries ---------------------------------
+- {id: ber-pru, kind: land, basis: "Lower Vistula watershed (Pomerania)", line: [[16.8, 54.65], [16.6, 53.8], [16.5, 52.8]]}
+- {id: pru-war, kind: land, basis: "Approximate 1900 Prusso-Russian frontier", line: [[23.2, 54.6], [21.0, 53.3], [18.5, 52.8]]}
+- {id: pru-sil, kind: land, basis: "Warta (Netze) valley", line: [[16.5, 52.8], [18.5, 52.8]]}
+- {id: ber-kie, kind: land, basis: "Elbe valley to Wismar Bay", line: [[11.0, 54.15], [11.0, 53.4], [10.9, 52.3]]}
+- {id: ber-mun, kind: land, basis: "Elbe and Saale to the Lusatian hills", line: [[10.9, 52.3], [12.5, 51.8], [14.2, 51.5]]}
+- {id: ber-sil, kind: land, basis: "Oder and Bober valleys", line: [[14.2, 51.5], [15.2, 52.2], [16.5, 52.8]]}
+- {id: den-kie, kind: land, basis: "Schleswig frontier", line: [[8.4, 54.95], [9.2, 54.85], [9.9, 54.78], [10.35, 54.68]]}
+- {id: den-swe, kind: land, basis: "Line down the middle of the closed Oresund", line: [[12.58, 56.25], [12.7, 55.8], [12.75, 55.15]]}
+- {id: hol-kie, kind: land, basis: "Dutch-German frontier from the Ems", line: [[7.0, 53.45], [7.1, 52.8], [6.8, 52.0]]}
+- {id: kie-ruh, kind: land, basis: "Teutoburg Forest and the Weser hills", line: [[6.8, 52.0], [8.0, 51.6], [9.3, 51.2]]}
+- {id: kie-mun, kind: land, basis: "Harz mountains", line: [[9.3, 51.2], [10.2, 51.8], [10.9, 52.3]]}
+- {id: hol-ruh, kind: land, basis: "Dutch-German frontier on the lower Rhine and Meuse", line: [[6.8, 52.0], [6.0, 51.4], [5.9, 51.0]]}
+- {id: bel-hol, kind: land, basis: "Belgian-Dutch frontier south of the Scheldt", line: [[3.3, 51.45], [4.5, 51.45], [5.9, 51.0]]}
+- {id: bel-ruh, kind: land, basis: "Ardennes and Eifel", line: [[5.9, 51.0], [6.1, 50.3], [6.2, 49.55]]}
+- {id: bur-ruh, kind: land, basis: "Saar and the Palatinate (Lorraine frontier)", line: [[6.2, 49.55], [7.9, 49.1]]}
+- {id: mun-ruh, kind: land, basis: "Main valley and the Vogelsberg", line: [[7.9, 49.1], [8.7, 50.1], [9.3, 51.2]]}
+- {id: bur-mun, kind: land, basis: "Upper Rhine", line: [[7.9, 49.1], [7.8, 48.3], [7.6, 47.58]]}
+
+# --- France and Iberia -----------------------------------------------------
+- {id: bel-bur, kind: land, basis: "Ardennes, Franco-Belgian frontier", line: [[6.2, 49.55], [5.0, 49.7], [4.2, 49.95]]}
+- {id: bel-pic, kind: land, basis: "Franco-Belgian frontier from the Yser", line: [[2.5, 51.15], [2.9, 50.7], [4.2, 49.95]]}
+- {id: bur-pic, kind: land, basis: "Aisne and the Argonne", line: [[4.2, 49.95], [3.2, 49.0]]}
+- {id: par-pic, kind: land, basis: "Oise and the Vexin", line: [[3.2, 49.0], [1.2, 49.15]]}
+- {id: bre-pic, kind: land, basis: "Bresle valley to Dieppe", line: [[1.2, 49.15], [1.0, 50.05]]}
+- {id: bre-par, kind: land, basis: "Perche hills", line: [[1.2, 49.15], [0.8, 48.1], [0.6, 47.1]]}
+- {id: bre-gas, kind: land, basis: "Lower Loire", line: [[0.6, 47.1], [-1.2, 47.15], [-2.4, 47.2]]}
+- {id: gas-par, kind: land, basis: "Middle Loire", line: [[0.6, 47.1], [2.8, 47.2]]}
+- {id: bur-par, kind: land, basis: "Morvan and the upper Seine", line: [[2.8, 47.2], [3.3, 48.2], [3.2, 49.0]]}
+- {id: bur-gas, kind: land, basis: "Massif Central, northern edge", line: [[2.8, 47.2], [3.5, 46.4], [4.4, 45.6]]}
+- {id: bur-mar, kind: land, basis: "Lyonnais hills to the Rhone above Geneva", line: [[4.4, 45.6], [5.4, 46.0], [6.1, 46.25]]}
+- {id: gas-mar, kind: land, basis: "Cevennes and the Montagne Noire", line: [[4.4, 45.6], [3.4, 44.3], [2.3, 43.4], [1.7, 42.55]]}
+- {id: gas-spa, kind: land, basis: "Western Pyrenees to the Bidasoa", line: [[1.7, 42.55], [0.3, 42.75], [-1.3, 43.1], [-1.9, 43.45]]}
+- {id: mar-spa, kind: land, basis: "Eastern Pyrenees to Cap Cerbere", line: [[1.7, 42.55], [2.7, 42.4], [3.35, 42.42]]}
+- {id: mar-pie, kind: land, basis: "Maritime and Graian Alps", line: [[7.55, 43.7], [7.0, 44.3], [6.9, 45.2], [7.0, 45.9]]}
+- {id: por-spa, kind: land, basis: "Luso-Spanish frontier from the Minho to the Guadiana", line: [[-8.95, 41.9], [-8.2, 42.0], [-6.6, 41.9], [-6.9, 41.0], [-7.0, 39.6], [-7.3, 38.5], [-7.45, 37.5], [-7.4, 37.05]]}
+
+# --- Switzerland (impassable) ----------------------------------------------
+- {id: bur-swi, kind: land, basis: "Jura range", line: [[7.6, 47.58], [6.9, 47.4], [6.4, 46.8], [6.1, 46.25]]}
+- {id: mar-swi, kind: land, basis: "Chablais Alps to Mont Blanc", line: [[6.1, 46.25], [6.6, 46.0], [7.0, 45.9]]}
+- {id: pie-swi, kind: land, basis: "Pennine and Lepontine Alps, around Ticino", line: [[7.0, 45.9], [7.9, 45.95], [8.9, 45.85], [9.3, 46.3], [10.2, 46.5]]}
+- {id: swi-tyr, kind: land, basis: "Rhaetian Alps to Lake Constance", line: [[10.2, 46.5], [10.4, 46.9], [9.6, 47.1], [9.7, 47.55]]}
+- {id: mun-swi, kind: land, basis: "High Rhine", line: [[9.7, 47.55], [8.6, 47.65], [7.6, 47.58]]}
+
+# --- Italy -----------------------------------------------------------------
+- {id: pie-tyr, kind: land, basis: "Ortler and Adamello massifs to Lake Garda", line: [[10.2, 46.5], [10.5, 46.2], [10.7, 45.7]]}
+- {id: pie-ven, kind: land, basis: "Mincio and the lower Po", line: [[10.7, 45.7], [10.6, 45.1], [10.2, 44.35]]}
+- {id: pie-tus, kind: land, basis: "Ligurian Apennines to La Spezia", line: [[10.2, 44.35], [9.9, 44.2], [9.75, 43.95]]}
+- {id: tus-ven, kind: land, basis: "Tuscan-Emilian Apennines", line: [[10.2, 44.35], [11.3, 44.1], [12.3, 43.6]]}
+- {id: rom-tus, kind: land, basis: "Upper Tiber and the Fiora", line: [[12.3, 43.6], [11.8, 42.8], [11.4, 42.3]]}
+- {id: rom-ven, kind: land, basis: "Umbrian-Marche Apennines", line: [[12.3, 43.6], [13.4, 42.85]]}
+- {id: apu-ven, kind: land, basis: "Tronto valley", line: [[13.4, 42.85], [14.1, 42.9]]}
+- {id: apu-rom, kind: land, basis: "Abruzzo Apennines", line: [[13.4, 42.85], [13.8, 42.0], [14.4, 41.45]]}
+- {id: nap-rom, kind: land, basis: "Garigliano valley", line: [[14.4, 41.45], [13.5, 41.1]]}
+- {id: apu-nap, kind: land, basis: "Campanian and Lucanian Apennines to the Gulf of Taranto", line: [[14.4, 41.45], [15.5, 40.8], [16.2, 40.4], [16.9, 40.1]]}
+- {id: tyr-ven, kind: land, basis: "Dolomites and Carnic Alps", line: [[10.7, 45.7], [11.5, 45.95], [12.5, 46.3], [13.4, 46.45]]}
+- {id: tri-ven, kind: land, basis: "Isonzo valley", line: [[13.4, 46.45], [13.5, 46.0], [13.5, 45.65]]}
+
+# --- Austria-Hungary -------------------------------------------------------
+- {id: mun-tyr, kind: land, basis: "Northern Limestone Alps", line: [[9.7, 47.55], [11.0, 47.4], [12.2, 47.6], [13.2, 48.4]]}
+- {id: boh-mun, kind: land, basis: "Bohemian Forest and the Ore Mountains", line: [[13.2, 48.4], [12.6, 49.3], [12.3, 50.2], [13.5, 50.6], [14.8, 50.85]]}
+- {id: mun-sil, kind: land, basis: "Lusatian Neisse", line: [[14.8, 50.85], [14.2, 51.5]]}
+- {id: boh-sil, kind: land, basis: "Sudetes", line: [[14.8, 50.85], [16.2, 50.6], [18.2, 49.75]]}
+- {id: boh-gal, kind: land, basis: "Western Beskids", line: [[18.2, 49.75], [17.6, 48.9]]}
+- {id: boh-vie, kind: land, basis: "Thaya valley (Moravian-Austrian border)", line: [[17.6, 48.9], [16.5, 48.75], [14.6, 48.4]]}
+- {id: boh-tyr, kind: land, basis: "Upper Danube at Linz", line: [[13.2, 48.4], [14.6, 48.4]]}
+- {id: tyr-vie, kind: land, basis: "Enns valley and the Niedere Tauern", line: [[14.6, 48.4], [14.2, 47.4], [14.2, 46.65]]}
+- {id: tri-tyr, kind: land, basis: "Karawanks and the Julian Alps", line: [[14.2, 46.65], [13.8, 46.5], [13.4, 46.45]]}
+- {id: tri-vie, kind: land, basis: "Drava valley", line: [[14.2, 46.65], [15.5, 46.6], [16.5, 46.5]]}
+- {id: bud-vie, kind: land, basis: "Leitha and the Little Carpathians", line: [[16.5, 46.5], [17.0, 47.6], [17.9, 48.3], [19.0, 48.8]]}
+- {id: gal-vie, kind: land, basis: "White Carpathians and Javorniky", line: [[19.0, 48.8], [17.6, 48.9]]}
+- {id: gal-sil, kind: land, basis: "Upper Vistula", line: [[18.2, 49.75], [19.0, 50.2], [19.6, 50.8]]}
+- {id: sil-war, kind: land, basis: "Approximate 1900 Prusso-Russian frontier on the Prosna", line: [[19.6, 50.8], [19.0, 51.9], [18.5, 52.8]]}
+- {id: gal-war, kind: land, basis: "Approximate 1900 Austro-Russian frontier on the Vistula and San", line: [[19.6, 50.8], [22.0, 50.6], [24.5, 50.4]]}
+- {id: bud-gal, kind: land, basis: "Tatra and the Eastern Carpathians", line: [[19.0, 48.8], [21.5, 48.7], [23.2, 48.2], [24.6, 47.85]]}
+- {id: gal-rum, kind: land, basis: "Bukovina, approximate 1900 frontier", line: [[24.6, 47.85], [25.3, 48.0], [26.3, 48.3]]}
+- {id: bud-rum, kind: land, basis: "Approximate 1900 Austro-Hungarian-Romanian frontier along the Carpathians", line: [[24.6, 47.85], [25.8, 47.0], [26.2, 45.9], [25.0, 45.4], [23.0, 45.4], [22.4, 44.7]]}
+- {id: bud-ser, kind: land, basis: "Danube and Sava", line: [[22.4, 44.7], [20.5, 45.0], [19.5, 45.1], [19.0, 45.2]]}
+- {id: bud-tri, kind: land, basis: "Drava and Sava divide", line: [[19.0, 45.2], [17.6, 45.85], [16.5, 46.5]]}
+- {id: ser-tri, kind: land, basis: "Drina valley", line: [[19.0, 45.2], [19.3, 44.2], [19.6, 43.2], [19.9, 42.6]]}
+- {id: alb-tri, kind: land, basis: "Prokletije range to the Bojana", line: [[19.9, 42.6], [19.4, 42.1], [19.25, 41.8]]}
+
+# --- Balkans ---------------------------------------------------------------
+- {id: alb-ser, kind: land, basis: "Sar and Korab mountains", line: [[19.9, 42.6], [20.6, 42.2], [20.9, 41.3]]}
+- {id: alb-gre, kind: land, basis: "Pindus to the Butrint coast", line: [[20.9, 41.3], [20.7, 40.4], [20.05, 39.6]]}
+- {id: gre-ser, kind: land, basis: "Macedonian highlands", line: [[20.9, 41.3], [22.0, 41.15], [23.0, 41.4]]}
+- {id: bul-ser, kind: land, basis: "Osogovo and the Timok", line: [[23.0, 41.4], [22.6, 42.6], [22.5, 43.6], [22.7, 44.15]]}
+- {id: rum-ser, kind: land, basis: "Danube at the Iron Gates", line: [[22.7, 44.15], [22.4, 44.7]]}
+- {id: bul-gre, kind: land, basis: "Rhodope range to the Strymonian Gulf", line: [[23.0, 41.4], [23.8, 41.2], [24.0, 40.6]]}
+- {id: bul-rum, kind: land, basis: "Lower Danube and Dobruja", line: [[22.7, 44.15], [24.0, 43.7], [26.0, 44.0], [27.5, 44.0], [28.75, 43.75]]}
+- {id: bul-con, kind: land, basis: "Strandzha hills to the Evros", line: [[28.1, 42.0], [27.0, 41.8], [26.3, 41.4], [25.95, 40.65]]}
+
+# --- Anatolia and the Levant -----------------------------------------------
+- {id: ank-con, kind: land, basis: "Sakarya valley", line: [[30.6, 41.25], [30.3, 40.6], [30.0, 40.1]]}
+- {id: con-smy, kind: land, basis: "Uludag to the Gulf of Edremit", line: [[30.0, 40.1], [28.3, 39.7], [27.2, 39.45], [26.8, 39.5]]}
+- {id: ank-smy, kind: land, basis: "Northern edge of the central Anatolian plateau", line: [[30.0, 40.1], [33.0, 39.6], [37.5, 39.6]]}
+- {id: ank-arm, kind: land, basis: "Pontic range east of Giresun", line: [[37.5, 39.6], [38.0, 40.3], [38.4, 41.15]]}
+- {id: arm-smy, kind: land, basis: "Anti-Taurus", line: [[37.5, 39.6], [37.6, 37.6]]}
+- {id: arm-syr, kind: land, basis: "Southeastern Taurus", line: [[37.6, 37.6], [40.0, 37.3], [42.5, 37.2]]}
+- {id: smy-syr, kind: land, basis: "Amanus mountains to the Gulf of Iskenderun", line: [[37.6, 37.6], [36.6, 37.0], [35.75, 36.6]]}
+
+# --- Africa ----------------------------------------------------------------
+- {id: naf-tun, kind: land, basis: "Algerian-Tunisian frontier", line: [[8.6, 37.1], [8.4, 35.5], [7.8, 34.0], [8.0, 30.0]]}
+- {id: tun-x, kind: land, basis: "Tunisian-Libyan frontier at Ras Ajdir; Libya is outside play", line: [[11.6, 33.15], [11.5, 32.5], [10.5, 30.0]]}
+
+# --- Edge of play in the east ------------------------------------------------
+- {id: east-1, kind: land, basis: "Edge of play: the Kanin peninsula to the upper Volga", line: [[47.8, 69.8], [46.5, 64.0], [46.0, 59.0]]}
+- {id: east-2, kind: land, basis: "Edge of play: middle Volga", line: [[46.0, 59.0], [45.5, 55.0], [45.0, 51.0]]}
+- {id: east-3, kind: land, basis: "Edge of play: lower Volga to the Caucasus", line: [[45.0, 51.0], [46.5, 47.0], [47.0, 44.5], [46.5, 42.8], [45.3, 41.3]]}
+- {id: east-4, kind: land, basis: "Edge of play: Armenian highlands to the upper Tigris", line: [[45.3, 41.3], [44.6, 40.0], [44.0, 38.6], [42.5, 37.2]]}
+- {id: east-5, kind: land, basis: "Edge of play: Syrian desert to the Litani", line: [[42.5, 37.2], [40.0, 36.8], [38.6, 35.2], [37.0, 33.6], [34.9, 33.05]]}
+
+# --- Seas ------------------------------------------------------------------
+- {id: nao-nwg, kind: sea, basis: "Cape Wrath by the Faroes to Iceland, then due north (runs through Iceland so it holds if the island is drawn small)", line: [[-4.6, 58.25], [-4.9, 58.5], [-9.0, 62.5], [-13.9, 65.0], [-15.0, 65.1], [-16.0, 65.6], [-17.0, 70.0], [-18.0, 76.0], [-22.0, 84.0]]}
+- {id: nth-nwg, kind: sea, basis: "Duncansby Head to Sognefjord, by Orkney and Shetland", line: [[-3.4, 58.4], [-3.1, 58.6], [-1.0, 60.0], [5.3, 61.3], [6.5, 61.4]]}
+- {id: bar-nwg, kind: sea, basis: "Mainland west of the North Cape, then due north", line: [[24.5, 70.5], [25.3, 71.3], [25.0, 76.0], [25.0, 84.0]]}
+- {id: nth-ska, kind: sea, basis: "Hanstholm to Lindesnes", line: [[8.7, 57.05], [7.1, 58.1]]}
+- {id: hel-nth, kind: sea, basis: "Den Helder to Blavandshuk", line: [[4.8, 52.9], [6.5, 54.4], [8.25, 55.6]]}
+- {id: eng-nth, kind: sea, basis: "North Foreland to Ostend (Strait of Dover, north end)", line: [[1.35, 51.35], [2.9, 51.3], [3.15, 51.15]]}
+- {id: eng-iri, kind: sea, basis: "Land's End to the Western Approaches", line: [[-5.6, 50.1], [-6.5, 48.9]]}
+- {id: eng-mao, kind: sea, basis: "Western Approaches to Ushant", line: [[-6.5, 48.9], [-4.6, 48.4]]}
+- {id: iri-mao, kind: sea, basis: "Celtic Sea shelf edge", line: [[-6.5, 48.9], [-13.0, 51.5]]}
+- {id: iri-nao, kind: sea, basis: "Shelf edge to the Kerry coast, across Ireland, then Strangford Lough to Morecambe Bay (runs through Ireland so it holds if the island is drawn small)", line: [[-13.0, 51.5], [-9.9, 51.9], [-7.5, 53.5], [-5.8, 54.35], [-3.0, 54.15]]}
+- {id: mao-nao, kind: sea, basis: "Open Atlantic, 50 degrees north", line: [[-13.0, 51.5], [-30.0, 49.0], [-45.0, 46.0]]}
+- {id: mao-wes, kind: sea, basis: "Strait of Gibraltar", line: [[-5.9, 36.45], [-5.6, 36.1], [-5.4, 35.8], [-5.3, 35.45]]}
+- {id: gol-wes, kind: sea, basis: "Ebro delta to central Sardinia", line: [[0.2, 40.4], [8.5, 40.6], [9.0, 40.0]]}
+- {id: gol-tys, kind: sea, basis: "Piombino to Cap Corse, through Corsica, the Strait of Bonifacio and into central Sardinia", line: [[10.7, 43.0], [9.4, 42.8], [9.05, 42.15], [9.15, 41.45], [9.2, 41.2], [9.0, 40.0]]}
+- {id: tys-wes, kind: sea, basis: "Central Sardinia by its southern coast to Bizerte", line: [[9.0, 40.0], [8.9, 39.0], [9.8, 37.15]]}
+- {id: ion-tys-1, kind: sea, basis: "Strait of Messina", line: [[15.95, 38.3], [15.65, 38.25], [15.35, 38.12]]}
+- {id: ion-tys-2, kind: sea, basis: "Marsala to Cap Bon (Strait of Sicily)", line: [[12.7, 37.7], [10.95, 36.95]]}
+- {id: adr-ion, kind: sea, basis: "Strait of Otranto", line: [[18.4, 40.1], [19.5, 40.35]]}
+- {id: aeg-ion, kind: sea, basis: "Cape Malea to central Crete", line: [[23.1, 36.5], [23.7, 35.4], [24.9, 35.25]]}
+- {id: eas-ion, kind: sea, basis: "Central Crete to the Libyan coast", line: [[24.9, 35.25], [24.5, 35.2], [23.5, 31.8], [23.0, 30.0]]}
+- {id: aeg-eas, kind: sea, basis: "Central Crete, its eastern end, by Karpathos to Marmaris", line: [[24.9, 35.25], [26.05, 35.08], [27.1, 35.6], [28.3, 36.9]]}
+- {id: bal-bot, kind: sea, basis: "South of the Aland Sea to the Estonian coast", line: [[18.5, 59.75], [21.0, 59.55], [23.8, 59.2]]}
