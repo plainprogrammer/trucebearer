@@ -6,6 +6,27 @@ The Rails app that players and hosts use at the table. Agent instructions are in
 - Run the tests: `bundle exec rspec`
 - Run the app: `bin/rails server`
 
+## Checking the style guide on a phone
+
+Desktop Chrome cannot show how Mobile Safari treats zoom, touch, the toolbar and the notch, so this pass is done by hand, on a real iPhone. It is the last box of Issue #83 and covers the four checks of Issue #71 (AC-1.4, AC-1.6, AC-3.2 and AC-3.5 of `docs/specs/020-base-stylesheet/spec.md`) over the whole style guide, including the parts the 1.0 screens added.
+
+**Reaching `/styleguide`.** The style guide exists only in development and test (`config.x.styleguide`), never in production, and no page links to it.
+
+1. Put the phone on the same Wi-Fi network as the Mac.
+2. Start the server so that it listens on the network, not only on `localhost`: `bin/rails server -b 0.0.0.0`.
+3. Find the Mac's address, for example `ipconfig getifaddr en0`.
+4. In Mobile Safari open `http://<that address>:3000/styleguide`. Use the number, not a `.local` name: development allows any IP address as the host, and a name may be refused.
+
+Do each check in a normal Safari tab, then reload and repeat the ones that depend on the toolbar in landscape.
+
+- **No zoom on focus (AC-1.4).** Tap every kind of field: the text, email, number, search, select and text area in "Form fields", the code field in "Notice page", and the note field in "Board check". The page must not zoom in on any of them.
+- **Pressed state, double tap, pinch (AC-1.6).** Press and hold without lifting on a button of each kind (primary, secondary, danger, a link used as a button), a tappable list row, a game card, an open power tile, a choice and a segmented option. Each shows a pressed look (a different fill and a thicker border). Double tap on a button: the page must not zoom. Then pinch the page: it must still zoom in and back out.
+- **Sticky action area (AC-3.2).** The Back and Send buttons at the foot of the page stay at the bottom edge of the screen while you scroll to the top and back to the bottom, as Safari's toolbar hides when you scroll down and shows when you scroll up. Their labels are never covered or cut, and nothing at the end of the page hides behind them.
+- **Safe areas, portrait and landscape (AC-3.5).** In portrait the header clears the notch or Dynamic Island and the action area clears the home indicator. Turn the phone to landscape, both ways: the header, the page's text and the action buttons stay clear of the notch and of the rounded corners. Look at the "App frame" section's header copy too.
+- **The 1.0 parts.** The text of each stays inside the screen, and the page never scrolls sideways at any point: the long unbroken words in "Prose" and "Key-value list", the event log, the timeline, the supply-center table and the unit rows. Check that the glyphs sit before their words and read clearly in "Banner", "Seat status" and "Results", that the segmented toggle can be set with a thumb, that every link row in the "Footer", "Timeline" and "Callout" sections is easy to hit, and that the two QR cards are sharp (they point at `example.org`, and another phone's camera should read them).
+
+Write the result on Issue #83: pass, or what failed and on which iPhone and iOS version. Open each failure as its own Issue.
+
 ## Hosting a game
 
 A game's host is an account. Sign in (the "Sign in to host a game" button on the home page goes to `/sign-in`; "Signing in" below has the details), then "Create a game" makes a game that the account hosts. The host controls work on any phone the account signs in on, not only the one that made the game, and they stop on a phone when that phone's session signs out. Signing out ends only that phone's session: the account's other phones stay hosts until they sign out too, or until "Sign out of other devices" ends them. Nothing else grants them: a seat cookie, a step-in cookie, a copied link and the old `host_` cookie are all strangers on the host page. Joining and playing in a game that already exists needs no account and no passphrase.
