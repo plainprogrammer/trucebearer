@@ -3,7 +3,7 @@
 require "trucebearer/adjudicator"
 require_relative "../support/datc_adjustment"
 
-# The loader of the adjustment fixtures (AC-7.3 of spec 037). The fixtures themselves are run in
+# The loader of the adjustment fixtures. The fixtures themselves are run in
 # datc_adjustment_spec.rb.
 RSpec.describe DatcAdjustment do
   let(:good) do
@@ -78,7 +78,7 @@ RSpec.describe DatcAdjustment do
     refuses(good.merge("after" => "nothing"), "after")
   end
 
-  it "reads only fixture files that are named in IDS (AC-7.1)" do
+  it "reads only fixture files that are named in IDS" do
     names = DatcAdjustment.files.map { |path| File.basename(path, ".yml") }
     expect(names - DatcAdjustment::IDS).to eq([])
     expect(DatcAdjustment::IDS.size).to eq(20)

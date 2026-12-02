@@ -3,7 +3,7 @@
 require_relative "board"
 
 # The table of rejection reasons in docs/interface.md, read from the document itself
-# so that the specs follow it and can't drift from it (AC-7.1, AC-7.3).
+# so that the specs follow it and can't drift from it.
 module ReasonsTable
   PATH = File.expand_path("../../docs/interface.md", __dir__)
 

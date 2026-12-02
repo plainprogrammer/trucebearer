@@ -5,7 +5,7 @@ require_relative "../../support/board"
 require_relative "../../support/retreat_boards"
 require_relative "../../support/retreat_reference"
 
-# Random retreat phases against an independent reference (Story 7 of spec 036).
+# Random retreat phases against an independent reference.
 RSpec.describe "TA.adjudicate on random retreat phases" do
   boards = RetreatBoards.boards(adjudicated: 100, built: 80, seed: 361)
   rows = boards.map { |position, orders| RetreatReference.run(position, orders).first }
@@ -15,7 +15,7 @@ RSpec.describe "TA.adjudicate on random retreat phases" do
           .any? { |group| group.size > 1 && group.map { |order| order.destination.coast }.uniq.size > 1 }
   end
 
-  it "covers bounces, void orders, convoyed attacks, split coasts and coast clashes (AC-7.1)" do
+  it "covers bounces, void orders, convoyed attacks, split coasts and coast clashes" do
     expect(boards.size).to eq(180)
     expect(boards.count { |position, _| position.dislodged_units.any?(&:by_convoy) }).to be >= 10
     expect(boards.count { |position, _| position.dislodged_units.any? { |entry| entry.unit.location.coast } }).to be >= 10
@@ -25,7 +25,7 @@ RSpec.describe "TA.adjudicate on random retreat phases" do
     expect(boards.each_with_index.count { |(_, orders), index| coast_clash?(orders) && rows[index].count { |row| row[2] == :bounced } >= 2 }).to be >= 5
   end
 
-  it "gives the outcomes and the units the reference gives (AC-7.1, AC-7.2)" do
+  it "gives the outcomes and the units the reference gives" do
     boards.each_with_index do |(position, orders), index|
       result = TA.adjudicate(position, orders)
       reference_rows, units = RetreatReference.run(position, orders)

@@ -2,10 +2,12 @@
 
 module Trucebearer
   module Adjudicator
-    # Internal: resolves an adjustment phase (docs/interface.md `## Adjustments`, spec 037). Called
+    # Internal: resolves an adjustment phase (docs/interface.md `## Adjustments`). Called
     # by Adjudicate once the input is checked. Each order is checked alone; the legal ones are carried
     # out in the order given until a power's allowance is used up or the place or unit is taken; the
     # rest are :ignored. Then each power with disbands left loses units by the civil-disorder rule.
+    #
+    # @private
     module AdjudicateAdjustment
       MAP = Map.classic
       NAMES = MAP.provinces.to_h { |province| [province.id, province.name] }.freeze

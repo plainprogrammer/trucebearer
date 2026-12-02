@@ -4,9 +4,9 @@ require "trucebearer/adjudicator"
 require_relative "../../support/board"
 require_relative "../../support/legal_positions"
 
-# TA.legal_orders and TA.check say the same thing (Story 5). For every unit of every
-# sampled position, every listed order passes TA.check (AC-5.1), and every order of the
-# unit's whole candidate space that passes TA.check is listed (AC-5.2). The candidate space
+# TA.legal_orders and TA.check say the same thing. For every unit of every
+# sampled position, every listed order passes TA.check, and every order of the
+# unit's whole candidate space that passes TA.check is listed. The candidate space
 # is built here, not by the generator, so a narrowing that is too tight can't hide.
 # It takes about 12 seconds in all, so it is tagged :slow. The tag only names it: .rspec has no
 # filter and CI runs `bundle exec rspec`, so it runs in CI with everything else.

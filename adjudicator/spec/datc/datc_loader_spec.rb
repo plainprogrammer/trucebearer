@@ -4,7 +4,7 @@ require "tmpdir"
 require "trucebearer/adjudicator"
 require_relative "../support/datc"
 
-# The loader of the DATC fixtures (AC-8.5, AC-8.6). The fixtures themselves are run in
+# The loader of the DATC fixtures. The fixtures themselves are run in
 # datc_check_spec.rb.
 RSpec.describe Datc do
   let(:good) do
@@ -39,12 +39,12 @@ RSpec.describe Datc do
     expect(kase.departure).to be(true)
   end
 
-  it "takes an order with no check when the case has no \"after\" (AC-8.5)" do
+  it "takes an order with no check when the case has no \"after\"" do
     data = good.merge("orders" => [{ "order" => { "type" => "hold", "power" => "england", "at" => "lon" } }])
     expect(parse(data).entries.map(&:expected)).to eq([nil])
   end
 
-  it "reads each result, each dislodged mark and the position after the moves (AC-11.1)" do
+  it "reads each result, each dislodged mark and the position after the moves" do
     data = good.merge(
       "position" => { "units" => [{ "power" => "austria", "type" => "army", "at" => "vie" },
                                   { "power" => "germany", "type" => "army", "at" => "boh" },
@@ -69,7 +69,7 @@ RSpec.describe Datc do
       .to eq([[:vie, :held, true, true], [:boh, :succeeded, true, false], [:bal, :held, false, false]])
   end
 
-  it "works out an implied hold for a unit whose only order is illegal (AC-11.1)" do
+  it "works out an implied hold for a unit whose only order is illegal" do
     data = good.merge("orders" => [{ "order" => { "type" => "hold", "power" => "france", "at" => "lon" },
                                      "check" => { "legal" => false, "reason" => "foreign_unit" }, "result" => "void" }],
                       "after" => { "units" => [{ "power" => "england", "type" => "fleet", "at" => "lon" }] })
@@ -77,7 +77,7 @@ RSpec.describe Datc do
     expect(outcomes.map { [_1.order.power, _1.result, _1.submitted] }).to eq([[:france, :void, true], [:england, :held, false]])
   end
 
-  it "refuses a malformed fixture, naming the file (AC-8.6)" do
+  it "refuses a malformed fixture, naming the file" do
     bad = {
       "an unknown top-level key" => good.merge("surprise" => 1),
       "an unknown order-entry key" => good.merge("orders" => [{ "order" => good["orders"][0]["order"], "oops" => 1 }]),
@@ -113,7 +113,7 @@ RSpec.describe Datc do
     end
   end
 
-  it "reads a paradox mark with an after, and refuses one without an after or with any value but true (AC-5.1 of spec 039)" do
+  it "reads a paradox mark with an after, and refuses one without an after or with any value but true" do
     paradox_case = with_after(good, "result" => "held").merge("paradox" => true)
     expect(parse(paradox_case).paradox).to be(true)
     expect(parse(good).paradox).to be(false)

@@ -4,8 +4,8 @@ require "trucebearer/adjudicator"
 require_relative "../../support/board"
 require_relative "../../support/legal_positions"
 
-# TA.legal_orders is fast enough to call for every unit on each page load (Story 6).
-# The targets are in spec 012 (22 starting units under 100 ms, a 34-unit mid-game board
+# TA.legal_orders is fast enough to call for every unit on each page load.
+# The targets are in docs/testing.md, "Legal orders: agreement and speed" (22 starting units under 100 ms, a 34-unit mid-game board
 # under 250 ms, the stress position under 1 s). The ceilings here are far above them so a
 # slow CI machine can't fail the spec; the ratio check is what notices a fall back to
 # filtering every candidate through TA.check. If the ratio check ever flakes, drop it and keep
@@ -26,19 +26,19 @@ RSpec.describe "TA.legal_orders speed" do
     position.units.map { |unit| LegalPositions.candidates(unit).select { |order| TA.check(position, order).legal } }
   end
 
-  it "lists the 22 units of the starting position in under a second (AC-6.1)" do
+  it "lists the 22 units of the starting position in under a second" do
     start = LegalPositions.start
     list_every_unit(start) # warm-up, not timed
     expect(median(Array.new(3) { seconds { list_every_unit(start) } })).to be < 1.0
   end
 
-  it "lists the 39 units of the stress position in under five seconds (AC-6.2)" do
+  it "lists the 39 units of the stress position in under five seconds" do
     stress = LegalPositions.stress
     list_every_unit(stress)
     expect(median(Array.new(3) { seconds { list_every_unit(stress) } })).to be < 5.0
   end
 
-  it "is at least ten times faster than filtering every candidate, with the same orders (AC-6.3)" do
+  it "is at least ten times faster than filtering every candidate, with the same orders" do
     start = LegalPositions.start
     list_every_unit(start)
     filter_every_candidate(start)

@@ -14,6 +14,8 @@ O  = TA::Order
 
 How this document may change is set out in [Change rules](#change-rules).
 
+Every entry point is a pure function: it keeps no state, changes none of its arguments, and gives equal results for equal arguments. The signatures, the types of the parameters and results, and the conditions that raise are tagged in the source and built with `bundle exec yard doc` (the output is never committed); this document keeps the behavior, the hash forms and the rules, and the source's `@raise` tags give only the condition that raises.
+
 ## Releases
 
 Each section below arrives in the release shown here. Before 1.0, any minor version (0.x.0) may change the interface. A patch version (0.x.y) never does.
@@ -227,7 +229,7 @@ Returns `true` when a unit of the given type (`:army` or `:fleet`) can move from
 - For an army, coasts play no part, and a location must not name one.
 - For a fleet, the answer depends on the exact coast. A location on a split-coast province must name its coast.
 
-A location that breaks either rule, or names an unknown province or coast, raises `TA::InvalidInput`.
+A location that breaks either rule, or names an unknown province or coast, raises `TA::InvalidInput`. So does a unit type other than `:army` or `:fleet` (the strings `"army"` and `"fleet"` included) and a `from` or `to` that isn't a `TA::Location`. The arguments are checked before any answer is worked out, so a call whose other location is also unreachable still raises and doesn't return `false`, and the message shows the offending argument as `inspect` does. Every other pair gets `true` or `false`: an army asked about a location in a sea province, or a fleet about one in an inland province, gets `false`, and the two coasts of one split-coast province are never adjacent to each other.
 
 ```ruby
 map.adjacent?(:fleet, L.new(province: :mao), L.new(province: :spa, coast: :nc))   # => true
@@ -292,6 +294,9 @@ Locations, units, dislodged units, positions, orders and check results are value
 - **`format`.** Storable objects (positions, orders and check results, from 0.2.0 adjudication results, and from 0.3.0 next-phase results) carry a `"format"` key in their hash form. Its value is the integer `1`. There is one value for the whole gem, and it goes up whenever any hash form changes. A storable object's hash form is the same wherever it appears, so an order nested inside another object (from 0.2.0, inside an outcome) still carries `"format"`. A missing or unknown `format` raises `TA::InvalidInput`. Other value objects only ever appear nested, and carry no `format`. The one exception is `TA::AdjustmentCount` (from 0.3.0): it is a query result that is never stored or nested, so it has no hash form and no `format`.
 - **Canonical order.** List fields are put into a fixed order when the object is built, and then frozen (see [Canonical order](#canonical-order)).
 - **Validated on construction.** Every value object is checked against the classic map, whether it is built with `new` or with `from_h`. An object that can't exist on that map raises `TA::InvalidInput` (see [Impossible objects](#impossible-objects)). This will be revisited if other maps arrive.
+- **Strict everywhere.** `new`, `from_h` and `with` all validate, so none can make an object that `new` would refuse. A field of the wrong type raises `TA::InvalidInput`, never Ruby's `TypeError` or `NoMethodError`. `from_h` checks every identifier against the map's known identifiers before it makes a `Symbol` of it, so text a caller sends never becomes a symbol unchecked, and its message shows the caller's own string.
+- **Your arguments stay yours.** A value object copies the lists, the ownership hash and the map string it is given, so the caller's own are never frozen or changed and the object holds no reference to them. `from_h` leaves its argument unchanged and accepts a frozen one.
+- **Well formed is not consistent.** A value object is checked only for being a possible object. Some relations between its parts belong to the rules and are not checked when it is built: a standoff province may hold a unit, an owned center may have no unit on it, and a dislodged unit's attacker may not neighbor it. Any `Integer` is a valid `year`.
 - **`Marshal`.** A `Marshal.dump` and `Marshal.load` round trip keeps all of the above: it returns an equal, deeply frozen object, and a payload in the form `Marshal.dump` writes for these objects, edited to describe an impossible object, raises `TA::InvalidInput` on load, as `from_h` would. `Marshal.load` is still never safe on bytes you don't trust: a payload built by hand in Ruby's plain struct format skips every check, and no Ruby code in the gem can stop that. This matters for anything that caches values with `Marshal`, as Rails' default cache does.
 
 ```ruby
@@ -772,6 +777,7 @@ What each reason means:
 - **The same answer as checking.** Every order in the list passes [`TA.check`](#checking-an-order), and every order for the unit that passes `TA.check` is in the list. Each order has one accepted form, so the list is always finite.
 - **The position alone decides.** Like checking, the list depends only on the position, never on what anyone has ordered.
 - **The owner gives every order.** Each listed order names the unit's owner as its `power`.
+- **The list is yours.** Each call returns a new `Array`, not frozen, so changing it changes nothing in later calls.
 - **Supports for moves nobody has ordered** are included, since checking doesn't look at other orders.
 - **One move per coast.** A fleet that can reach a province with split coasts gets one move for each coast it can reach, and no move without a coast.
 - **Moves by convoy.** For an army with a convoy chain to a province, a province it can't reach by land appears as a plain move only. A province it can reach by land appears both as a plain move and as a move via convoy.
@@ -1333,7 +1339,7 @@ TA.next_phase(step.position) == step                 # => true
 
 ### What is left out
 
-A draw (a vote of the players), a year limit (a house rule) and the elimination of a power (it has no center and no unit, which `TA.adjustment_counts` already shows) are not rules the gem decides, so none of them has a result here.
+A draw (a vote of the players), a year limit (a house rule; the year only ever goes up by one, after an adjustment or a skipped adjustment, and nothing bounds it) and the elimination of a power (it has no center and no unit, which `TA.adjustment_counts` already shows) are not rules the gem decides, so none of them has a result here.
 
 ## Change rules
 

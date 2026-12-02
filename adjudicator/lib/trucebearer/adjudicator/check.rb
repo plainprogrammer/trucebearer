@@ -4,6 +4,8 @@ module Trucebearer
   module Adjudicator
     # Internal: checks one order against a position, following the precedence tables of
     # docs/interface.md `## Checking an order`. TA.check is its one public door.
+    #
+    # @private
     module Check
       ORDERS = [Order::Hold, Order::Move, Order::MoveViaConvoy, Order::SupportHold, Order::SupportMove,
                 Order::Convoy, Order::Retreat, Order::Disband, Order::Build].freeze

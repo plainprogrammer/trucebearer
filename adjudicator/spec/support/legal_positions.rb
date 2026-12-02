@@ -89,7 +89,7 @@ module LegalPositions
 
   def random_boards = RANDOM_BOARDS.map { |seed, *counts| random_board(seed, *counts) }
 
-  # The sampled positions of AC-5.3, by name.
+  # The sampled positions of the agreement spec, by name.
   def samples
     { "the starting position" => start, "fleets on the north coasts" => north_coasts,
       "fleets on the south coasts" => south_coasts, "the interface's at_sea" => at_sea, "ln" => ln,

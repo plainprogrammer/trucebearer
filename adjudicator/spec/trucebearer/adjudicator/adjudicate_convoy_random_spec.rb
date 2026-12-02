@@ -4,7 +4,7 @@ require "trucebearer/adjudicator"
 require_relative "../../support/random_convoy_boards"
 require_relative "../../support/reference"
 
-# Convoys on seeded random boards (spec 015, Story 8; spec 039, Story 3). Small boards are
+# Convoys on seeded random boards (docs/testing.md, "Independent references"). Small boards are
 # checked against the brute-force reference of spec/support/reference.rb, which says whether a
 # board holds a paradox and what every result must be, and, for a flagged board, that the
 # fleets the paradox rule turned into holds settle it; large boards are checked for validity,
@@ -41,7 +41,7 @@ RSpec.describe "TA.adjudicate on random boards with convoys" do
     end
   end
 
-  it "adjudicates every board, builds a valid position, keeps every unit once and dislodges no unit of its own power (AC-8.2)" do
+  it "adjudicates every board, builds a valid position, keeps every unit once and dislodges no unit of its own power" do
     (small + large).each do |index, position, orders, adjudication|
       expect(adjudication).to be_a(TA::Adjudication), "board #{index}"
       expect(adjudication.outcomes.size).to be >= orders.size
@@ -50,7 +50,7 @@ RSpec.describe "TA.adjudicate on random boards with convoys" do
     end
   end
 
-  it "sets the flag exactly when the reference finds none or more than one result, and gives the reference's results otherwise (AC-8.3)" do
+  it "sets the flag exactly when the reference finds none or more than one result, and gives the reference's results otherwise" do
     small.each do |index, position, orders, adjudication|
       entries = Reference.entries(position, orders)
       solutions = Reference.solutions(entries)
@@ -68,7 +68,7 @@ RSpec.describe "TA.adjudicate on random boards with convoys" do
     end
   end
 
-  # A flagged board is settled by the rule (spec 039, AC-3.3): the turned fleets carry a convoyed
+  # A flagged board is settled by the rule: the turned fleets carry a convoyed
   # move and are attacked by a move that shares a cycle of the read graph with its route, and with
   # them carrying nothing the board has one consistent result, which the adjudication gives.
   def check_paradox_rule(index, position, orders, entries, adjudication)
@@ -93,7 +93,7 @@ RSpec.describe "TA.adjudicate on random boards with convoys" do
       .to eq(Reference.attackers(entries, once.first)), "board #{index}"
   end
 
-  it "holds each hard shape in at least 20 small boards, counted from the orders and the reference (AC-8.1)" do
+  it "holds each hard shape in at least 20 small boards, counted from the orders and the reference" do
     counts = Hash.new(0)
     small.each do |_, position, orders, adjudication|
       entries = Reference.entries(position, orders)
@@ -109,7 +109,7 @@ RSpec.describe "TA.adjudicate on random boards with convoys" do
            counts.inspect
   end
 
-  it "gives a result that is consistent with the conditions on every large board with no paradox flagged (AC-8.2)" do
+  it "gives a result that is consistent with the conditions on every large board with no paradox flagged" do
     large.each do |index, position, orders, adjudication|
       entries = Reference.entries(position, orders)
       if adjudication.paradox
@@ -127,7 +127,7 @@ RSpec.describe "TA.adjudicate on random boards with convoys" do
     end
   end
 
-  it "sets the flag only where a move goes by convoy (AC-8.4)" do
+  it "sets the flag only where a move goes by convoy" do
     (small + large).select { |*, adjudication| adjudication.paradox }.each do |index, position, orders, _|
       entries = Reference.entries(position, orders)
       expect(entries.any? { |entry| entry.move? && Reference.convoy?(entry, entries) }).to be(true), "board #{index}"
@@ -136,7 +136,7 @@ RSpec.describe "TA.adjudicate on random boards with convoys" do
 
   # The position sorts its units, so the resolver always sees them in the same order; shuffling the
   # orders checks that the orders are matched to their units, not the resolver's internal order.
-  it "gives the same flag, position and results for shuffled orders, paradox or not (AC-8.6, AC-3.5 of spec 039)" do
+  it "gives the same flag, position and results for shuffled orders, paradox or not" do
     key = lambda do |adjudication|
       adjudication.outcomes.to_h { |o| [o.order, [o.result, o.submitted, o.dislodged]] }
     end
@@ -148,7 +148,7 @@ RSpec.describe "TA.adjudicate on random boards with convoys" do
     end
   end
 
-  it "adjudicates a position of 34 units with convoys in under a second (AC-8.5)" do
+  it "adjudicates a position of 34 units with convoys in under a second" do
     position, orders = RandomConvoyBoards.board(Random.new(34), size: 34)
     expect(position.units.size).to eq(34)
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)

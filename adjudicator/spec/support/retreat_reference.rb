@@ -2,7 +2,7 @@
 
 require_relative "board"
 
-# A slow, independent reference for a retreat phase (Story 7 of spec 036). It writes the rule of
+# A slow, independent reference for a retreat phase. It writes the rule of
 # docs/interface.md `## Retreats` again from the map's adjacency and the position, and shares no
 # code with the gem's retreat logic.
 module RetreatReference

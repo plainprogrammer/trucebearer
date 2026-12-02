@@ -6,7 +6,7 @@ require_relative "../support/reference"
 
 # The reference of the conditions (spec/support/reference.rb) run over every DATC fixture: the
 # adjudicated cases have exactly one consistent result, and it is the one the fixture records;
-# the convoy paradoxes have none or more than one (AC-6.3 of spec 015, and below). The
+# the convoy paradoxes have none or more than one (docs/testing.md, "Independent references", and below). The
 # reference is written from the contract and the DATC, apart from the resolver, so this checks
 # the fixtures' results and the resolver's flag without either vouching for the other.
 RSpec.describe "DATC fixtures: the reference of the conditions" do
@@ -20,9 +20,9 @@ RSpec.describe "DATC fixtures: the reference of the conditions" do
           expect([0, 2]).to include(solutions.size)
         end
 
-        # Szykman's rule (spec 039): once the fleets the resolver turned into holds carry nothing,
+        # Szykman's rule: once the fleets the resolver turned into holds carry nothing,
         # the board has exactly one consistent result, and it is the fixture's.
-        it "has exactly one consistent result once the fleets of the rule carry nothing, and it is the fixture's (AC-3.2)" do
+        it "has exactly one consistent result once the fleets of the rule carry nothing, and it is the fixture's" do
           resolver = TA.const_get(:Resolver).new(kase.position, entries.map(&:order))
           turned = resolver.turned_provinces
           expect(turned).not_to be_empty
@@ -65,7 +65,7 @@ RSpec.describe "DATC fixtures: the reference of the conditions" do
     end
   end
 
-  # The two named ways a paradox shows (AC-5.3): two consistent results, and none.
+  # The two named ways a paradox shows: two consistent results, and none.
   it "finds two results for the simplest paradox (the paradox_pos example) and none for the betrayal case" do
     units = [Board.unit(:england, :fleet, "lon"), Board.unit(:england, :fleet, "wal"),
              Board.unit(:france, :army, "bre"), Board.unit(:france, :fleet, "eng")]

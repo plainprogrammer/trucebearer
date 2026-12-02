@@ -4,6 +4,8 @@ module Trucebearer
   module Adjudicator
     # Internal: the checks the value objects share. Not part of docs/interface.md,
     # and it may change in any release.
+    #
+    # @private
     module Shape
       # The one format value for the whole gem. It goes up whenever any hash form changes.
       FORMAT = 1

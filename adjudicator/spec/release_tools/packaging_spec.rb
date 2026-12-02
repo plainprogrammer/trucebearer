@@ -20,7 +20,7 @@ RSpec.describe "the packaged gem" do
     expect(gemspec.files.grep(/release_tools/)).to be_empty
   end
 
-  it "holds neither the DATC report nor its script (AC-5.3)" do
+  it "holds neither the DATC report nor its script" do
     expect(gemspec.files.grep(/datc_report|datc-compliance/)).to be_empty
   end
 
@@ -38,6 +38,14 @@ RSpec.describe "the packaged gem" do
 
     it "holds no spec, doc or reference copy" do
       expect(gemspec.files.grep(%r{\A(spec|docs)/|datc-v3\.4})).to be_empty
+    end
+
+    it "holds no YARD configuration or output" do
+      expect(gemspec.files.grep(%r{\A(\.yardopts|\.yardoc/|doc/)})).to be_empty
+    end
+
+    it "gives YARD no place in the gemspec, so the gem has no dependencies at all" do
+      expect(gemspec.dependencies).to be_empty
     end
   end
 

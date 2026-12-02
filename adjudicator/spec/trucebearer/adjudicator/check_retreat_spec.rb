@@ -4,7 +4,7 @@ require "trucebearer/adjudicator"
 require_relative "../../support/board"
 require_relative "../../support/retreating"
 
-# TA.check for retreat-phase orders (Story 3 of spec 036).
+# TA.check for retreat-phase orders.
 RSpec.describe "TA.check for retreat orders" do
   # Italy's army in Marseilles dislodged from Gascony; French armies in Marseilles (the attacker)
   # and Burgundy; Piedmont left empty by a standoff.
@@ -19,7 +19,7 @@ RSpec.describe "TA.check for retreat orders" do
 
   def verdict(position, order) = Board.verdict(position, order)
 
-  it "accepts a legal retreat and a disband (AC-3.1)" do
+  it "accepts a legal retreat and a disband" do
     expect(verdict(position, rt(:italy, :mar, "spa"))).to eq([])
     expect(verdict(position, db(:italy, :mar))).to eq([])
     expect(TA.check(position, rt(:italy, :mar, "spa"))).to eq(TA::CheckResult.new(legal: true, reasons: []))
@@ -37,25 +37,25 @@ RSpec.describe "TA.check for retreat orders" do
     "coast_required" => [:fleet_position, -> { rt(:italy, :gol, "spa") }, :coast_required],
     "coast_unreachable" => [:fleet_position, -> { rt(:italy, :gol, "spa/nc") }, :coast_unreachable]
   }.each do |name, (which, build, reason)|
-    it "gives #{name} (AC-3.2)" do
+    it "gives #{name}" do
       expect(verdict(public_send(which), instance_exec(&build))).to eq([reason])
     end
   end
 
-  it "gives wrong_phase for a retreat order in a movement position (AC-3.2, AC-3.4)" do
+  it "gives wrong_phase for a retreat order in a movement position" do
     movement = Board.position(u(:italy, :army, "mar"))
     expect(verdict(movement, rt(:italy, :mar, "spa"))).to eq([:wrong_phase])
     expect(verdict(movement, db(:italy, :mar))).to eq([:wrong_phase])
   end
 
-  it "gives wrong_phase for a retreat and a movement order in an adjustment position (AC-3.6)" do
+  it "gives wrong_phase for a retreat and a movement order in an adjustment position" do
     adjustment = TA::Position.from_h(position.to_h.merge("phase" => "adjustment"))
     [rt(:italy, :mar, "spa"), O::Hold.new(power: :italy, at: :mar)].each do |order|
       expect(verdict(adjustment, order)).to eq([:wrong_phase])
     end
   end
 
-  it "gives wrong_phase for each of the six movement orders in a retreat position (AC-3.4)" do
+  it "gives wrong_phase for each of the six movement orders in a retreat position" do
     movement_orders = [O::Hold.new(power: :italy, at: :mar),
                        O::Move.new(power: :italy, at: :mar, destination: L.new(province: :spa)),
                        O::MoveViaConvoy.new(power: :italy, at: :mar, to: :gas),
@@ -65,14 +65,14 @@ RSpec.describe "TA.check for retreat orders" do
     movement_orders.each { |order| expect(verdict(position, order)).to eq([:wrong_phase]) }
   end
 
-  it "gives the first reason in the table when several fail (AC-3.3)" do
+  it "gives the first reason in the table when several fail" do
     expect(verdict(position, rt(:france, :mar, "mar"))).to eq([:foreign_unit])   # not the owner, and the unit's own province
     expect(verdict(position, rt(:italy, :mar, "mar"))).to eq([:own_province])    # own province, though not reachable either
     expect(verdict(position, rt(:italy, :par, "mar"))).to eq([:no_such_unit])    # no dislodged unit there, and not reachable
     expect(verdict(fleet_position, rt(:italy, :gol, "spa/nc"))).to eq([:coast_unreachable])
   end
 
-  it "tries the coast before the attacker's province, the attacker's province before occupied (AC-3.3)" do
+  it "tries the coast before the attacker's province, the attacker's province before occupied" do
     # A fleet dislodged in the Gulf of Lyon by an attack from Spain: the whole of Spain is closed, but a
     # missing or wrong coast is reported first, and only a coast it reaches gets as far as the attacker.
     from_spain = retreat_board(units: [u(:france, :fleet, "wes")], dislodged: [dislodged_unit(:italy, :fleet, "gol", :spa)])
@@ -84,18 +84,18 @@ RSpec.describe "TA.check for retreat orders" do
     expect(verdict(held, rt(:italy, :mar, "gas"))).to eq([:attacker_province])
   end
 
-  it "gives no_such_unit for a unit that wasn't dislodged (AC-3.5)" do
+  it "gives no_such_unit for a unit that wasn't dislodged" do
     expect(verdict(position, rt(:france, :bur, "par"))).to eq([:no_such_unit])
   end
 
-  it "accepts the three new reasons in a check result, and every earlier one (AC-8.3)" do
+  it "accepts the three new reasons in a check result, and every earlier one" do
     %i[attacker_province occupied standoff].each do |reason|
       expect(TA::CheckResult.new(legal: false, reasons: [reason]).reasons).to eq([reason])
     end
     expect(TA::CheckResult::REASONS).to include(:wrong_phase, :not_on_chain)
   end
 
-  it "raises for an order that isn't one of the nine classes, or a position that isn't one (AC-3.7)" do
+  it "raises for an order that isn't one of the nine classes, or a position that isn't one" do
     [nil, :hold, { "type" => "hold" }].each do |bad|
       expect { TA.check(position, bad) }.to raise_error(TA::InvalidInput, /#{Regexp.escape(bad.inspect)}/)
     end

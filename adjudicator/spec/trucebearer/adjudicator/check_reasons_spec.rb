@@ -10,7 +10,7 @@ RSpec.describe "TA.check: the reasons table" do
 
   let(:start) { TA::Map.classic.starting_position }
 
-  # One position and one order for each of the 25 reasons (AC-7.1).
+  # One position and one order for each of the 25 reasons.
   let(:examples) do
     lon_bel = Board.position(u(:england, :army, "lon"), u(:england, :army, "bel"))
     convoys = Board.position(u(:england, :army, "lon"), u(:england, :fleet, "nth"), u(:england, :fleet, "eng"))
@@ -50,19 +50,19 @@ RSpec.describe "TA.check: the reasons table" do
     }
   end
 
-  it "has the 25 reasons of the document's table, and the code accepts exactly those (AC-7.1)" do
+  it "has the 25 reasons of the document's table, and the code accepts exactly those" do
     expect(ReasonsTable.all.size).to eq(25)
     expect(ReasonsTable.all).to match_array(TA::CheckResult::REASONS)
   end
 
-  it "returns each of the 25 reasons for its own example (AC-7.1)" do
+  it "returns each of the 25 reasons for its own example" do
     expect(examples.keys).to match_array(ReasonsTable.all)
     examples.each do |reason, (position, order)|
       expect(Board.verdict(position, order)).to eq([reason]), "expected #{reason}"
     end
   end
 
-  it "reads the rows of the document in the order the code follows (AC-7.3)" do
+  it "reads the rows of the document in the order the code follows" do
     expect(ReasonsTable.row("every order, checked first")).to eq(%i[wrong_phase no_such_unit foreign_unit])
     expect(ReasonsTable.row("Move")).to eq(%i[own_province not_reachable coast_not_allowed coast_required coast_unreachable])
     expect(ReasonsTable.row("MoveViaConvoy")).to eq(%i[not_army own_province not_adjacent no_convoy_route])
@@ -74,7 +74,7 @@ RSpec.describe "TA.check: the reasons table" do
     )
   end
 
-  describe "the sweep (AC-7.2)" do
+  describe "the sweep" do
     let(:at_sea) do
       Board.position(u(:france, :fleet, "mao"), u(:france, :fleet, "gol"), u(:england, :fleet, "nth"),
                      u(:england, :army, "lon"), u(:russia, :fleet, "stp/sc"), u(:france, :fleet, "spa/nc"),

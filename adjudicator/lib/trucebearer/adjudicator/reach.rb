@@ -8,6 +8,8 @@ module Trucebearer
     # asks too. Not part of docs/interface.md, and it may change in any release.
     # Everything is worked out once from the map when this file loads, so the map
     # data stays the only place adjacency is written.
+    #
+    # @private
     module Reach
       MAP = Map.classic
       SEAS = MAP.provinces.select { |province| province.type == :sea }.map(&:id).freeze

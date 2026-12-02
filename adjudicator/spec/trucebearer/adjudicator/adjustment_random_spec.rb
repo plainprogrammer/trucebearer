@@ -5,12 +5,12 @@ require_relative "../../support/board"
 require_relative "../../support/adjustment_boards"
 require_relative "../../support/adjustment_reference"
 
-# Random adjustment phases against an independent reference (Story 8 of spec 037).
+# Random adjustment phases against an independent reference.
 RSpec.describe "TA.adjudicate on random adjustment phases" do
   boards = AdjustmentBoards.boards(count: 240, seed: 372)
   rows = boards.map { |position, orders| AdjustmentReference.run(position, orders).first }
 
-  it "covers builds, disbands, ignored orders, civil disorder, split coasts and an empty power (AC-8.1)" do
+  it "covers builds, disbands, ignored orders, civil disorder, split coasts and an empty power" do
     expect(boards.size).to eq(240)
     expect(rows.count { |list| list.any? { |row| row[2] == :succeeded } }).to be >= 50
     expect(rows.count { |list| list.any? { |row| row[2] == :ignored } }).to be >= 40
@@ -20,7 +20,7 @@ RSpec.describe "TA.adjudicate on random adjustment phases" do
     expect(boards.count { |position, _| Board.powers.any? { |power| position.ownership.values.count(power).zero? && position.units.any? { |unit| unit.power == power } } }).to be >= 20
   end
 
-  it "gives the outcomes and units the reference gives (AC-8.1)" do
+  it "gives the outcomes and units the reference gives" do
     boards.each_with_index do |(position, orders), index|
       result = TA.adjudicate(position, orders)
       reference_rows, units = AdjustmentReference.run(position, orders)
@@ -31,7 +31,7 @@ RSpec.describe "TA.adjudicate on random adjustment phases" do
     end
   end
 
-  it "ends each power with its units before, plus the builds made, minus the units removed (AC-8.2)" do
+  it "ends each power with its units before, plus the builds made, minus the units removed" do
     boards.each_with_index do |(position, orders), index|
       result = TA.adjudicate(position, orders)
       Board.powers.each do |power|

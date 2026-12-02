@@ -3,25 +3,24 @@
 require "trucebearer/adjudicator"
 require_relative "../support/datc"
 
-# Runs every DATC fixture through TA.check (AC-8.1), and keeps the set of fixtures
-# exactly the one the specs list (AC-8.2). #14 added its cases through Datc::ADJUDICATED, #15
-# added the convoy cases to it, and #39 the twelve convoy paradoxes (Datc::PARADOX_CASES).
+# Runs every DATC fixture through TA.check, and keeps the set of fixtures
+# exactly the one the specs list: the adjudicated cases are Datc::ADJUDICATED, and the twelve
+# convoy paradoxes are Datc::PARADOX_CASES.
 RSpec.describe "DATC fixtures: checking" do
   # Every fixture is run for checking: the cases adjudicated (Datc::ADJUDICATED), which include
-  # all of 6.A and 6.B except 6.B.9 (left out) and 6.B.14 (a build: it is encoded in spec/datc/adjustment/,
-  # spec 037) and the twelve convoy paradoxes.
-  # See spec 011, "Cases encoded", spec 014, spec 015 and spec 039, "DATC cases".
+  # all of 6.A and 6.B except 6.B.9 (left out) and 6.B.14 (a build: it is encoded in spec/datc/adjustment/)
+  # and the twelve convoy paradoxes. docs/datc-compliance.md lists every case and its status.
   encoded = Datc::ADJUDICATED
   left_out = %w[6.B.9 6.B.14].freeze
 
-  it "has one fixture for each encoded case and no other (AC-8.2)" do
+  it "has one fixture for each encoded case and no other" do
     names = Datc.files.map { |path| File.basename(path, ".yml") }
     expect(encoded.size).to eq(138)
     expect(names).to eq(encoded)
     expect(names & left_out).to eq([])
   end
 
-  it "marks only 6.B.2 and 6.B.12 as departures (AC-8.4)" do
+  it "marks only 6.B.2 and 6.B.12 as departures" do
     expect(Datc.load_all.select(&:departure).map(&:id)).to eq(%w[6.B.12 6.B.2])
   end
 

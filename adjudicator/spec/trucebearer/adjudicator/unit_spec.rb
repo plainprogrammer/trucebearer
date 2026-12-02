@@ -8,7 +8,7 @@ RSpec.describe Trucebearer::Adjudicator::Unit do
   let(:unit) { described_class.new(power: :russia, type: :fleet, location: L.new(province: :stp, coast: :sc)) }
 
   describe ".new" do
-    it "keeps the fields, is frozen, and equals a unit with the same contents (AC-1.1)" do
+    it "keeps the fields, is frozen, and equals a unit with the same contents" do
       expect([unit.power, unit.type, unit.location]).to eq([:russia, :fleet, L.new(province: :stp, coast: :sc)])
       expect(unit).to be_frozen
       twin = described_class.new(power: :russia, type: :fleet, location: L.new(province: :stp, coast: :sc))
@@ -16,7 +16,7 @@ RSpec.describe Trucebearer::Adjudicator::Unit do
       expect(unit).not_to eq(described_class.new(power: :russia, type: :army, location: L.new(province: :stp)))
     end
 
-    it "rejects a bad power, type or location, naming the value (AC-1.4)" do
+    it "rejects a bad power, type or location, naming the value" do
       loc = L.new(province: :par)
       expect { described_class.new(power: "russia", type: :army, location: loc) }.to raise_error(TA::InvalidInput, /"russia"/)
       expect { described_class.new(power: :atlantis, type: :army, location: loc) }.to raise_error(TA::InvalidInput, /:atlantis/)
@@ -27,14 +27,14 @@ RSpec.describe Trucebearer::Adjudicator::Unit do
       end
     end
 
-    it "raises ArgumentError, not InvalidInput, for a missing or unknown keyword (AC-1.10)" do
+    it "raises ArgumentError, not InvalidInput, for a missing or unknown keyword" do
       expect { described_class.new(power: :france, type: :army) }.to raise_error(ArgumentError)
       expect { described_class.new(power: :france, type: :army, location: L.new(province: :par), extra: 1) }.to raise_error(ArgumentError)
-      expect { L.new }.to raise_error(ArgumentError) # the #9 behavior, pinned (AC-1.10)
+      expect { L.new }.to raise_error(ArgumentError) # the #9 behavior, pinned
     end
   end
 
-  describe "placement (AC-5.2 to AC-5.4)" do
+  describe "placement" do
     it "refuses a fleet in every inland province and an army in every sea province" do
       Board.inland.each do |id|
         expect { described_class.new(power: :germany, type: :fleet, location: L.new(province: id)) }
@@ -65,14 +65,14 @@ RSpec.describe Trucebearer::Adjudicator::Unit do
       end
     end
 
-    it "refuses an impossible change made with #with (AC-5.11)" do
+    it "refuses an impossible change made with #with" do
       army = described_class.new(power: :germany, type: :army, location: L.new(province: :mun))
       expect { army.with(type: :fleet) }.to raise_error(TA::InvalidInput, /:mun/)
       expect { army.with(power: :xyz) }.to raise_error(TA::InvalidInput, /:xyz/)
     end
   end
 
-  describe "#to_h (AC-1.2)" do
+  describe "#to_h" do
     it "gives string keys and no format" do
       expect(unit.to_h).to eq("power" => "russia", "type" => "fleet", "location" => { "province" => "stp", "coast" => "sc" })
       expect(unit.to_h.keys).to eq(%w[power type location])
@@ -82,7 +82,7 @@ RSpec.describe Trucebearer::Adjudicator::Unit do
   describe ".from_h" do
     let(:valid) { unit.to_h }
 
-    it "round-trips all 840 valid units through JSON (AC-1.3)" do
+    it "round-trips all 840 valid units through JSON" do
       count = 0
       Board.powers.each do |power|
         Board.army_provinces.each do |id|
@@ -99,7 +99,7 @@ RSpec.describe Trucebearer::Adjudicator::Unit do
       expect(count).to eq(840)
     end
 
-    it "rejects a bad shape, naming the key or value (AC-1.5)" do
+    it "rejects a bad shape, naming the key or value" do
       expect { described_class.from_h(valid.merge("power" => :russia)) }.to raise_error(TA::InvalidInput, /:russia/)
       expect { described_class.from_h(valid.merge("power" => "atlantis")) }.to raise_error(TA::InvalidInput, /"atlantis"/)
       expect { described_class.from_h(valid.merge("type" => "ship")) }.to raise_error(TA::InvalidInput, /"ship"/)
@@ -111,7 +111,7 @@ RSpec.describe Trucebearer::Adjudicator::Unit do
       expect { described_class.from_h([valid]) }.to raise_error(TA::InvalidInput, /\[\{/)
     end
 
-    it "does not change the hash it is given, and accepts a frozen one (AC-2.9)" do
+    it "does not change the hash it is given, and accepts a frozen one" do
       frozen = Ractor.make_shareable(JSON.parse(JSON.generate(valid)))
       before = Marshal.load(Marshal.dump(frozen))
       expect(described_class.from_h(frozen)).to eq(unit)
@@ -123,7 +123,7 @@ RSpec.describe Trucebearer::Adjudicator::Unit do
       expect(built).to eq(unit)
     end
 
-    it "refuses an impossible unit written as a hash (AC-5.10)" do
+    it "refuses an impossible unit written as a hash" do
       expect { described_class.from_h("power" => "germany", "type" => "fleet", "location" => { "province" => "mun", "coast" => nil }) }.to raise_error(TA::InvalidInput, /:mun/)
       expect { described_class.from_h("power" => "france", "type" => "fleet", "location" => { "province" => "spa", "coast" => nil }) }.to raise_error(TA::InvalidInput, /:spa/)
       expect { described_class.from_h("power" => "england", "type" => "army", "location" => { "province" => "nth", "coast" => nil }) }.to raise_error(TA::InvalidInput, /:nth/)

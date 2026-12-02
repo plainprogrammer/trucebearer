@@ -7,6 +7,13 @@ module Trucebearer
     Outcome = Data.define(:order, :result, :submitted, :dislodged) do
       include Shape::Marshalable
 
+      # Builds what happened to one order in an adjudicated phase.
+      #
+      # @param order [Order] the order, or the implied hold or disband
+      # @param result [Symbol] one of {RESULTS}, and one the order's class can have
+      # @param submitted [Boolean] false for an implied hold or disband
+      # @param dislodged [Boolean] whether the unit that followed the order was dislodged
+      # @raise [InvalidInput] when a field has the wrong type or the combination is impossible (docs/interface.md, "Impossible objects")
       def initialize(order:, result:, submitted:, dislodged:)
         unless Outcome::ALLOWED.key?(order.class)
           raise InvalidInput, "\"order\" must be one of the nine order classes, got #{order.inspect}"
@@ -18,10 +25,18 @@ module Trucebearer
         super
       end
 
+      # Converts the object to its hash form, which can be written as JSON (docs/interface.md, "Value objects").
+      #
+      # @return [Hash{String => Object}] the hash form; it carries no +"format"+ key, since it only appears nested
       def to_h
         { "order" => order.to_h, "result" => result.to_s, "submitted" => submitted, "dislodged" => dislodged }
       end
 
+      # Rebuilds a Outcome from its hash form, the shape +JSON.parse+ returns (docs/interface.md, "Value objects").
+      #
+      # @param hash [Hash] exactly the hash form +to_h+ gives, with string keys and string identifiers
+      # @return [Outcome]
+      # @raise [InvalidInput] when the hash is malformed, has a missing or unknown key, or describes an impossible object
       def self.from_h(hash)
         Shape.keys!(hash, %w[order result submitted dislodged])
         new(order: Order.from_h(hash["order"]),
@@ -33,6 +48,8 @@ module Trucebearer
       # The impossible outcomes of docs/interface.md: a result the order class doesn't have,
       # a void order that is dislodged, a retreat, disband or build that is dislodged, an implied outcome
       # that is not a held Hold or a disbanded Disband, and a move that succeeded and was dislodged.
+      #
+      # @private
       def self.check_combination!(order, result, submitted, dislodged)
         unless Outcome::ALLOWED.fetch(order.class).include?(result)
           raise InvalidInput, "an order of class #{order.class.name.split("::").last} cannot have the result #{result.inspect}"

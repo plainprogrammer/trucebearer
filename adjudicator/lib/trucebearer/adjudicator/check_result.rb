@@ -7,6 +7,11 @@ module Trucebearer
     CheckResult = Data.define(:legal, :reasons) do
       include Shape::Marshalable
 
+      # Builds the answer to checking one order.
+      #
+      # @param legal [Boolean] whether the order is legal
+      # @param reasons [Array<Symbol>] empty when legal, otherwise exactly one rejection reason (see {REASONS})
+      # @raise [InvalidInput] when a field has the wrong type, a reason is unknown, or +legal+ and +reasons+ disagree
       def initialize(legal:, reasons:)
         Shape.boolean!(legal, "legal")
         list = Shape.array!(reasons, "reasons")
@@ -20,10 +25,18 @@ module Trucebearer
         super(legal: legal, reasons: list.dup.freeze)
       end
 
+      # Converts the object to its hash form, which can be written as JSON (docs/interface.md, "Value objects").
+      #
+      # @return [Hash{String => Object}] the hash form; it carries a +"format"+ key
       def to_h
         { "format" => Shape::FORMAT, "legal" => legal, "reasons" => reasons.map(&:to_s) }
       end
 
+      # Rebuilds a CheckResult from its hash form, the shape +JSON.parse+ returns (docs/interface.md, "Value objects").
+      #
+      # @param hash [Hash] exactly the hash form +to_h+ gives, with string keys and string identifiers
+      # @return [CheckResult]
+      # @raise [InvalidInput] when the hash is malformed, has a missing or unknown key or +format+, or describes an impossible object
       def self.from_h(hash)
         Shape.format!(hash)
         Shape.keys!(hash, %w[format legal reasons])

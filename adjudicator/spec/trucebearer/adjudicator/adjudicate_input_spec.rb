@@ -3,18 +3,18 @@
 require "trucebearer/adjudicator"
 require_relative "../../support/adjudicating"
 
-# What TA.adjudicate refuses (Story 5), and void orders and implied holds (Story 6).
+# What TA.adjudicate refuses, and void orders and implied holds.
 RSpec.describe "TA.adjudicate: input, void orders and implied holds" do
   let(:start) { TA::Map.classic.starting_position }
   let(:retreat) { TA::Position.from_h(start.to_h.merge("phase" => "retreat")) }
   let(:adjustment) { TA::Position.from_h(start.to_h.merge("phase" => "adjustment")) }
 
   describe "what it refuses" do
-    it "no longer raises for an adjustment position (AC-5.1)" do
+    it "does not raise for an adjustment position" do
       expect { TA.adjudicate(adjustment, []) }.not_to raise_error
     end
 
-    it "raises for two orders of one power for one province, naming both (AC-5.2)" do
+    it "raises for two orders of one power for one province, naming both" do
       [
         [hd(:england, :lon), hd(:england, :lon)],
         [hd(:england, :lon), mv(:england, :lon, "nth")],
@@ -26,20 +26,20 @@ RSpec.describe "TA.adjudicate: input, void orders and implied holds" do
       expect { TA.adjudicate(start, [hd(:france, :lon), hd(:france, :lon)]) }.to raise_error(TA::InvalidInput, /france.*lon/)
     end
 
-    it "does not raise for two orders for one province in an adjustment position, and still raises in the movement and retreat phases (AC-5.2)" do
+    it "does not raise for two orders for one province in an adjustment position, and still raises in the movement and retreat phases" do
       twice = [hd(:england, :lon), hd(:england, :lon)]
       expect { TA.adjudicate(adjustment, twice) }.not_to raise_error
       expect { TA.adjudicate(start, twice) }.to raise_error(TA::InvalidInput, /england.*lon/)
       expect { TA.adjudicate(retreat, twice) }.to raise_error(TA::InvalidInput, /england.*lon/)
     end
 
-    it "raises the errors in a fixed order: wrong class, then the position, then duplicates (AC-5.2)" do
+    it "raises the errors in a fixed order: wrong class, then the position, then duplicates" do
       twice = [hd(:england, :lon), hd(:england, :lon)]
       expect { TA.adjudicate(nil, twice) }.to raise_error(TA::InvalidInput, /position/)
       expect { TA.adjudicate(retreat, [nil, nil]) }.to raise_error(TA::InvalidInput, /nil/)
     end
 
-    it "raises for an argument of the wrong class, naming it (AC-5.3)" do
+    it "raises for an argument of the wrong class, naming it" do
       [nil, {}, start.to_h, :start].each { |bad| expect { TA.adjudicate(bad, []) }.to raise_error(TA::InvalidInput, /position/) }
       [nil, {}, hd(:england, :lon)].each { |bad| expect { TA.adjudicate(start, bad) }.to raise_error(TA::InvalidInput, /orders/) }
       [nil, hd(:england, :lon).to_h, TA::CheckResult.new(legal: true, reasons: [])].each do |bad|
@@ -47,14 +47,14 @@ RSpec.describe "TA.adjudicate: input, void orders and implied holds" do
       end
     end
 
-    it "refuses as input what an Adjudication refuses as output (AC-3.4)" do
+    it "refuses as input what an Adjudication refuses as output" do
       expect { TA.adjudicate(start, [hd(:england, :lon), mv(:england, :lon, "nth")]) }.to raise_error(TA::InvalidInput)
       held = TA::Outcome.new(order: hd(:england, :lon), result: :held, submitted: true, dislodged: false)
       expect { TA::Adjudication.new(outcomes: [held, held], paradox: false, position: start) }
         .to raise_error(TA::InvalidInput, /same power and province/)
     end
 
-    it "never raises for orders of different powers for one unit (AC-5.4)" do
+    it "never raises for orders of different powers for one unit" do
       result = TA.adjudicate(start, [hd(:france, :lon), mv(:england, :lon, "nth"), hd(:germany, :lon)])
       expect(results(result, 3)).to eq(%i[void succeeded void])
       expect(result.outcomes.first(3).map { _1.order.power }).to eq(%i[france england germany])
@@ -62,7 +62,7 @@ RSpec.describe "TA.adjudicate: input, void orders and implied holds" do
       expect(results(result, 2)).to eq(%i[void void])
     end
 
-    it "changes none of its arguments, and gives equal results twice (AC-5.5)" do
+    it "changes none of its arguments, and gives equal results twice" do
       orders = [mv(:england, :lon, "nth"), hd(:france, :lon)]
       first = TA.adjudicate(start, orders)
       expect(orders).not_to be_frozen
@@ -97,7 +97,7 @@ RSpec.describe "TA.adjudicate: input, void orders and implied holds" do
       }
     end
 
-    it "is void exactly when TA.check says the order is illegal, never dislodged, always submitted (AC-6.1)" do
+    it "is void exactly when TA.check says the order is illegal, never dislodged, always submitted" do
       # A movement position can't give the three reasons that only a retreat order has.
       expect(cases.keys).to match_array(TA::CheckResult::REASONS - %i[wrong_phase attacker_province occupied standoff no_builds_due not_home_center center_not_owned fleet_not_allowed no_disbands_due])
       cases.each do |reason, (position, order)|
@@ -113,7 +113,7 @@ RSpec.describe "TA.adjudicate: input, void orders and implied holds" do
       end
     end
 
-    it "gives the unit an implied hold when its only order is void (AC-6.2)" do
+    it "gives the unit an implied hold when its only order is void" do
       result = TA.adjudicate(start, [hd(:france, :lon)])
       implied = result.outcomes.find { _1.order.at == :lon && !_1.submitted }
       expect([implied.order.power, implied.result]).to eq(%i[england held])
@@ -121,7 +121,7 @@ RSpec.describe "TA.adjudicate: input, void orders and implied holds" do
   end
 
   describe "implied holds" do
-    it "come after the submitted outcomes, sorted by province, each held and owned by the unit's owner (AC-6.3)" do
+    it "come after the submitted outcomes, sorted by province, each held and owned by the unit's owner" do
       result = TA.adjudicate(start, [mv(:russia, :war, "gal"), hd(:france, :lon), hd(:austria, :vie)])
       expect(result.outcomes.first(3).map { _1.order.at }).to eq(%i[war lon vie])
       implied = result.outcomes.drop(3)
@@ -135,7 +135,7 @@ RSpec.describe "TA.adjudicate: input, void orders and implied holds" do
       expect(implied.map { _1.order.at }).not_to include(:war, :vie)
     end
 
-    it "can be supported and dislodged, and a dislodged one is still held (AC-6.4)" do
+    it "can be supported and dislodged, and a dislodged one is still held" do
       units = [u(:austria, :army, "vie"), u(:germany, :army, "boh"), u(:germany, :army, "tyr"), u(:russia, :army, "gal")]
       result = run(units, [mv(:germany, :boh, "vie"), sm(:germany, :tyr, :boh, :vie), sh(:russia, :gal, :vie)])
       implied = result.outcomes.last
@@ -146,14 +146,14 @@ RSpec.describe "TA.adjudicate: input, void orders and implied holds" do
       expect([implied.result, implied.dislodged]).to eq([:held, true])
     end
 
-    it "a void support doesn't cut, support or move, and its unit holds (AC-6.4)" do
+    it "a void support doesn't cut, support or move, and its unit holds" do
       units = [u(:england, :army, "lon"), u(:england, :army, "bel"), u(:germany, :army, "kie"), u(:germany, :army, "hol")]
       result = run(units, [sm(:england, :lon, :bel, :yor), mv(:germany, :kie, "hol")])
       expect(results(result, 2)).to eq(%i[void bounced])
       expect(after(result)[:lon]).to eq(:england)
     end
 
-    it "makes every unit hold when no order is given (AC-6.5)" do
+    it "makes every unit hold when no order is given" do
       result = TA.adjudicate(start, [])
       expect(result.outcomes.size).to eq(22)
       expect(result.outcomes.map(&:result)).to all(eq(:held))

@@ -2,10 +2,12 @@
 
 module Trucebearer
   module Adjudicator
-    # Internal: the adjustment rule (docs/interface.md `## Adjustments`, spec 037). Counts, the
+    # Internal: the adjustment rule (docs/interface.md `## Adjustments`). Counts, the
     # capture of centers after a fall, the reasons a build or a disband may not stand, and the
     # legal builds and disbands. `reason` is the one place a build or disband is judged, so
     # checking and the legal lists can't disagree.
+    #
+    # @private
     module Adjustments
       MAP = Map.classic
 

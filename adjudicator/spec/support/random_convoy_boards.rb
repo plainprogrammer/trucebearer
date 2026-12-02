@@ -2,7 +2,7 @@
 
 require_relative "random_boards"
 
-# Random movement positions and orders that hold convoys (spec 015, Story 8). Every board is
+# Random movement positions and orders that hold convoys. Every board is
 # made from a seeded Random. A board starts with an army, a chain of one to three fleets at sea
 # and a destination across them, and then gets some of: an attack on a carrying fleet with
 # supports, a unit on the destination that supports that attack (the shape of the simplest

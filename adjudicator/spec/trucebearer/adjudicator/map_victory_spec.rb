@@ -4,19 +4,19 @@ require "tmpdir"
 require "yaml"
 require "trucebearer/adjudicator"
 
-# The solo-victory threshold is map data (spec 038, D4).
+# The solo-victory threshold is map data.
 RSpec.describe "Map#victory_centers" do
   TA = Trucebearer::Adjudicator unless defined?(TA)
   data_path = File.expand_path("../../../data/maps/classic.yml", __dir__)
 
-  it "is 18, more than half of the 34 supply centers (AC-5.7)" do
+  it "is 18, more than half of the 34 supply centers" do
     map = TA::Map.classic
     expect(map.victory_centers).to eq(18)
     expect(map.supply_centers.size).to eq(34)
     expect(map.victory_centers * 2).to be > map.supply_centers.size
   end
 
-  # Loads a copy of the data file with the key changed, through the private loader (AC-5.8).
+  # Loads a copy of the data file with the key changed, through the private loader.
   def load_with(path, value, drop: false)
     raw = YAML.safe_load_file(File.expand_path("../../../data/maps/classic.yml", __dir__), permitted_classes: [], aliases: false)
     drop ? raw.delete("victory_centers") : raw["victory_centers"] = value
@@ -24,7 +24,7 @@ RSpec.describe "Map#victory_centers" do
     TA::Map.send(:from_file, path)
   end
 
-  it "loads a copy that says 18, and refuses a missing, non-integer, too small or too large value (AC-5.8)" do
+  it "loads a copy that says 18, and refuses a missing, non-integer, too small or too large value" do
     Dir.mktmpdir do |dir|
       path = File.join(dir, "map.yml")
       expect(load_with(path, 18).victory_centers).to eq(18)
