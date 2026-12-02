@@ -78,7 +78,7 @@ module StyleguideHelper
     "Banner" => %w[info warning error], "Chrome" => %w[back chevron host history]
   }.freeze
 
-  # Stand-ins for the game and phase the order screen's partials build their links from (spec 023).
+  # Stand-ins for the game and phase the order screen's partials build their links from.
   SAMPLE_GAME = Struct.new(:public_id).new("sample").freeze
   SAMPLE_PHASE = Struct.new(:number).new(1).freeze
   # The board check and the drift flag (spec 049), with no database: a flag is the few fields the two partials read.

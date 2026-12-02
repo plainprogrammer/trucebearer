@@ -4,7 +4,7 @@ require_relative "../support/rules_helpers"
 RSpec.describe OrderLabelHelper, type: :helper do
   include RulesHelpers
 
-  describe "province_label and order_words (spec 023 FR-3)" do
+  describe "province_label and order_words" do
     let(:position) do
       rules_position(units: [ [ :england, :army, :lon ], [ :england, :fleet, :nth ], [ :france, :fleet, :mao ], [ :france, :army, :bre ] ])
     end

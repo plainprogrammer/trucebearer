@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 026 Stories 2 to 5: the host confirms, is recorded, acts as the seat through the one order screen and the one save path,
+# The host confirms, is recorded, acts as the seat through the one order screen and the one save path,
 # sees the bar on every page, and the step-in ends.
 RSpec.describe "Stepping into a seat", type: :request do
   include RulesHelpers

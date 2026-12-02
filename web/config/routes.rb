@@ -31,7 +31,7 @@ Rails.application.routes.draw do
     post "host/seats/:power/reissue", to: "reissues#create"
     get "host/seats/:power/qr", to: "reissues#qr", as: :game_seat_qr
 
-    # Stepping into another seat (spec 026). The confirmation and the record carry the phase number, as the reveal does.
+    # Stepping into another seat. The confirmation and the record carry the phase number, as the reveal does.
     get "host/seats/:power/phases/:number/step-in", to: "step_ins#show", as: :game_step_in, constraints: { number: %r{[^/]+} }
     post "host/seats/:power/phases/:number/step-in", to: "step_ins#create", as: nil, constraints: { number: %r{[^/]+} }
     delete "host/seats/:power/step-in", to: "step_ins#destroy", as: :game_leave_step_in
@@ -51,7 +51,7 @@ Rails.application.routes.draw do
     get "phases/:number/orders", to: "seat_orders#show", as: :game_seat_orders, constraints: { number: %r{[^/]+} }
     put "phases/:number/orders", to: "seat_orders#update", constraints: { number: %r{[^/]+} }
     get "phases/:number/orders/:province", to: "order_pickers#show", as: :game_order_picker,
-                                           constraints: { number: %r{[^/]+}, province: %r{[^/]+} } # spec 023
+                                           constraints: { number: %r{[^/]+}, province: %r{[^/]+} }
     # Results of a revealed phase. An open, later or unknown phase is the stranger response.
     get "phases/:number/results", to: "results#show", as: :game_seat_results, constraints: { number: %r{[^/]+} }
     get "host/phases/:number/results", to: "host_results#show", as: :game_host_results, constraints: { number: %r{[^/]+} }

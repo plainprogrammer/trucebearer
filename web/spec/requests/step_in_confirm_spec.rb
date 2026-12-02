@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 026 Story 1: the host asks to step into France's seat and gets a confirmation that names France. Nothing is recorded until
+# The host asks to step into France's seat and gets a confirmation that names France. Nothing is recorded until
 # the host confirms.
 RSpec.describe "The step-in confirmation", type: :request do
   include RulesHelpers

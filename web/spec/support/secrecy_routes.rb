@@ -1,7 +1,7 @@
 # Which routes can show what about orders. Every route the app answers is classified here; the secrecy spec
 # fails on a route that is not, so a later Issue that adds a page (#25 and its results) must say what
 # the new page can show. `shows: :own` means a seat's own orders to that seat and no one else; `:stepped_in` means one seat's orders to the host, only inside a recorded
-# step-in into that seat (spec 026); `:count` means one number only, the total of the open phase's saved orders, to the host on the reopening's and the draw's
+# step-in into that seat; `:count` means one number only, the total of the open phase's saved orders, to the host on the reopening's and the draw's
 # confirmation pages and never a word of any order; `:none` means no order data at all.
 # `sweep` gives the path the invariance sweep requests for a readable GET; `fresh` means each request is made in a session of its
 # own, because the route sets a cookie. A route with `shows: :count` is not swept for equality (its page differs with the number of orders by design):
@@ -49,13 +49,13 @@ module SecrecyRoutes
     "GET /games/:public_id/history" => { shows: :none, revealed: :all, sweep: ->(c) { "/games/#{c.id}/history" }, why: "the game's history, to the host and every seat: each revealed phase as a title, \"revealed\" and a time with a link to its results page, and the events made in a phase once it is revealed (a step-in, a reissue, a board change, a board flag, a reopening, a draw) as a power or the words and a time, a board flag as a power, a time and how it ended and never a note (spec 049); the host alone also reads the open phase's events and what a removed phase held, which includes its drift flags as a power and a time. It holds no order, count or token, and the orders themselves stay behind the results pages" },
     "GET /games/:public_id/host-link" => { shows: :none, revealed: :none, sweep: ->(c) { "/games/#{c.id}/host-link" }, why: "the claim page of a playtest game (spec 043 D4): a page for a claimable game, with the right proof (a token in the query or a valid legacy host cookie), naming the signed-in account's own address or telling a signed-out browser to sign in; the game's own host account is redirected and everyone else gets the stranger response; it never grants a right, never reads a seat cookie and never shows an order" },
     "POST /games/:public_id/host-link" => { shows: :none, revealed: :none, why: "claims a playtest game for the signed-in account, once, with the same proof as the page (spec 043 D3, D4); redirects to the host page, to sign-in when signed out, or answers the stranger response; shows no order" },
-    "GET /games/:public_id/seat-link" => { shows: :none, revealed: :none, fresh: true, sweep: ->(c) { "/games/#{c.id}/seat-link?token=#{c.france_token}" }, why: "sets a cookie and redirects; a host browser is redirected to the step-in confirmation instead and stores nothing (spec 026 D5)" },
+    "GET /games/:public_id/seat-link" => { shows: :none, revealed: :none, fresh: true, sweep: ->(c) { "/games/#{c.id}/seat-link?token=#{c.france_token}" }, why: "sets a cookie and redirects; a host browser is redirected to the step-in confirmation instead and stores nothing" },
     "GET /games/:public_id/host/close" => { shows: :none, revealed: :none, sweep: ->(c) { "/games/#{c.id}/host/close" }, why: "a confirmation page" },
     "POST /games/:public_id/host/close" => { shows: :none, revealed: :none, why: "closes joining" },
     "GET /games/:public_id/host/seats/:power/reissue" => { shows: :none, revealed: :none, sweep: ->(c) { "/games/#{c.id}/host/seats/england/reissue" }, why: "a confirmation page; it says whether the seat is held or nobody holds it, and that the reissue deletes the seat's saved orders; no order; and, for a claimed seat, one sentence that an account has claimed it, never whose (spec 044 D7)" },
-    "POST /games/:public_id/host/seats/:power/reissue" => { shows: :none, revealed: :none, why: "replaces the token (an unheld seat gets its first, and is held from then on), deletes the seat's saved orders for the open phase, and writes a reissues row (spec 026 D10); redirects, shows no order" },
+    "POST /games/:public_id/host/seats/:power/reissue" => { shows: :none, revealed: :none, why: "replaces the token (an unheld seat gets its first, and is held from then on), deletes the seat's saved orders for the open phase, and writes a reissues row; redirects, shows no order" },
     "GET /games/:public_id/host/seats/:power/qr" => { shows: :none, revealed: :none, sweep: ->(c) { "/games/#{c.id}/host/seats/england/qr" }, why: "a one-time code; without the flash it redirects" },
-    "GET /games/:public_id/host/seats/:power/phases/:number/step-in" => { shows: :none, revealed: :none, sweep: ->(c) { "/games/#{c.id}/host/seats/england/phases/#{c.open}/step-in" }, why: "a confirmation page; for a power nobody holds it says so, in the words of the unheld confirmation, and carries a hidden marker for the words read; it shows no order and writes nothing (spec 026)" },
+    "GET /games/:public_id/host/seats/:power/phases/:number/step-in" => { shows: :none, revealed: :none, sweep: ->(c) { "/games/#{c.id}/host/seats/england/phases/#{c.open}/step-in" }, why: "a confirmation page; for a power nobody holds it says so, in the words of the unheld confirmation, and carries a hidden marker for the words read; it shows no order and writes nothing" },
     "POST /games/:public_id/host/seats/:power/phases/:number/step-in" => { shows: :none, revealed: :none, why: "records the step-in (into a power nobody holds it first makes the unheld seat), sets a cookie that names the row, redirects; shows no order" },
     "DELETE /games/:public_id/host/seats/:power/step-in" => { shows: :none, revealed: :none, why: "deletes the cookie and redirects" },
     "POST /games/:public_id/seat/claim" => { shows: :none, revealed: :none, why: "ties the seat the request's own cookie holds to the signed-in account, by one conditional write of the account id; redirects to the seat page and shows no order (spec 044)" },
@@ -72,7 +72,7 @@ module SecrecyRoutes
     "GET /games/:public_id/host/seats/:power/phases/:number/orders" => {
       shows: :stepped_in, revealed: :none, numbered: true,
       sweep: ->(c) { { "england" => "/games/#{c.id}/host/seats/england/phases/#{c.open}/orders", "france" => "/games/#{c.id}/host/seats/france/phases/#{c.open}/orders" } },
-      why: "one seat's own orders (moves, retreats, builds, disbands), to the host, only inside a recorded step-in into that seat (spec 026)"
+      why: "one seat's own orders (moves, retreats, builds, disbands), to the host, only inside a recorded step-in into that seat"
     },
     "PUT /games/:public_id/host/seats/:power/phases/:number/orders" => { shows: :stepped_in, revealed: :none, why: "saves one seat's orders (moves, retreats, builds, disbands) for the host inside a step-in; the reply shows only that seat" },
     "GET /games/:public_id/host/seats/:power/phases/:number/orders/:province" => {
@@ -115,7 +115,7 @@ module SecrecyRoutes
   def self.classified?(key) = APP.key?(key) || FRAMEWORK.any? { |pattern, _why| key.match?(pattern) }
 
   # The GET routes the sweep requests, as { key => entry }. An entry's `sweep` is a path, or a Hash of { label => path } when one
-  # route needs several pages swept (the picker's own units, each with a deep draft; spec 023 AC-5.2).
+  # route needs several pages swept (the picker's own units, each with a deep draft).
   def self.readable = APP.select { |_key, entry| entry[:sweep].respond_to?(:call) }
 
   # Every page the sweep requests, as { label => { path:, entry: } }.

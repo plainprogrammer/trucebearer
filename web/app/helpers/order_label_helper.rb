@@ -1,9 +1,9 @@
-# Words for provinces and orders on the order screen and the picker (spec 023 FR-3). It reads an order's hash form, so it names
+# Words for provinces and orders on the order screen and the picker. It reads an order's hash form, so it names
 # no gem class.
 module OrderLabelHelper
   COASTS = { "nc" => "north coast", "sc" => "south coast", "ec" => "east coast" }.freeze
 
-  # "Liverpool (LVP)", the abbreviation in the mono face (spec 023 FR-3).
+  # "Liverpool (LVP)", the abbreviation in the mono face.
   def province_label(id)
     id = id.to_s
     safe_join([ RulesEngine.province_name(id), " (", tag.span(id.upcase, class: "mono"), ")" ])

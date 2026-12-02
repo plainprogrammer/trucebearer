@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 023 AC-3.1: a pick is saved through the one endpoint and Seat#save_orders!; nothing else in the app writes a seat's orders.
+# A pick is saved through the one endpoint and Seat#save_orders!; nothing else in the app writes a seat's orders.
 RSpec.describe "Who saves orders" do
   it "has no other write to saved orders than the orders endpoint and the reissue" do
     files = Dir.glob(Rails.root.join("app/**/*")).select { |f| File.file?(f) && !f.match?(/\.(png|svg|woff2?|ico)\z/) }

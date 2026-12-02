@@ -140,7 +140,7 @@ RSpec.describe "Forgery protection", type: :request do
     end
   end
 
-  describe "stepping into a seat (spec 026 AC-8.7)" do
+  describe "stepping into a seat" do
     before { game.take_seat!("france") }
 
     it "refuses the confirmation without a token, and records nothing" do

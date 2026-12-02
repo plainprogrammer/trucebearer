@@ -1,4 +1,4 @@
-# The host's confirmation page for stepping into a seat, the record, and leaving (spec 026 D9, D2).
+# The host's confirmation page for stepping into a seat, the record, and leaving.
 class StepInsController < ApplicationController
   before_action :require_host
   before_action :find_power_and_seat, only: %i[show create]

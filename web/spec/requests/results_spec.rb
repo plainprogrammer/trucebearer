@@ -115,7 +115,7 @@ RSpec.describe "Results after the reveal", type: :request do
     expect(page(france_phone).at_css("h2").text).to include("Spring 1901")
   end
 
-  it "gives the host no Earlier results list: each revealed phase is a row of the history page, a link that works (spec 026 D11)" do
+  it "gives the host no Earlier results list: each revealed phase is a row of the history page, a link that works" do
     reveal
     reveal(2)
     host.get "/games/#{id}/host"

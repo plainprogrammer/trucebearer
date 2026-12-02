@@ -1,4 +1,4 @@
-# One time the host confirmed entering another seat for a phase (spec 026 D1). The row is the record, and it is also what the
+# One time the host confirmed entering another seat for a phase. The row is the record, and it is also what the
 # step-in cookie names. It never changes and is never deleted. It holds no order and no count of orders.
 class StepIn < ApplicationRecord
   LIFETIME = 30.minutes

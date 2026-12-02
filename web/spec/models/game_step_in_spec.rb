@@ -52,7 +52,7 @@ RSpec.describe "Game#step_in!" do
     expect(game.step_in_history).to be_empty
   end
 
-  it "steps into a held seat without the marker exactly as spec 026 does" do
+  it "steps into a held seat without the marker exactly as an ordinary step-in does" do
     game.take_seat!("france")
     entry = game.step_in!(phase, "france", unheld: false)
     expect(entry.status).to eq(:recorded)

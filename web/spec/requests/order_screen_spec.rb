@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 023 Story 1 and 4 over HTTP: the order screen. England starts with a fleet in EDI, a fleet in LON and an army in LVP.
+# Over HTTP: the order screen. England starts with a fleet in EDI, a fleet in LON and an army in LVP.
 RSpec.describe "The order screen", type: :request do
   include RulesHelpers
 

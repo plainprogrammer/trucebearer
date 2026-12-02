@@ -165,7 +165,7 @@ RSpec.describe Game do
     end
   end
 
-  describe "the host's seat and the step-in history (spec 026)" do
+  describe "the host's seat and the step-in history" do
     it "names the seat made with the game as the host's own, whoever joins later" do
       game = described_class.start!(host: host_account, power: "germany").game
       game.take_seat!("england")

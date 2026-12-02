@@ -30,10 +30,10 @@ module RulesEngine
     # Whether an identifier names a province of the map. The one place a province list is read for the app.
     def province?(id) = province_ids.include?(id.to_s)
 
-    # The full name of a province ("Liverpool"), for labels (spec 023 FR-3).
+    # The full name of a province ("Liverpool"), for labels.
     def province_name(id) = TA::Map.classic.province(id.to_sym).name
 
-    # Whether an army could walk between two provinces. It says a plain move of an army "needs a convoy" (spec 023 D3).
+    # Whether an army could walk between two provinces. It says a plain move of an army "needs a convoy".
     def army_adjacent?(from, to)
       TA::Map.classic.adjacent?(:army, TA::Location.new(province: from.to_sym), TA::Location.new(province: to.to_sym))
     end

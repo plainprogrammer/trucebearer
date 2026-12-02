@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 026 D6, AC-6.5: the time of a step-in as the table reads it.
+# The time of a step-in as the table reads it.
 RSpec.describe StepInsHelper, type: :helper do
   around do |example|
     original = ENV["TRUCEBEARER_TIME_ZONE"]
