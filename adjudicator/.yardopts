@@ -1,0 +1,6 @@
+--markup markdown
+--no-private
+--no-save
+--output-dir doc
+--readme README.md
+lib/**/*.rb
