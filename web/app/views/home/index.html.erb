@@ -28,5 +28,9 @@
   <% end %>
   <%= signed_in? ? link_to("Create a game", new_game_path, class: "button") : link_to("Sign in to host a game", sign_in_path, class: "button") %>
   <%= link_to "Join a game", join_path, class: "button button--secondary" %>
+  <% if hotwire_native_app? %>
+  <%# The native bar has no web header to reach these from, so the home page, which every stack starts from, carries the link. %>
+  <%= signed_in? ? link_to("Account", account_path, class: "button button--secondary") : link_to("Sign in", sign_in_path, class: "button button--secondary") %>
+  <% end %>
   <%= render "shared/lost_seat" %>
 </div>
