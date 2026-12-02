@@ -55,7 +55,7 @@ RSpec.describe "Claimed seats and secrecy", type: :request do
     end
   end
 
-  it "gives the host no order of a claimed seat before a step-in into it (AC-9.4; the route sweeps of order_secrecy_spec cover every page)" do
+  it "gives the host no order of a claimed seat before a step-in into it (the route sweeps of order_secrecy_spec cover every page)" do
     host = created.session
     host.get "/games/#{id}/host/seats/france/phases/1/orders"
     expect(host.response).to have_http_status(:not_found)

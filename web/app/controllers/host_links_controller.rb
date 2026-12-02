@@ -12,7 +12,7 @@ class HostLinksController < ApplicationController
 
   private
 
-  # The ordered checks of D4: the game's own host account, the proof, signed out, then signed in.
+  # The ordered checks (docs/behavior/access.md, "Playtest games and claiming"): the game's own host account, the proof, signed out, then signed in.
   def answer(game, claim: false)
     return redirect_to(own_seat_target(game), status: :see_other) if game && host?(game)
 

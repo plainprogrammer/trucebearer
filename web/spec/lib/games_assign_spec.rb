@@ -2,7 +2,7 @@ require "rails_helper"
 require "rake"
 
 # bin/rails games:assign GAME=... EMAIL=...: the maintainer's way to set a game's host account.
-# It is a request spec as well, because AC-7.3 is about what the old host sees on /host afterwards.
+# It is a request spec as well, because it also covers what the old host sees on /host afterwards.
 RSpec.describe "The games:assign task", type: :request do
   before(:all) do
     Rails.application.load_tasks unless Rake::Task.task_defined?("games:assign") # a second load would double sign_in:link's action

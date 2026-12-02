@@ -1,4 +1,4 @@
-# A guest claims the seat their cookie holds with their account. The answers come in the order of D2, so a stranger gets
+# A guest claims the seat their cookie holds with their account. The answers come in a fixed order (docs/behavior/access.md, "Seat claims"), so a stranger gets
 # the one stranger response whatever else is true. The seat is read from the cookie alone: never through a step-in or the account.
 class SeatClaimsController < ApplicationController
   def create

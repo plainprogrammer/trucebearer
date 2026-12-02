@@ -18,7 +18,7 @@ module SecrecyRoutes
     "GET /styleguide" => { shows: :none, revealed: :none, sweep: ->(_c) { "/styleguide" }, why: "static samples" },
     "GET /about" => { shows: :none, revealed: :none, sweep: ->(_c) { "/about" }, why: "instance information: the build, the operator's own text, the license map and the notices; no game data and no game cookie (spec 051)" },
     "GET /manifest.json" => { shows: :none, revealed: :none, sweep: ->(_c) { "/manifest.json" }, why: "the web app manifest: static, the same for every viewer, no cookie (spec 052)" },
-    "GET /sign-in" => { shows: :none, revealed: :none, sweep: ->(_c) { "/sign-in" }, why: "the sign-in page: a form and, later, a passkey button; no game data" },
+    "GET /sign-in" => { shows: :none, revealed: :none, sweep: ->(_c) { "/sign-in" }, why: "the sign-in page: a form and a passkey button; no game data" },
     "GET /account" => { shows: :none, revealed: :none, sweep: ->(_c) { "/account" }, why: "the signed-in account's own page; a signed-out browser is redirected, and no game cookie is read; its Your seats section lists the account's own claimed seats by the game's name or start date and the power, never an order" },
     "GET /account/seats/:public_id/release" => { shows: :none, revealed: :none, sweep: ->(c) { "/account/seats/#{c.id}/release" }, why: "the release confirmation of a seat the signed-in account holds, by its game's public id: the game's name or start date and the power, never an order; any other game is a 404 and a signed-out browser is redirected" },
     "DELETE /account/seats/:public_id" => { shows: :none, revealed: :none, why: "clears the signed-in account's own claim on a seat of that game and nothing else; redirects to the account page" },

@@ -62,7 +62,7 @@ RSpec.describe "Signing in with a passkey", type: :request do
       expect_refused browser, assertion
     end
 
-    it "refuses a bad signature, another origin and a missing user-verified flag (another relying-party id is the origin setting's case, AC-3.5)" do
+    it "refuses a bad signature, another origin and a missing user-verified flag (another relying-party id is the origin setting's case)" do
       _o, tampered = sign_in_assertion(browser)
       tampered["response"]["signature"] = tampered["response"]["signature"].reverse
       expect_refused browser, tampered

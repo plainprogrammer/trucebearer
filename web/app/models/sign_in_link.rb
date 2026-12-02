@@ -76,7 +76,7 @@ class SignInLink < ApplicationRecord
     [ account, account.previously_new_record? ]
   end
 
-  # The 20 a day of D6, counted from the rows so a cleared cache cannot reset it. Rows made by the rake task have no code and count
+  # The 20 a day (docs/behavior/access.md, "Accounts and signing in"), counted from the rows so a cleared cache cannot reset it. Rows made by the rake task have no code and count
   # toward nothing.
   def self.over_daily_cap?(email)
     where(email: email, created_at: 24.hours.ago..).where.not(code_digest: nil).count >= DAILY_CAP

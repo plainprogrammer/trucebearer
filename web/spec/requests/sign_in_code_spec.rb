@@ -84,7 +84,7 @@ RSpec.describe "Signing in with a typed code", type: :request do
       end
     end
 
-    it "refuses the right code of a fresh row too, once the address has used its ten tries, while the new link works (AC-2.3a)" do
+    it "refuses the right code of a fresh row too, once the address has used its ten tries, while the new link works" do
       with_mail_on do
         ask
         right = code_in(mail)
@@ -128,7 +128,7 @@ RSpec.describe "Signing in with a typed code", type: :request do
     expect(Session.last.account.email).to eq("ann@example.org")
   end
 
-  describe "the browser that did not ask (AC-2.3, AC-2.3b)" do
+  describe "the browser that did not ask" do
     it "fails the right code with no pending cookie, a tampered one, or another browser's, like a wrong code" do
       with_mail_on do
         ask
@@ -152,7 +152,7 @@ RSpec.describe "Signing in with a typed code", type: :request do
       end
     end
 
-    it "counts a post with no valid pending cookie toward the client limit only, and no row's tries (AC-2.3b, AC-2.7)" do
+    it "counts a post with no valid pending cookie toward the client limit only, and no row's tries" do
       SignInLink.issue!("ann@example.org")
       one_client = { "REMOTE_ADDR" => "203.0.113.7" }
 
@@ -217,7 +217,7 @@ RSpec.describe "Signing in with a typed code", type: :request do
     end
   end
 
-  describe "Send again (AC-1.5, AC-1.11, AC-2.3a)" do
+  describe "Send again" do
     it "emails a new link to the address of the pending row, and both emails' codes then work from this browser" do
       with_mail_on do
         ask

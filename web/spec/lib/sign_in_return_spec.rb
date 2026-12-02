@@ -48,7 +48,7 @@ RSpec.describe SignInReturn do
   end
 
   describe "#store_return" do
-    it "stores a path that matches a target, encrypted-cookie style, with the attributes of AC-4.11" do
+    it "stores a path that matches a target, encrypted-cookie style, with the cookie's attributes" do
       travel_to(Time.zone.local(2026, 12, 1, 12)) do
         host.store_return("/games/#{id}/host-link?token=#{'a' * 32}")
       end

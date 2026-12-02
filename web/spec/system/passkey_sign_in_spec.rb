@@ -91,7 +91,7 @@ RSpec.describe "Passkeys in the browser", type: :system, localhost: true do
       end
     end
 
-    it "says in a sentence that this browser can't make a passkey, on the add page (AC-3.8, #{kind})" do
+    it "says in a sentence that this browser can't make a passkey, on the add page (#{kind})" do
       with_browser_lacking(kind) do
         sign_in_by_email_link("ann@example.org")
         visit "/account/passkeys/new"

@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# The sign-in pages at 360 pixels. SCREENSHOTS=<dir> also writes the screenshots of AC-9.6.
+# The sign-in pages at 360 pixels. SCREENSHOTS=<dir> also writes the screenshots of the sign-in pages.
 RSpec.describe "The sign-in pages on a phone", type: :system do
   def screenshot(name)
     dir = ENV["SCREENSHOTS"]

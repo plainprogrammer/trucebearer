@@ -29,7 +29,7 @@ RSpec.describe "Your games", type: :request do
     expect(page.at_css(".empty-state")).to be_nil
   end
 
-  it "draws .empty-state in place of the list for a signed-in browser with nothing, and keeps both buttons" do # AC-6.4
+  it "draws .empty-state in place of the list for a signed-in browser with nothing, and keeps both buttons" do
     phone, = sign_in_session(make_account)
     phone.get "/"
 
@@ -44,7 +44,7 @@ RSpec.describe "Your games", type: :request do
     expect(body.at_css(".empty-state").text).not_to match(/England|France|Germany|Started/)
   end
 
-  it "has no .empty-state and shows Sign in to host a game when signed out, with Join a game and the lost-seat note" do # AC-6.5
+  it "has no .empty-state and shows Sign in to host a game when signed out, with Join a game and the lost-seat note" do
     get "/"
 
     body = Nokogiri::HTML5(response.body)
@@ -56,7 +56,7 @@ RSpec.describe "Your games", type: :request do
     expect(body.text).to include("Lost your seat? Ask the host for a new QR code.")
   end
 
-  it "keeps the seat cards of a signed-in browser, without the host line" do # AC-6.3
+  it "keeps the seat cards of a signed-in browser, without the host line" do
     other = Game.start!(host: make_account(email: unique_email), power: "england")
     phone, = sign_in_session(make_account)
     seat_phone(other, session: phone)
@@ -114,7 +114,7 @@ RSpec.describe "Your games", type: :request do
     end
   end
 
-  it "makes one card of a hosted game that also has a seat cookie" do # AC-6.2
+  it "makes one card of a hosted game that also has a seat cookie" do
     started = Game.start!(host: host_account, power: "england")
     id = started.game.public_id
     phone = seat_phone(started) # the seat cookie first: a signed-in host's seat link stores nothing
@@ -130,7 +130,7 @@ RSpec.describe "Your games", type: :request do
     expect(hrefs(other)).to eq([ "/games/#{id}/host" ])
   end
 
-  it "lists neither a junk, tampered or foreign cookie's game nor another account's games" do # AC-6.7
+  it "lists neither a junk, tampered or foreign cookie's game nor another account's games" do
     mine = Game.start!(host: host_account, power: "england")
     theirs = Game.start!(host: make_account(email: unique_email), power: "france")
     id = theirs.game.public_id
@@ -148,7 +148,7 @@ RSpec.describe "Your games", type: :request do
     end
   end
 
-  it "sends no-store, and lists the same guest games to a signed-in and a signed-out browser with the same cookies" do # AC-6.9
+  it "sends no-store, and lists the same guest games to a signed-in and a signed-out browser with the same cookies" do
     one = Game.start!(host: make_account(email: unique_email), power: "england")
     two = Game.start!(host: make_account(email: unique_email), power: "france")
     signed_out = open_session
@@ -162,7 +162,7 @@ RSpec.describe "Your games", type: :request do
     expect(hrefs(signed_in).size).to eq(2)
   end
 
-  it "caps the account's games at the 40 newest" do # AC-6.1
+  it "caps the account's games at the 40 newest" do
     ann = make_account
     games = Array.new(41) { |i| Game.start!(host: ann, power: "england").game.tap { |game| game.update_columns(created_at: Time.utc(2026, 1, 1) + i.hours) } }
     phone, = sign_in_session(ann)

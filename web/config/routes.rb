@@ -87,7 +87,7 @@ Rails.application.routes.draw do
   get "join/:code", to: "joins#show", as: :join_game, constraints: { code: %r{[^/]+} }, format: false
   post "join/:code/seat", to: "join_seats#create", as: :join_seat, constraints: { code: %r{[^/]+} }, format: false
 
-  # Signing in and accounts. Passkeys, the link and the code arrive in later phases of the plan; every route here is
+  # Signing in and accounts. Passkeys, the emailed link and the typed code; every route here is
   # classified in spec/support/secrecy_routes.rb and none shows an order.
   get "sign-in", to: "sign_ins#show", as: :sign_in, format: false
   scope "sign-in", format: false do

@@ -103,7 +103,7 @@ RSpec.describe "Host accounts at phone width", type: :system do
       end
     end
 
-    # AC-9.4: media specs run only with MEDIA=1, so the same flow is proved on every run here.
+    # Media specs run only with MEDIA=1, so the same flow is proved on every run here.
     it "lets a signed-in account with no games create one, land on the host page and find the game on the home page" do
       with_passphrase do
         with_viewport(width) do

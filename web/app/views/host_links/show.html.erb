@@ -1,5 +1,5 @@
 <%# The claim page: names the signed-in account and the game, and a button. Nothing changes until it is pressed.
-    locals: @game, @token (nil on the cookie path, where no token enters the page, D5) %>
+    locals: @game, @token (nil on the cookie path, where no token enters the page) %>
 <% content_for :title, "Claim this game" %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 

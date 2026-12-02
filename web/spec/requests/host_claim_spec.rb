@@ -296,7 +296,7 @@ RSpec.describe "Claiming a playtest game", type: :request do
     end
   end
 
-  it "sends the headers of AC-4.7 on every answer" do
+  it "sends the no-referrer and no-store headers on every answer" do
     phone = phone_for(ann)
     signed_out = open_session
     answers = [

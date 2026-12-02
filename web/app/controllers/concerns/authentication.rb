@@ -54,7 +54,7 @@ module Authentication
     cookies.delete(:passkey_nonce)
   end
 
-  # Where a successful sign-in lands: the stored return path once (docs/behavior/access.md, "Accounts and signing in"), else the home page.
+  # Where a successful sign-in lands: the stored return path once (docs/behavior/access.md, "Accounts and signing in"), for an account made just now, "Add a passkey", otherwise the home page.
   def landing_path(account_made) = take_return || (account_made ? new_account_passkey_path : root_path)
 
   # A page sends a signed-out browser to sign in, with no return address (so no open redirect); a JSON route says so in JSON.
