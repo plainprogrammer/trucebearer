@@ -14,7 +14,7 @@ The Server screen takes a host name, with or without a scheme, and an optional p
 - **What is cleaned up.** Spaces around the text are ignored, as are a different case and a single trailing `/`. `  https://Play.Example.org/  ` is stored as `https://play.example.org`.
 - **A bare host gets `https`.** `play.example.org` becomes `https://play.example.org`, and `192.168.1.20:3000` becomes `https://192.168.1.20:3000`.
 - **`http` only on the local network.** Plain `http` is kept only when the person types it and the host is on their own network: `localhost`, a name ending in `.local`, an IPv4 address in 127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 or 169.254.0.0/16, or the IPv6 loopback `::1`. Any other `http` address is refused. This lets a person reach a development server (`bin/rails server`) without the app ever sending a session cookie in clear text over the internet.
-- **Leading zeros are not local.** An IPv4 address with a leading zero in any part, such as `010.0.0.5` or `192.168.01.20`, never counts as local, because some resolvers read such a part as octal and would reach a different, public address from the one it looks like. Over `http` it is refused.
+- **Leading zeros are not local.** An IPv4 address with a leading zero in any part, such as `010.0.0.5` or `192.168.01.20`, never counts as local, because different resolvers read such a part differently, some as octal: `010.0.0.5` can reach the public address `8.0.0.5`. Over `http` it is refused; over `https` it is kept as typed.
 - **What is refused as more than a host.** A path (`play.example.org/games`), a query, a fragment, or a user name or password (`https://user@play.example.org`).
 - **What is refused as not an address.** Empty text, text with a space inside it, a scheme other than `http` or `https`, a scheme with no host, a port outside 1 to 65535, a host name with a trailing dot or two dots in a row, and a host with characters a plain ASCII host name never holds, which includes an internationalised name typed in its own script.
 
@@ -32,7 +32,8 @@ How an address is shown back to the person: an `https` origin without its scheme
 
 Before a server is saved, the shell asks it whether it answers.
 
-- **The request.** `GET <origin>/up`, the web app's health route, with a 10 second timeout. `docs/architecture.md`, "The boundary between the app and the native shells", records that the app keeps it answering 200 with no session.
+- **The request.** `GET <origin>/up`, the web app's health route. `docs/architecture.md`, "The boundary between the app and the native shells", records that the app keeps it answering 200 with no session.
+- **Fresh, bare and bounded.** The answer never comes from a cache, so a server that has gone away is not taken for one that answers. No cookie goes with the request, because the question needs no session and a server not yet chosen gets nothing from the app. The whole check takes at most ten seconds, not ten seconds between bytes, so a server that answers slowly cannot hold Save, Cancel and the sheet disabled indefinitely.
 - **Only a direct 200 counts.** Any other status is no answer. A redirect is not followed and counts as no answer, because a server that sends the app elsewhere is not the server the person asked for. A failure to connect, a timeout and a certificate the system does not trust are no answer too.
 - **What it proves.** That a server answers at that address, not that it runs Trucebearer. Any server that answers 200 at `/up` passes; the person chose the address, and the pages that load next show what it is.
 
@@ -40,7 +41,7 @@ Before a server is saved, the shell asks it whether it answers.
 
 The Server screen opens as a sheet from two places only:
 
-- **The "Server" button** in the native bar of the start page, the current server's `/` (`navigation.md`, "Pushing, and going back"). No other page has it, so it is always one Back away and never inside a sheet.
+- **The "Server" button** in the native bar of the start page, the current server's `/` (`navigation.md`, "Pushing, and going back"). No other page has it, so it is never inside a sheet and never competes with Back. The web header's "Trucebearer" link returns to the start page from any page.
 - **"Change server"** on the "Can't reach" screen (below).
 
 ## The Server screen
@@ -64,11 +65,11 @@ The Server screen opens as a sheet from two places only:
 
 **While the check runs** Save shows that it is working, and the field, "Use the default", Save and Cancel are disabled. The sheet cannot be swiped away either. Nothing on the screen can start another change or leave it, so an answer never arrives after the person has backed out.
 
-**When the server answers,** the sheet closes, and then the shell saves the new server and switches to it. Switching rebuilds navigation from nothing on the new server's start page, so no page or history from one server survives into another. Cookies are kept per host by the system's web data store, which switching does not clear, so a person who switches back finds themselves still signed in.
+**When the server answers,** the sheet closes with its controls still disabled, so nothing can be tapped on the way out, and then the shell saves the new server and switches to it. Switching rebuilds navigation from nothing on the new server's start page, so no page or history from one server survives into another. Cookies are kept per host by the system's web data store, which switching does not clear, so a person who switches back finds themselves still signed in.
 
 ## The "Can't reach" screen
 
-When a page cannot load because the server could not be reached (the connection failed or timed out and no HTTP answer came back), a shell covers the page with its own screen in place of the library's error view:
+When a page cannot load because no usable HTTP answer came back, a shell covers the page with its own screen in place of the library's error view. That includes a connection that failed or timed out, a certificate the system does not trust, a request the system's transport security blocked, and too many redirects:
 
 | Part | Copy | What it does |
 |---|---|---|
@@ -76,9 +77,9 @@ When a page cannot load because the server could not be reached (the connection 
 | Try again | Try again | Removes the screen and loads the page again |
 | Change server | Change server | Opens the Server screen over it. Cancelling there leaves the "Can't reach" screen in place |
 
-Any other failure means the server did answer, so the library's own error view stays: an HTTP error status from the server, or a page whose Turbo JavaScript did not load. "Change server" would not help there.
+When the server did answer, the library's own error view stays: an HTTP error status from the server, or a page whose Turbo JavaScript did not load. "Change server" would not help there.
 
-**On iOS.** A connection failure is the library's `HotwireNativeError.web`; `.http` and `.load` keep the library's error view. `Info.plist` sets App Transport Security's `NSAllowsLocalNetworking`, the system's narrow exception for local-network hosts, rather than allowing `http` everywhere, and `NSLocalNetworkUsageDescription` gives the reason the system shows the first time the app reaches a server on the person's own network.
+**On iOS.** The screen shows for every `HotwireNativeError.web`, which covers the failures above, both on a page's first load and on a visit inside a loaded page; `.http` and `.load` keep the library's error view. `Info.plist` sets App Transport Security's `NSAllowsLocalNetworking`, the system's narrow exception for local-network hosts, rather than allowing `http` everywhere, and `NSLocalNetworkUsageDescription` gives the reason the system shows the first time the app reaches a server on the person's own network.
 
 ## Not yet known
 

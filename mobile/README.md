@@ -40,8 +40,8 @@ The tests run against small fixture pages, not the real web app, so before a pul
 
 #### In the simulator, against a local server
 
-1. In one terminal, start the web app from the repository root: `cd web`, then `bin/setup` the first time, then `bin/rails server`. It listens on `http://localhost:3000`, which the simulator reaches as its own. Keep this terminal in view: with no mail server set up, the app writes each sign-in link and code to it.
-2. Run the app in the simulator (above). It opens `https://play.trucebearer.app` with a "Server" button in the bar. Check that the bar and the web header beneath it read as one surface.
+1. In one terminal, start the web app from the repository root: `cd web`, then `bin/setup --skip-server` the first time, then `bin/rails server`. It listens on `http://localhost:3000`, which the simulator reaches as its own. Keep this terminal in view: with no mail server set up, the app writes each sign-in link and code to it.
+2. Run the app in the simulator (above). It opens `https://play.trucebearer.app` with a "Server" button in the bar. If the UI tests have run on this simulator, one of them saved a fixture server that has since stopped, so the app opens on "Can't reach http://127.0.0.1:…" instead: tap "Change server", "Use the default" and Save (or delete the app first). Check that the bar and the web header beneath it read as one surface.
 3. Tap "Server". Check that the field shows `play.trucebearer.app`. Replace it with `http://localhost:3000` and tap Save. The sheet closes and the local start page loads, with the "Server" button.
 4. Sign in with the typed code: tap "Sign in to host a game", enter an email address, find the line with the code in the server's terminal, and type the eight digits. Sign-in pushes page by page and ends signed in. **Record** that it worked, or what went wrong.
 5. Try a passkey: accept the offer to add one after signing in, or open the account page and add one (a sheet). Then sign out and try to sign in with it. **Record** what happens: whether the passkey prompt appears, fails, or is not offered at all. Sign in with the typed code again if it did not work.
@@ -75,7 +75,7 @@ The tests run against small fixture pages, not the real web app, so before a pul
 
 The app icon is rendered from the brand masters in `assets/brand/masters/`: `mark-square.svg` for the default appearance (the system rounds the corners), `ios-dark.svg` for dark and `ios-tinted.svg` for tinted, each at 1024 by 1024 pixels with no alpha channel, which an App Store icon may not have. To change it, change the master and render it again, for example `rsvg-convert -w 1024 -h 1024 assets/brand/masters/mark-square.svg -o icon.png`, then `magick icon.png -background black -alpha remove -alpha off -strip PNG24:mobile/ios/Trucebearer/Assets.xcassets/AppIcon.appiconset/AppIcon.png`.
 
-The native bar uses the web header's colors, so the two read as one surface: `BarBackground` is Ice (`#A7C4D4`) and `BarText`, for the title and the bar buttons, is Iron (`#22262B`), the brand tokens behind the header's `--color-ice` and `--color-text`. The web app is light only, so the app is too (`UIUserInterfaceStyle` is `Light`) and the colors have no dark variant; otherwise the bar, the status bar and the native screens would turn dark over a light page.
+The native bar uses the web header's colors, so the two read as one surface: `BarBackground` is Ice (`#A7C4D4`) and `BarText`, for the title and the bar buttons, is Iron (`#22262B`), the brand tokens behind the header's `--color-ice` and `--color-text`. The web app is light only, so the app is too (`UIUserInterfaceStyle` is `Light`), and the colors have no dark variant. Without the light lock, the status bar and the native screens would turn dark over a light page.
 
 ## License
 

@@ -1,6 +1,6 @@
 # Navigation
 
-Which pages push onto the stack, which open as sheets, and why. These rules bind both shells: they live in one file both platform libraries read, and a shell's own navigation code goes no further than the start page's Server button and switching servers (`server.md`).
+Which pages push onto the stack, which open as sheets, and why. These rules bind both shells: they live in one file both platform libraries read, and a shell's own navigation code goes no further than the start page's Server button, switching servers, and the "Can't reach" screen (`server.md`).
 
 ## The rules file
 
@@ -50,7 +50,7 @@ These pages are sheets (`:game` is a game's public id, and the other `:` names a
 | Adding a unit in the position editor (host) | `/games/:game/host/phases/:number/position/units/new` |
 | Adding a passkey | `/account/passkeys/new` |
 | Removing a passkey | `/account/passkeys/:id/remove` |
-| Releasing a claimed seat | `/account/seats/:id/release` |
+| Releasing a claimed seat | `/account/seats/:game/release` |
 
 Every other page pushes. In particular the game page, the host page, the history, the orders list, the results pages, the position editor and its other screens, the seat QR page, the host and seat link pages, the join pages, the account page, the About page and sign-in all push: each is a page a person reads or moves on from, not a single form they return from.
 
