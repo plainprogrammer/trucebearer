@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Asking for a link never says whether the address has an account, and the limits count either way (spec 042 D6, D10, Story 6).
+# Asking for a link never says whether the address has an account, and the limits count either way.
 RSpec.describe "Asking for a sign-in link", type: :request do
   include ActiveSupport::Testing::TimeHelpers
 
@@ -20,7 +20,7 @@ RSpec.describe "Asking for a sign-in link", type: :request do
     describe "with #{mode}" do
       def in_mode(mode, &block) = (mode == "mail on" ? with_mail_on(&block) : block.call)
 
-      it "answers an address with an account and one without in the same way, with the same email or log line (AC-6.2)" do
+      it "answers an address with an account and one without in the same way, with the same email or log line" do
         make_account(email: "has@example.org")
         lines = []
         allow(Rails.logger).to receive(:info) { |line| lines << line.to_s if line.to_s.start_with?("Sign-in link") }
@@ -49,7 +49,7 @@ RSpec.describe "Asking for a sign-in link", type: :request do
     end
   end
 
-  it "never asks the accounts table anything while asking for a link (D10)" do
+  it "never asks the accounts table anything while asking for a link" do
     make_account(email: "has@example.org")
     queries = []
     counter = ->(*, payload) { queries << payload[:sql] if payload[:name] != "SCHEMA" && payload[:sql].match?(/\baccounts\b/) }
@@ -62,7 +62,7 @@ RSpec.describe "Asking for a sign-in link", type: :request do
     expect(queries).to be_empty
   end
 
-  describe "the limits (AC-6.1)" do
+  describe "the limits" do
     let(:one_client) { { "REMOTE_ADDR" => "203.0.113.7" } }
     let(:other_client) { { "REMOTE_ADDR" => "203.0.113.8" } }
 
@@ -106,7 +106,7 @@ RSpec.describe "Asking for a sign-in link", type: :request do
       end
     end
 
-    it "keeps the address out of the cache keys: only a digest is used (AC-6.3)" do
+    it "keeps the address out of the cache keys: only a digest is used" do
       post "/sign-in/email", params: { email: "ann@example.org" }
       keys = Rails.cache.instance_variable_get(:@data).keys.map(&:to_s)
 
@@ -116,7 +116,7 @@ RSpec.describe "Asking for a sign-in link", type: :request do
     end
   end
 
-  it "sends no-store with the 422, 429 and 401 answers too (AC-6.5)" do
+  it "sends no-store with the 422, 429 and 401 answers too" do
     post "/sign-in/email", params: { email: "nope" }
     expect([ response.status, response.headers["Cache-Control"] ]).to match([ 422, /no-store/ ])
 
@@ -131,7 +131,7 @@ RSpec.describe "Asking for a sign-in link", type: :request do
     expect([ response.status, response.headers["Cache-Control"] ]).to match([ 429, /no-store/ ])
   end
 
-  it "sends no-store with the request, the check page and the confirmation page (AC-6.5)" do
+  it "sends no-store with the request, the check page and the confirmation page" do
     post "/sign-in/email", params: { email: "ann@example.org" }
     expect(response.headers["Cache-Control"]).to include("no-store")
     get "/sign-in/check"

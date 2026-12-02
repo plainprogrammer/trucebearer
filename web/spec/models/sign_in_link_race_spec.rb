@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Two requests at once, on two real database connections (spec 042 D4): a code works once, and the address's wrong tries never pass
+# Two requests at once, on two real database connections: a code works once, and the address's wrong tries never pass
 # the cap, however the guesses interleave. The fixture transaction is switched off (with it on, both threads would share one
 # connection and never wait), so the example cleans up after itself.
 RSpec.describe SignInLink, "under concurrent requests" do
@@ -26,7 +26,7 @@ RSpec.describe SignInLink, "under concurrent requests" do
     expect(row.reload.consumed_at).to be_present
   end
 
-  it "lets exactly one of two simultaneous redemptions of one link win (AC-1.3)" do
+  it "lets exactly one of two simultaneous redemptions of one link win" do
     _row, token, = SignInLink.issue!("ann@example.org")
 
     results = Array.new(4) { in_thread { SignInLink.redeem_token(token) } }.map(&:value)

@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Root page", type: :request do
-  it "responds with success on GET / and keeps its own content (AC-6.6)" do
+  it "responds with success on GET / and keeps its own content" do
     get "/"
 
     expect(response).to have_http_status(:ok)
@@ -10,7 +10,7 @@ RSpec.describe "Root page", type: :request do
     expect(body.at_css("main p").text).to eq("Enter secret orders on your phone and have each turn adjudicated.")
   end
 
-  it "links a signed-in browser to creating and joining a game (AC-1.1, FR-1)" do
+  it "links a signed-in browser to creating and joining a game" do
     phone, = sign_in_session(make_account)
     phone.get "/"
 
@@ -19,7 +19,7 @@ RSpec.describe "Root page", type: :request do
     expect(body.at_css("main a.button.button--secondary[href='/join']").text).to eq("Join a game")
   end
 
-  it "links a signed-out browser to signing in to host, and to joining a game (spec 043 D6)" do
+  it "links a signed-out browser to signing in to host, and to joining a game" do
     get "/"
 
     body = Nokogiri::HTML5(response.body)

@@ -24,7 +24,7 @@ Rails.application.routes.draw do
     get "host-link", to: "host_links#show", as: :game_host_link
     post "host-link", to: "host_links#create"
     get "seat-link", to: "seat_links#show", as: :game_seat_link
-    post "seat/claim", to: "seat_claims#create", as: :game_seat_claim # spec 044: a guest claims the seat their cookie holds, with their account
+    post "seat/claim", to: "seat_claims#create", as: :game_seat_claim # a guest claims the seat their cookie holds, with their account
     get "host/close", to: "closings#show", as: :game_close
     post "host/close", to: "closings#create"
     get "host/seats/:power/reissue", to: "reissues#show", as: :game_reissue
@@ -87,7 +87,7 @@ Rails.application.routes.draw do
   get "join/:code", to: "joins#show", as: :join_game, constraints: { code: %r{[^/]+} }, format: false
   post "join/:code/seat", to: "join_seats#create", as: :join_seat, constraints: { code: %r{[^/]+} }, format: false
 
-  # Signing in and accounts (spec 042). Passkeys, the link and the code arrive in later phases of the plan; every route here is
+  # Signing in and accounts. Passkeys, the link and the code arrive in later phases of the plan; every route here is
   # classified in spec/support/secrecy_routes.rb and none shows an order.
   get "sign-in", to: "sign_ins#show", as: :sign_in, format: false
   scope "sign-in", format: false do
@@ -108,7 +108,7 @@ Rails.application.routes.draw do
     post "passkeys", to: "passkeys#create", as: :account_passkeys, defaults: { format: :json }
     get "passkeys/:id/remove", to: "passkeys#remove", as: :remove_account_passkey, constraints: { id: /\d+/ }
     delete "passkeys/:id", to: "passkeys#destroy", as: :account_passkey, constraints: { id: /\d+/ }
-    # Releasing a claimed seat (spec 044 D9): a seat is named by its game's public id, which is unique for an account.
+    # Releasing a claimed seat: a seat is named by its game's public id, which is unique for an account.
     get "seats/:public_id/release", to: "seat_releases#show", as: :release_account_seat, constraints: { public_id: %r{[^/]+} }
     delete "seats/:public_id", to: "seat_releases#destroy", as: :account_seat, constraints: { public_id: %r{[^/]+} }
   end

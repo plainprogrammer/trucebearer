@@ -1,6 +1,6 @@
 require "spec_helper"
 
-# Spec 042 AC-7.8: the README says how signing in works for the person who runs the instance.
+# The README says how signing in works for the person who runs the instance.
 RSpec.describe "The Signing in note in the README" do
   readme = File.read(File.expand_path("../../README.md", __dir__))
   section = readme[/^## Signing in\n.*?(?=^## |\z)/m].to_s

@@ -1,12 +1,12 @@
 require "rails_helper"
 
-# Signing out, ending the other sessions, and what a bad cookie does (spec 042 D7, AC-4.6, AC-4.14, AC-5.1 to AC-5.3).
+# Signing out, ending the other sessions, and what a bad cookie does.
 RSpec.describe "Sessions", type: :request do
   let(:account) { make_account }
 
   def cookie_deleted?(response) = cookie_lines(response).any? { |line| line.start_with?("account_session=;") || line.include?("account_session=; ") }
 
-  describe "signing out (AC-4.6)" do
+  describe "signing out" do
     it "deletes the row and the cookie, goes home, and the token no longer works" do
       browser, row, _token = sign_in_session(account)
       browser.get "/account"
@@ -36,7 +36,7 @@ RSpec.describe "Sessions", type: :request do
     end
   end
 
-  describe "signing out of other devices (AC-4.14)" do
+  describe "signing out of other devices" do
     it "ends every other session of the account and keeps this one" do
       first, first_row, = sign_in_session(account)
       second, second_row, = sign_in_session(account)
@@ -79,7 +79,7 @@ RSpec.describe "Sessions", type: :request do
     end
   end
 
-  describe "a session's life (AC-5.1)" do
+  describe "a session's life" do
     it "still works after 29 days and moves its last-seen time forward; not after 31, and the cookie goes" do
       browser, row, = sign_in_session(account)
 
@@ -95,7 +95,7 @@ RSpec.describe "Sessions", type: :request do
       end
     end
 
-    it "does not write the row again within an hour of the last touch (AC-5.2)" do
+    it "does not write the row again within an hour of the last touch" do
       browser, row, = sign_in_session(account)
       browser.get "/account"
       first = row.reload.last_seen_at
@@ -107,7 +107,7 @@ RSpec.describe "Sessions", type: :request do
     end
   end
 
-  describe "a bad cookie (AC-5.3)" do
+  describe "a bad cookie" do
     it "signs the browser out, deletes the cookie, and fails no request" do
       _browser, _row, token = sign_in_session(account)
       good = signed_cookie_value("account_session", token)

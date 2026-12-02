@@ -1,7 +1,7 @@
 <%# A confirmation is a full page, never a modal. Use it as render layout: "shared/confirm", locals: {...} do.
     locals: title, confirm_label, confirm_path (nil draws a plain button, for the style guide), cancel_path,
     danger (default false), cancel_label (default "Back"), heading (default "h1"; the style guide passes "h2"),
-    hidden (default none: a hash of hidden fields the confirm form sends), confirm_method (default :post; spec 042 passes :delete) %>
+    hidden (default none: a hash of hidden fields the confirm form sends), confirm_method (default :post; passkey removal passes :delete) %>
 <% danger = local_assigns.fetch(:danger, false) %>
 <% hidden = local_assigns.fetch(:hidden, {}) %>
 <div class="confirm stack">

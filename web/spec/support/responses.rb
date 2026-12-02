@@ -6,7 +6,7 @@ module ResponseHelpers
 
   # What every stranger response is compared on (docs/behavior/secrecy.md, "The stranger response"): status, body, three headers, and the host_, seat_ and step_in_ cookie lines. The game id in a
   # cookie name is replaced by ID, and the session cookie is left out (its value differs on every response). The header's account
-  # link ("Sign in" or "Account") is the same word in the body whatever the page is for, since an account can be signed in (spec 043).
+  # link ("Sign in" or "Account") is the same word in the body whatever the page is for, since an account can be signed in.
   def comparable(response, id)
     cookies = cookie_lines(response).grep(/\A(?:host|seat|step_in)_/).map { |line| line.sub(id, "ID").sub(/=[^;]*/, "=VALUE") }.sort
     headers = %w[Content-Type Cache-Control Referrer-Policy].map { |name| response.headers[name] }

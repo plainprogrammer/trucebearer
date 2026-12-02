@@ -1,4 +1,4 @@
-# Helpers for specs that need an account or a signed-in browser (spec 042). A request spec signs in without the real flow by
+# Helpers for specs that need an account or a signed-in browser. A request spec signs in without the real flow by
 # putting a valid account_session cookie, signed the way the app signs it, into an integration session.
 module Accounts
   # Where a response from an integration session redirected to, as a path; nil when it did not redirect. (The redirect_to matcher

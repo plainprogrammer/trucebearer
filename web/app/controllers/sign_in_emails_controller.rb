@@ -1,4 +1,4 @@
-# Asking for a link (spec 042 D2, D6, D10). It never looks an account up, so the answer is the same for an address that has one and
+# Asking for a link. It never looks an account up, so the answer is the same for an address that has one and
 # one that has not; the only visible difference is the form again for what is not an email address.
 class SignInEmailsController < ApplicationController
   include SignInPending

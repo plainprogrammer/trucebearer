@@ -1,7 +1,7 @@
 require "rails_helper"
 require "rake"
 
-# bin/rails sign_in:link EMAIL=... (spec 042 D11, AC-7.5): the way in for an instance with no mail server.
+# bin/rails sign_in:link EMAIL=...: the way in for an instance with no mail server.
 RSpec.describe "The sign_in:link task" do
   before(:all) do
     Rails.application.load_tasks unless Rake::Task.task_defined?("sign_in:link")

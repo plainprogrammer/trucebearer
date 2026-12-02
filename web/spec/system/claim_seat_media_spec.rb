@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 044: pull request media for claiming a guest seat. Tagged media: true, so it runs only with MEDIA=1 (bin/pr-media); a normal
+# Pull request media for claiming a guest seat. Tagged media: true, so it runs only with MEDIA=1 (bin/pr-media); a normal
 # run and CI skip it. A guest joins and plays as before, taps to sign in and comes back to the seat page, claims the seat, and then a second phone with no cookie signs in
 # with the same account and opens the seat from the account page.
 RSpec.describe "Pull request media: claiming a guest seat", type: :system, media: true do
@@ -41,7 +41,7 @@ RSpec.describe "Pull request media: claiming a guest seat", type: :system, media
 
         click_button "Sign in to claim this seat"
         sign_in_by_email_link("ann@example.org")
-        expect(page).to have_current_path(game_path) # the claim route stored the seat page for the return (spec 044 D4)
+        expect(page).to have_current_path(game_path) # the claim route stored the seat page for the return
         expect(page).to have_css("section.callout", text: "ann@example.org")
         scroll_to_callout
         media.screenshot("offer-signed-in")

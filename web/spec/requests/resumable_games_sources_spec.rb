@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 043 AC-6.8, D6: the home list is built from the names in ResumableGames::SOURCES, so a source is one more name. The claimed seats
+# The home list is built from the names in ResumableGames::SOURCES, so a source is one more name. The claimed seats
 # are the third source; the spec adds a fourth, test-only one the same way: a private method on the controller, named in the list.
 RSpec.describe "The sources of the resumable games", type: :request do
   # What the extra source answers in the example that sets it: rows of [game, host, seat], as every source answers. The module that

@@ -1,4 +1,4 @@
-# One issued sign-in: a signed token for the link and an 8 digit code to type, both single use (spec 042 D4).
+# One issued sign-in: a signed token for the link and an 8 digit code to type, both single use.
 # Neither is stored in the clear: the token by its SHA-256 digest, the code by an HMAC keyed from secret_key_base.
 class SignInLink < ApplicationRecord
   LIFETIME = 15.minutes
@@ -45,7 +45,7 @@ class SignInLink < ApplicationRecord
 
   # A typed code against the rows the browser's pending cookie lists. Returns the consumed row, or :unknown (no live row listed),
   # :refused (the address has used up its wrong tries for the day) or :wrong. The count, the check and the increment of a wrong try
-  # are one write transaction, so parallel guesses cannot pass the cap (D4).
+  # are one write transaction, so parallel guesses cannot pass the cap.
   def self.redeem_code(ids, typed)
     transaction { attempt_code(ids, typed.to_s.delete(" -")) }
   end
@@ -67,7 +67,7 @@ class SignInLink < ApplicationRecord
   end
   private_class_method :attempt_code
 
-  # [account, made_now]. Two links for one new address redeemed at once make one account, not an error (D2).
+  # [account, made_now]. Two links for one new address redeemed at once make one account, not an error.
   def self.account_for(email)
     existing = Account.find_by(email: email)
     return [ existing, false ] if existing

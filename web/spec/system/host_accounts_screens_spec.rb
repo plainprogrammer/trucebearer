@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 043 Story 9 (AC-9.1, AC-9.4, D7): the screens that host accounts add or change, at phone width. No sideways scroll, and no
+# The screens that host accounts add or change, at phone width. No sideways scroll, and no
 # button, link or field under 44 by 44 CSS pixels. Geometry is read in the page, as in phase_screens_spec.rb.
 RSpec.describe "Host accounts at phone width", type: :system do
   def tappable = "a:not(p a), button, input:not([type=hidden]), select"
@@ -76,7 +76,7 @@ RSpec.describe "Host accounts at phone width", type: :system do
       end
     end
 
-    it "draws the empty-state sentence in the game card's box, in the muted text colour (spec 043 D7)" do
+    it "draws the empty-state sentence in the game card's box, in the muted text colour" do
       with_viewport(width) do
         sign_in_browser(make_account)
         visit "/"
@@ -104,7 +104,7 @@ RSpec.describe "Host accounts at phone width", type: :system do
     end
 
     # AC-9.4: media specs run only with MEDIA=1, so the same flow is proved on every run here.
-    it "lets a signed-in account with no games create one, land on the host page and find the game on the home page (AC-9.4)" do
+    it "lets a signed-in account with no games create one, land on the host page and find the game on the home page" do
       with_passphrase do
         with_viewport(width) do
           sign_in_browser(make_account)

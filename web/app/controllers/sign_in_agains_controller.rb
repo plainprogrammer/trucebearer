@@ -1,5 +1,4 @@
-# "Send again": a new link and code for the address of this browser's pending row, never for an address typed into a field
-# (spec 042 D5, D6). It counts toward the same limits as asking.
+# "Send again": a new link and code for the address of this browser's pending row, never for an address typed into a field. It counts toward the same limits as asking.
 class SignInAgainsController < ApplicationController
   include SignInPending
 

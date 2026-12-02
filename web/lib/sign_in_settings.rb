@@ -1,6 +1,6 @@
 require "uri"
 
-# What the sign-in feature reads from the environment (spec 042 D11, D12). Every method takes the environment as an argument, so a
+# What the sign-in feature reads from the environment. Every method takes the environment as an argument, so a
 # spec can give it any combination without touching ENV, and production.rb can read it before the app's autoloading starts.
 module SignInSettings
   MAIL_VARIABLES = %w[ TRUCEBEARER_SMTP_ADDRESS TRUCEBEARER_MAIL_FROM TRUCEBEARER_HOST ].freeze
@@ -10,7 +10,7 @@ module SignInSettings
 
   def self.missing_mail_variables(env = ENV) = MAIL_VARIABLES.reject { |name| value(name, env) }
 
-  # Mail is on only when the server, the From address and the host the emailed link is built from are all set (D11).
+  # Mail is on only when the server, the From address and the host the emailed link is built from are all set.
   def self.mail_on?(env = ENV) = missing_mail_variables(env).empty?
 
   # A mail setting is given but mail is still off, so the operator must be told at boot. TRUCEBEARER_HOST alone is no sign: every deploy sets it.
@@ -22,7 +22,7 @@ module SignInSettings
     "Sign-in mail is off: set #{missing_mail_variables(env).join(', ')} too. Sign-in links and codes go to this log until then."
   end
 
-  # The emailed link is never built from the request's Host header, which a stranger controls (D11).
+  # The emailed link is never built from the request's Host header, which a stranger controls.
   def self.mail_link_base(env = ENV) = "https://#{value('TRUCEBEARER_HOST', env)}"
 
   def self.smtp_settings(env = ENV)
@@ -34,7 +34,7 @@ module SignInSettings
     settings
   end
 
-  # An origin is a scheme, a host and perhaps a port: no path, no trailing slash, no query. Anything else stops the app (D12).
+  # An origin is a scheme, a host and perhaps a port: no path, no trailing slash, no query. Anything else stops the app.
   def self.parse_origin!(raw)
     uri = begin
       URI.parse(raw.to_s)
@@ -49,7 +49,7 @@ module SignInSettings
     raw.to_s
   end
 
-  # The one origin passkeys are made and checked for: the setting, else https and the host, else the request's own origin (D12).
+  # The one origin passkeys are made and checked for: the setting, else https and the host, else the request's own origin.
   def self.passkey_origin(request, env = ENV)
     set = value(PASSKEY_ORIGIN, env)
     return parse_origin!(set) if set

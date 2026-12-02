@@ -1,5 +1,5 @@
 # The browser that asked for a sign-in link remembers which rows it asked for, in an encrypted cookie that lists the ids of rows of
-# one address (spec 042 D5). The typed code works only from this browser; the link works from any.
+# one address. The typed code works only from this browser; the link works from any.
 module SignInPending
   extend ActiveSupport::Concern
 

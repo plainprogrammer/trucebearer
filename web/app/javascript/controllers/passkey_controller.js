@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { Turbo } from "@hotwired/turbo-rails"
 
-// One controller for both passkey ceremonies (spec 042 D13): registering a passkey on the account page and signing in with one.
+// One controller for both passkey ceremonies: registering a passkey on the account page and signing in with one.
 // It uses the browser's own JSON helpers and adds no library. It does nothing the email route does not already offer, so any failure
 // leaves that route open. A native shell would put its own bridge behind a controller of its own, not here.
 export default class extends Controller {

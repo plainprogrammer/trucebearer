@@ -8,7 +8,7 @@ RSpec.describe "The log filter" do
     expect(filtered).to eq({ "passphrase" => "[FILTERED]", "token" => "[FILTERED]", "power" => "england" })
   end
 
-  it "hides the typed sign-in code, the passkey credential, the address and the link's token (spec 042 AC-7.7)" do
+  it "hides the typed sign-in code, the passkey credential, the address and the link's token" do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
     filtered = filter.filter({ "sign_in_code" => "12345678", "credential" => { "id" => "x" }, "email" => "ann@example.org", "token" => "t", "name" => "Ann" })
 

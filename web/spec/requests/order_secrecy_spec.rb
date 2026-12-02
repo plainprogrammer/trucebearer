@@ -88,7 +88,7 @@ RSpec.describe "Order secrecy", type: :request do
 
   # A game with the host on Germany, England and France seated, and a viewer of every kind that is not England.
   describe "the sweep" do
-    # The host viewers are signed in now (spec 043), so the sweep also reaches account pages that raise a 404 (a passkey that is not
+    # The host viewers are signed in now, so the sweep also reaches account pages that raise a 404 (a passkey that is not
     # theirs). With detailed exceptions the test app draws a debug page with source lines that move between requests; without them it
     # draws the public 404, which is what a person gets.
     around do |example|
@@ -132,7 +132,7 @@ RSpec.describe "Order secrecy", type: :request do
         sign_in_session(created.account, session: session)
         session.post "/games/#{id}/host/seats/france/phases/#{open_number}/step-in"
       end
-      # Two viewers with a claim proof at most, never a right (spec 043 AC-8.2): an account that does not host the game, and a browser
+      # Two viewers with a claim proof at most, never a right: an account that does not host the game, and a browser
       # holding a valid host_ cookie of a playtest game (another game: no game that has a host account can have a valid one).
       non_host = sign_in_session(make_account(email: unique_email)).first
       legacy_cookie = legacy_cookie_session(legacy_game)
@@ -207,7 +207,7 @@ RSpec.describe "Order secrecy", type: :request do
       expect(listed["another seat"].first.last).to include("France").and not_include("You host this game")
       expect(listed["the host, with a seat of its own"].map(&:first)).to eq([ "/games/#{id}" ])
       expect(listed["the host, with a seat of its own"].first.last).to include("Germany").and include("You host this game")
-      expect(listed["the host, with no seat"].map(&:first)).to eq([ "/games/#{id}/host" ]) # the account's own game (spec 043 D6)
+      expect(listed["the host, with no seat"].map(&:first)).to eq([ "/games/#{id}/host" ]) # the account's own game
       expect(listed["the host, with no seat"].first.last).to include("You host this game")
       expect(listed["a stranger"]).to be_empty
       expect(listed["the host, with France's seat cookie"].map(&:first)).to eq([ "/games/#{id}/host" ])
@@ -278,7 +278,7 @@ RSpec.describe "Order secrecy", type: :request do
 
     # The game's name is in a response if and only if it is the home page for a viewer whose cookies verify, or the host
     # page for a viewer who is the host account. An exact set: no other pair may hold it and every allowed pair must. (The home page lists
-    # the account's own games, spec 043 D6, so the two hosts without a seat cookie are on the home list too.)
+    # the account's own games, so the two hosts without a seat cookie are on the home list too.)
     def name_home_viewers = [ "another seat", "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ]
 
     def name_host_viewers = [ "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ]
@@ -333,7 +333,7 @@ RSpec.describe "Order secrecy", type: :request do
       expect(status.call("another seat", "GET /games/:public_id")).to eq(200)
       expect(status.call("the host, with a seat of its own", "GET /games/:public_id")).to eq(200)
       expect(status.call("a stranger", orders)).to eq(404)
-      # An account that is not the host, and a legacy host cookie, are strangers on every page of the game (spec 043 AC-8.2, AC-5.4).
+      # An account that is not the host, and a legacy host cookie, are strangers on every page of the game.
       [ "a non-host account", "a valid legacy host cookie" ].each do |viewer|
         [ orders, "GET /games/:public_id", "GET /games/:public_id/host", "GET /games/:public_id/host/phases/:number/reveal",
           "GET /games/:public_id/host/phases/:number/position" ].each { |key| expect(status.call(viewer, key)).to eq(404), "#{viewer} on #{key}" }

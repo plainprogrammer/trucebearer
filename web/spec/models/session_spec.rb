@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# A session is a row holding the digest of a random token (spec 042 D7, AC-5.x).
+# A session is a row holding the digest of a random token.
 RSpec.describe Session do
   include ActiveSupport::Testing::TimeHelpers
 
@@ -24,7 +24,7 @@ RSpec.describe Session do
     expect([ Session.find_live("nope"), Session.find_live(""), Session.find_live(nil) ]).to all(be_nil)
   end
 
-  it "lives 30 days from the last use (AC-5.1)" do
+  it "lives 30 days from the last use" do
     row, token = Session.start(account)
 
     travel 29.days
@@ -33,7 +33,7 @@ RSpec.describe Session do
     expect(Session.find_live(token)).to be_nil
   end
 
-  it "writes its last-seen time at most once an hour (AC-5.2)" do
+  it "writes its last-seen time at most once an hour" do
     row, = Session.start(account)
 
     travel 30.minutes
@@ -42,7 +42,7 @@ RSpec.describe Session do
     expect { row.touch_if_stale! }.to(change { row.reload.last_seen_at })
   end
 
-  it "deletes the account's expired rows when a new one is started (AC-5.1)" do
+  it "deletes the account's expired rows when a new one is started" do
     old, = Session.start(account)
     travel 31.days
     Session.start(account)

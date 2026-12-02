@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# The optional display name, set on the account page and shown to its owner alone (spec 042 D1, AC-4.9 to AC-4.13).
+# The optional display name, set on the account page and shown to its owner alone.
 RSpec.describe "The account name", type: :request do
   let(:account) { make_account }
   let(:browser) { sign_in_session(account).first }
@@ -8,7 +8,7 @@ RSpec.describe "The account name", type: :request do
   def page(browser) = Nokogiri::HTML5(browser.response.body)
   def name_field(browser) = page(browser).at_css("input[name=name]")
 
-  it "sets the name, goes back to the account page, and shows it in the field and in a Signed in as line (AC-4.9)" do
+  it "sets the name, goes back to the account page, and shows it in the field and in a Signed in as line" do
     browser.patch "/account", params: { name: "Ann" }
 
     expect(redirect_path(browser)).to eq("/account")
@@ -18,7 +18,7 @@ RSpec.describe "The account name", type: :request do
     expect(page(browser).at_css("main p").text).to include("Signed in as Ann (ann@example.org)")
   end
 
-  it "shows a labelled optional field, up to 40 characters, that the sign-in itself never asks for (AC-4.9, AC-4.13)" do
+  it "shows a labelled optional field, up to 40 characters, that the sign-in itself never asks for" do
     browser.get "/account"
     field = name_field(browser)
 
@@ -27,7 +27,7 @@ RSpec.describe "The account name", type: :request do
     expect(page(browser).at_css("main p").text).to include("Signed in as ann@example.org")
   end
 
-  it "clears the name for a blank, whitespace-only or invisible-only value, and for what is not text (AC-4.10, AC-4.11)" do
+  it "clears the name for a blank, whitespace-only or invisible-only value, and for what is not text" do
     account.update!(name: "Ann")
     [ "", "   ", "\u200B", "\u200D", [ "x" ], { "a" => "b" } ].each do |blank|
       account.update!(name: "Ann")
@@ -38,13 +38,13 @@ RSpec.describe "The account name", type: :request do
     end
   end
 
-  it "cleans the name as a game's name is cleaned (AC-4.10)" do
+  it "cleans the name as a game's name is cleaned" do
     browser.patch "/account", params: { name: "  Friday\t\nnight   group  " }
 
     expect(account.reload.name).to eq("Friday night group")
   end
 
-  it "refuses a name over 40 characters with 422, one message, the cleaned name cut to 40 in the field, and stores nothing (AC-4.10)" do
+  it "refuses a name over 40 characters with 422, one message, the cleaned name cut to 40 in the field, and stores nothing" do
     account.update!(name: "Ann")
     browser.patch "/account", params: { name: "x" * 41 }
 
@@ -60,7 +60,7 @@ RSpec.describe "The account name", type: :request do
     expect(account.reload.name).to eq("é" * 40)
   end
 
-  it "draws markup as the characters typed, and holds no script in main (AC-4.11)" do
+  it "draws markup as the characters typed, and holds no script in main" do
     browser.patch "/account", params: { name: "<script>alert(1)</script>" }
     browser.get "/account"
 
@@ -70,14 +70,14 @@ RSpec.describe "The account name", type: :request do
     expect(browser.response.body).to include("&lt;script&gt;")
   end
 
-  it "draws the account views with none of the markup-trusting helpers (AC-4.11)" do
+  it "draws the account views with none of the markup-trusting helpers" do
     %w[app/views/accounts/show.html.erb app/views/passkeys/new.html.erb app/views/passkeys/remove.html.erb].each do |path|
       source = File.read(Rails.root.join(path)).gsub(/<%#.*?%>/m, "")
       expect(source).not_to match(/\b(?:raw|html_safe|sanitize|simple_format|safe_join)\b|<%==/), path
     end
   end
 
-  it "needs a signed-in account, stores nothing, and sets only the session's own account (AC-4.12)" do
+  it "needs a signed-in account, stores nothing, and sets only the session's own account" do
     other = make_account(email: "bob@example.org")
     signed_out = open_session
     signed_out.patch "/account", params: { name: "Mallory" }
@@ -90,7 +90,7 @@ RSpec.describe "The account name", type: :request do
     expect(Account.pluck(:name)).to contain_exactly("Ann", nil)
   end
 
-  describe "where the name is not shown (AC-4.13)" do
+  describe "where the name is not shown" do
     around { |example| with_passphrase { example.run } }
 
     it "keeps it out of the title, the header link, every game page, the email and the app's own log lines" do

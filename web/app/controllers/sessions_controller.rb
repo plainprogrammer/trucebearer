@@ -1,4 +1,4 @@
-# Signing out: the row and the cookie go (spec 042 D7). Harmless when nobody is signed in.
+# Signing out: the row and the cookie go. Harmless when nobody is signed in.
 class SessionsController < ApplicationController
   before_action :no_store
 

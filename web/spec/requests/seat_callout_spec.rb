@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 044 D3, D7, D11, D14: the one callout on the seat page, in five states, and the sentence on the reissue confirmation.
+# The one callout on the seat page, in five states, and the sentence on the reissue confirmation.
 RSpec.describe "The claim callout", type: :request do
   around { |example| with_passphrase { example.run } }
 
@@ -26,7 +26,7 @@ RSpec.describe "The claim callout", type: :request do
     phone
   end
 
-  describe "the offer, signed in (AC-1.1)" do
+  describe "the offer, signed in" do
     it "names the account's email and has one Claim button, after the board check and before the host section" do
       phone = seat_page(france_phone(ann))
       box = callout(phone)
@@ -51,7 +51,7 @@ RSpec.describe "The claim callout", type: :request do
     end
   end
 
-  describe "the offer, signed out (AC-6.1)" do
+  describe "the offer, signed out" do
     it "has a Sign in to claim button that posts to the claim route, no Claim button and no email" do
       box = callout(seat_page(france_phone))
 
@@ -63,7 +63,7 @@ RSpec.describe "The claim callout", type: :request do
     end
   end
 
-  describe "a claimed seat (AC-1.2, AC-1.3, AC-6.3, D11)" do
+  describe "a claimed seat" do
     before { france.claim_by(ann) }
 
     it "tells the account that holds it so, with no button" do
@@ -74,7 +74,7 @@ RSpec.describe "The claim callout", type: :request do
       expect(box.css("button, a")).to be_empty
     end
 
-    it "shows the same state on a browser with no cookie, opened by the account alone (AC-1.3)" do
+    it "shows the same state on a browser with no cookie, opened by the account alone" do
       phone = sign_in_session(ann).first
       phone.get "/games/#{id}"
 
@@ -94,7 +94,7 @@ RSpec.describe "The claim callout", type: :request do
     end
   end
 
-  describe "an account that already holds another seat here (AC-5.1)" do
+  describe "an account that already holds another seat here" do
     it "says so, names the power and links to the account page, with no Claim button" do
       game.take_seat!("italy").first.claim_by(ann)
       box = callout(seat_page(france_phone(ann)))
@@ -141,7 +141,7 @@ RSpec.describe "The claim callout", type: :request do
     end
   end
 
-  describe "no account detail leaks (D11)" do
+  describe "no account detail leaks" do
     it "puts no email, name or id in any page of a claimed seat that is not the claimer's" do
       ann.update!(name: "Annabelle")
       france.claim_by(ann)
@@ -157,7 +157,7 @@ RSpec.describe "The claim callout", type: :request do
     end
   end
 
-  describe "the reissue confirmation (AC-4.3)" do
+  describe "the reissue confirmation" do
     it "says an account has claimed the seat, without naming it, and is not stored" do
       france.claim_by(ann)
       host = created.session

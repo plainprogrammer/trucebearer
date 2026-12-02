@@ -1,4 +1,4 @@
-# bin/rails games:assign GAME=<public id> EMAIL=<address> (spec 043 D8): the maintainer sets a game's host account.
+# bin/rails games:assign GAME=<public id> EMAIL=<address>: the maintainer sets a game's host account.
 # It works for a playtest game nobody has claimed and for one that already has a host, and it retires the host link.
 namespace :games do
   desc "Set a game's host: bin/rails games:assign GAME=<public id> EMAIL=<address>"

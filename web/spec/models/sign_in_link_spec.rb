@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# An issued sign-in: a signed token and a code, stored as digests, single use (spec 042 D4, AC-1.3, AC-1.4, AC-1.8).
+# An issued sign-in: a signed token and a code, stored as digests, single use.
 RSpec.describe SignInLink do
   include ActiveSupport::Testing::TimeHelpers
 
@@ -13,7 +13,7 @@ RSpec.describe SignInLink do
     expect(code).to match(/\A\d{8}\z/)
   end
 
-  it "stores a digest of the token and an HMAC of the code, and neither in the clear (AC-1.8)" do
+  it "stores a digest of the token and an HMAC of the code, and neither in the clear" do
     row, token, code = SignInLink.issue!("ann@example.org")
 
     expect(row.token_digest).to eq(Token.digest(token))
@@ -96,7 +96,7 @@ RSpec.describe SignInLink do
       expect(SignInLink.account_for("ann@example.org")).to eq([ existing, false ])
     end
 
-    it "makes an account for a new address and says so (D2)" do
+    it "makes an account for a new address and says so" do
       account, made = SignInLink.account_for("new@example.org")
 
       expect(account).to be_persisted
@@ -106,7 +106,7 @@ RSpec.describe SignInLink do
     end
   end
 
-  describe ".over_daily_cap? (D6)" do
+  describe ".over_daily_cap?" do
     it "is true at 20 rows with a code in 24 hours, and the rake task's rows count toward none" do
       19.times { SignInLink.issue!("ann@example.org") }
       5.times { SignInLink.issue!("ann@example.org", with_code: false) }

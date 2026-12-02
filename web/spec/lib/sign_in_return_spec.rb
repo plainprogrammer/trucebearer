@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# The pattern list and the storing rules of the return piece (spec 043 D12, AC-4.11, AC-4.13), with no controller or request.
+# The pattern list and the storing rules of the return piece, with no controller or request.
 RSpec.describe SignInReturn do
   include ActiveSupport::Testing::TimeHelpers
 

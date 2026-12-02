@@ -73,7 +73,7 @@ RSpec.describe "The Kamal deploy configuration" do
       lines = File.readlines(Rails.root.join(".kamal/secrets")).reject { |line| line.strip.start_with?("#") }.join
 
       expect(lines).to match(/^TRUCEBEARER_PASSPHRASE=\$TRUCEBEARER_PASSPHRASE$/)
-      expect(lines).to match(/^TRUCEBEARER_SMTP_PASSWORD=\$TRUCEBEARER_SMTP_PASSWORD$/) # Kamal stops on a secret .kamal/secrets does not name (spec 042 AC-7.11)
+      expect(lines).to match(/^TRUCEBEARER_SMTP_PASSWORD=\$TRUCEBEARER_SMTP_PASSWORD$/) # Kamal stops on a secret .kamal/secrets does not name
       expect(lines).to match(/^RAILS_MASTER_KEY=\$\(cat config\/master\.key\)$/)
     end
   end
@@ -106,7 +106,7 @@ RSpec.describe "The Kamal deploy configuration" do
     end
   end
 
-  describe "the sign-in mail settings (spec 042 D11, AC-7.11)" do
+  describe "the sign-in mail settings" do
     names = %w[TRUCEBEARER_SMTP_ADDRESS TRUCEBEARER_MAIL_FROM TRUCEBEARER_SMTP_PORT TRUCEBEARER_SMTP_USERNAME TRUCEBEARER_PASSKEY_ORIGIN]
 
     it "passes each as a clear value, squished, and none as a secret" do

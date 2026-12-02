@@ -80,7 +80,7 @@ RSpec.describe "The game history page", type: :request do
       reveal_at(instant + 1.hour, 2)
 
       expect(host.cookies["seat_#{id}"]).to be_present # the host's own seat
-      expect(host.cookies["host_#{id}"]).to be_nil # the host is the signed-in account, not a cookie (spec 043)
+      expect(host.cookies["host_#{id}"]).to be_nil # the host is the signed-in account, not a cookie
       expect(host.cookies["account_session"]).to be_present
       hosts_links = history(host).css("[data-timeline] > li > a.list__row").map { |link| link["href"] }
       expect(hosts_links).to eq([ "/games/#{id}/host/phases/2/results", "/games/#{id}/host/phases/1/results" ])

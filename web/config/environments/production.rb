@@ -63,7 +63,7 @@ Rails.application.configure do
   # Set this to true and configure the email server for immediate delivery to raise delivery errors.
   # config.action_mailer.raise_delivery_errors = false
 
-  # Sign-in mail (spec 042 D11). SMTP only when TRUCEBEARER_SMTP_ADDRESS, TRUCEBEARER_MAIL_FROM and TRUCEBEARER_HOST are all set;
+  # Sign-in mail. SMTP only when TRUCEBEARER_SMTP_ADDRESS, TRUCEBEARER_MAIL_FROM and TRUCEBEARER_HOST are all set;
   # otherwise nothing is delivered and the sign-in link and code go to the log. The link is built from TRUCEBEARER_HOST, not
   # from a request, so there is no default_url_options host here.
   if SignInSettings.mail_on?

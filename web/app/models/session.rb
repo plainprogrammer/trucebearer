@@ -1,4 +1,4 @@
-# One signed-in browser: a row holding the digest of a random token, and the cookie holds the token (spec 042 D7).
+# One signed-in browser: a row holding the digest of a random token, and the cookie holds the token.
 class Session < ApplicationRecord
   LIFETIME = 30.days   # from the last use
   TOUCH_EVERY = 1.hour # the row is written at most this often

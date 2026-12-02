@@ -1,4 +1,4 @@
-# A signed-in account lets go of a seat it claimed (spec 044 D9). It removes the claim and nothing else: the cookie, the orders and the
+# A signed-in account lets go of a seat it claimed. It removes the claim and nothing else: the cookie, the orders and the
 # submission stay. Every seat is found through the account's own, so a game it holds no seat in is the same 404 as one that does not exist.
 class SeatReleasesController < ApplicationController
   before_action :no_store

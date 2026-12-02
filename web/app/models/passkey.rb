@@ -1,4 +1,4 @@
-# One passkey of an account, and the only model that names the WebAuthn gem (spec 042 D3, D13). The ceremonies use the gem's relying
+# One passkey of an account, and the only model that names the WebAuthn gem. The ceremonies use the gem's relying
 # party object, which holds no global state, so nothing is shared between threads. Anything a hand-made request can make the gem or
 # the encoding raise becomes nil, so it is a refusal and never a 500.
 class Passkey < ApplicationRecord

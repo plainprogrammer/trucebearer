@@ -23,7 +23,7 @@ RSpec.describe "The production configuration" do
     expect(live_lines).to match(%r{^\s*config\.host_authorization = \{ exclude: ->\(request\) \{ request\.path == "/up" \} \}\s*$})
   end
 
-  # Spec 042 D11, AC-7.6: nothing in the suite boots production, so the live lines are read, as for the settings above.
+  # Nothing in the suite boots production, so the live lines are read, as for the settings above.
   it "reads the sign-in settings: SMTP only when mail is on, no mailer log, no placeholder host" do
     expect(live_lines).to include('require_relative "../../lib/sign_in_settings"')
     expect(live_lines).to match(/^\s*if SignInSettings\.mail_on\?\s*$/)
@@ -48,7 +48,7 @@ RSpec.describe "The production configuration" do
       ENV["TRUCEBEARER_PASSPHRASE"] = original
     end
 
-    # Rack::MockRequest has no integration session, so the account's cookie is put in the header by hand (spec 043: creating needs one).
+    # Rack::MockRequest has no integration session, so the account's cookie is put in the header by hand (creating a game needs one).
     def cookie_header(account) = "account_session=#{Rack::Utils.escape(signed_cookie_value('account_session', Session.start(account).last))}"
 
     def cookie_lines_of(response) = Array(response.headers["set-cookie"]).flat_map { |value| value.to_s.split("\n") }

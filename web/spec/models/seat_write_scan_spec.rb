@@ -11,7 +11,7 @@ RSpec.describe "Who saves orders" do
   # A token or a held_since is written only by Game.start!, Game#take_seat! and Game#reissue_seat! (step_in! makes an
   # unheld seat with neither), nothing clears them, and nothing deletes a seat. A text scan is a tripwire, not a proof.
   describe "who writes a seat's token and held_since" do
-    # Sessions and sign-in links (spec 042) have a token_digest column of their own; they are other tables, not a seat's.
+    # Sessions and sign-in links have a token_digest column of their own; they are other tables, not a seat's.
     other_tables = %w[app/models/session.rb app/models/sign_in_link.rb].map { |path| Rails.root.join(path).to_s }
     files = Dir.glob(Rails.root.join("{app,lib}/**/*")).select { |f| File.file?(f) && !f.match?(/\.(png|svg|woff2?|ico)\z/) && !other_tables.include?(f) }
     code = ->(path) { File.binread(path).force_encoding("UTF-8").scrub.lines.reject { |line| line.strip.start_with?("#") }.join.gsub(/<%#.*?%>/m, "") }

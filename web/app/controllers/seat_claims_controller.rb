@@ -1,4 +1,4 @@
-# A guest claims the seat their cookie holds with their account (spec 044 D2). The answers come in the order of D2, so a stranger gets
+# A guest claims the seat their cookie holds with their account. The answers come in the order of D2, so a stranger gets
 # the one stranger response whatever else is true. The seat is read from the cookie alone: never through a step-in or the account.
 class SeatClaimsController < ApplicationController
   def create
@@ -17,7 +17,7 @@ class SeatClaimsController < ApplicationController
   end
   private
 
-  # Spec 044 D4: the game's own page is stored through spec 043's return path, so after any of the three sign-in routes the guest
+  # The game's own page is stored through the narrow sign-in return path, so after any of the three sign-in routes the guest
   # arrives on the seat page, signed in, with the claim button. Nothing is written to the seat.
   def sign_in_then_back(game)
     store_return(game_path(game.public_id))

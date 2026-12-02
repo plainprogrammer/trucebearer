@@ -1,4 +1,4 @@
-# The games this browser can resume (docs/behavior/games-and-joining.md, "The home page"; spec 043 D6). A cookie is only a claim: a game is listed from a cookie
+# The games this browser can resume (docs/behavior/games-and-joining.md, "The home page"). A cookie is only a claim: a game is listed from a cookie
 # only when the same signed-cookie and digest checks every game page uses accept it, and nothing is read about a game before that. The
 # signed-in account's own games and the games it holds a claimed seat in are two more sources.
 module ResumableGames
@@ -21,10 +21,10 @@ module ResumableGames
     entries_for(rows)
   end
 
-  # The games a valid host_ cookie could claim (spec 043 D5), as cards that open the claim page.
+  # The games a valid host_ cookie could claim, as cards that open the claim page.
   def claimable_games = entries_for(claim_proof_games.map { |game| [ game, false, nil ] }, claim: true)
 
-  # The loaded games whose host_ cookie is still a valid claim proof (spec 043 D5): no query beyond the loading of the cookies' games.
+  # The loaded games whose host_ cookie is still a valid claim proof: no query beyond the loading of the cookies' games.
   def claim_proof_games = (@claim_proof_games ||= cookie_loaded.select { |game| cookie_proof(game) })
 
   # The distinct games named by host_ and seat_ cookies, at most LIMIT in all, loaded once for both lists.
@@ -36,7 +36,7 @@ module ResumableGames
   end
 
   # A seat cookie is only a claim: a game is listed only when seat_of accepts it. A game whose host_ cookie still proves a
-  # claim is listed under "Claim your games" instead (spec 043 AC-6.6).
+  # claim is listed under "Claim your games" instead.
   def cookie_games
     cookie_loaded.filter_map do |game|
       next if cookie_proof(game)

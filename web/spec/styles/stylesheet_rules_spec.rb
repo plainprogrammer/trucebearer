@@ -80,7 +80,7 @@ RSpec.describe "Stylesheet rules" do
   end
 
   # The limits were 24 KB and 4 KB until the screen components raised them for the screen components the catalog plans, and the
-  # total went from 32 KB to 34 KB with spec 042 (changelog 2.2.0), for the sign-in screens.
+  # total went from 32 KB to 34 KB for the sign-in screens.
   it "keeps total weight within 34 KB and the style guide within 6 KB" do
     expect(files.sum { |f| File.size(f) }).to be <= 34 * 1024
     expect(File.size?(File.join(Stylesheets::DIR, "styleguide.css")).to_i).to be <= 6 * 1024
@@ -110,7 +110,7 @@ RSpec.describe "Stylesheet rules" do
     expect(rule.first.bytesize + rule.last.bytesize).to be <= 100
   end
 
-  it "keeps the sign-in rules (the notice page, the header link and the hidden attribute) within 1,000 bytes (spec 042 AC-9.5)" do
+  it "keeps the sign-in rules (the notice page, the header link and the hidden attribute) within 1,000 bytes" do
     notice = File.read(File.join(Stylesheets::DIR, "components.css"))[/\/\* ---- Notice page \(#42\).*?(?=\/\* ---- Prose)/m]
     link = File.read(File.join(Stylesheets::DIR, "layout.css"))[/\/\* ---- Account link in the header \(#42\).*?(?=\/\* ---- App footer)/m]
     hidden = File.read(File.join(Stylesheets::DIR, "base.css"))[/\/\* Outside every layer.*\z/m]
@@ -141,7 +141,7 @@ RSpec.describe "Stylesheet rules" do
     expect(block.bytesize).to be <= 2800
   end
 
-  it "gives .empty-state the game card's box and one rule of its own, under its own comment, within 150 added bytes (spec 043 AC-9.3)" do
+  it "gives .empty-state the game card's box and one rule of its own, under its own comment, within 150 added bytes" do
     css = File.read(File.join(Stylesheets::DIR, "components.css")) # the raw file: the comment is what finds the block
     rules = Stylesheets.rules(Stylesheets.read(File.join(Stylesheets::DIR, "components.css")))
     block = css[/^  \/\* ---- Empty state \(#43\)[^\n]* ---- \*\/.*?(?=\n  \/\* ----|\n\}|\z)/m].to_s

@@ -130,7 +130,7 @@
   }
 }
 
-/* Outside every layer, so it beats a component's display (spec 042, the passkey controller). */
+/* Outside every layer, so it beats a component's display (the passkey controller). */
 [hidden] {
   display: none;
 }

@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 044 AC-10.3: at a phone's width the callout and the account page's seat list have no sideways scroll and every control is at
+# At a phone's width the callout and the account page's seat list have no sideways scroll and every control is at
 # least 44 pixels tall.
 RSpec.describe "Claiming a seat at phone width", type: :system do
   it "draws the five callout states with no sideways scroll and 44-pixel controls at 360 pixels" do
@@ -26,7 +26,7 @@ RSpec.describe "Claiming a seat at phone width", type: :system do
     end
   end
 
-  it "gives the callout the pale ground and padding of the host section (spec 044 D14)" do
+  it "gives the callout the pale ground and padding of the host section" do
     with_viewport(360) do
       visit "/styleguide"
       callout, host = evaluate_script(<<~JS)
@@ -41,7 +41,7 @@ RSpec.describe "Claiming a seat at phone width", type: :system do
     end
   end
 
-  it "brings a signed-out guest back to the seat page after signing in, with the claim button (AC-6.2)" do
+  it "brings a signed-out guest back to the seat page after signing in, with the claim button" do
     started = Game.start!(host: host_account, power: "england")
 
     with_viewport(360) do

@@ -1,4 +1,4 @@
-# Passkeys and the challenges their ceremonies hold (spec 042 D3, FR-1).
+# Passkeys and the challenges their ceremonies hold.
 class CreatePasskeys < ActiveRecord::Migration[8.1]
   def change
     create_table :passkeys do |t|

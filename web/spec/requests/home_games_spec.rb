@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 043 D6: the home page lists the games the signed-in account hosts with the guest games the browser holds, lists the games a
+# The home page lists the games the signed-in account hosts with the guest games the browser holds, lists the games a
 # legacy host cookie could claim apart from them, and says so when a signed-in browser has nothing.
 RSpec.describe "Your games", type: :request do
   def page(phone) = Nokogiri::HTML5(phone.response.body)
@@ -171,7 +171,7 @@ RSpec.describe "Your games", type: :request do
     expect(hrefs(phone)).to eq(games.last(40).reverse.map { |game| "/games/#{game.public_id}/host" })
   end
 
-  it "reads the games of an account in a number of queries that does not grow with the games" do # spec 043 D6
+  it "reads the games of an account in a number of queries that does not grow with the games" do
     ann = make_account
     count = lambda do |phone|
       queries = []

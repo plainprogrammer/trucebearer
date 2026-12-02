@@ -53,7 +53,7 @@ RSpec.describe "Resuming a game", type: :request do
     expect(main.at_css("p").text).to eq("Enter secret orders on your phone and have each turn adjudicated.")
     order = main.css("h2, a.game-card, a.button").map { |node| node.name == "h2" ? "h2" : node["class"].split.first }
     expect(order).to eq(%w[h2 game-card button button])
-    expect(main.css("a.button").map(&:text)).to eq([ "Sign in to host a game", "Join a game" ]) # england_phone is signed out (spec 043 D6)
+    expect(main.css("a.button").map(&:text)).to eq([ "Sign in to host a game", "Join a game" ]) # england_phone is signed out
     expect(main.at_css("h2").text).to eq("Your games")
   end
 
@@ -201,7 +201,7 @@ RSpec.describe "Resuming a game", type: :request do
     end
   end
 
-  describe "the old host link (D5; spec 043 D4 check 1)" do
+  describe "the old host link" do
     it "sends the host account to the host page, with no cookie set" do
       phone = sign_in_session(game.host_account).first
       phone.get "/games/#{id}/host-link", params: { token: Token.generate }

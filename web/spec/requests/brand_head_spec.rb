@@ -20,26 +20,26 @@ RSpec.describe "The brand head", type: :request do
     expect(head.at_css("meta[name=mobile-web-app-capable]")).not_to be_nil
   end
 
-  it "links the icons, the manifest and the theme color on the home page, and drops the old links (AC-1.1, AC-1.2, AC-1.6)" do
+  it "links the icons, the manifest and the theme color on the home page, and drops the old links" do
     get "/"
     expect(response).to have_http_status(:ok)
     expect_brand_head(response, "/")
   end
 
-  it "registers no service worker (AC-1.5)" do
+  it "registers no service worker" do
     get "/"
     expect(response.body).not_to match(/serviceWorker|service-worker/)
   end
 
-  it "is on the forms, the About page and the style guide (AC-4.1)" do
-    phone = sign_in_session(make_account).first # the new-game form needs an account (spec 043 D2)
+  it "is on the forms, the About page and the style guide" do
+    phone = sign_in_session(make_account).first # the new-game form needs an account
     %w[/ /games/new /join /about /styleguide].each do |path|
       phone.get path
       expect_brand_head(phone.response, path)
     end
   end
 
-  it "is on the stranger 404 page (AC-4.3)" do
+  it "is on the stranger 404 page" do
     created = create_game
     open_session.tap do |session|
       session.get "/games/#{created.game.public_id}"
@@ -48,7 +48,7 @@ RSpec.describe "The brand head", type: :request do
     end
   end
 
-  it "is on the too-many-tries page (AC-4.5)" do
+  it "is on the too-many-tries page" do
     address = { "REMOTE_ADDR" => "203.0.113.52" }
     10.times { post "/games", params: { passphrase: "wrong", power: "england" }, headers: address }
     post "/games", params: { passphrase: "wrong", power: "england" }, headers: address
@@ -57,7 +57,7 @@ RSpec.describe "The brand head", type: :request do
     expect_brand_head(response, "the too-many page")
   end
 
-  it "is on a seat page, the host page and every swept page the layout draws, at least twelve (AC-4.4)" do
+  it "is on a seat page, the host page and every swept page the layout draws, at least twelve" do
     created = create_game
     game = created.game
     context = SecrecyRoutes::Context.new(id: game.public_id, code: game.join_code, host_account: created.account, france_token: "unused")
@@ -74,7 +74,7 @@ RSpec.describe "The brand head", type: :request do
     expect(checked).to be >= 12
   end
 
-  it "has exactly the layouts the head edit covers (AC-4.6)" do
+  it "has exactly the layouts the head edit covers" do
     layouts = Dir.children(Rails.root.join("app/views/layouts")).sort
     expect(layouts).to eq(%w[application.html.erb mailer.html.erb mailer.text.erb])
   end
@@ -82,7 +82,7 @@ end
 
 RSpec.describe "The static error pages (spec 052 Story 5)" do
   %w[400.html 404.html 406-unsupported-browser.html 422.html 500.html].each do |name|
-    it "links the two favicons in #{name} and nothing else of the brand head (AC-5.1, AC-5.2)" do
+    it "links the two favicons in #{name} and nothing else of the brand head" do
       head = Nokogiri::HTML5(File.read(Rails.root.join("public", name))).at_css("head")
 
       expect(BrandIcons.links(head)).to eq([ BrandIcons::ICO_LINK, BrandIcons::SVG_LINK ])

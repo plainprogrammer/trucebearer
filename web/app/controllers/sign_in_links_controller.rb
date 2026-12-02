@@ -1,4 +1,4 @@
-# The link of the email: a page that names the address and a button that spends the link (spec 042 D5). Opening the link changes
+# The link of the email: a page that names the address and a button that spends the link. Opening the link changes
 # nothing, because mail scanners and previewers open links before the person does.
 class SignInLinksController < ApplicationController
   before_action :no_store

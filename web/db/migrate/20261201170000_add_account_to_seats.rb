@@ -1,5 +1,5 @@
 class AddAccountToSeats < ActiveRecord::Migration[8.1]
-  # A claim ties a guest seat to an account as a second way in (spec 044 D1). One account holds at most one seat of a game (D8): the
+  # A claim ties a guest seat to an account as a second way in. One account holds at most one seat of a game: the
   # partial unique index is the rule, and the claim maps its violation to a refusal.
   def change
     add_reference :seats, :account, foreign_key: true, null: true

@@ -1,6 +1,6 @@
-# The account session of a request: the cookie, the row behind it, and the three things a controller does with it (spec 042 D7).
-# It never touches the guest cookies (host_, seat_, step_in_). Two game access checks read it: host? (spec 043 D1) and `seat_of`, a seat's
-# second way in (spec 044 D5, D14); no stranger response or stream does.
+# The account session of a request: the cookie, the row behind it, and the three things a controller does with it.
+# It never touches the guest cookies (host_, seat_, step_in_). Two game access checks read it: host? and `seat_of`, a seat's
+# second way in; no stranger response or stream does.
 module Authentication
   extend ActiveSupport::Concern
 
@@ -27,7 +27,7 @@ module Authentication
     Current.account = row.account
   end
 
-  # A new Rails session (so a new CSRF token) and a new account session at every sign-in (D5, D7). Signing in while signed in
+  # A new Rails session (so a new CSRF token) and a new account session at every sign-in. Signing in while signed in
   # replaces the old row.
   def start_session_for(account)
     Current.session&.destroy
@@ -54,7 +54,7 @@ module Authentication
     cookies.delete(:passkey_nonce)
   end
 
-  # Where a successful sign-in lands: the stored return path once (spec 043 D12), else spec 042's landing.
+  # Where a successful sign-in lands: the stored return path once (docs/behavior/access.md, "Accounts and signing in"), else the home page.
   def landing_path(account_made) = take_return || (account_made ? new_account_passkey_path : root_path)
 
   # A page sends a signed-out browser to sign in, with no return address (so no open redirect); a JSON route says so in JSON.

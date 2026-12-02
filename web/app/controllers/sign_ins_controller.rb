@@ -1,4 +1,4 @@
-# The sign-in page (spec 042 D2, D8). A signed-in browser has nothing to do here and goes to its account.
+# The sign-in page. A signed-in browser has nothing to do here and goes to its account.
 class SignInsController < ApplicationController
   before_action :no_store
 

@@ -1,4 +1,4 @@
-# A game's host becomes an account (spec 043 D1). A playtest game keeps its host token digest until someone claims it, so a game
+# A game's host becomes an account. A playtest game keeps its host token digest until someone claims it, so a game
 # has exactly one of the two. It can be rolled back only while every game still has a digest: once a game has none, making the
 # column NOT NULL again would fail, so `down` refuses with an IrreversibleMigration instead of half-undoing it.
 class AddHostAccountToGames < ActiveRecord::Migration[8.1]

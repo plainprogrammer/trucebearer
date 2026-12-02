@@ -1,7 +1,7 @@
 require "rails_helper"
 
 # Every POST, PATCH and DELETE of the sign-in feature, the JSON ones included, is refused without a valid token and accepted with
-# one (spec 042 AC-6.4). Each phase that adds a state-changing route adds it here, with a before-and-after state check.
+# one. Each phase that adds a state-changing route adds it here, with a before-and-after state check.
 RSpec.describe "Forgery protection of the sign-in feature", type: :request do
   around do |example|
     original = ActionController::Base.allow_forgery_protection
@@ -35,7 +35,7 @@ RSpec.describe "Forgery protection of the sign-in feature", type: :request do
     expect(state).to eq(before)
   end
 
-  describe "asking for and spending a link (spec 042 D2, D5)" do
+  describe "asking for and spending a link" do
     it "refuses POST /sign-in/email without a token, sending and making nothing, and accepts it with one" do
       browser = open_session
       before_rows = SignInLink.count
@@ -60,7 +60,7 @@ RSpec.describe "Forgery protection of the sign-in feature", type: :request do
     end
   end
 
-  describe "typing a code and asking again (spec 042 D4)" do
+  describe "typing a code and asking again" do
     it "refuses POST /sign-in/code and POST /sign-in/again without a token, and accepts them with one" do
       with_mail_on do
         browser = open_session
@@ -82,7 +82,7 @@ RSpec.describe "Forgery protection of the sign-in feature", type: :request do
     end
   end
 
-  describe "the account name (spec 042 D1)" do
+  describe "the account name" do
     it "refuses PATCH /account without a token, changing nothing, and accepts it with one" do
       browser, = sign_in_session(account)
       refused_without_token(browser, :patch, "/account", params: { name: "Ann" })
@@ -94,7 +94,7 @@ RSpec.describe "Forgery protection of the sign-in feature", type: :request do
     end
   end
 
-  describe "the passkey routes (spec 042 D3, D9)" do
+  describe "the passkey routes" do
     def csrf_header(browser, path) = { "X-CSRF-Token" => token_for(browser, path) }
 
     it "refuses the two JSON routes of signing in without a token, and accepts them with one" do
@@ -127,7 +127,7 @@ RSpec.describe "Forgery protection of the sign-in feature", type: :request do
     end
   end
 
-  describe "signing out (spec 042 D7)" do
+  describe "signing out" do
     it "refuses DELETE /session without a token, and accepts it with one" do
       browser, row, = sign_in_session(account)
       refused_without_token(browser, :delete, "/session")

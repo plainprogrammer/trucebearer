@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# What a sign-in does with the return cookie (spec 043 D12, AC-4.9 landings, 4.10, 4.11, 4.12). Nothing stores the cookie yet, so
+# What a sign-in does with the return cookie (docs/behavior/access.md, "Accounts and signing in"). Nothing stores the cookie yet, so
 # each example crafts it the way the app would write it.
 RSpec.describe "Returning after sign-in", type: :request do
   include ActiveSupport::Testing::TimeHelpers
@@ -44,7 +44,7 @@ RSpec.describe "Returning after sign-in", type: :request do
     expect(phone.response.location).to end_with(claim_path)
     expect(cookie_line(phone.response, "sign_in_return")).to match(/expires=Thu, 01 Jan 1970/i)
 
-    other = open_session # the same sign-in with no cookie lands where spec 042 sends it
+    other = open_session # the same sign-in with no cookie lands on the home page
     sign_in_by_link(other, account.email)
     expect(redirect_path(other)).to eq("/")
   end
@@ -84,7 +84,7 @@ RSpec.describe "Returning after sign-in", type: :request do
     expect(json(other)).to eq("redirect" => "/")
   end
 
-  it "goes to the path and not to add-a-passkey for a new account, by link and by code (AC-4.10)" do
+  it "goes to the path and not to add-a-passkey for a new account, by link and by code" do
     phone = phone_with(claim_path)
     sign_in_by_link(phone, "new-link@example.org")
     expect(Account.exists?(email: "new-link@example.org")).to be(true)
@@ -96,7 +96,7 @@ RSpec.describe "Returning after sign-in", type: :request do
     expect(phone.response.location).to end_with(claim_path)
   end
 
-  it "ignores a path that is not a target, whole, deletes the cookie, and lands where spec 042 does (AC-4.11)" do
+  it "ignores a path that is not a target, whole, deletes the cookie, and lands on the home page" do
     [ "//evil.example/", "https://evil.example/", "/games/abcdefghijkl/host", "/games/abcdefghijkl/host-link?x=1",
       "/games/abcdefghijkl/host-link?token=#{'a' * 65}", "/games/abcdefghijkl/host-link\n", "/games/abcdefghijklm",
       "/games/abcdefghijkl/", "/games/abcdefghijkl?x=1", "/games/abcdefghijkl/host-link?token=a%0a" ].each do |path|
@@ -132,7 +132,7 @@ RSpec.describe "Returning after sign-in", type: :request do
     expect(redirect_path(phone)).to eq("/")
   end
 
-  describe "a failed sign-in leaves the cookie (AC-4.11)" do
+  describe "a failed sign-in leaves the cookie" do
     it "after an invalid link" do
       phone = phone_with(claim_path)
       phone.post "/sign-in/link", params: { token: "junk" }
@@ -169,7 +169,7 @@ RSpec.describe "Returning after sign-in", type: :request do
     end
   end
 
-  it "is deleted by signing out (AC-4.12)" do
+  it "is deleted by signing out" do
     phone, = sign_in_session(make_account)
     phone.cookies["sign_in_return"] = encrypted_cookie_value("sign_in_return", claim_path)
     phone.delete "/session"

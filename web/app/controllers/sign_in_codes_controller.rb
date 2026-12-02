@@ -1,4 +1,4 @@
-# Typing the code from the email (spec 042 D4, D5). It works only from the browser that asked: the pending cookie names the rows.
+# Typing the code from the email. It works only from the browser that asked: the pending cookie names the rows.
 # A wrong code, a refused one and one from a browser that did not ask all give the same answer.
 class SignInCodesController < ApplicationController
   include SignInPending
