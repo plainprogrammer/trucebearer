@@ -1,7 +1,7 @@
 require "rails_helper"
 
 # A native shell's pages at phone width: no header, nothing sideways, the home page's three buttons a full tap high and inside the
-# column, the native row on a line of its own, and the action area still at the bottom of a tall viewport (docs/design-system.md, "Stylesheet rules", "The frame").
+# column, the native row on a line of its own, and the action area still at the bottom of a tall viewport (docs/design-system.md, "Stylesheet rules", the frame inside a native shell).
 RSpec.describe "Pages inside a native shell", type: :system do
   around { |example| with_passphrase { example.run } }
 

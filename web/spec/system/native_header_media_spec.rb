@@ -10,7 +10,7 @@ RSpec.describe "Pull request media: the native shell's pages", type: :system, me
     with_viewport(360, 640) do
       visit "/"
       media.screenshot("home-browser")
-      with_user_agent(NativeAgents::IOS.sub("17_2", "18_0")) { visit "/"; media.screenshot("home-native-signed-out") }
+      with_user_agent(NativeAgents::IOS) { visit "/"; media.screenshot("home-native-signed-out") }
     end
 
     sign_in_browser(host_account)

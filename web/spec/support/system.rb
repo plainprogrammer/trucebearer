@@ -30,7 +30,7 @@ module ViewportHelper
   end
 
   # Runs the block with the browser sending this user agent (a native shell's, for example), and clears the override afterwards.
-  # Give a Chrome 120 or later agent, so the browser check lets the page through.
+  # Give an agent the browser check lets through (Safari 17.2 or Chrome 120 and later).
   def with_user_agent(agent)
     browser = page.driver.browser
     browser.execute_cdp("Emulation.setUserAgentOverride", userAgent: agent)

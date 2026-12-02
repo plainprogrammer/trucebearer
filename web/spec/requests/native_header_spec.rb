@@ -1,8 +1,8 @@
 require "rails_helper"
 
-# A native shell's page has no header of its own: the native bar already shows the title and Back (docs/design-system.md,
-# "Stylesheet rules", "The frame"). The home page then carries the one link to sign in or to the account. A browser's page
-# does not change.
+# A native shell's page has no header of its own: the native bar already shows the title and Back, and the home page then carries
+# the one link to sign in or to the account (docs/design-system.md, "Stylesheet rules", the frame inside a native shell). A browser's
+# page does not change.
 RSpec.describe "The native header", type: :request do
   around { |example| with_passphrase { example.run } }
 
@@ -23,13 +23,18 @@ RSpec.describe "The native header", type: :request do
     end
   end
 
-  it "keeps a page's own title" do
-    get "/about"
-    plain = page.at_css("title").text
-    get "/about", headers: native(NativeAgents::IOS)
+  it "keeps a page's own title, on a game page too" do
+    created = create_game
+    [ "/about", "/games/#{created.game.public_id}" ].each do |path|
+      created.session.get path
+      plain = Nokogiri::HTML5(created.session.response.body).at_css("title").text
+      created.session.get path, headers: native(NativeAgents::IOS)
+      shell = Nokogiri::HTML5(created.session.response.body)
 
-    expect(page.at_css("title").text).to eq(plain)
-    expect(page.css("body > header")).to be_empty
+      expect(shell.at_css("title").text).to eq(plain), path
+      expect(shell.css("body > header")).to be_empty
+      expect(shell.css("footer a").map { |a| a.text.strip }).to eq([ "About this instance" ])
+    end
   end
 
   [ [ "no user agent", nil ], [ "a browser", NativeAgents::CHROME ], [ "a browser that only says Native", NativeAgents::LOOKALIKE ] ].each do |name, agent|
@@ -113,7 +118,7 @@ RSpec.describe "The native header", type: :request do
       doc.to_html.gsub(/\s+/, " ")
     end
 
-    paths = %w[/ /join /sign-in /about]
+    paths = %w[/ /join /sign-in /about /styleguide]
 
     it "differs only by the header element and the row, signed out" do
       paths.each do |path|
