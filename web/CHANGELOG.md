@@ -36,6 +36,7 @@ Until the first release the list below is everything the app does, written as th
 
 - Reopening a phase could pass its checks from the query cache (#168). The checks under the lock (the phase to reopen, the chain and the latest revealed phase) now read from the database, as declaring a draw does, so a reveal that commits after the controller's own checks and before the lock is refused instead of reopening an earlier phase and removing the phase that reveal opened.
 - The final standings of a draw declared during a fall retreat phase counted supply centers before that autumn's change of ownership (#175). They now count them after it, through the rules engine; a draw in any other phase reads as it did, and a center that a dislodged unit would have retreated onto is not counted for it.
+- The pressed look on touch, and long presses (#193). A quick tap now shows the pressed look in Mobile Safari, because the page registers a passive `touchstart` listener on the document (Safari applies `:active` on touch only then). Pressing and holding a button, tile, choice, segmented option, list row or game card no longer selects its text, and a game card or tappable list row opens no link preview or menu. Ordinary links and text fields behave as before.
 
 ## 0.1.0 (2026-11-30)
 
