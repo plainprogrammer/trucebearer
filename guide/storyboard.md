@@ -23,7 +23,7 @@ Filming: the real app through its system-spec harness, at phone width (390 CSS p
 5. **Retreats and builds.** After some phases you'll be asked to retreat a dislodged unit, or to build or disband after Fall. Same screens, fewer choices; if you have nothing to do, the page says why.
    - Video: retreat picker; adjustment "Build 1" with home centers.
 6. **Flag the board.** If the pieces on the table don't match the app, tap "The board doesn't match" and add a note. The host sees it right away.
-   - Video: seat flags → (side panel) host banner appears live (#170).
+   - Video: seat flags → the host's banner appears live, side by side.
 7. **Keep your seat (optional).** Sign in to claim your seat, so you can come back on any phone, and see your games on the home page.
    - Video: claim callout → sign in → home page listing the game.
 
@@ -52,5 +52,5 @@ Filming: the real app through its system-spec harness, at phone width (390 CSS p
 - Two audiences, in two parts: everyone first, then the host (2 December 2026).
 - Clips show a plain, generic phone frame, with a ring where each tap lands and a caption under the phone.
 - The demo game is "Friday Night", and the host plays England. The opening montage stays.
-- The board-flag chapter shows the seat's and the host's phones side by side, so the live banner is visible. It is filmed once live flags reach the host page (#170).
+- The board-flag chapter shows the seat's and the host's phones side by side, so the live banner is visible.
 - Retreat and build clips use fixture positions, so they follow whichever power the fixture needs.
