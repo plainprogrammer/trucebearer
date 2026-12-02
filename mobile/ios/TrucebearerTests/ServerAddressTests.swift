@@ -49,6 +49,9 @@ struct ServerAddressTests {
     Refused(input: "http://play.example.org", error: .insecure),
     Refused(input: "http://172.32.0.1", error: .insecure),
     Refused(input: "http://8.8.8.8", error: .insecure),
+    Refused(input: "http://010.0.0.5", error: .insecure),
+    Refused(input: "http://192.168.01.20", error: .insecure),
+    Refused(input: "http://127.0.0.01", error: .insecure),
   ]
 
   @Test(arguments: accepted)

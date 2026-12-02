@@ -106,6 +106,9 @@ struct ServerAddress: Equatable {
     if host == "localhost" || host.hasSuffix(".local") || host == "::1" { return true }
     let parts = host.split(separator: ".", omittingEmptySubsequences: false)
     guard parts.count == 4 else { return false }
+    // A leading zero makes many resolvers read the octet as octal, so such a host may not be
+    // the address it looks like. Only canonical decimal counts as local.
+    guard parts.allSatisfy({ $0 == "0" || !$0.hasPrefix("0") }) else { return false }
     let octets = parts.compactMap { UInt8($0) }
     guard octets.count == 4 else { return false }
     switch (octets[0], octets[1]) {
