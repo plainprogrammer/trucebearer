@@ -70,7 +70,7 @@ trucebearer/
     └── video/           the finished clips and posters (Git LFS)
 └── mobile/              the native app shells (MPL-2.0)
     ├── AGENTS.md  CLAUDE.md  README.md  CHANGELOG.md  LICENSE
-    ├── path-configuration.json   the navigation rules both shells bundle
+    ├── path-configuration.json   the navigation rules both shells bundle, the fallback for the rules an instance serves
     ├── docs/            navigation.md, server.md, android.md, specs/ (only while a feature is built)
     ├── ios/             the Xcode project, its sources, tests and bin/ci
     └── android/         reserved for the Android shell
@@ -100,8 +100,8 @@ Each pull request touches one side only: `adjudicator/`, `web/`, `guide/` or `mo
 ## The native shells
 
 - **What they are.** `mobile/` holds the native apps, built with Hotwire Native: `mobile/ios/` in Swift, and `mobile/android/` in Kotlin once it is built. Each is a thin shell. Every screen is a page the Rails app serves, and the shell adds native navigation around it: push and back for ordinary pages, a sheet for single forms and confirmations. It is a project of its own, labeled `mobile`, with its own `AGENTS.md`. `docs/architecture.md`, "The boundary between the app and the native shells", says what the shells rely on.
-- **How work moves between `mobile/` and `web/`.** A shell works against the web app as it is served, at any release, so nothing in `mobile/` waits for a web change. When a shell would work better with something from the app, an Issue is opened with the "Web request" template and labeled `web`, and the shell carries on without it. A `mobile` pull request never changes `web/`, and a `web` pull request never changes `mobile/`. When a web change alters which pages are forms or confirmations, the navigation rules in `mobile/path-configuration.json` are updated in a `mobile` pull request of their own.
-- **What the two shells share.** The navigation rules, in `mobile/path-configuration.json`, and the documents in `mobile/docs/` that state the rules once for both platforms. They share no code.
+- **How work moves between `mobile/` and `web/`.** A shell works against the web app as it is served, at any release, so nothing in `mobile/` waits for a web change. When a shell would work better with something from the app, an Issue is opened with the "Web request" template and labeled `web`, and the shell carries on without it. A `mobile` pull request never changes `web/`, and a `web` pull request never changes `mobile/`. When a web change alters which pages are forms or confirmations, the rules the app serves (`web/config/native/path-configuration.v1.json`) change in the same `web` pull request, and the app's suite fails until they do. The copy a shell bundles, `mobile/path-configuration.json`, is updated in a `mobile` pull request of its own; until then it is only out of date for an instance that serves no rules, where the changed page pushes.
+- **What the two shells share.** The bundled navigation rules, in `mobile/path-configuration.json`, the address an instance serves its own rules at (`docs/architecture.md`, "The boundary between the app and the native shells"), and the documents in `mobile/docs/` that state the rules once for both platforms. The served rules are the preferred source and the bundled file is the fallback. Neither side reads the other's file: each keeps its own copy. They share no code.
 - **Versions.** The shells are not part of a release yet. They run on a simulator and on a development phone, and are not distributed through the stores.
 - **Pull request media.** A `mobile` pull request that changes a screen publishes simulator screenshots to its `<PR number>/` folder on `pr-media`, by hand in a temporary worktree, because `web/bin/pr-media` captures only the web app's system specs.
 
