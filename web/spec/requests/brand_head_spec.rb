@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/brand_icons"
 
-# And 4 (and 5 for the static pages): the head links the brand icons, the manifest and the theme color on every page the layout draws.
+# The head links the brand icons, the manifest and the theme color on every page the layout draws, and the static error pages carry the two favicon links.
 RSpec.describe "The brand head", type: :request do
   around { |example| with_passphrase { example.run } }
 

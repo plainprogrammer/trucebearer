@@ -71,7 +71,7 @@ RSpec.describe "Revealing results to every phone", type: :system do
                   host_reveals
 
                   expect(page).to have_css("section[data-results] .result-row", text: "Move to North Sea (NTH)", wait: 5)
-                  expect(page).to have_css(".phase-header", text: /fall 1901/i) # the half-stale header is gone
+                  expect(page).to have_css(".phase-header", text: /fall 1901/i) # the header shows the new phase
                   expect(page).to have_link("Skip to orders")
                   expect(font_px(".result-group")).to be <= 16.5
                   measure("France's seat page after the reveal")

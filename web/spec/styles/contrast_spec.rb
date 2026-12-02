@@ -7,7 +7,7 @@ RSpec.describe "Palette contrast (WCAG 2.2)" do
   documented_pairs = Contrast::DOCUMENTED_PAIRS
 
   # Each pair is held once, at its higher minimum: a power color on surface is both the tag's
-  # initial and a unit's or badge's edge (3).
+  # initial (4.5) and a unit's or badge's edge (3).
   power_pairs = powers.flat_map do |id|
     [ [ "on-power", "power-#{id}", 4.5 ], [ "power-#{id}", "surface", 4.5 ],
       [ "power-#{id}", "page", 3.0 ], [ "power-#{id}", "ice-pale", 3.0 ] ]
@@ -48,7 +48,7 @@ RSpec.describe "Palette contrast (WCAG 2.2)" do
     expect(Contrast.failures(colors, pairs)).to be_empty
   end
 
-  it "holds every palette and power value exactly as the spec writes it" do
+  it "holds every palette and power value exactly as written below" do
     expect(colors).to eq(palette)
   end
 

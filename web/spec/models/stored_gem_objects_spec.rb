@@ -23,7 +23,7 @@ RSpec.describe "Stored gem objects" do
     end
   end
 
-  # Fails the run if the table survives, which is what the spec promises.
+  # Fails the run if the table survives, so no table outlives the examples.
   after(:all) do
     ApplicationRecord.connection.drop_table(:rules_storage_rows, if_exists: true)
     raise "rules_storage_rows was not dropped" if ApplicationRecord.connection.table_exists?(:rules_storage_rows)

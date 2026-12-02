@@ -3,8 +3,8 @@ require "rails_helper"
 # Specs and plans are working documents while a feature is built, and the pull request that ships it folds their lasting rules into
 # docs/behavior/ and deletes them (web/AGENTS.md, "Documents and specs"). So nothing outside a spec folder may cite one: no spec
 # number, no decision (D3), requirement (FR-2) or criterion (AC-1.2) of a retired spec, and no path into one. A spec folder in
-# progress is outside the scan, so a feature branch with its own spec passes. The patterns are built from fragments so that this
-# file does not match itself.
+# progress is outside the scan, so a feature branch with its own spec passes. This file is skipped by name, and builds the one
+# path pattern from fragments, because it has to write the forms it forbids.
 RSpec.describe "No reference to a retired spec" do
   web = Rails.root
   text_files = %w[rb erb css js yml yaml md rake txt json ru html].freeze
@@ -34,6 +34,11 @@ RSpec.describe "No reference to a retired spec" do
     end
   end
 
+  it "scans the files it should, so a change of the folder rules cannot make it pass on nothing" do
+    relatives = files.map { |path| Pathname(path).relative_path_from(web).to_s }
+    expect(relatives).to include("app/models/instance_info.rb", "config/routes.rb", "docs/design-system.md", "README.md")
+  end
+
   it "has no spec number in code, tests, configuration or documents" do
     expect(scan.call(spec_number)).to be_empty
   end
@@ -47,7 +52,8 @@ RSpec.describe "No reference to a retired spec" do
   end
 
   it "has no behavior document section still waiting to be written" do
-    waiting = Dir.glob(web.join("docs", "**", "*.md")).select { |path| File.read(path).include?("Not yet " + "written") }
+    waiting = Dir.glob(web.join("docs", "**", "*.md")).reject { |path| path.include?("/#{spec_folder}/") }
+                 .select { |path| File.read(path).include?("Not yet " + "written") }
     expect(waiting).to be_empty
   end
 end

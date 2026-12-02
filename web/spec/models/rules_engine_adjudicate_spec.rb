@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# RulesEngine.adjudicate and load_adjudication answer with the gem. It replaces the stand-in's spec.
+# RulesEngine.adjudicate and load_adjudication answer with the gem.
 RSpec.describe "RulesEngine.adjudicate and load_adjudication" do
   include RulesHelpers
 
@@ -81,7 +81,7 @@ RSpec.describe "RulesEngine.adjudicate and load_adjudication" do
       expect(adjudicated.outcomes.map(&:result)).to eq(%i[disbanded disbanded])
     end
 
-    it "bounces both armies of a swap with no convoy (the stand-in let both succeed)" do
+    it "bounces both armies of a swap with no convoy" do
       swap = [ move(:austria, :vie, :bud), move(:austria, :bud, :vie) ]
       expect(RulesEngine.adjudicate(start, swap).outcomes.first(2).map(&:result)).to eq(%i[bounced bounced])
     end
