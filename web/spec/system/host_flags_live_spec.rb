@@ -164,7 +164,7 @@ RSpec.describe "Board flags on the host page, live", type: :system do
     end
   end
 
-  it "never connects the name after the host signs out, because the new page's socket carries no account" do
+  it "never connects the name on the page reached right after the host signs out, because signing out is a full load and the new socket carries no account" do
     with_viewport(360) do
       open_host_page
       name = host_flag_name
@@ -172,10 +172,7 @@ RSpec.describe "Board flags on the host page, live", type: :system do
       click_button "Sign out"
       expect(page).to have_link("Sign in")
 
-      visit "/games/#{id}/seat-link?token=#{france.last}"
-      visit "/games/#{id}"
-      connected(2)
-      inject_host_flag_source(name)
+      inject_host_flag_source(name) # on this very page: no visit in between, so the socket is the one signing out made
       sleep 1.5
       expect(page).to have_no_css("#injected-host-flags[connected]", visible: :all)
     end

@@ -48,7 +48,7 @@ bin/rails games:assign GAME=<public id> EMAIL=<address>
 bin/kamal app exec 'bin/rails games:assign GAME=<public id> EMAIL=<address>'   # on a Kamal deploy, from web/ on the deploy machine
 ```
 
-`GAME` is the twelve characters after `/games/` in the game's address, and `EMAIL` is the address of an account (any capitalization). The task prints one line naming the game and the address. It exits with an error and changes nothing when no game has that public id, or when no account has that address (it never makes an account and sends no mail, so ask the person to sign in once first). A page the previous host already had open keeps receiving the status and results updates it was drawn with, since those streams carry no orders.
+`GAME` is the twelve characters after `/games/` in the game's address, and `EMAIL` is the address of an account (any capitalization). The task prints one line naming the game and the address. It exits with an error and changes nothing when no game has that public id, or when no account has that address (it never makes an account and sends no mail, so ask the person to sign in once first). A page the previous host already had open keeps receiving the status and results updates it was drawn with, and the content-free board-flag refresh, until it is reloaded, since those streams carry no orders.
 
 When the host steps into another seat, the seat's owner is told the time ("The host entered your orders at 8:42 PM EST"). Set `TRUCEBEARER_TIME_ZONE` to a zone name such as `America/New_York` to show that time at the table's own clock. It is read each time a page is drawn, an unset or unknown name means UTC, and the zone's abbreviation is always shown. It is not a secret: for Kamal deploys it is under `env.clear` in `config/deploy.yml`.
 

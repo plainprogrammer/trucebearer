@@ -234,14 +234,17 @@ class Game < ApplicationRecord
   # (a playtest game not yet claimed has no host, and nil never equals nil here).
   def hosted_by?(account_id) = account_id.present? && host_account_id == account_id
 
+  # The one format of a marker, for the name the host page draws and for the current one: "0" when there is no id, else the ids ascending
+  # joined by a hyphen.
+  def self.flag_marker(ids) = ids.empty? ? "0" : ids.sort.join("-")
+
   # What a host page shows now, as the name of the stream carries it: the ids of the open phase's open flags in ascending order joined by a hyphen,
   # "0" when there is none, and nil when no phase is open (an over game), which no page's marker equals.
   def open_flag_marker
     open = open_phase
     return nil unless open
 
-    ids = BoardFlag.where(phase_id: open.id, cleared_at: nil).order(:id).ids
-    ids.empty? ? "0" : ids.join("-")
+    Game.flag_marker(BoardFlag.where(phase_id: open.id, cleared_at: nil).ids)
   end
 
   # The host's own seat: the lowest id. Game.start! makes it in the game's own transaction and no path deletes a seat.

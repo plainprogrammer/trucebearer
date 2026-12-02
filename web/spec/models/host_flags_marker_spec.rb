@@ -25,6 +25,13 @@ RSpec.describe "Game#hosted_by? and Game#open_flag_marker" do
     end
   end
 
+  describe ".flag_marker" do
+    it "is the one format of a marker: 0 for no ids, else the ids ascending joined by a hyphen" do
+      expect(Game.flag_marker([])).to eq("0")
+      expect(Game.flag_marker([ 12, 3, 7 ])).to eq("3-7-12")
+    end
+  end
+
   describe "#open_flag_marker" do
     it "is 0 when no flag is open" do
       expect(game.open_flag_marker).to eq("0")
