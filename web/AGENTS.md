@@ -36,6 +36,7 @@ Native apps come later through Hotwire Native, so build for it from the start:
 
 - Every screen is a normal Turbo Drive page with a meaningful URL.
 - Modals, sheets and tab-like sections are built so a path configuration can route them later.
+- A page that is a single form or a confirmation needs a pattern in `config/native/path-configuration.v1.json` and a line in `spec/support/native_pages.rb`: the suite fails a new GET route that is not classified, and a sheet with no rule (`docs/behavior/native-shells.md`, "Keeping the rules in step with the routes"). Classifying a modal-style page as a push is the one mistake no check catches.
 - Nothing depends on a browser feature a web view lacks, unless it degrades cleanly.
 - Keep Stimulus controllers small. Anything that would become a native bridge component (QR scanning, sharing a join link, haptics) goes behind its own controller.
 

@@ -119,6 +119,8 @@ Rails.application.routes.draw do
 
   # The web app manifest, served as JSON from /manifest.json by the framework's PWA controller.
   get "manifest.json" => "rails/pwa#manifest", as: :pwa_manifest, defaults: { format: :json }, format: false
+  # The navigation rules the native shell may fetch, versioned by the shape it reads (docs/behavior/native-shells.md, "The address").
+  get "native/path-configuration/v1.json" => "native_path_configurations#show", as: :native_path_configuration_v1, defaults: { format: :json }, format: false
   # No service worker, on purpose: nothing registers one, and this route stays out until a spec decides what the app may do offline.
   # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 

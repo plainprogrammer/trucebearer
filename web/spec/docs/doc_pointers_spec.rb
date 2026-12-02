@@ -14,7 +14,7 @@ RSpec.describe "Pointers from code and tests to the system documents" do
   behavior = docs.join("behavior")
 
   # The documents a pointer may name. design-system.md predates the behavior reference and is pointed at without a heading too.
-  behavior_docs = %w[games-and-joining phase-lifecycle orders results-and-history access secrecy live-updates board about-and-self-hosting]
+  behavior_docs = %w[games-and-joining phase-lifecycle orders results-and-history access secrecy live-updates board about-and-self-hosting native-shells]
 
   scanned = %w[app lib config db spec bin].flat_map do |folder|
     Dir.glob(web.join(folder, "**", "*"))
