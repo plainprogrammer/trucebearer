@@ -6,6 +6,10 @@ The Rails app that players and hosts use at the table. Agent instructions are in
 - Run the tests: `bundle exec rspec`
 - Run the app: `bin/rails server`
 
+## API reference
+
+`bin/yard` builds the app's API reference (the rules engine, the models and the access concerns) into `doc/`, which git ignores. See `docs/README.md`, "API reference".
+
 ## Checking the style guide on a phone
 
 Desktop Chrome cannot show how Mobile Safari treats zoom, touch, the toolbar and the notch, so this pass is done by hand, on a real iPhone. It is the last box of Issue #83 and covers the four checks of Issue #71 (field text of at least 16 pixels, the pressed state and double-tap, the sticky action area, and the safe-area insets; `docs/design-system.md`, "Checks on a real phone") over the whole style guide, including the parts the 1.0 screens added.

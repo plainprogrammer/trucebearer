@@ -1,0 +1,10 @@
+#!/usr/bin/env ruby
+# Builds the app's API reference (the rules engine, the models and the access concerns, as listed in .yardopts) into doc/, which
+# git ignores. Extra arguments go to `yard doc`, for example `bin/yard --list-undoc` for the gaps. See docs/README.md.
+ENV["BUNDLE_GEMFILE"] ||= File.expand_path("../Gemfile", __dir__)
+require "bundler/setup"
+require "yard"
+
+Dir.chdir(File.expand_path("..", __dir__))
+arguments = ARGV.empty? ? [ "doc" ] : [ "doc", *ARGV ]
+exec "bundle", "exec", "yard", *arguments

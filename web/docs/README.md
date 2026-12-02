@@ -18,6 +18,10 @@ One file for each area. Each states the current rules once, as present-tense fac
 | [The board](behavior/board.md) | The position editor and board drift |
 | [About this instance and self-hosting](behavior/about-and-self-hosting.md) | The About page, brand icons, operator notes |
 
+## API reference
+
+The rules engine, the models and the access concerns carry YARD tags (`@param`, `@return`, `@raise`), listed in `.yardopts`; controllers and views are not documented this way. Build the HTML locally with `bin/yard`, which writes `doc/` (git ignores `doc/` and `.yardoc/`, so generated output is never committed), and open `doc/index.html`. `bin/yard --list-undoc` lists any public object of those files without documentation, and `spec/docs/yard_coverage_spec.rb` keeps both that list and the warnings empty. The tags never name a gem class (`gem-boundary.md`).
+
 ## Other documents
 
 - [The rules engine boundary](gem-boundary.md): how the app uses the adjudicator gem.

@@ -23,6 +23,8 @@ Don't keep a `.ruby-version` or a `.github/` in this folder. The root `.ruby-ver
 
 ## Documents and specs
 
+- YARD documents the rules engine, the models and the access concerns (`.yardopts`, `bin/yard`, `docs/README.md`, "API reference"). It is a development-only dependency, and generated output (`doc/`, `.yardoc/`) is never committed. Tag a public method of those files with `@param`, `@return` and `@raise`; no controller or view needs it. Never name a gem class in a tag (the boundary spec fails on one).
+
 - The system documents in `docs/` describe the app as it is now: `docs/behavior/` for what the app does (one file for each area), `docs/gem-boundary.md` for how it uses the adjudicator, and `docs/design-system.md` for tokens and components. `docs/README.md` is the index. Read the document for an area before you change it.
 - A feature's spec and plan are working documents. While the feature is built they live in a `specs/` folder in `docs/`, named for the Issue (root `AGENTS.md`, "Specs"). **The pull request that ships the feature folds the spec's lasting rules into the matching behavior document and deletes the spec and its plan.** A rule is written once, as a present-tense fact with its reason where the reason isn't obvious. A document holds no changelog rows, review rounds or build history.
 - A code comment or a test description gives the reason itself, or points at a document and a heading in one line, for example `(docs/behavior/access.md, "Seat claims")`. Never cite a spec number, or a decision or acceptance-criterion number of one. `spec/docs/doc_pointers_spec.rb` checks that every pointer leads to a real heading, so a heading that a pointer names is not renamed without updating the pointer.

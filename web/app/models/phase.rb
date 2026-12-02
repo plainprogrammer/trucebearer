@@ -52,6 +52,10 @@ class Phase < ApplicationRecord
   # RulesEngine, ask the gem's next-phase step what follows, store the outcomes with the revealed time, and open the phase the
   # step names, unless it names a winner, in which case no phase is opened and the game is over. Any error
   # rolls all of it back. Callers rescue RulesEngine::InvalidInput.
+  #
+  # @return [Reveal] answering `status`, :revealed or :already
+  # @raise [Phase::Gone] when a reopening removed the phase
+  # @raise [RulesEngine::InvalidInput] when the engine refuses the position or an order; everything is rolled back
   def reveal!
     status = transaction do
       begin
@@ -80,6 +84,8 @@ class Phase < ApplicationRecord
   end
 
   # "Spring 1901 · Movement". Capitals are drawn by the stylesheet.
+  #
+  # @return [String] for example "Spring 1901 · Movement"
   def title = "#{position.season.to_s.capitalize} #{position.year} · #{position.phase.to_s.capitalize}"
 
   # Who has submitted in this phase, as a set of seat ids: the one reader of the submissions table outside Seat.
@@ -89,6 +95,8 @@ class Phase < ApplicationRecord
   # holds it. It reads seats, submissions and the position only: the one input of the status
   # partial, and so of every message the status stream carries. The state of a row is one rule: nothing to do, else submitted, else
   # absent when unheld, else not submitted.
+  #
+  # @return [Array<Status>] one for each of the seven powers, in the gem's order
   def seat_statuses
     seats = game.seats.index_by(&:power)
     done = submitted_seat_ids

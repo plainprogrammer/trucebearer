@@ -33,3 +33,7 @@
 # Ignore key files for decrypting credentials and more.
 /config/*.key
 
+
+# YARD output and registry (docs/README.md, "API reference")
+/doc/
+/.yardoc/

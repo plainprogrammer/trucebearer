@@ -5,7 +5,10 @@ module ResumableGames
   extend ActiveSupport::Concern
 
   LIMIT = 40 # distinct ids examined, in the order the request sent them (docs/behavior/games-and-joining.md, "The home page")
+  # The cookie names the home page reads as game cookies: `host_` or `seat_` followed by a public id.
   NAME = /\A(?:host|seat)_(.+)\z/
+  # One card of the home page's list: the game, its latest phase, the power the browser holds (or nil), whether the account hosts
+  # it, where the card links, and whether it is a "Claim your games" card.
   Entry = Data.define(:game, :phase, :power, :host, :href, :claim) do
     def initialize(claim: false, **rest) = super(claim: claim, **rest) # the style guide's samples build entries without it
   end
