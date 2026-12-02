@@ -5,7 +5,7 @@
   <%= render "hosts/game_name", game: @game %>
   <%= render "phases/header", phase: @phase %>
   <% if @over %>
-    <%# No reveal, edit, step-in, reissue, status or live results in an over game (spec 046 D11, AC-7.5). %>
+    <%# No reveal, edit, step-in, reissue, status or live results in an over game. %>
     <%= render "shared/game_over", game: @game %>
     <%= render "shared/standings", game: @game %>
   <% else %>

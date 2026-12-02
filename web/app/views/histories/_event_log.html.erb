@@ -1,4 +1,4 @@
-<%# What was done to a phase, oldest first (spec 050 D4). The one writer of the row: each kind's template (histories/entries/_<kind>) writes only what is
+<%# What was done to a phase, oldest first. The one writer of the row: each kind's template (histories/entries/_<kind>) writes only what is
     inside it, so a new kind of event is a new file and no edit here. Holds no order, no count and no token. locals: entries, host (true for the host's view), game %>
 <% if entries.any? %>
   <ul class="event-log" data-event-log>

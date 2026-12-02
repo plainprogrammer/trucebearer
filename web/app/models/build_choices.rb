@@ -1,4 +1,4 @@
-# What a seat can build on one home center, as the picker's one step (spec 046 D9, AC-3.2). The choices are exactly the builds
+# What a seat can build on one home center, as the picker's one step. The choices are exactly the builds
 # RulesEngine.legal_builds gives for that province, each a save of the order's hash form; the model names no gem class. Like
 # OrderChoices, step(draft) says which page the draft leads to, or nil when it names no legal choice.
 class BuildChoices

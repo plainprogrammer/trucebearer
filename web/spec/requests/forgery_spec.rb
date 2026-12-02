@@ -34,24 +34,24 @@ RSpec.describe "Forgery protection", type: :request do
     expect(state).to eq(before)
   end
 
-  it "refuses a new game without a token (AC-11.1)" do
+  it "refuses a new game without a token" do
     post_without_token "/games", passphrase: GameFlow::PASSPHRASE, power: "france"
   end
 
-  it "refuses a code lookup without a token (AC-11.1)" do
+  it "refuses a code lookup without a token" do
     post_without_token "/join", code: game.join_code
   end
 
-  it "refuses taking a power without a token (AC-11.1)" do
+  it "refuses taking a power without a token" do
     post_without_token "/join/#{game.join_code}/seat", power: "france"
   end
 
-  it "refuses closing joining without a token (AC-11.1)" do
+  it "refuses closing joining without a token" do
     post_without_token "/games/#{id}/host/close"
     expect(game.reload.joining_closed_at).to be_nil
   end
 
-  it "refuses reissuing a seat without a token (AC-11.1)" do
+  it "refuses reissuing a seat without a token" do
     post_without_token "/games/#{id}/host/seats/england/reissue"
   end
 
@@ -78,12 +78,12 @@ RSpec.describe "Forgery protection", type: :request do
     expect(game.reload.joining_closed_at).not_to be_nil
   end
 
-  it "refuses saving orders without a token (spec 022 NFR security)" do
+  it "refuses saving orders without a token" do
     hold = JSON.generate({ "format" => 1, "type" => "hold", "power" => "england", "at" => "lon" })
     post_without_token "/games/#{id}/phases/1/orders", verb: :put, orders: { lon: hold }, submit: "1"
   end
 
-  it "refuses a reveal without a token, and the phase stays open (spec 022 NFR security)" do
+  it "refuses a reveal without a token, and the phase stays open" do
     post_without_token "/games/#{id}/host/phases/1/reveal"
     expect(game.current_phase.number).to eq(1)
   end

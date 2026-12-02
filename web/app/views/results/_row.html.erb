@@ -1,5 +1,5 @@
-<%# One outcome (spec 025 D8). locals: row (PhaseResults::Row). The unit has an icon only when it stood there and was this power's; a build has
-    no unit and draws the icon of the type ordered (spec 046 D12). %>
+<%# One outcome. locals: row (PhaseResults::Row). The unit has an icon only when it stood there and was this power's; a build has
+    no unit and draws the icon of the type ordered. %>
 <li class="result-row<%= " result-row--dislodged" if row.dislodged %>" data-power="<%= row.power %>" data-province="<%= row.province %>">
   <% if (icon_type = result_icon_type(row)) %><%= unit_icon(row.power, icon_type, size: 32, decorative: true) %><% end %>
   <span class="result-row__body">

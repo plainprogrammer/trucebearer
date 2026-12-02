@@ -1,5 +1,5 @@
-# What a revealed phase says about civil disorder and the host (spec 048 D1, D2, D6, D8). It is read when a page is drawn, from the stored
-# starting position and result, the seats and who submitted; nothing about absence is stored. PhaseResults stays hash-only (spec 025 FR-1).
+# What a revealed phase says about civil disorder and the host. It is read when a page is drawn, from the stored
+# starting position and result, the seats and who submitted; nothing about absence is stored. PhaseResults stays hash-only.
 class Absence
   # kind is :nobody, :silent or :host; defaults is :held, :disbanded, :builds or :disbands (nil for :host); count is the builds or disbands due.
   Note = Data.define(:power, :kind, :defaults, :count)

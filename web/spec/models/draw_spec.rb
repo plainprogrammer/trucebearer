@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 050 D6 (Phase 1): the draws record's shape, its append-only rule and what it answers about itself.
+# The draws record's shape, its append-only rule and what it answers about itself.
 RSpec.describe Draw do
   let(:game) { Game.start!(host: host_account, power: "england").game }
   let(:phase) { game.phases.find_by(number: 1) }
@@ -10,7 +10,7 @@ RSpec.describe Draw do
     Draw.new({ phase: phase, reopenings_before: 0, discarded: discarded, position: phase.position }.merge(attributes))
   end
 
-  describe "the shape of what the removed phase held (AC-5.4)" do
+  describe "the shape of what the removed phase held" do
     it "accepts the reopening's shape" do
       expect(build).to be_valid
     end
@@ -37,7 +37,7 @@ RSpec.describe Draw do
     end
   end
 
-  describe "append-only (AC-5.4)" do
+  describe "append-only" do
     it "can't be changed or removed, and holds no column for an order, a count of orders or a token" do
       row = build.tap(&:save!)
 
@@ -56,7 +56,7 @@ RSpec.describe Draw do
     end
   end
 
-  describe "what it answers about itself (D4, D6)" do
+  describe "what it answers about itself" do
     it "is a draw, shown to a seat" do
       row = build
 

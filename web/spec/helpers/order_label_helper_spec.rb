@@ -29,14 +29,14 @@ RSpec.describe OrderLabelHelper, type: :helper do
       expect(words(rules_order(:convoy, :england, :nth, from: "lon", to: "nwy"), "nth")).to eq("Convoy London (LON) to Norway (NWY)")
     end
 
-    it "marks only an army's plain move to a province it cannot walk to (AC-1.9)" do
+    it "marks only an army's plain move to a province it cannot walk to" do
       expect(words(move(:england, :lon, :nwy), "lon")).to eq("Move to Norway (NWY), needs a convoy")
       expect(words(move(:england, :lon, :yor), "lon")).to eq("Move to Yorkshire (YOR)")
       expect(words(move(:england, :nth, :nwy), "nth")).to eq("Move to Norway (NWY)") # a fleet
     end
   end
 
-  describe "retreats and the words of a phase's kind (spec 046 D10, D12, D15)" do
+  describe "retreats and the words of a phase's kind" do
     def words(order) = Nokogiri::HTML5.fragment(helper.order_words(order, nil)).text
 
     it "reads a retreat with a coast in words, and a disband" do
@@ -54,7 +54,7 @@ RSpec.describe OrderLabelHelper, type: :helper do
     end
   end
 
-  describe "builds, disbands and the adjustment phase (spec 046 D9, D10, D12, D15)" do
+  describe "builds, disbands and the adjustment phase" do
     def words(order) = Nokogiri::HTML5.fragment(helper.order_words(order, nil)).text
 
     it "reads a build with the type, and a fleet's coast in words, with the right article" do

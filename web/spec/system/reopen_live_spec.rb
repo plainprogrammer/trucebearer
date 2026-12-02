@@ -1,8 +1,8 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 047 AC-3.4 and AC-8.2: the host reopens in one browser and every phone is told in its own, without a reload. The test cable adapter
-# delivers inside this process, so this exercises Turbo and the pages, not Solid Cable's own delivery (as spec 024 and spec 025 did).
+# The host reopens in one browser and every phone is told in its own, without a reload. The test cable adapter
+# delivers inside this process, so this exercises Turbo and the pages, not Solid Cable's own delivery.
 RSpec.describe "Reopening a phase on every phone", type: :system do
   include RulesHelpers
 
@@ -33,7 +33,7 @@ RSpec.describe "Reopening a phase on every phone", type: :system do
     end
   end
 
-  it "moves a seat page, an order screen of the next phase and a picker step to the seat page with the notice (AC-3.4)" do
+  it "moves a seat page, an order screen of the next phase and a picker step to the seat page with the notice" do
     with_viewport(360) do
       visit "/games/#{id}/seat-link?token=#{england.last}"
       visit "/games/#{id}/phases/2/orders"
@@ -66,7 +66,7 @@ RSpec.describe "Reopening a phase on every phone", type: :system do
     end
   end
 
-  it "takes a phone from the results to the notice and back to the results with the change marked, without a reload (AC-8.2)" do
+  it "takes a phone from the results to the notice and back to the results with the change marked, without a reload" do
     with_viewport(360) do
       visit "/games/#{id}/seat-link?token=#{france.last}"
       visit "/games/#{id}"

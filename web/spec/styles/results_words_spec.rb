@@ -1,6 +1,6 @@
 require "spec_helper"
 
-# Spec 025 AC-8.2: the outcome tag is written in one place.
+# The outcome tag is written in one place.
 RSpec.describe "The outcome tag" do
   root = File.expand_path("../..", __dir__)
 

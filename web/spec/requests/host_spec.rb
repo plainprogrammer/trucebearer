@@ -19,7 +19,7 @@ RSpec.describe "The host page and host links", type: :request do
       expect(page.text).not_to include("Anyone who has it controls this game")
       expect(phone.response.body).not_to include("host-link?token=")
       expect(page.at_css(".host-section")).to be_present
-      expect(phone.response.headers["Cache-Control"]).to include("no-store") # always: it can carry a revealed phase's orders (spec 025 D9)
+      expect(phone.response.headers["Cache-Control"]).to include("no-store") # always: it can carry a revealed phase's orders
       expect(game.host_token_digest).to be_nil
     end
   end
@@ -49,7 +49,7 @@ RSpec.describe "The host page and host links", type: :request do
     end
   end
 
-  describe "a bad host link (AC-2.2)" do
+  describe "a bad host link" do
     it "gives the stranger page and no cookie for a wrong, empty or missing token and an unknown game" do
       created = create_game
       id = created.game.public_id
@@ -69,7 +69,7 @@ RSpec.describe "The host page and host links", type: :request do
     end
   end
 
-  describe "who may see the host page (AC-2.3)" do
+  describe "who may see the host page" do
     it "shows the controls to the host" do
       created = create_game
       created.session.get "/games/#{created.game.public_id}/host"
@@ -113,7 +113,7 @@ RSpec.describe "The host page and host links", type: :request do
     end
   end
 
-  describe "a valid cookie is never stripped by a stranger page or a bad link (AC-2.5)" do
+  describe "a valid cookie is never stripped by a stranger page or a bad link" do
     it "keeps a valid legacy host cookie (a claim proof, never a right) after a bad host link and a host page request" do
       legacy = legacy_game
       id = legacy.game.public_id
@@ -152,7 +152,7 @@ RSpec.describe "The host page and host links", type: :request do
     end
   end
 
-  describe "strangers cannot tell a game exists from the host page (AC-5.5)" do
+  describe "strangers cannot tell a game exists from the host page" do
     it "answers alike for a game that exists and one that does not, under every condition" do
       created = create_game
       conditions = stranger_responses(created, suffix: "/host")
@@ -166,7 +166,7 @@ RSpec.describe "The host page and host links", type: :request do
     end
   end
 
-  describe "the QR card (AC-3.1 to 3.3)" do
+  describe "the QR card" do
     it "shows the code, the join code and the join link for the request's own host" do
       created = create_game(host: "play.example.org", https: true)
       code = created.game.join_code
@@ -196,7 +196,7 @@ RSpec.describe "The host page and host links", type: :request do
       expect(ported.session.response.body).not_to include(ApplicationController.helpers.qr_code_svg(plain_url, label))
     end
 
-    it "is inline svg with no image, no drawing script and no request to another host (AC-3.8)" do
+    it "is inline svg with no image, no drawing script and no request to another host" do
       created = create_game
       created.session.get "/games/#{created.game.public_id}/host"
 
@@ -222,7 +222,7 @@ RSpec.describe "The host page and host links", type: :request do
       expect(page.at_css(".join-code")).to be_nil
     end
 
-    it "lists seven powers, the held one linking to its reissue page (AC-7.1)" do
+    it "lists seven powers, the held one linking to its reissue page" do
       created = create_game(power: "england")
       id = created.game.public_id
       created.session.get "/games/#{id}/host"

@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 046 D9, AC-3.2: the one step of a build. Every choice is a build the gem lists for that province.
+# The one step of a build. Every choice is a build the gem lists for that province.
 RSpec.describe BuildChoices do
   include RulesHelpers
 

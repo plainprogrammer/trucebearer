@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 046 Story 2, Story 4, Story 5 for a retreat phase: the order screen, the seat page, the reveal page and the host's step-in.
+# For a retreat phase: the order screen, the seat page, the reveal page and the host's step-in.
 # England's army in LON was dislodged from YOR (WAL is its one way out) and its army in EDI was dislodged from CLY and has no way out.
 RSpec.describe "The pages of a retreat phase", type: :request do
   include RulesHelpers
@@ -32,7 +32,7 @@ RSpec.describe "The pages of a retreat phase", type: :request do
 
   let(:dislodged) { both }
 
-  describe "the order screen (AC-2.1, AC-2.4)" do
+  describe "the order screen" do
     it "makes the unit with an option a row that opens its picker, and says the other will be disbanded" do
       phone.get path
 
@@ -78,7 +78,7 @@ RSpec.describe "The pages of a retreat phase", type: :request do
     end
   end
 
-  describe "a seat with nothing to order (AC-4.1)" do
+  describe "a seat with nothing to order" do
     let(:dislodged) { [ [ :austria, :army, :vie, :boh ] ] }
 
     it "says so on the order screen, with no Submit and no link to a picker" do
@@ -117,7 +117,7 @@ RSpec.describe "The pages of a retreat phase", type: :request do
     end
   end
 
-  describe "the status list (AC-4.4)" do
+  describe "the status list" do
     def states
       page.css("#seat-status .seat-status__row").to_h { |row| [ row["data-power"], row.at_css(".seat-status__state").text.squish ] }
     end
@@ -133,7 +133,7 @@ RSpec.describe "The pages of a retreat phase", type: :request do
     end
   end
 
-  describe "the host's reveal page (AC-5.1, AC-4.6)" do
+  describe "the host's reveal page" do
     def reveal_page
       phone.get "/games/#{id}/host/phases/1/reveal"
       page
@@ -171,7 +171,7 @@ RSpec.describe "The pages of a retreat phase", type: :request do
     end
   end
 
-  describe "the host stepping into a seat (AC-5.2)" do
+  describe "the host stepping into a seat" do
     let(:created) { create_game(power: "germany") } # the host holds Germany
     let(:england_token) { game.take_seat!("england") }
     let(:screen) { "/games/#{id}/host/seats/england/phases/1/orders" }

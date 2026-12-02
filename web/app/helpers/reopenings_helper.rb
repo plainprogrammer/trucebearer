@@ -1,4 +1,4 @@
-# The words of the reopening's confirmation (spec 047 D4): what the phase that will be removed holds, as a sentence. A total over all seats; it
+# The words of the reopening's confirmation: what the phase that will be removed holds, as a sentence. A total over all seats; it
 # never names an order, a province or a seat.
 module ReopeningsHelper
   def reopen_count_sentence(preview)

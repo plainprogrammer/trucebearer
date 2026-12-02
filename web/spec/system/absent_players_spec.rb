@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 048 AC-6.7: the screens of absent players at 360 pixels, in a real browser, with no sideways scroll and a tap target of at least 44
+# The screens of absent players at 360 pixels, in a real browser, with no sideways scroll and a tap target of at least 44
 # pixels; and one example (tagged media: true, so it runs only with MEDIA=1) that captures the three flows for the pull request.
 #
 # The game: England is the host, France takes a seat, joining is closed, and the host steps into Turkey, a power nobody holds. Austria,
@@ -39,7 +39,7 @@ RSpec.describe "Absent players at phone width", type: :system do
     visit "/games/#{id}/seat-link?token=#{started.seat_token}"
   end
 
-  it "lays out the host page, the status list, the step-in screens, the reveal screen and the results (AC-6.7)" do
+  it "lays out the host page, the status list, the step-in screens, the reveal screen and the results" do
     with_viewport(360) do
       host_phone_signs_in
 

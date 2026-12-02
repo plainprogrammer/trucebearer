@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# Spec 025 Story 3: two real browsers at 360 pixels. The test cable adapter delivers inside this process, so a message sent by the
+# Two real browsers at 360 pixels. The test cable adapter delivers inside this process, so a message sent by the
 # revealing session's request reaches the other sessions' open pages. It exercises Turbo and the pages, not Solid Cable's own delivery.
 RSpec.describe "Revealing results to every phone", type: :system do
   include ResultsFixtures
@@ -47,7 +47,7 @@ RSpec.describe "Revealing results to every phone", type: :system do
     end
   end
 
-  it "moves a second phone, an order screen, a picker step and the host's other tab when the host reveals (AC-3.1, AC-3.2)" do
+  it "moves a second phone, an order screen, a picker step and the host's other tab when the host reveals" do
     with_viewport(360) do
       visit "/games/#{id}/seat-link?token=#{england.last}"
       visit "/games/#{id}/phases/1/orders"
@@ -93,7 +93,7 @@ RSpec.describe "Revealing results to every phone", type: :system do
     end
   end
 
-  it "still measures the refusal page a stale write meets, at 360 pixels (spec 022 AC-6.1)" do
+  it "still measures the refusal page a stale write meets, at 360 pixels" do
     allow_any_instance_of(Game).to receive(:broadcast_results_refresh) # so the open order screen stays put and its stale write is sent
     with_viewport(360) do
       visit "/games/#{id}/seat-link?token=#{france.last}"
@@ -106,7 +106,7 @@ RSpec.describe "Revealing results to every phone", type: :system do
     end
   end
 
-  it "keeps the revealing browser's banner and shows the host the reading view (AC-3.3, AC-2.1)" do
+  it "keeps the revealing browser's banner and shows the host the reading view" do
     with_viewport(360) do
       sign_in_as_host(started)
       visit "/games/#{id}/host"
@@ -134,7 +134,7 @@ RSpec.describe "Revealing results to every phone", type: :system do
     end
   end
 
-  it "writes 360-pixel screenshots of a reveal with a mix of outcomes and a dislodged row, only when SCREENSHOTS is set (AC-8.4)" do
+  it "writes 360-pixel screenshots of a reveal with a mix of outcomes and a dislodged row, only when SCREENSHOTS is set" do
     other = Game.start!(host: make_account(email: unique_email), power: "england") # its own host: the browser signs in as that account
     hold = ->(power, at) { { "format" => 1, "type" => "hold", "power" => power, "at" => at } }
     mover = ->(power, at, to) { { "format" => 1, "type" => "move", "power" => power, "at" => at, "destination" => { "province" => to, "coast" => nil } } }
@@ -161,7 +161,7 @@ RSpec.describe "Revealing results to every phone", type: :system do
   end
 end
 
-# Spec 046 Stories 1 and 2 in a browser: a retreat phase played on a phone, from the picker to the next phase. The host's own phone is a
+# In a browser: a retreat phase played on a phone, from the picker to the next phase. The host's own phone is a
 # second session, as in the examples above, and the engine adjudicates for real, so nothing here is made up in the results.
 RSpec.describe "Playing a retreat phase on a phone", type: :system do
   include ResultsFixtures
@@ -177,7 +177,7 @@ RSpec.describe "Playing a retreat phase on a phone", type: :system do
     expect(small).to be_empty, "#{label}: controls under 44 by 44: #{small.join(', ')}"
   end
 
-  it "retreats a dislodged army, reveals, shows the retreat in the results and opens the next phase (AC-1.1, AC-2.1, AC-2.2, AC-6.1)" do
+  it "retreats a dislodged army, reveals, shows the retreat in the results and opens the next phase" do
     started = Game.start!(host: host_account, power: "england")
     game = started.game
     id = game.public_id

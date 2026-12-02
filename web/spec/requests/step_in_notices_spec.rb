@@ -18,7 +18,7 @@ RSpec.describe "Step-in notices and history", type: :request do
 
   def phone_for(token) = open_session.tap { |phone| phone.get "/games/#{id}/seat-link", params: { token: token } }
 
-  # The step-ins are made at a later time than the seats' held_since, as they always are for a held seat (spec 048 AC-4.15).
+  # The step-ins are made at a later time than the seats' held_since, as they always are for a held seat.
   # Some examples travel in time, so the host's session row is made as new as the request first (it lasts 30 days from its last use).
   def confirm(power = "france", number = 1)
     created.account.sessions.update_all(last_seen_at: Time.current)
@@ -27,7 +27,7 @@ RSpec.describe "Step-in notices and history", type: :request do
 
   def notice(session) = page(session).css(".banner--warning").map { |banner| banner.text.squish }.grep(/The host entered/)
 
-  it "shows France one banner with the time on its seat page and order screen (AC-6.1, AC-6.2)" do
+  it "shows France one banner with the time on its seat page and order screen" do
     travel_to(Time.utc(2030, 11, 26, 20, 42)) { confirm }
     phone = phone_for(france_and_token.last)
 
@@ -38,7 +38,7 @@ RSpec.describe "Step-in notices and history", type: :request do
     end
   end
 
-  it "lists every time in the one banner (AC-6.1)" do
+  it "lists every time in the one banner" do
     travel_to(Time.utc(2030, 11, 26, 20, 42)) { confirm }
     travel_to(Time.utc(2030, 11, 26, 21, 5)) { confirm }
     phone = phone_for(france_and_token.last)
@@ -47,7 +47,7 @@ RSpec.describe "Step-in notices and history", type: :request do
     expect(notice(phone)).to eq([ "Warning: The host entered your orders at 8:42 PM UTC, 9:05 PM UTC." ])
   end
 
-  it "shows it to no one else, not even the stepped-in host on France's own screen (AC-6.3)" do
+  it "shows it to no one else, not even the stepped-in host on France's own screen" do
     confirm
     host.get "/games/#{id}/host/seats/france/phases/1/orders"
     expect(notice(host)).to be_empty
@@ -63,7 +63,7 @@ RSpec.describe "Step-in notices and history", type: :request do
     expect(notice(host)).to be_empty
   end
 
-  it "tells France in the new link's seat page after a reissue and a step-in (AC-7.2)" do
+  it "tells France in the new link's seat page after a reissue and a step-in" do
     host.post "/games/#{id}/host/seats/france/reissue"
     host.follow_redirect!
     link = page.at_css(".qr-card__link").text.delete_prefix("http://www.example.com")
@@ -76,7 +76,7 @@ RSpec.describe "Step-in notices and history", type: :request do
     expect(notice(phone).size).to eq(1)
   end
 
-  it "keeps the history on the history page, and drops the notice in the next phase (AC-6.4, spec 050 AC-1.7)" do
+  it "keeps the history on the history page, and drops the notice in the next phase" do
     travel_to(Time.utc(2030, 11, 26, 20, 42)) { confirm }
     travel_to(Time.utc(2030, 11, 26, 20, 43)) { game.current_phase.reveal! }
     phone = phone_for(france_and_token.last)
@@ -89,7 +89,7 @@ RSpec.describe "Step-in notices and history", type: :request do
     expect(page.at_css("[data-event-log] .power-badge").text).to eq("France")
   end
 
-  it "says so when there are none, and lists several oldest first (AC-6.4)" do
+  it "says so when there are none, and lists several oldest first" do
     host.get "/games/#{id}/history"
     expect(page.at_css("[data-history]").text).to include("No phase has been revealed yet.")
 
@@ -99,7 +99,7 @@ RSpec.describe "Step-in notices and history", type: :request do
     expect(page.css("[data-open-block] [data-event-log] .power-badge").map(&:text)).to eq([ "England", "France" ]) # the open phase's block, for the host
   end
 
-  it "shows no order, count or submitted state in the history, and the host page stays free of them (AC-6.6)" do
+  it "shows no order, count or submitted state in the history, and the host page stays free of them" do
     england_and_token.first.save_orders!(game.current_phase, { "lon" => json_of(rules_order(:hold, :england, :lon)) }, submit: true)
     confirm("england")
     host.get "/games/#{id}/history"

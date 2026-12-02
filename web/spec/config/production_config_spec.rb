@@ -34,7 +34,7 @@ RSpec.describe "The production configuration" do
   end
 
   # Rails writes the bind values of SQL to the log at the debug level, through a filter a model's filter_attributes does not
-  # reach, so a saved order's text can appear in a debug log. The default of info keeps it out (spec 022 FR-9, known limit).
+  # reach, so a saved order's text can appear in a debug log. The default of info keeps it out (docs/behavior/orders.md, "Entering orders").
   it "logs at info unless told otherwise, so orders stay out of the SQL log" do
     expect(live_lines).to match(/^\s*config\.log_level = ENV\.fetch\("RAILS_LOG_LEVEL", "info"\)\s*$/)
   end

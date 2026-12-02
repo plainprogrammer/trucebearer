@@ -14,7 +14,7 @@ RSpec.describe Phase do
     phase.update_columns(adjudication: adjudication, revealed_at: Time.current)
   end
 
-  describe "a new game (AC-1.1)" do
+  describe "a new game" do
     it "has exactly one open phase with the starting position" do
       expect(game.phases.count).to eq(1)
       phase = game.current_phase
@@ -25,7 +25,7 @@ RSpec.describe Phase do
     end
   end
 
-  describe "what the database refuses (AC-1.3)" do
+  describe "what the database refuses" do
     it "refuses a second open phase for a game" do
       expect { game.phases.create!(number: 2, position: RulesEngine.starting_position) }.to raise_error(ActiveRecord::RecordNotUnique)
     end
@@ -45,7 +45,7 @@ RSpec.describe Phase do
     end
   end
 
-  describe "the current phase and the history (AC-1.4)" do
+  describe "the current phase and the history" do
     it "lists revealed phases oldest first and returns the open phase that follows" do
       first = game.current_phase
       reveal_directly(first)
@@ -58,7 +58,7 @@ RSpec.describe Phase do
     end
   end
 
-  describe "#pending (AC-4.1, AC-4.13)" do
+  describe "#pending" do
     it "names every power, and says which have a seat" do
       pending = game.current_phase.pending
 
@@ -76,7 +76,7 @@ RSpec.describe Phase do
     end
   end
 
-  describe "#pending, held and stepped in (spec 048 D5)" do
+  describe "#pending, held and stepped in" do
     let(:phase) { game.current_phase }
 
     it "reads an unheld seat as not seated, and says whether the host stepped into the power in this phase" do
@@ -103,7 +103,7 @@ RSpec.describe Phase do
     end
   end
 
-  describe "#pending with a retreat phase (spec 046 D7)" do
+  describe "#pending with a retreat phase" do
     it "leaves out the powers with nothing to order" do
       phase = game.current_phase
       phase.update_columns(position: rules_position(units: [ [ :germany, :army, :par ] ], phase: "retreat", dislodged: [ [ :england, :army, :lon, :nth ] ]))

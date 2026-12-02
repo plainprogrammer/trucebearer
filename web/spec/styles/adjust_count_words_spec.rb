@@ -1,6 +1,6 @@
 require "spec_helper"
 
-# Spec 046 D14: the adjustment count is written in one place, as the outcome tag is (spec 025 AC-8.2).
+# The adjustment count is written in one place, as the outcome tag is.
 RSpec.describe "The adjustment count" do
   root = File.expand_path("../..", __dir__)
 

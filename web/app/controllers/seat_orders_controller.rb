@@ -1,10 +1,10 @@
-# A seat's own orders for one phase: the order screen (spec 023) and the endpoint behind every pick (spec 022 FR-2). The
-# endpoint, its partial-update meaning and its refusals are unchanged; the screen replaced spec 022's plain form.
+# A seat's own orders for one phase: the order screen (spec 023) and the endpoint behind every pick. The
+# endpoint, its partial-update meaning and its refusals are unchanged.
 class SeatOrdersController < ApplicationController
   include OrderScreen
   before_action :require_seat
   before_action :find_phase_or_stranger
-  # A page or a redirect about a seat's own orders is never cached (AC-7.6). It runs after require_seat, so a stranger
+  # A page or a redirect about a seat's own orders is never cached (docs/behavior/secrecy.md, "No-store pages"). It runs after require_seat, so a stranger
   # page carries no such header, which is right: it has nothing to cache.
   before_action :own_orders_headers
 
@@ -25,7 +25,7 @@ class SeatOrdersController < ApplicationController
     redirect_to orders_path_for(@phase.number), status: :see_other
   rescue Seat::Refusal => error
     refuse(error.message)
-  rescue Phase::Gone # a reopening removed the phase under this save (spec 047 D10)
+  rescue Phase::Gone # a reopening removed the phase under this save
     @taken_back = true
     render_revealed
   rescue Phase::Revealed
@@ -37,7 +37,7 @@ class SeatOrdersController < ApplicationController
 
   private
 
-  # nil when `orders` is present and is not a hash of text (AC-2.5); {} when it is absent (a submit alone, FR-2).
+  # nil when `orders` is present and is not a hash of text; {} when it is absent (a submit alone).
   def order_entries
     raw = params[:orders]
     return {} if raw.nil?

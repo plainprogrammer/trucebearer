@@ -4,7 +4,7 @@ require_relative "../support/stylesheets"
 RSpec.describe "Style guide", type: :request do
   components = %w[button link list field choice power-badge heading-text unit-icon supply-center-icon mono-text
                 join-code qr-card power-tile host-section callout phase-header banner confirm adjust-count unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer board-check drift-flag notice-page glyph changed-marker timeline event-log sc-table empty-state app-frame]
-  # The documented pairs other than the power pairs (spec FR-3).
+  # The documented pairs other than the power pairs.
   non_power_pair_count = Contrast::DOCUMENTED_PAIRS.size
 
   def flag = Rails.configuration.x.styleguide
@@ -21,7 +21,7 @@ RSpec.describe "Style guide", type: :request do
 
     let(:page) { Nokogiri::HTML5(response.body) }
 
-    it "responds with 200 and one section for each component (AC-5.1)" do
+    it "responds with 200 and one section for each component" do
       expect(response).to have_http_status(:ok)
       expect(page.css("section[data-component]").map { |s| s["data-component"] }).to match_array(components)
     end
@@ -46,7 +46,7 @@ RSpec.describe "Style guide", type: :request do
       expect(section.css("ul.seat-status")).to be_empty # the three components are not drawn again here
       expect(page.css("[id]").map { |node| node["id"] }.tally.values.max).to eq(1)
       expect(page.css("section[data-component=banner] .banner svg.glyph").size).to eq(3)
-      expect(page.css("section[data-component=seat-status] .seat-status__state svg.glyph").size).to eq(33) # three lists of seven, five of the fourth ("Nothing to do" has none), then seven of the fifth (spec 048)
+      expect(page.css("section[data-component=seat-status] .seat-status__state svg.glyph").size).to eq(33) # three lists of seven, five of the fourth ("Nothing to do" has none), then seven of the fifth
       expect(page.css("section[data-component=results] .outcome-tag svg.glyph")).not_to be_empty
     end
 
@@ -119,7 +119,7 @@ RSpec.describe "Style guide", type: :request do
       expect(page.css("footer.app-footer").size).to eq(1) # the layout's own; the sample is a div
     end
 
-    it "shows static variants: each button variant, disabled, invalid, a disabled choice (AC-5.1)" do
+    it "shows static variants: each button variant, disabled, invalid, a disabled choice" do
       expect(page.css(".button").size).to be >= 8
       expect(page.css(".button--secondary, .button--danger").size).to be >= 4
       expect(page.css(".button[disabled], .button[aria-disabled=true]").size).to be >= 2
@@ -128,26 +128,26 @@ RSpec.describe "Style guide", type: :request do
       expect(page.css(".choice--disabled input[disabled]").size).to be >= 1
     end
 
-    it "ties every error to its control (AC-2.7)" do
+    it "ties every error to its control" do
       page.css(".control[aria-invalid=true]").each do |control|
         described = control["aria-describedby"].to_s.split
         expect(described.any? { |id| page.at_css("##{id}.field__error") }).to be(true)
       end
     end
 
-    it "shows each color token other than the power tokens as a labelled swatch (AC-5.4)" do
+    it "shows each color token other than the power tokens as a labelled swatch" do
       expected = Stylesheets.color_tokens.keys.reject { |n| n.match?(/\A--color-power-/) }
       shown = page.css(".sg-swatch__name").map(&:text)
       expect(shown).to match_array(expected)
     end
 
-    it "shows each non-power pair as a sample with its token names and minimum (AC-5.4)" do
+    it "shows each non-power pair as a sample with its token names and minimum" do
       samples = page.css(".sg-sample")
       expect(samples.size).to eq(non_power_pair_count)
       expect(samples.map { |s| s.at_css(".sg-sample__meta").text }).to all(match(/\S+ on \S+ \(min \d(\.\d)?\)/))
     end
 
-    it "shows exactly the documented pairs, and every class it uses exists (AC-5.4)" do
+    it "shows exactly the documented pairs, and every class it uses exists" do
       shown = StyleguideHelper::PAIRS.map { |fg, bg, min| [ fg, bg, min.to_f ] }
       expect(shown).to eq(Contrast::DOCUMENTED_PAIRS)
       css = File.read(File.join(Stylesheets::DIR, "styleguide.css"))
@@ -156,12 +156,12 @@ RSpec.describe "Style guide", type: :request do
       expect(missing).to be_empty, "styleguide.css lacks: #{missing.join(', ')}"
     end
 
-    it "shows the type scale and the spacing scale (AC-5.4)" do
+    it "shows the type scale and the spacing scale" do
       expect(page.css(".sg-type-step").size).to eq(5)
       expect(page.css(".sg-space-step").size).to eq(8)
     end
 
-    it "shows seven power badges, each with its name and token name beside it (AC-4.5)" do
+    it "shows seven power badges, each with its name and token name beside it" do
       badges = page.css("section[data-component=power-badge] .power-badge")
       expect(badges.map(&:text)).to match_array(%w[Austria England France Germany Italy Russia Turkey])
       expect(page.css(".sg-power__token").map(&:text)).to match_array(
@@ -169,7 +169,7 @@ RSpec.describe "Style guide", type: :request do
       )
     end
 
-    it "shows every power's army and fleet at 20, 32 and 48 pixels, one row on ice-pale (AC-7.10, 4.5)" do
+    it "shows every power's army and fleet at 20, 32 and 48 pixels, one row on ice-pale" do
       icons = page.css(".sg-units .unit-icon")
       expect(icons.size).to eq(42)
       expect(icons.map { |i| [ i["width"], i["class"][/unit-icon--(\w+)/, 1] ] }.tally.values.uniq).to eq([ 2 ])
@@ -184,7 +184,7 @@ RSpec.describe "Style guide", type: :request do
       end
     end
 
-    it "shows the join code, two QR cards and the host section on their own (AC-9.1)" do
+    it "shows the join code, two QR cards and the host section on their own" do
       expect(page.css("section[data-component=join-code] .join-code.mono").map { |e| e.text.strip }).to eq([ "ACD EFG" ])
       cards = page.css("section[data-component=qr-card] .qr-card")
       expect(cards.size).to eq(2)
@@ -195,7 +195,7 @@ RSpec.describe "Style guide", type: :request do
       expect(host.first.css(".button, a").size).to be >= 4
     end
 
-    it "shows results: a player group, a reading group with a dislodged row, a retreat and adjustment group, and every tag, and no practice note (spec 025 AC-8.1, spec 029 AC-3.4, spec 046 AC-8.1)" do
+    it "shows results: a player group, a reading group with a dislodged row, a retreat and adjustment group, and every tag, and no practice note (spec 029 AC-3.4)" do
       section = page.at_css("section[data-component=results]")
 
       expect(section.css(".result-group").size).to eq(3)
@@ -207,7 +207,7 @@ RSpec.describe "Style guide", type: :request do
       expect(section.at_css(".practice-note")).to be_nil
     end
 
-    it "shows the absence note at the head of a result group, through its partial (spec 048 D6, #83)" do
+    it "shows the absence note at the head of a result group, through its partial (#83)" do
       notes = page.css("section[data-component=results] .result-group > .absence-note")
 
       expect(notes.size).to eq(1)
@@ -215,7 +215,7 @@ RSpec.describe "Style guide", type: :request do
       expect(notes.first.text.squish).to be_present
     end
 
-    it "shows a bounced retreat with its note, a build and an implied disband in the results (spec 046 AC-8.1)" do
+    it "shows a bounced retreat with its note, a build and an implied disband in the results" do
       rows = page.css("section[data-component=results] .result-group[data-power=russia] .result-row")
       shown = rows.map { |row| [ row.at_css(".result-row__unit").text.squish, row.at_css(".result-row__order").text.squish, row.at_css(".result-row__note")&.text ] }
 
@@ -228,7 +228,7 @@ RSpec.describe "Style guide", type: :request do
       expect(rows[1].at_css(".unit-icon")).to be_present # a build has no unit yet, so it draws the type that was ordered
     end
 
-    it "shows the changed marker as a section sentence and as a row word, through its partial, and the confirmation's count sentence (spec 047 AC-9.1)" do
+    it "shows the changed marker as a section sentence and as a row word, through its partial, and the confirmation's count sentence" do
       section = page.at_css("section[data-component=changed-marker]")
 
       expect(section.css(".changed-marker").map { |marker| marker.text.squish }).to eq([
@@ -237,7 +237,7 @@ RSpec.describe "Style guide", type: :request do
       expect(section.text).to include("It holds 3 saved orders, 1 step-in and 2 board changes.")
     end
 
-    it "shows the timeline: newest phase first, each a link row with its own event log under it, through the partials that own them (spec 050 AC-9.1)" do
+    it "shows the timeline: newest phase first, each a link row with its own event log under it, through the partials that own them" do
       timeline = page.at_css("section[data-component=timeline] ol.timeline")
 
       expect(timeline.css("> li > a.list__row").map { |link| link.text.squish }).to eq([
@@ -248,7 +248,7 @@ RSpec.describe "Style guide", type: :request do
       expect(page.css("section[data-component=timeline] ol.timeline.list")).to be_empty # the timeline has its own class, not the list's
     end
 
-    it "shows the event log with its kinds, a power badge or none, and a nested host-only list that only the host's view draws (spec 050 AC-9.1)" do
+    it "shows the event log with its kinds, a power badge or none, and a nested host-only list that only the host's view draws" do
       section = page.at_css("section[data-component=event-log]")
       logs = section.css("ul.event-log")
 
@@ -264,7 +264,7 @@ RSpec.describe "Style guide", type: :request do
       expect(section.css("ul.event-log ul.event-log")).to be_empty
     end
 
-    it "shows the standings table with a caption, three columns and an Out row (spec 050 AC-9.1)" do
+    it "shows the standings table with a caption, three columns and an Out row" do
       table = page.at_css("section[data-component=sc-table] table.sc-table")
 
       expect(table.at_css("caption").text.squish).to eq("Final standings")
@@ -274,7 +274,7 @@ RSpec.describe "Style guide", type: :request do
       expect(table.css("tbody tr").last.css("th, td").map { |cell| cell.text.squish }).to eq([ "Turkey", "Out" ])
     end
 
-    it "draws the timeline, the event log and the standings only through their partials: no other file writes their classes (spec 050 AC-9.1)" do
+    it "draws the timeline, the event log and the standings only through their partials: no other file writes their classes" do
       root = Rails.root
       files = Dir.glob(root.join("app/**/*")).select { |path| File.file?(path) && !path.match?(/\.(png|svg|woff2?|ico|enc)\z/) }
       writers = lambda do |name|
@@ -318,14 +318,14 @@ RSpec.describe "Style guide", type: :request do
       end
     end
 
-    it "shows the adjustment count as Build 2 and Disband 1, through its partial (spec 046 AC-8.1)" do
+    it "shows the adjustment count as Build 2 and Disband 1, through its partial" do
       counts = page.css("section[data-component=adjust-count] .adjust-count")
 
       expect(counts.map { |count| count.at_css(".adjust-count__kind").text }).to eq([ "Build 2", "Disband 1" ])
       expect(counts.map { |count| count.at_css(".adjust-count__chosen").text }).to eq([ "1 chosen", "0 chosen" ])
     end
 
-    it "shows the unit row for a hold, a retreat that disbands, a build and a disband (spec 046 AC-8.1)" do
+    it "shows the unit row for a hold, a retreat that disbands, a build and a disband" do
       rows = page.css("section[data-component=unit-row] .unit-row").map do |row|
         [ row.at_css(".unit-row__unit").text.squish, row.at_css(".unit-row__order").text.squish ]
       end
@@ -340,7 +340,7 @@ RSpec.describe "Style guide", type: :request do
       expect(page.css("section[data-component=unit-row] .unit-row").size).to eq(6)
     end
 
-    it "shows the picker for a move step, a retreat step and a build step (spec 046 AC-8.1)" do
+    it "shows the picker for a move step, a retreat step and a build step" do
       steps = page.css("section[data-component=picker] .picker__draft")
       lists = page.css("section[data-component=picker] ul.list")
 
@@ -353,7 +353,7 @@ RSpec.describe "Style guide", type: :request do
       expect(lists[2].css(".picker__choice").map { |choice| choice.text.squish }).to eq([ "Army", "Fleet, north coast", "Fleet, south coast" ])
     end
 
-    it "shows the seat status with all submitted, none submitted, a mix, a list with nothing to do and a list with absent powers, each with an id of its own (spec 024 AC-8.1, spec 046 AC-8.1, spec 048 AC-6.1)" do
+    it "shows the seat status with all submitted, none submitted, a mix, a list with nothing to do and a list with absent powers, each with an id of its own (spec 024 AC-8.1)" do
       section = page.at_css("section[data-component=seat-status]")
       lists = section.css("ul.seat-status")
       states = lists.map { |list| list.css(".seat-status__state").map(&:text).uniq.sort }
@@ -366,7 +366,7 @@ RSpec.describe "Style guide", type: :request do
       expect(section.css("#sg-seat-status-idle .seat-status__state").select { |state| state.text == "Nothing to do" }.map { |state| state.css("svg") }).to all(be_empty)
     end
 
-    it "shows an Absent row with its glyph before the word and the class of the state, and no other row with either (spec 048 AC-6.1, D10)" do
+    it "shows an Absent row with its glyph before the word and the class of the state, and no other row with either" do
       list = page.at_css("section[data-component=seat-status] #sg-seat-status-absent")
       absent = list.css(".seat-status__state").select { |state| state.text == "Absent" }
 
@@ -380,7 +380,7 @@ RSpec.describe "Style guide", type: :request do
       expect(page.css("svg.glyph--absent").map { |svg| svg.parent["class"] }.uniq).to include("seat-status__state seat-status__absent")
     end
 
-    it "shows open power tiles as buttons and taken ones as plain text, each with a power name (AC-9.3)" do
+    it "shows open power tiles as buttons and taken ones as plain text, each with a power name" do
       names = %w[Austria England France Germany Italy Russia Turkey]
       section = page.at_css("section[data-component=power-tile]")
       open = section.css("button.power-tile")
@@ -394,7 +394,7 @@ RSpec.describe "Style guide", type: :request do
       expect(open.map { |t| t.text }).to all(satisfy { |text| names.any? { |n| text.include?(n) } && !text.include?("Taken") })
     end
 
-    it "shows each owner and the unowned look, named beside each (AC-7.10)" do
+    it "shows each owner and the unowned look, named beside each" do
       expect(page.css(".sg-supply .supply-center-icon").map { |i| i["class"][/--(\w+)\z/, 1] })
         .to match_array(%w[austria england france germany italy russia turkey unowned])
       expect(page.css(".sg-supply__name").map(&:text)).to match_array(%w[Austria England France Germany Italy Russia Turkey Unowned])
@@ -420,7 +420,7 @@ RSpec.describe "Style guide", type: :request do
     end
   end
 
-  describe "where it is not available (AC-5.2)" do
+  describe "where it is not available" do
     it "responds with 404 when the flag is off, as in production" do
       Rails.configuration.x.styleguide = false
       get "/styleguide"

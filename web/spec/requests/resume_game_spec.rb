@@ -11,7 +11,7 @@ RSpec.describe "Resuming a game", type: :request do
 
   def cards(phone) = Nokogiri::HTML5(phone.response.body).css("a.game-card")
 
-  it "leads England's phone to the game's current phase and shows a phone with no cookie no game (AC-1.1)" do
+  it "leads England's phone to the game's current phase and shows a phone with no cookie no game" do
     england_phone.get "/"
 
     expect(england_phone.response).to have_http_status(:ok)
@@ -34,7 +34,7 @@ RSpec.describe "Resuming a game", type: :request do
 
   def card_text(phone, index = 0) = cards(phone)[index].text.squish
 
-  it "sends no-store and sets or deletes no game cookie (AC-1.6)" do
+  it "sends no-store and sets or deletes no game cookie" do
     england_phone.get "/"
     expect(england_phone.response.headers["Cache-Control"]).to include("no-store")
     expect(cookie_lines(england_phone.response).grep(/\A(?:host|seat|step_in)_/)).to be_empty
@@ -45,7 +45,7 @@ RSpec.describe "Resuming a game", type: :request do
     expect(cookie_lines(nobody.response).grep(/\A(?:host|seat|step_in)_/)).to be_empty
   end
 
-  it "keeps the intro, then the cards, then the two buttons (AC-1.5)" do
+  it "keeps the intro, then the cards, then the two buttons" do
     england_phone.get "/"
     main = Nokogiri::HTML5(england_phone.response.body).at_css("main")
 
@@ -57,7 +57,7 @@ RSpec.describe "Resuming a game", type: :request do
     expect(main.at_css("h2").text).to eq("Your games")
   end
 
-  it "shows the new open phase after a reveal, with the same link (AC-1.3)" do
+  it "shows the new open phase after a reveal, with the same link" do
     england_phone.get "/"
     before = card_text(england_phone)
     game.current_phase.reveal!
@@ -68,7 +68,7 @@ RSpec.describe "Resuming a game", type: :request do
     expect(card_text(england_phone)).to include(game.reload.current_phase.title)
   end
 
-  it "lists two games newest first, each with its own phase and power (AC-1.4)" do
+  it "lists two games newest first, each with its own phase and power" do
     older = started
     older.game.update_columns(created_at: 3.days.ago)
     newer = Game.start!(host: host_account, power: "france")
@@ -83,7 +83,7 @@ RSpec.describe "Resuming a game", type: :request do
     expect(card_text(phone, 1)).to include("England")
   end
 
-  describe "the host (D3, AC-2.1 to AC-2.5)" do
+  describe "the host" do
     # A phone signed in as the host account ("host") and holding the seats a seat link gives ("seat-link", token), in the order given.
     def holder(*links)
       open_session.tap do |phone|
@@ -97,7 +97,7 @@ RSpec.describe "Resuming a game", type: :request do
       end
     end
 
-    it "links a host with its own seat to the seat page, with the badge and the words (AC-2.1)" do
+    it "links a host with its own seat to the seat page, with the badge and the words" do
       phone = holder([ "host" ], [ "seat-link", started.seat_token ])
       phone.get "/"
 
@@ -105,7 +105,7 @@ RSpec.describe "Resuming a game", type: :request do
       expect(card_text(phone)).to include("England").and include("You host this game")
     end
 
-    it "links a signed-in host that holds no seat cookie of the game to the host page, with the words and no badge (AC-2.2)" do
+    it "links a signed-in host that holds no seat cookie of the game to the host page, with the words and no badge" do
       phone = holder([ "host" ])
       phone.get "/"
 
@@ -114,7 +114,7 @@ RSpec.describe "Resuming a game", type: :request do
       expect(card_text(phone)).to include("You host this game")
     end
 
-    it "treats a foreign seat cookie as no seat and deletes nothing (AC-2.3)" do
+    it "treats a foreign seat cookie as no seat and deletes nothing" do
       _france, token = game.take_seat!("france")
       phone = holder([ "seat-link", token ], [ "host" ])
       phone.get "/"
@@ -125,7 +125,7 @@ RSpec.describe "Resuming a game", type: :request do
       expect(phone.cookies["seat_#{id}"]).to be_present
     end
 
-    it "does not call the holder of the host's own seat the host when the account is not signed in (AC-2.4)" do
+    it "does not call the holder of the host's own seat the host when the account is not signed in" do
       phone = holder([ "seat-link", started.seat_token ])
       phone.get "/"
 
@@ -133,7 +133,7 @@ RSpec.describe "Resuming a game", type: :request do
       expect(card_text(phone)).not_to include("You host this game")
     end
 
-    it "gives each game its own card by the table (AC-2.5)" do
+    it "gives each game its own card by the table" do
       other = Game.start!(host: make_account(email: unique_email), power: "france") # another host's game
       phone = holder([ "host" ], [ "seat-link", started.seat_token ])
       phone.get "/games/#{other.game.public_id}/seat-link", params: { token: other.seat_token }
@@ -146,12 +146,12 @@ RSpec.describe "Resuming a game", type: :request do
     end
   end
 
-  describe "the lost-seat line (D6)" do
+  describe "the lost-seat line" do
     let(:line) { "Lost your seat? Ask the host for a new QR code." }
 
     def occurrences(phone) = phone.response.body.scan(line).size
 
-    it "is on the home page once, below the buttons, for everyone (AC-4.1, AC-4.4)" do
+    it "is on the home page once, below the buttons, for everyone" do
       [ open_session, england_phone ].each do |phone|
         phone.get "/"
         main = Nokogiri::HTML5(phone.response.body).at_css("main")
@@ -161,7 +161,7 @@ RSpec.describe "Resuming a game", type: :request do
       end
     end
 
-    it "is on the stranger page once, and the stranger responses stay identical (AC-4.2)" do
+    it "is on the stranger page once, and the stranger responses stay identical" do
       phone = open_session
       phone.get "/games/#{id}"
       expect(phone.response).to have_http_status(:not_found)
@@ -185,7 +185,7 @@ RSpec.describe "Resuming a game", type: :request do
       end
     end
 
-    it "gives a reissued seat back to its replacement phone and not to the old one (AC-4.3)" do
+    it "gives a reissued seat back to its replacement phone and not to the old one" do
       old_phone = england_phone
       token = game.reissue_seat!(game.seat_for(started.seat_token))
       new_phone = open_session
@@ -202,7 +202,7 @@ RSpec.describe "Resuming a game", type: :request do
   end
 
   describe "the old host link (D5; spec 043 D4 check 1)" do
-    it "sends the host account to the host page, with no cookie set (AC-5.1)" do
+    it "sends the host account to the host page, with no cookie set" do
       phone = sign_in_session(game.host_account).first
       phone.get "/games/#{id}/host-link", params: { token: Token.generate }
 
@@ -211,7 +211,7 @@ RSpec.describe "Resuming a game", type: :request do
       expect(cookie_lines(phone.response).grep(/\A(?:host|seat)_/)).to be_empty
     end
 
-    it "sends the host account that holds the host's own seat to the seat page, which has the host controls (AC-5.2)" do
+    it "sends the host account that holds the host's own seat to the seat page, which has the host controls" do
       phone = open_session
       phone.get "/games/#{id}/seat-link", params: { token: started.seat_token }
       sign_in_session(game.host_account, session: phone)
@@ -222,7 +222,7 @@ RSpec.describe "Resuming a game", type: :request do
       expect(Nokogiri::HTML5(phone.response.body).at_css("a[href='/games/#{id}/host']").text).to eq("Host controls")
     end
 
-    it "sends the host account that holds another seat to the host page (AC-5.3)" do
+    it "sends the host account that holds another seat to the host page" do
       _france, token = game.take_seat!("france")
       phone = open_session
       phone.get "/games/#{id}/seat-link", params: { token: token }
@@ -232,7 +232,7 @@ RSpec.describe "Resuming a game", type: :request do
       expect(phone.response.location).to eq("http://www.example.com/games/#{id}/host")
     end
 
-    it "leaves a wrong token as the stranger page for a browser that is not the host (AC-5.4)" do
+    it "leaves a wrong token as the stranger page for a browser that is not the host" do
       phone = england_phone
       phone.get "/games/#{id}/host-link", params: { token: Token.generate }
 

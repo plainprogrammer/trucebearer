@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/rules_helpers"
 require_relative "../support/results_fixtures"
 
-# Spec 050 D5, D6 (Phase 1): Game#declare_draw!, what it removes, what it records, every refusal and the draw's withdrawn rule.
+# Game#declare_draw!, what it removes, what it records, every refusal and the draw's withdrawn rule.
 RSpec.describe Game, "#declare_draw!" do
   include RulesHelpers
   include ResultsFixtures
@@ -43,7 +43,7 @@ RSpec.describe Game, "#declare_draw!" do
     raised&.reason
   end
 
-  it "ends the game: the open phase and its orders, submissions and step-ins are gone, one draws row names it (AC-4.1)" do
+  it "ends the game: the open phase and its orders, submissions and step-ins are gone, one draws row names it" do
     with_orders_in_phase_two!
     phase_two_id = second_phase.id
     phase_two_position = second_phase.position
@@ -69,7 +69,7 @@ RSpec.describe Game, "#declare_draw!" do
     expect(game.draw_history).to eq([ draw ])
   end
 
-  describe "the first reason a draw cannot be declared, in D5's order (AC-4.4)" do
+  describe "the first reason a draw cannot be declared, in D5's order" do
     it "is :none_revealed in a game with nothing revealed, and :not_latest for a number that is not the latest revealed phase" do
       expect(game.draw_refusal(1)).to eq(:none_revealed)
       expect(game.declarable_phase).to be_nil
@@ -132,7 +132,7 @@ RSpec.describe Game, "#declare_draw!" do
     end
   end
 
-  it "reads its refusals from the database under the lock, not from the query cache (AC-4.4, AC-4.9)" do
+  it "reads its refusals from the database under the lock, not from the query cache" do
     with_orders_in_phase_two!
 
     ActiveRecord::Base.cache do
@@ -150,7 +150,7 @@ RSpec.describe Game, "#declare_draw!" do
     expect(Draw.count).to eq(0)
   end
 
-  it "makes the second of two draws a refusal under the lock and writes one row (AC-4.4)" do
+  it "makes the second of two draws a refusal under the lock and writes one row" do
     with_orders_in_phase_two!
     stale = Game.find(game.id) # the second tap's request: it asked its questions before the first tap's draw landed
 
@@ -165,7 +165,7 @@ RSpec.describe Game, "#declare_draw!" do
     expect(game.phases.pluck(:number)).to eq([ 1 ])
   end
 
-  it "rolls everything back when the record's write raises, and swallows nothing (AC-4.8)" do
+  it "rolls everything back when the record's write raises, and swallows nothing" do
     with_orders_in_phase_two!
     allow_any_instance_of(Draw).to receive(:save!).and_raise(ActiveRecord::RecordInvalid)
     expect(Turbo::StreamsChannel).not_to receive(:broadcast_stream_to)
@@ -201,7 +201,7 @@ RSpec.describe Game, "#declare_draw!" do
     end
   end
 
-  describe "a draw's withdrawn rule (AC-5.3)" do
+  describe "a draw's withdrawn rule" do
     it "is withdrawn by a reopening of its phase for good, and the latest draw that is not withdrawn stands, at one frozen instant" do
       travel_to(Time.zone.local(2026, 12, 1, 12, 0, 0)) do
         reveal_first!
@@ -222,7 +222,7 @@ RSpec.describe Game, "#declare_draw!" do
         expect(game.draw).to eq(second)
         expect(game.draw_history.map(&:id)).to eq([ first.id, second.id ])
         expect(first.created_at).to eq(second.created_at) # one instant: only the rank tells them apart from the reopening between them
-        expect(first.rank).to be < 2 # the reopening's rank is 2 * its number, 2 for the first (D4)
+        expect(first.rank).to be < 2 # the reopening's rank is 2 * its number, 2 for the first
         expect(second.rank).to be > 2
       end
     end
@@ -246,7 +246,7 @@ RSpec.describe Game, "#declare_draw!" do
     end
   end
 
-  describe "a reveal and a draw, one after the other in either order (AC-4.9)" do
+  describe "a reveal and a draw, one after the other in either order" do
     it "gives a reveal that was past its access check a gone phase when the draw came first, and stores nothing" do
       with_orders_in_phase_two!
       stale = second_phase

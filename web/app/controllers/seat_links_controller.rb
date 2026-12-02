@@ -9,7 +9,7 @@ class SeatLinksController < ApplicationController
     # A host browser never takes another seat's token (spec 026 D5): the link leads to the confirmation and nothing is stored.
     if host?(game) && seat != game.host_seat
       open = game.open_phase
-      return game_over!(game) unless open # an over game has no step-in to confirm either (spec 046 AC-7.5)
+      return game_over!(game) unless open # an over game has no step-in to confirm either
 
       return redirect_to(game_step_in_path(game.public_id, seat.power, open.number))
     end

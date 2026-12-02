@@ -36,7 +36,7 @@ RSpec.describe "Claiming a playtest game", type: :request do
     expect(phone.response).to have_http_status(:ok)
   end
 
-  describe "the claim page (AC-4.1)" do
+  describe "the claim page" do
     it "is the same on a second visit, sets no cookie and writes nothing" do
       phone = phone_for(ann)
       before = [ host_columns(legacy.game), Game.count, Seat.count, Phase.count ]
@@ -62,7 +62,7 @@ RSpec.describe "Claiming a playtest game", type: :request do
     end
   end
 
-  describe "every failure of the proof is the stranger 404, signed in or not (AC-4.6)" do
+  describe "every failure of the proof is the stranger 404, signed in or not" do
     def failures
       claimed = legacy_game
       Game.assign_host!(claimed.game, bob)
@@ -107,7 +107,7 @@ RSpec.describe "Claiming a playtest game", type: :request do
         expect(cookie_line(phone.response, "host_#{id}")).to match(/expires=Thu, 01 Jan 1970/i), label
       end
 
-      stale = open_session # a valid-looking cookie of a game that has since been claimed (AC-5.3)
+      stale = open_session # a valid-looking cookie of a game that has since been claimed
       name = "host_#{other.game.public_id}"
       stale.cookies[name] = signed_cookie_value(name, other.host_token)
       stale.get "/games/#{other.game.public_id}/host-link"
@@ -116,7 +116,7 @@ RSpec.describe "Claiming a playtest game", type: :request do
     end
   end
 
-  describe "the game's own host account (AC-4.15, AC-4.3)" do
+  describe "the game's own host account" do
     let(:game) { Game.start!(host: ann, power: "england") }
 
     %i[get post].each do |verb|
@@ -138,7 +138,7 @@ RSpec.describe "Claiming a playtest game", type: :request do
       expect(redirect_path(phone)).to eq("/games/#{game.game.public_id}")
     end
 
-    it "is redirected, whatever the claimed game's old link or cookie, and a stale cookie stays and proves nothing (AC-5.3)" do
+    it "is redirected, whatever the claimed game's old link or cookie, and a stale cookie stays and proves nothing" do
       claimed = legacy_game
       cookie_phone = legacy_cookie_session(claimed)
       Game.assign_host!(claimed.game, ann)
@@ -152,7 +152,7 @@ RSpec.describe "Claiming a playtest game", type: :request do
       expect(cookie_phone.cookies["host_#{claimed.game.public_id}"]).to be_present
     end
 
-    it "gives another account and a signed-out browser the 404 for a claimed game's link, and leaves the game alone (AC-4.3)" do
+    it "gives another account and a signed-out browser the 404 for a claimed game's link, and leaves the game alone" do
       phone_for(ann).post link, params: { token: legacy.host_token }
       before = host_columns(legacy.game)
       [ phone_for(bob), open_session ].each do |phone|
@@ -165,7 +165,7 @@ RSpec.describe "Claiming a playtest game", type: :request do
     end
   end
 
-  describe "the cookie as a proof (AC-4.14, AC-5.1, AC-5.4)" do
+  describe "the cookie as a proof" do
     let(:phone) { legacy_cookie_session(legacy).tap { |p| sign_in_session(ann, session: p) } }
 
     it "keeps a valid cookie beside a wrong token and answers 404" do
@@ -195,7 +195,7 @@ RSpec.describe "Claiming a playtest game", type: :request do
       expect(cookie_line(phone.response, "host_#{id}")).to match(/expires=Thu, 01 Jan 1970/i)
     end
 
-    it "gives the cookie alone no host right, signed in or not, on any host page (AC-5.4)" do
+    it "gives the cookie alone no host right, signed in or not, on any host page" do
       [ phone, legacy_cookie_session(legacy) ].each do |browser|
         browser.get "/games/#{id}/host"
         expect(browser.response).to have_http_status(:not_found)
@@ -203,7 +203,7 @@ RSpec.describe "Claiming a playtest game", type: :request do
     end
   end
 
-  describe "signed out, with the proof (AC-4.5, AC-5.2)" do
+  describe "signed out, with the proof" do
     it "says to sign in first, links to /sign-in, stores the claim path and no token reaches a header or the body" do
       phone = open_session
       phone.get link, params: { token: legacy.host_token }
@@ -251,7 +251,7 @@ RSpec.describe "Claiming a playtest game", type: :request do
     end
   end
 
-  describe "two claims at once (AC-4.4)" do
+  describe "two claims at once" do
     it "lets one account post twice: the first claims, the second is redirected to the host page" do
       phone = phone_for(ann)
       phone.post link, params: { token: legacy.host_token }
@@ -321,7 +321,7 @@ RSpec.describe "Claiming a playtest game", type: :request do
     expect(page(signed_out).at_css("meta[name=turbo-cache-control][content=no-cache]")).to be_present
   end
 
-  it "changes nothing but the host columns on a claim (AC-4.8)" do
+  it "changes nothing but the host columns on a claim" do
     phone = phone_for(ann)
     seat_cookie = signed_cookie_value("seat_#{id}", legacy.seat_token)
     phone.cookies["seat_#{id}"] = seat_cookie

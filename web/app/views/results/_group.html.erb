@@ -1,4 +1,4 @@
-<%# One power's rows (spec 025 D8). locals: group (PhaseResults::Group), reading (true in the host's reading view), note (optional, an Absence::Note: spec 048 D6) %>
+<%# One power's rows. locals: group (PhaseResults::Group), reading (true in the host's reading view), note (optional, an Absence::Note) %>
 <section class="result-group<%= " result-group--reading" if reading %>" data-power="<%= group.power %>">
   <h3 class="result-group__title"><%= power_badge(group.power) %></h3>
   <%= render "results/absence_note", note: local_assigns[:note] if local_assigns[:note] %>

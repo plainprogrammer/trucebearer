@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 022 D8, AC-4.9, AC-6.4: two requests at once, on two real database connections.
+# Two requests at once, on two real database connections.
 #
 # The examples switch the fixture transaction off (with it on, both threads would share one connection and never wait),
 # so they clean up after themselves. The interleaving is forced, not hoped for: the reveal is held inside
@@ -55,7 +55,7 @@ RSpec.describe Phase, "under concurrent requests" do
   let(:england) { game.seats.find_by(power: "england") }
   let(:phase_id) { game.current_phase.id }
 
-  it "starts every write transaction by taking the database's write lock (D8)" do
+  it "starts every write transaction by taking the database's write lock" do
     held = Queue.new
     release = Queue.new
     holder = in_thread do
@@ -87,13 +87,13 @@ RSpec.describe Phase, "under concurrent requests" do
     holder.join
   end
 
-  # Spec 022 AC-4.9 for each phase type (spec 046 AC-1.8): one reveal wins, the other finds the phase revealed, one next phase exists.
+  # For each phase type: one reveal wins, the other finds the phase revealed, one next phase exists.
   {
     "a movement phase" => nil,
     "a retreat phase" => -> { rules_position(units: [ %i[germany army vie] ], phase: "retreat", dislodged: [ %i[austria army vie boh] ]) },
     "an adjustment phase" => -> { rules_position(units: [ %i[germany army pru] ], ownership: { kie: :germany, mun: :germany, war: :germany }, season: "fall", phase: "adjustment") }
   }.each do |kind, position|
-    it "adjudicates once when two reveals of #{kind} arrive together (AC-4.9, spec 046 AC-1.8)" do
+    it "adjudicates once when two reveals of #{kind} arrive together" do
       Phase.find(phase_id).update_columns(position: instance_exec(&position)) if position
       entered = Queue.new
       gate = Queue.new
@@ -122,7 +122,7 @@ RSpec.describe Phase, "under concurrent requests" do
     end
   end
 
-  # Spec 047 D10, AC-1.9: a reopening and a reveal of the phase after it, at the same time, on two real connections.
+  # A reopening and a reveal of the phase after it, at the same time, on two real connections.
   describe "a reopening and a reveal arriving together" do
     let!(:first_id) { game.current_phase.id }
 
@@ -180,7 +180,7 @@ RSpec.describe Phase, "under concurrent requests" do
     end
   end
 
-  it "refuses a save that was waiting for the lock when the reveal committed, and stores nothing (AC-6.4)" do
+  it "refuses a save that was waiting for the lock when the reveal committed, and stores nothing" do
     entered = Queue.new
     gate = Queue.new
     waited = Queue.new
@@ -206,7 +206,7 @@ RSpec.describe Phase, "under concurrent requests" do
     [ reveal, save ].compact.each { |thread| thread.join(10) }
   end
 
-  it "includes a save that finished before the reveal: the stored orders equal the orders adjudicated (AC-6.4)" do
+  it "includes a save that finished before the reveal: the stored orders equal the orders adjudicated" do
     order = move(:england, :lon, :nth)
     saved = in_thread { england.save_orders!(Phase.find(phase_id), { "lon" => json_of(order) }) }.value
     expect(saved).to eq(Seat::Saved.new(changed: true, submitted: false))

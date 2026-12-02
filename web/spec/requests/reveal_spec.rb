@@ -2,12 +2,12 @@ require "rails_helper"
 
 RSpec::Matchers.define_negated_matcher :not_change, :change
 
-# Spec 022, Story 1 and Story 4 (the confirmation page): a game has a current phase, and the host's page names
+# A game has a current phase, and the host's page names
 # every power that has not submitted.
 RSpec.describe "The reveal confirmation page", type: :request do
   around { |example| with_passphrase { example.run } }
 
-  it "shows a new game's spring 1901 movement phase, open, and names every power that has not submitted (AC-1.1, AC-1.2)" do
+  it "shows a new game's spring 1901 movement phase, open, and names every power that has not submitted" do
     created = create_game(power: "england")
     game = created.game
 
@@ -42,7 +42,7 @@ RSpec.describe "The reveal confirmation page", type: :request do
       Nokogiri::HTML5(session.response.body).css(".list__row")
     end
 
-    it "names each power that has not submitted and not those that have (AC-4.1)" do
+    it "names each power that has not submitted and not those that have" do
       france, = game.take_seat!("france")
       england = game.seats.find_by(power: "england")
       Submission.create!(phase: game.current_phase, seat: england)
@@ -58,7 +58,7 @@ RSpec.describe "The reveal confirmation page", type: :request do
       expect(Nokogiri::HTML5(created.session.response.body).text).to match(/their unordered units will hold/i)
     end
 
-    it "says every power has submitted when they all have, and drops the will-hold sentence (AC-4.2)" do
+    it "says every power has submitted when they all have, and drops the will-hold sentence" do
       RulesEngine.powers.each do |power|
         seat = game.seats.find_by(power: power.id.to_s) || game.take_seat!(power.id.to_s).first
         Submission.create!(phase: game.current_phase, seat: seat)
@@ -72,13 +72,13 @@ RSpec.describe "The reveal confirmation page", type: :request do
       expect(page.css(".list__row")).to be_empty
     end
 
-    it "marks a power nobody holds, even while joining is open (AC-4.13)" do
+    it "marks a power nobody holds, even while joining is open" do
       expect(game).to be_open
       expect(rows_for(created.session).count { |row| row.text.include?("Absent: nobody holds it") }).to eq(6)
     end
   end
 
-  describe "the page itself (AC-4.3)" do
+  describe "the page itself" do
     it "is a full page built from the confirm part, and opening it changes nothing" do
       created = create_game(power: "england")
       id = created.game.public_id
@@ -88,7 +88,7 @@ RSpec.describe "The reveal confirmation page", type: :request do
 
       page = Nokogiri::HTML5(created.session.response.body)
       expect(page.at_css("h1").text).to eq("Reveal Spring 1901 · Movement?")
-      expect(page.text).to include("Until the next reveal, you can reopen this phase to correct it.") # spec 047 amends spec 022 AC-4.3
+      expect(page.text).to include("Until the next reveal, you can reopen this phase to correct it.")
       expect(page.at_css(".confirm form[action='/games/#{id}/host/phases/1/reveal'] button.button").text).to eq("Reveal orders")
       back = page.at_css(".confirm a.button.button--secondary")
       expect(back["href"]).to eq("/games/#{id}/host")
@@ -96,7 +96,7 @@ RSpec.describe "The reveal confirmation page", type: :request do
     end
   end
 
-  describe "who may open it (AC-4.4)" do
+  describe "who may open it" do
     it "gives the stranger response to a seat phone that is not signed in as the host, to no cookie, and to another game's host" do
       created = create_game(power: "england")
       id = created.game.public_id
@@ -112,7 +112,7 @@ RSpec.describe "The reveal confirmation page", type: :request do
     end
   end
 
-  describe "the phase number (AC-4.11)" do
+  describe "the phase number" do
     let(:created) { create_game(power: "england") }
     let(:id) { created.game.public_id }
 

@@ -1,4 +1,4 @@
-# What one viewer reads on the history page (spec 050 D1, D2, D4). It selects from Game#history_entries and reads the revealed phases once for the timeline; it asks nothing per phase or per entry.
+# What one viewer reads on the history page. It selects from Game#history_entries and reads the revealed phases once for the timeline; it asks nothing per phase or per entry.
 class GameHistory
   Item = Data.define(:phase, :entries)
 
@@ -11,7 +11,7 @@ class GameHistory
 
   def host? = @host
 
-  # The draw that stands, shown first, outside any phase (D4), or nil.
+  # The draw that stands, shown first, outside any phase, or nil.
   def standing_draw = @standing_draw ||= game.draw
 
   # The entries a viewer may see. The reveals are the timeline's rows, not events; a seat sees no host-only entry and nothing of an open phase;
@@ -37,6 +37,6 @@ class GameHistory
 
   private
 
-  # `Game#draw` and `Game#history_entries` each load the draws, so the standing draw is matched by id, never by identity (AC-4.13 proves it is listed once).
+  # `Game#draw` and `Game#history_entries` each load the draws, so the standing draw is matched by id, never by identity (a spec proves it is listed once).
   def standing?(entry) = entry.kind == :draw && entry.id == standing_draw&.id
 end

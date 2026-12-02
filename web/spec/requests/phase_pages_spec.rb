@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 022 AC-1.5 and AC-1.6: the seat page and the host page say which phase the game is in.
+# The seat page and the host page say which phase the game is in.
 RSpec.describe "The phase on the seat page and the host page", type: :request do
   around { |example| with_passphrase { example.run } }
 
@@ -8,7 +8,7 @@ RSpec.describe "The phase on the seat page and the host page", type: :request do
   let(:game) { created.game }
   let(:id) { game.public_id }
 
-  describe "the seat page (AC-1.5)" do
+  describe "the seat page" do
     it "has a phase header with the player's badge, and the status list of the seven powers (spec 024 AC-2.1)" do
       game.take_seat!("france")
       created.session.get "/games/#{id}"
@@ -27,7 +27,7 @@ RSpec.describe "The phase on the seat page and the host page", type: :request do
       expect(page.text).not_to include("France")
     end
 
-    it "links to the orders page of the current phase and shows the seat's own count, never an order (AC-1.5)" do
+    it "links to the orders page of the current phase and shows the seat's own count, never an order" do
       created.session.get "/games/#{id}"
       page = Nokogiri::HTML5(created.session.response.body)
       expect(page.at_css("a.button[href='/games/#{id}/phases/1/orders']").text).to eq("Enter orders")
@@ -42,7 +42,7 @@ RSpec.describe "The phase on the seat page and the host page", type: :request do
       expect(page.at_css("select")).to be_nil
     end
 
-    it "says Submitted in the seat's own row once the seat has submitted, and Absent in the others, which nobody holds (spec 024 AC-2.1, spec 048 D3)" do
+    it "says Submitted in the seat's own row once the seat has submitted, and Absent in the others, which nobody holds (spec 024 AC-2.1)" do
       Submission.create!(phase: game.current_phase, seat: game.seats.find_by(power: "england"))
       created.session.get "/games/#{id}"
 
@@ -53,7 +53,7 @@ RSpec.describe "The phase on the seat page and the host page", type: :request do
     end
   end
 
-  describe "the host page (AC-1.6)" do
+  describe "the host page" do
     it "has a phase header without a badge, a Reveal button, and says nothing has been revealed" do
       created.session.get "/games/#{id}/host"
 
@@ -63,7 +63,7 @@ RSpec.describe "The phase on the seat page and the host page", type: :request do
       expect(header.at_css(".power-badge")).to be_nil
       reveal = page.at_css(".host-section a.button[href='/games/#{id}/host/phases/1/reveal']")
       expect(reveal.text).to eq("Reveal orders")
-      expect(page.text).not_to include("No phase has been revealed yet.") # the history page says it now (spec 050 AC-1.7)
+      expect(page.text).not_to include("No phase has been revealed yet.") # the history page says it now
       created.session.get "/games/#{id}/history"
       expect(Nokogiri::HTML5(created.session.response.body).text).to include("No phase has been revealed yet.")
     end

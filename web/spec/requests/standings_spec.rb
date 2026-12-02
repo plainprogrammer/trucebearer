@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# Spec 050 Story 3: how a game that has ended says so, and its final standings on the seat page, the host page and the history page.
+# How a game that has ended says so, and its final standings on the seat page, the host page and the history page.
 RSpec.describe "The final standings", type: :request do
   include ResultsFixtures
 
@@ -25,7 +25,7 @@ RSpec.describe "The final standings", type: :request do
 
   def viewers = [ [ england_phone, "/games/#{id}" ], [ host, "/games/#{id}/host" ], [ england_phone, "/games/#{id}/history" ], [ host, "/games/#{id}/history" ] ]
 
-  describe "a solo victory (AC-3.1, AC-3.2)" do
+  describe "a solo victory" do
     before { win! }
 
     it "keeps the sentence on every page and shows the standings on the seat, host and history pages" do
@@ -57,7 +57,7 @@ RSpec.describe "The final standings", type: :request do
     end
   end
 
-  describe "a center captured in the last fall (AC-3.2)" do
+  describe "a center captured in the last fall" do
     it "is counted, as the winner's count is: the standings read the step's position, not the stored result's" do
       owned = centers.first(17)
       spare = (RulesEngine.supply_centers.map(&:to_sym) - owned).first
@@ -68,9 +68,9 @@ RSpec.describe "The final standings", type: :request do
     end
   end
 
-  describe "centers, units and the order of rows (AC-3.2)" do
+  describe "centers, units and the order of rows" do
     it "reads a draw's stored position: units are counted apart from centers, dislodged units are not counted, and rows are ordered by centers then the gem's order" do
-      # A spring retreat phase, so nothing is captured (a fall retreat phase's draw counts the capture, spec 050 D7, in spec/models/game_standings_spec.rb)
+      # A spring retreat phase, so nothing is captured (a fall retreat phase's draw counts the capture, in spec/models/game_standings_spec.rb)
       other = Game.start!(host: host_account, power: "germany").game
       position = rules_position(
         units: [ [ :austria, :army, :bud ], [ :russia, :fleet, :sev ] ], season: "spring", phase: "retreat",
@@ -93,7 +93,7 @@ RSpec.describe "The final standings", type: :request do
     end
   end
 
-  describe "a game that has not ended, or was reopened out of its ending (AC-3.3, AC-3.4)" do
+  describe "a game that has not ended, or was reopened out of its ending" do
     it "has no standings on any page of an open game" do
       [ "/games/#{id}", "/games/#{id}/host", "/games/#{id}/history" ].each do |path|
         host.get path
@@ -117,7 +117,7 @@ RSpec.describe "The final standings", type: :request do
     end
   end
 
-  describe "a game that ended with no winner, by an older build (AC-3.5)" do
+  describe "a game that ended with no winner, by an older build" do
     before do
       win!
       game.phases.last.update_columns(adjudication: RulesEngine.adjudicate(rules_position(units: [], season: "fall", phase: "movement", ownership: { ber: :germany, par: :france, lon: :england }), []))

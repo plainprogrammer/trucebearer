@@ -1,4 +1,4 @@
-<%# One home center the seat can build on, and its build (spec 046 D9). locals: province, order (or nil), game, phase. Mirrors _unit_row; a build has no unit,
+<%# One home center the seat can build on, and its build. locals: province, order (or nil), game, phase. Mirrors _unit_row; a build has no unit,
     so the icon is the ordered type's and appears once a build is saved. %>
 <li>
   <%= link_to picker_path_for(phase.number, province, game: game), class: "list__row unit-row" do %>

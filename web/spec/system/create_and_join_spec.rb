@@ -9,7 +9,7 @@ RSpec.describe "Creating a game and joining it", type: :system do
     expect(widths["scroll"]).to be <= widths["client"]
   end
 
-  it "lets a host create a game at 360 pixels and a second phone join it by code (AC-10.1 to 10.4)" do
+  it "lets a host create a game at 360 pixels and a second phone join it by code" do
     join_code = nil
 
     sign_in_browser(host_account)
@@ -66,7 +66,7 @@ RSpec.describe "Creating a game and joining it", type: :system do
     end
   end
 
-  it "reissues a seat and the old phone loses it (AC-7.5, 7.6)" do
+  it "reissues a seat and the old phone loses it" do
     join_code = nil
     seat_link = nil
 

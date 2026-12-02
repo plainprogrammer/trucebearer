@@ -1,6 +1,6 @@
 require "spec_helper"
 
-# Spec 047 AC-3.10, AC-5.5: who may name the reopening record, and who may read the table. A text scan is a tripwire, not a proof: review still
+# Who may name the reopening record, and who may read the table. A text scan is a tripwire, not a proof: review still
 # matters. The list is the one place the allowed files are named.
 RSpec.describe "The reopening boundary" do
   root = File.expand_path("../..", __dir__)
@@ -24,14 +24,14 @@ RSpec.describe "The reopening boundary" do
     expect("Reopening takes back the reveal.").not_to match(constant)
   end
 
-  it "names the Reopening constant and the table only in the allowed files (AC-3.10)" do
+  it "names the Reopening constant and the table only in the allowed files" do
     outside = naming.call(Regexp.union(constant, /\breopenings\b/, /reopening_history/)) - allowed
 
     expect(outside).to be_empty, "names the reopening record outside the boundary: #{outside.join(', ')}"
     expect(naming.call(constant)).to include("app/models/reopening.rb", "app/models/game.rb")
   end
 
-  it "keeps the record free of orders, and the constant out of every view, controller and helper but the listed ones (AC-5.5)" do
+  it "keeps the record free of orders, and the constant out of every view, controller and helper but the listed ones" do
     expect(text.call(File.join(root, "app/models/reopening.rb"))).not_to match(/saved_order|SavedOrder|orders_for/i)
     expect(File.read(File.join(root, "app/models/game.rb"))).not_to match(/through:\s*:?reopenings/)
     used = naming.call(constant).select { |path| path.match?(%r{\Aapp/(views|controllers|helpers)/}) }
@@ -39,7 +39,7 @@ RSpec.describe "The reopening boundary" do
     expect(used).to be_empty, "names the Reopening constant in a view, controller or helper: #{used.join(', ')}"
   end
 
-  it "says only `changed-marker` is written by its partial (AC-6.5)" do
+  it "says only `changed-marker` is written by its partial" do
     writers = naming.call(/class="[^"]*changed-marker/)
 
     expect(writers).to eq([ "app/views/results/_changed_marker.html.erb" ])

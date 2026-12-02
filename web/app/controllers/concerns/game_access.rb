@@ -85,7 +85,7 @@ module GameAccess
     load_step_in(@game)
   end
 
-  # A phase number is digits with no leading zero. Anything else, or a number the game doesn't have, is nil (spec 022 URLs).
+  # A phase number is digits with no leading zero. Anything else, or a number the game doesn't have, is nil (docs/behavior/phase-lifecycle.md, "Phases").
   def find_phase(game)
     number = params[:number].to_s
     number.match?(/\A[1-9][0-9]*\z/) ? game.phases.find_by(number: number.to_i) : nil
@@ -104,7 +104,7 @@ module GameAccess
   end
 
   # The one answer to a request for something an over game no longer has (an order, a reveal, a step-in, an edit, a reissue): the host
-  # page, which is never a page that redirects back (spec 046 D11, AC-7.5). The page draws the game-over line itself, with the winner or
+  # page, which is never a page that redirects back. The page draws the game-over line itself, with the winner or
   # without one, so no flash is added: the table would read the same news twice.
   def game_over!(game = @game)
     redirect_to game_host_path(game.public_id), status: :see_other
@@ -120,7 +120,7 @@ module GameAccess
     if open
       redirect_to game_step_in_path(game.public_id, seat.power, open.number), status: :see_other
     else
-      game_over!(game) # an over game has no step-in to confirm (spec 046 AC-7.5)
+      game_over!(game) # an over game has no step-in to confirm
     end
     true
   end
@@ -135,7 +135,7 @@ module GameAccess
 
   # The active step-in of this request, or nil: the signed-in account is the host (host?), the cookie verifies and names a row, the row is of this
   # game and still active (spec 026 D2). A row made while its seat was unheld ends when the seat becomes held, so the host cannot
-  # read the orders of a player they handed the seat to (spec 048 D7, AC-4.15). It never raises and never sets or deletes the cookie.
+  # read the orders of a player they handed the seat to. It never raises and never sets or deletes the cookie.
   def active_step_in(game)
     return nil unless host?(game)
 
@@ -147,7 +147,7 @@ module GameAccess
   # Sets @step_in, which the layout draws the bar from, for a verified host (spec 026 D7).
   def load_step_in(game) = (@step_in = active_step_in(game))
 
-  # The seat of a stepped-in URL: the host's active step-in is for this power, or nil (D2, D4).
+  # The seat of a stepped-in URL: the host's active step-in is for this power, or nil.
   def stepped_in_seat(game, power)
     row = active_step_in(game)
     return nil unless row && row.seat.power == power
@@ -157,7 +157,7 @@ module GameAccess
     row.seat
   end
 
-  # Where "your own seat" is: the seat page, or the host page when this browser holds no seat of its own (D7).
+  # Where "your own seat" is: the seat page, or the host page when this browser holds no seat of its own.
   # The host's own seat counts, not a foreign seat cookie, which D5 sends to a confirmation.
   def own_seat_target(game = @game) = seat_of(game) == game.host_seat ? game_path(game.public_id) : game_host_path(game.public_id)
 

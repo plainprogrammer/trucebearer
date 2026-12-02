@@ -16,7 +16,7 @@ module RulesEngine
   private_constant :ORDER_CLASSES
 
   # One power's adjustment numbers. The gem's AdjustmentCount has no hash form, so the app keeps these plain values and stores
-  # nothing (spec 046 D4).
+  # nothing.
   Count = Data.define(:power, :centers, :units, :builds, :disbands)
 
   class << self
@@ -27,7 +27,7 @@ module RulesEngine
 
     def check(position, order) = TA.check(position, order)
 
-    # Whether an identifier names a province of the map. The one place a province list is read for the app (spec 022 AC-2.5).
+    # Whether an identifier names a province of the map. The one place a province list is read for the app.
     def province?(id) = province_ids.include?(id.to_s)
 
     # The full name of a province ("Liverpool"), for labels (spec 023 FR-3).
@@ -42,15 +42,15 @@ module RulesEngine
 
     # What the gem works out after each phase: the next position, a solo winner, and :adjustment when that phase was skipped
     # (interface.md "The next phase"). Callers read position, winner and skipped from the result and name no gem class. It is a
-    # pure function of the position an adjudication returned, so it gives the same answer every time it is asked (spec 046 D3, D11).
+    # pure function of the position an adjudication returned, so it gives the same answer every time it is asked.
     def next_phase(position) = TA.next_phase(position)
 
     # The position with its supply-center ownership changed as the end of a fall changes it: every center that holds a unit goes to that unit's power,
     # a dislodged unit captures nothing, and a spring position comes back as it was (interface.md, "Ownership after a fall"). next_phase calls it
-    # itself; the app asks for it alone only to count the centers of a draw declared before that step (spec 050 D7).
+    # itself; the app asks for it alone only to count the centers of a draw declared before that step.
     def capture_centers(position) = TA.capture_centers(position)
 
-    # The builds a power may legally give in an adjustment position, as the gem's order objects (spec 046 D4).
+    # The builds a power may legally give in an adjustment position, as the gem's order objects.
     def legal_builds(position, power) = TA.legal_builds(position, power.to_sym)
 
     def adjustment_counts(position)
@@ -59,7 +59,7 @@ module RulesEngine
       end
     end
 
-    # The supply centers that win a game alone: the map's own threshold, never a number of the app's (spec 046 D11).
+    # The supply centers that win a game alone: the map's own threshold, never a number of the app's.
     def victory_centers = TA::Map.classic.victory_centers
 
     def legal_orders(position, unit) = TA.legal_orders(position, unit)

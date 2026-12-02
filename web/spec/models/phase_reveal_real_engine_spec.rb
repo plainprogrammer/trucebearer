@@ -15,7 +15,7 @@ RSpec.describe Phase, "#reveal! with the real engine" do
 
   def outcome(power, province) = revealed.adjudication.to_h["outcomes"].find { |o| o["order"]["power"] == power && o["order"]["at"] == province }
 
-  it "dislodges France's army in Burgundy, and says so in the stored result (AC-2.1)" do
+  it "dislodges France's army in Burgundy, and says so in the stored result" do
     expect(outcome("germany", "mun")["result"]).to eq("succeeded")
     expect(outcome("germany", "ruh")["result"]).to eq("given")
     expect(outcome("france", "bur")).to include("result" => "held", "dislodged" => true)
@@ -23,7 +23,7 @@ RSpec.describe Phase, "#reveal! with the real engine" do
     expect(position["dislodged_units"]).to eq([ { "unit" => unit_hash(:france, :army, :bur), "attacker_from" => "mun", "by_convoy" => false } ])
   end
 
-  it "opens the retreat phase of the same season and year, with the dislodged unit in its position (AC-1.1)" do
+  it "opens the retreat phase of the same season and year, with the dislodged unit in its position" do
     revealed
     upcoming = game.open_phase
 
@@ -34,7 +34,7 @@ RSpec.describe Phase, "#reveal! with the real engine" do
     expect(units).not_to include([ "france", "bur" ])
   end
 
-  it "stores the gem's documented hash form, which loads back to an equal result (AC-2.2)" do
+  it "stores the gem's documented hash form, which loads back to an equal result" do
     raw = Phase.connection.select_value("SELECT adjudication FROM phases WHERE id = #{revealed.id}")
     expect(JSON.parse(raw)).to include("format" => 1).and include("outcomes", "paradox", "position")
     expect(Phase.find(revealed.id).adjudication).to eq(revealed.adjudication)
@@ -42,9 +42,9 @@ RSpec.describe Phase, "#reveal! with the real engine" do
   end
 
 
-  # Spec 046: the phase that follows a reveal is the gem's next-phase step. A retreat is saved through the seat (AC-1.2); the cases with a
+  # The phase that follows a reveal is the gem's next-phase step. A retreat is saved through the seat; the cases with a
   # saved build are with the adjustment stories.
-  describe "the sequence (spec 046 Story 1)" do
+  describe "the sequence" do
     let(:farm) { RulesEngine.supply_centers.first(RulesEngine.victory_centers).to_h { |center| [ center.to_sym, :germany ] } }
 
     def next_titles = game.phases.map(&:title)
@@ -79,7 +79,7 @@ RSpec.describe Phase, "#reveal! with the real engine" do
       expect(upcoming.position.dislodged_units).to be_empty
     end
 
-    it "puts a unit that retreated at its destination after a fall retreat, and opens the phase the gem names, with the center owned (AC-1.2, AC-1.3)" do
+    it "puts a unit that retreated at its destination after a fall retreat, and opens the phase the gem names, with the center owned" do
       retreat = [ :retreat, :austria, :vie, { destination: { "province" => "bud", "coast" => nil } } ]
       reveal_position!(game, units: [ %i[germany army vie] ], orders: [ retreat ], season: "fall", phase: "retreat",
                              dislodged: [ %i[austria army vie boh] ], ownership: { vie: :austria, tri: :austria })
@@ -90,13 +90,13 @@ RSpec.describe Phase, "#reveal! with the real engine" do
       expect(upcoming.position.ownership).to include(bud: :austria, vie: :germany)
     end
 
-    it "disbands a retreating unit that was ordered to disband (AC-1.2)" do
+    it "disbands a retreating unit that was ordered to disband" do
       reveal_position!(game, units: [ %i[germany army vie] ], orders: [ [ :disband, :austria, :vie ] ], phase: "retreat", dislodged: [ %i[austria army vie boh] ])
 
       expect(units_of(game.open_phase)).to eq([ %w[germany vie] ])
     end
 
-    it "opens the adjustment phase after a fall retreat phase when a power has a build and a free home center (AC-1.2)" do
+    it "opens the adjustment phase after a fall retreat phase when a power has a build and a free home center" do
       reveal_position!(game, units: [ %i[germany army pru] ], orders: [], season: "fall", phase: "retreat",
                              ownership: { kie: :germany, mun: :germany, war: :germany })
 
@@ -104,14 +104,14 @@ RSpec.describe Phase, "#reveal! with the real engine" do
       expect(game.adjustment_skipped?).to be(false)
     end
 
-    it "owns a center a power took in the fall, with no host edit (AC-1.3)" do
+    it "owns a center a power took in the fall, with no host edit" do
       reveal_position!(game, units: [ %i[germany army ruh] ], season: "fall",
                              orders: [ [ :move, :germany, :ruh, { destination: { "province" => "hol", "coast" => nil } } ] ])
 
       expect(game.open_phase.position.ownership[:hol]).to eq(:germany)
     end
 
-    it "opens the spring of the next year after an adjustment phase, with every unit that stood and no build made for an unordered build (AC-1.4)" do
+    it "opens the spring of the next year after an adjustment phase, with every unit that stood and no build made for an unordered build" do
       reveal_position!(game, units: [ %i[germany army pru] ], orders: [], season: "fall", phase: "adjustment",
                              ownership: { kie: :germany, mun: :germany, war: :germany })
       upcoming = game.open_phase
@@ -130,7 +130,7 @@ RSpec.describe Phase, "#reveal! with the real engine" do
       expect(upcoming.position.units.find { |unit| unit.location.province == :kie }.type).to eq(:fleet)
     end
 
-    it "builds a fleet on a split coast with the coast it was ordered on (AC-3.9)" do
+    it "builds a fleet on a split coast with the coast it was ordered on" do
       build = [ :build, :russia, :stp, { unit_type: "fleet", coast: "sc" } ]
       reveal_position!(game, units: [ %i[russia army pru] ], orders: [ build ], season: "fall", phase: "adjustment",
                              ownership: { stp: :russia, mos: :russia })
@@ -139,7 +139,7 @@ RSpec.describe Phase, "#reveal! with the real engine" do
       expect([ built.type, built.location.coast ]).to eq([ :fleet, :sc ])
     end
 
-    it "adjudicates an adjustment phase nobody entered, and civil disorder removes the surplus unit (AC-1.5)" do
+    it "adjudicates an adjustment phase nobody entered, and civil disorder removes the surplus unit" do
       revealed = reveal_position!(game, units: [ %i[france army par], %i[france army mar] ], orders: [], season: "fall", phase: "adjustment",
                                         ownership: { par: :france })
       implied = revealed.adjudication.to_h["outcomes"].select { |o| o["order"]["type"] == "disband" && !o["submitted"] }
@@ -149,14 +149,14 @@ RSpec.describe Phase, "#reveal! with the real engine" do
       expect(game.open_phase.position.units.size).to eq(1)
     end
 
-    it "opens no adjustment phase when no power has anything to do, and says so on the spring phase (AC-1.6)" do
+    it "opens no adjustment phase when no power has anything to do, and says so on the spring phase" do
       reveal_position!(game, units: [ %i[france army par] ], orders: [], season: "fall", phase: "retreat", ownership: { par: :france })
 
       expect(next_titles).to eq([ "Fall 1901 · Retreat", "Spring 1902 · Movement" ])
       expect(game.adjustment_skipped?).to be(true)
     end
 
-    it "keeps saying so when the host edits the date of that spring phase, and not after an adjustment phase (AC-1.9)" do
+    it "keeps saying so when the host edits the date of that spring phase, and not after an adjustment phase" do
       reveal_position!(game, units: [ %i[france army par] ], orders: [], season: "fall", phase: "retreat", ownership: { par: :france })
       game.edit_position!(2, { "action" => "date_set", "from_season" => "spring", "from_year" => 1902, "to_season" => "spring", "to_year" => 1903 })
       expect(game.adjustment_skipped?).to be(true)
@@ -167,7 +167,7 @@ RSpec.describe Phase, "#reveal! with the real engine" do
     end
 
     describe "a solo victory" do
-      it "stores the adjudication and opens no phase when a power ends a fall with the map's threshold (AC-7.1)" do
+      it "stores the adjudication and opens no phase when a power ends a fall with the map's threshold" do
         revealed = reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: farm)
 
         expect(revealed.adjudication).to be_present
@@ -182,19 +182,19 @@ RSpec.describe Phase, "#reveal! with the real engine" do
         expect(ActionCable.server.pubsub.broadcasts("seat_status:#{game.public_id}")).to be_empty
       end
 
-      it "opens the next phase when a spring phase finds a power at the threshold, and shows no winner (AC-7.4)" do
+      it "opens the next phase when a spring phase finds a power at the threshold, and shows no winner" do
         reveal_position!(game, units: [], orders: [], ownership: farm)
 
         expect([ game.over?, game.open_phase.title, game.victory ]).to eq([ false, "Fall 1901 · Movement", nil ])
       end
 
-      it "opens the spring phase when an adjustment phase finds a power at the threshold (AC-7.4)" do
+      it "opens the spring phase when an adjustment phase finds a power at the threshold" do
         reveal_position!(game, units: [], orders: [], season: "fall", phase: "adjustment", ownership: farm)
 
         expect([ game.over?, game.open_phase.title, game.victory ]).to eq([ false, "Spring 1902 · Movement", nil ])
       end
 
-      it "opens the next phase when the leader has one center fewer than the threshold at the end of a fall (AC-7.7)" do
+      it "opens the next phase when the leader has one center fewer than the threshold at the end of a fall" do
         reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: farm.first(RulesEngine.victory_centers - 1).to_h)
 
         expect(game.over?).to be(false)

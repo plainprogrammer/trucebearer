@@ -1,4 +1,4 @@
-# One revealed phase's results for the host, the reading view (spec 025 D4, D5, D8). The banners for dislodged units are drawn only
+# One revealed phase's results for the host, the reading view. The banners for dislodged units are drawn only
 # for the latest revealed phase, because "it retreats or disbands in the next phase" is no longer true of an earlier one.
 class HostResultsController < ApplicationController
   before_action :require_host
@@ -12,7 +12,7 @@ class HostResultsController < ApplicationController
 
   private
 
-  # A phase the host has reopened is open again: its results are gone and the host goes to the host page (spec 047 D7).
+  # A phase the host has reopened is open again: its results are gone and the host goes to the host page.
   def find_revealed_or_stranger
     @phase = find_phase(@game)
     return redirect_to(game_host_path(@game.public_id), status: :see_other) if @phase&.reopened?

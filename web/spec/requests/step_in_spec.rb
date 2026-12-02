@@ -37,8 +37,8 @@ RSpec.describe "Stepping into a seat", type: :request do
 
   before { france.save_orders!(game.current_phase, { "par" => hold(:france, :par) }) }
 
-  describe "confirming (Story 2)" do
-    it "writes one row, sets the cookie and goes to the stepped-in order screen (AC-2.1)" do
+  describe "confirming" do
+    it "writes one row, sets the cookie and goes to the stepped-in order screen" do
       expect { confirm }.to change(StepIn, :count).by(1)
 
       row = StepIn.last
@@ -51,7 +51,7 @@ RSpec.describe "Stepping into a seat", type: :request do
       expect(line).not_to match(/expires/i)
     end
 
-    it "shows nothing of France's orders, and writes nothing, before the host has confirmed (AC-2.2)" do
+    it "shows nothing of France's orders, and writes nothing, before the host has confirmed" do
       host.get screen
       expect_stranger(host, "the screen")
       host.get "#{screen}/par"
@@ -62,7 +62,7 @@ RSpec.describe "Stepping into a seat", type: :request do
       expect(host.response.body).not_to include("Hold")
     end
 
-    it "shows France's own orders once the host has confirmed (AC-2.3)" do
+    it "shows France's own orders once the host has confirmed" do
       confirm
       host.get screen
 
@@ -72,7 +72,7 @@ RSpec.describe "Stepping into a seat", type: :request do
       expect(page.at_css(".phase-header .power-badge").text).to eq("France")
     end
 
-    it "never carries a token in the cookie, and leaves France's own phone working (AC-2.4)" do
+    it "never carries a token in the cookie, and leaves France's own phone working" do
       confirm
       line = cookie_line(host.response, "step_in_#{id}")
 
@@ -85,11 +85,11 @@ RSpec.describe "Stepping into a seat", type: :request do
       expect(phone.response).to have_http_status(:see_other)
     end
 
-    it "makes a second row for a second confirmation (AC-2.5)" do
+    it "makes a second row for a second confirmation" do
       expect { 2.times { confirm } }.to change(StepIn, :count).by(2)
     end
 
-    it "makes England's seat the only one in reach after England's confirmation (AC-2.6)" do
+    it "makes England's seat the only one in reach after England's confirmation" do
       confirm
       confirm("england")
 
@@ -99,7 +99,7 @@ RSpec.describe "Stepping into a seat", type: :request do
       expect(host.response).to have_http_status(:ok)
     end
 
-    it "gives a seat's phone, a stranger and another game's host the stranger response on the POST, and writes nothing (AC-1.4)" do
+    it "gives a seat's phone, a stranger and another game's host the stranger response on the POST, and writes nothing" do
       other_host = create_game(power: "england").session
       expect { [ france_phone, open_session, other_host ].each { |session| confirm("france", 1, session: session) } }.not_to change(StepIn, :count)
       [ france_phone, open_session, other_host ].each do |session|
@@ -108,7 +108,7 @@ RSpec.describe "Stepping into a seat", type: :request do
       end
     end
 
-    it "redirects a revealed number on the POST to the open phase's confirmation and writes nothing (AC-1.7)" do
+    it "redirects a revealed number on the POST to the open phase's confirmation and writes nothing" do
       game.current_phase.reveal!
 
       expect { confirm }.not_to change(StepIn, :count)
@@ -117,10 +117,10 @@ RSpec.describe "Stepping into a seat", type: :request do
     end
   end
 
-  describe "the bar and the own screens (Story 3)" do
+  describe "the bar and the own screens" do
     before { confirm }
 
-    it "names the power on the stepped-in screen and picker, with Leave (AC-3.1)" do
+    it "names the power on the stepped-in screen and picker, with Leave" do
       [ screen, "#{screen}/par" ].each do |path|
         host.get path
         banner = page.at_css(".banner--warning")
@@ -131,7 +131,7 @@ RSpec.describe "Stepping into a seat", type: :request do
       end
     end
 
-    it "marks every other game page as still stepped in, with a way back to France's orders (AC-3.2)" do
+    it "marks every other game page as still stepped in, with a way back to France's orders" do
       [ "/games/#{id}", "/games/#{id}/host", "/games/#{id}/host/phases/1/reveal", "/games/#{id}/host/close",
         "/games/#{id}/host/seats/england/reissue" ].each do |path|
         host.get path
@@ -142,7 +142,7 @@ RSpec.describe "Stepping into a seat", type: :request do
       end
     end
 
-    it "keeps the host's own orders URLs the host's own, query or not (AC-3.6)" do
+    it "keeps the host's own orders URLs the host's own, query or not" do
       [ "", "?power=france" ].each do |query|
         host.get "/games/#{id}/phases/1/orders#{query}"
         expect(page.at_css("h1").text).to eq("Your orders")
@@ -151,7 +151,7 @@ RSpec.describe "Stepping into a seat", type: :request do
       end
     end
 
-    it "keeps the host's own seat as the main screen and the host controls in their own section (AC-3.7)" do
+    it "keeps the host's own seat as the main screen and the host controls in their own section" do
       host.get "/games/#{id}"
       expect(page.at_css("h1").text).to eq("You hold Germany")
       expect(page.css(".host-section a").map(&:text)).to eq([ "Host controls" ])
@@ -162,7 +162,7 @@ RSpec.describe "Stepping into a seat", type: :request do
       expect(page.at_css("h1").text).to eq("You hold Germany")
     end
 
-    it "leaves no bar on a stranger page, and sets and deletes no step-in cookie (AC-3.8)" do
+    it "leaves no bar on a stranger page, and sets and deletes no step-in cookie" do
       paths = [ "/games/#{id}/phases/1/orders/xyz", "/games/#{id}/phases/9/orders" ]
       host.delete "/games/#{id}/host/seats/france/step-in"
       without = paths.map { |path| host.get(path) && comparable(host.response, id) }
@@ -175,7 +175,7 @@ RSpec.describe "Stepping into a seat", type: :request do
       end
     end
 
-    it "has no bar on the 409 page, and its link follows the stepped-in URLs (AC-3.8)" do
+    it "has no bar on the 409 page, and its link follows the stepped-in URLs" do
       game.current_phase.reveal!
       confirm("france", 2)
       host.get screen("france", 1)
@@ -186,7 +186,7 @@ RSpec.describe "Stepping into a seat", type: :request do
       expect(page.css("a").map { |a| [ a.text, a["href"] ] }).to include([ "Go to the current phase", screen("france", 2) ])
     end
 
-    it "has no bar before confirming, after Leave or after a reveal (AC-3.3)" do
+    it "has no bar before confirming, after Leave or after a reveal" do
       host.delete "/games/#{id}/host/seats/france/step-in"
       host.get "/games/#{id}/host"
       expect(page.css(".banner--warning").map(&:text).join).not_to match(/stepped|Acting/)
@@ -196,7 +196,7 @@ RSpec.describe "Stepping into a seat", type: :request do
       expect(Nokogiri::HTML5(fresh.session.response.body).css(".banner--warning").map(&:text).join).not_to match(/stepped|Acting/)
     end
 
-    it "ends this browser's step-in with Leave, and a second Leave is harmless (AC-3.5)" do
+    it "ends this browser's step-in with Leave, and a second Leave is harmless" do
       host.delete "/games/#{id}/host/seats/france/step-in"
       expect(host.response).to have_http_status(:see_other)
       expect(URI(host.response.location).path).to eq("/games/#{id}")
@@ -207,7 +207,7 @@ RSpec.describe "Stepping into a seat", type: :request do
       open_session.tap { |session| session.delete "/games/#{id}/host/seats/france/step-in" }.then { |session| expect_stranger(session) }
     end
 
-    it "sends the stepped-in screen's cache and referrer headers, as the player's (AC-8.6)" do
+    it "sends the stepped-in screen's cache and referrer headers, as the player's" do
       [ screen, "#{screen}/par" ].each do |path|
         host.get path
         expect(host.response.headers["Cache-Control"]).to include("no-store"), path
@@ -217,10 +217,10 @@ RSpec.describe "Stepping into a seat", type: :request do
     end
   end
 
-  describe "saving as the seat (Story 4)" do
+  describe "saving as the seat" do
     before { confirm }
 
-    it "saves through the endpoint for France's seat, and France's phone sees it (AC-4.1)" do
+    it "saves through the endpoint for France's seat, and France's phone sees it" do
       host.put screen, params: { orders: { "mar" => hold(:france, :mar) } }
 
       expect(host.response).to have_http_status(:see_other)
@@ -231,7 +231,7 @@ RSpec.describe "Stepping into a seat", type: :request do
       expect(Nokogiri::HTML5(phone.response.body).css(".unit-row__body").map { |row| row.text.squish }).to include("Army in Marseilles (MAR) Hold")
     end
 
-    it "refuses what spec 022 refuses and stores nothing (AC-4.2)" do
+    it "refuses what a seat's own save refuses and stores nothing" do
       before = SavedOrder.count
       host.put screen, params: { orders: { "lon" => hold(:england, :lon) } }
       expect(host.response).to have_http_status(:unprocessable_content)
@@ -243,19 +243,19 @@ RSpec.describe "Stepping into a seat", type: :request do
       expect(SavedOrder.count).to eq(before)
     end
 
-    it "marks France submitted, and a changed order marks it not submitted again (AC-4.3)" do
+    it "marks France submitted, and a changed order marks it not submitted again" do
       host.put screen, params: { submit: "1" }
       expect(france.submitted?(game.current_phase)).to be(true)
       host.put screen, params: { orders: { "par" => json_of(move(:france, :par, :bur)) } }
       expect(france.submitted?(game.current_phase)).to be(false)
     end
 
-    it "refuses a save through another seat's stepped-in URL, and stores nothing there (AC-4.5)" do
+    it "refuses a save through another seat's stepped-in URL, and stores nothing there" do
       expect { host.put screen("england"), params: { orders: { "lon" => hold(:england, :lon) } } }.not_to change(SavedOrder, :count)
       expect_stranger
     end
 
-    it "says whose orders they are, and keeps every link on the stepped-in URLs (AC-4.6)" do
+    it "says whose orders they are, and keeps every link on the stepped-in URLs" do
       host.get screen
       expect(page.at_css("h1").text).to eq("France's orders")
       host.put screen, params: { submit: "1" }
@@ -269,10 +269,10 @@ RSpec.describe "Stepping into a seat", type: :request do
     end
   end
 
-  describe "ending (Story 5)" do
+  describe "ending" do
     before { confirm }
 
-    it "ends at the reveal, and the next phase needs a new confirmation and a new row (AC-5.1, AC-5.4)" do
+    it "ends at the reveal, and the next phase needs a new confirmation and a new row" do
       game.current_phase.reveal!
 
       host.get screen("france", 2)
@@ -285,7 +285,7 @@ RSpec.describe "Stepping into a seat", type: :request do
       expect(host.response).to have_http_status(:ok)
     end
 
-    it "works at 29 minutes and not at 31 (AC-5.2)" do
+    it "works at 29 minutes and not at 31" do
       travel(29.minutes) { host.get screen }
       expect(host.response).to have_http_status(:ok)
       travel(31.minutes) do
@@ -296,7 +296,7 @@ RSpec.describe "Stepping into a seat", type: :request do
       end
     end
 
-    it "ignores a cookie that is forged, of another name, of another seat's row, missing its row or a browser not signed in as the host (AC-5.3)" do
+    it "ignores a cookie that is forged, of another name, of another seat's row, missing its row or a browser not signed in as the host" do
       host.cookies["step_in_#{id}"] = "garbage"
       host.get screen
       expect_stranger(host, "garbage")
@@ -324,7 +324,7 @@ RSpec.describe "Stepping into a seat", type: :request do
       expect_stranger(no_host, "not signed in as the host")
     end
 
-    it "ignores a correctly signed cookie that names a row of another game (AC-5.3)" do
+    it "ignores a correctly signed cookie that names a row of another game" do
       other = Game.start!(host: host_account, power: "germany").game
       row = StepIn.record!(phase: other.current_phase, seat: other.take_seat!("france").first)
       host_only, _row, session_token = sign_in_session(created.account)

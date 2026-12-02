@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 022 Story 2 and 3 over HTTP: the plain orders page and the endpoint behind it. England starts with a fleet in LON,
+# Over HTTP: the orders page and the endpoint behind it. England starts with a fleet in LON,
 # a fleet in EDI and an army in LVP.
 RSpec.describe "Saving orders", type: :request do
   include RulesHelpers
@@ -23,7 +23,7 @@ RSpec.describe "Saving orders", type: :request do
     game.phases.create!(number: 2, position: RulesEngine.starting_position)
   end
 
-  # The page replaced spec 022's plain form (spec 023 AC-8.2). The equivalents of its examples:
+  # The equivalents of the plain form's examples, which the picker screens replaced:
   describe "the order screen (replaces AC-2.11; spec 023 AC-1.1 to AC-1.6)" do
     def rows = page.css(".unit-row__body").map { |row| row.text.squish }
 
@@ -54,7 +54,7 @@ RSpec.describe "Saving orders", type: :request do
       expect(page.at_css(".submit-bar__state").text).to eq("Submitted · 1 of 3 ordered")
     end
 
-    it "has one Submit button in the action area, in a form that PUTs to the endpoint with submit=1 (D9)" do
+    it "has one Submit button in the action area, in a form that PUTs to the endpoint with submit=1" do
       phone.get path
 
       form = page.at_css(".app-actions .submit-bar form")
@@ -65,7 +65,7 @@ RSpec.describe "Saving orders", type: :request do
     end
   end
 
-  describe "saving (AC-2.1, AC-3.1)" do
+  describe "saving" do
     it "stores an order for each unit and goes back to the page, saved, with no banner (spec 023 D4)" do
       orders = { "lon" => json_of(move(:england, :lon, :nth)), "edi" => json_of(rules_order(:hold, :england, :edi)),
                  "lvp" => json_of(move(:england, :lvp, :yor)) }
@@ -81,7 +81,7 @@ RSpec.describe "Saving orders", type: :request do
       expect(page.at_css(".submit-bar").text.squish).to include("3 of 3 ordered")
     end
 
-    it "submits when asked, and the banner says so (AC-3.1)" do
+    it "submits when asked, and the banner says so" do
       phone.put path, params: { orders: { "lon" => json_of(rules_order(:hold, :england, :lon)) }, submit: "1" }
       phone.follow_redirect!
 
@@ -98,7 +98,7 @@ RSpec.describe "Saving orders", type: :request do
       expect(SavedOrder.count).to eq(0)
     end
 
-    it "does not lock after a submit: the next edit is accepted and puts the seat back to not submitted (AC-3.6, AC-3.2)" do
+    it "does not lock after a submit: the next edit is accepted and puts the seat back to not submitted" do
       phone.put path, params: { submit: "1" }
       phone.put path, params: { orders: { "lon" => json_of(rules_order(:hold, :england, :lon)) } }
 
@@ -106,7 +106,7 @@ RSpec.describe "Saving orders", type: :request do
       expect(england.submitted?(phase)).to be(false)
     end
 
-    it "keeps only the banner's kind and text in the flash (AC-7.7)" do
+    it "keeps only the banner's kind and text in the flash" do
       order = json_of(move(:england, :lon, :nth))
       phone.put path, params: { orders: { "lon" => order }, submit: "1" }
 
@@ -117,7 +117,7 @@ RSpec.describe "Saving orders", type: :request do
     end
   end
 
-  describe "what is refused (AC-2.2 to AC-2.6)" do
+  describe "what is refused" do
     it "gives 422 and the sentence in an error banner, storing nothing, for an illegal order" do
       phone.put path, params: { orders: { "lon" => json_of(move(:england, :lon, :bel)), "lvp" => json_of(move(:england, :lvp, :yor)) } }
 
@@ -155,8 +155,8 @@ RSpec.describe "Saving orders", type: :request do
     end
   end
 
-  # Spec 046: the endpoint carries a retreat. England's army in LON was dislodged by an attack from YOR; WAL is its one way out.
-  describe "in a retreat phase (spec 046 AC-2.4 to AC-2.6, AC-4.7)" do
+  # The endpoint carries a retreat. England's army in LON was dislodged by an attack from YOR; WAL is its one way out.
+  describe "in a retreat phase" do
     let(:dislodged) { [ [ :england, :army, :lon, :yor ], [ :austria, :army, :vie, :boh ] ] }
     let(:retreat_to_wal) { rules_order(:retreat, :england, :lon, destination: { "province" => "wal", "coast" => nil }) }
 
@@ -208,9 +208,9 @@ RSpec.describe "Saving orders", type: :request do
     end
   end
 
-  # Spec 046: builds and disbands. England owns LON, EDI, LVP and NWY and has three units away from home, so it is owed one build and may
+  # Builds and disbands. England owns LON, EDI, LVP and NWY and has three units away from home, so it is owed one build and may
   # build in any of its three home centers.
-  describe "in an adjustment phase (spec 046 AC-3.5, AC-3.7, AC-3.8)" do
+  describe "in an adjustment phase" do
     let(:away) { [ [ :england, :army, :yor ], [ :england, :army, :wal ], [ :england, :fleet, :nth ] ] }
     let(:owned) { { lon: :england, edi: :england, lvp: :england, nwy: :england } }
     let(:build_lon) { rules_order(:build, :england, :lon, unit_type: "army", coast: nil) }
@@ -224,7 +224,7 @@ RSpec.describe "Saving orders", type: :request do
       expect(england.orders_for(phase.reload)).to eq({ "lon" => build_lon })
     end
 
-    it "gives 422 and the too-many sentence for a second build, and the request stores nothing (AC-3.5)" do
+    it "gives 422 and the too-many sentence for a second build, and the request stores nothing" do
       phone.put path, params: { orders: { "lon" => json_of(build_lon), "edi" => json_of(rules_order(:build, :england, :edi, unit_type: "army", coast: nil)) } }
 
       expect(phone.response).to have_http_status(:unprocessable_content)
@@ -238,7 +238,7 @@ RSpec.describe "Saving orders", type: :request do
       expect(page.css(".banner--danger").map(&:text)).to eq([ "Error: A build must be in one of the power's own home centers." ])
     end
 
-    it "gives 422 and the too-many sentence for a third disband when two are due (AC-3.7)" do
+    it "gives 422 and the too-many sentence for a third disband when two are due" do
       phase.update_columns(position: rules_position(units: away, ownership: { lon: :england }, phase: "adjustment", season: "fall"))
       disbands = %w[yor wal nth].to_h { |province| [ province, json_of(rules_order(:disband, :england, province)) ] }
       phone.put path, params: { orders: disbands }
@@ -258,7 +258,7 @@ RSpec.describe "Saving orders", type: :request do
     end
   end
 
-  describe "who may use it (AC-2.12)" do
+  describe "who may use it" do
     let(:order) { json_of(rules_order(:hold, :england, :lon)) }
 
     def stranger_page?(response) = response.status == 404 && response.body.include?("We can't find that page.")
@@ -277,7 +277,7 @@ RSpec.describe "Saving orders", type: :request do
       expect(Submission.count).to eq(0)
     end
 
-    it "sends a seat's own GET of a number above the latest phase to its seat page, and saves nothing for it (spec 047 D7)" do
+    it "sends a seat's own GET of a number above the latest phase to its seat page, and saves nothing for it" do
       phone.get "/games/#{id}/phases/2/orders"
       expect(phone.response).to have_http_status(:see_other)
       expect(phone.response.location).to eq("http://www.example.com/games/#{id}")
@@ -297,7 +297,7 @@ RSpec.describe "Saving orders", type: :request do
     end
   end
 
-  describe "caching (AC-7.6)" do
+  describe "caching" do
     it "tells the browser not to keep the page or the redirect, and Turbo not to snapshot the page" do
       phone.get path
       expect(phone.response.headers["Cache-Control"]).to include("no-store")
@@ -321,7 +321,7 @@ RSpec.describe "Saving orders", type: :request do
       expect(Submission.count).to eq(0)
     end
 
-    it "sends a read to that phase's results, not the form (spec 025 D5; it was a 409 page under spec 022 AC-6.3)" do
+    it "sends a read to that phase's results, not the form" do
       phone.get path
 
       expect(phone.response).to have_http_status(:see_other)

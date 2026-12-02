@@ -1,8 +1,8 @@
-# What a revealed phase looks like to a reader (spec 025 FR-1). It reads the stored adjudication's hash form and the phase's starting
+# What a revealed phase looks like to a reader. It reads the stored adjudication's hash form and the phase's starting
 # position's hash form, and nothing else: no gem class, no saved order, no computed outcome. So a result from any gem release draws the same.
 class PhaseResults
   UnitRef = Data.define(:type)
-  # changed: the row's outcome is not one of the results a reopening replaced (spec 047 D11). It defaults to false, so a row made without it is as before.
+  # changed: the row's outcome is not one of the results a reopening replaced. It defaults to false, so a row made without it is as before.
   Row = Data.define(:order, :power, :province, :unit, :result, :submitted, :dislodged, :changed) do
     def initialize(changed: false, **rest) = super
   end
@@ -11,7 +11,7 @@ class PhaseResults
 
   attr_reader :phase
 
-  # replaced: a reopening's record, to draw the results it replaced and the position they were adjudicated from instead of the phase's own (spec 050 D9).
+  # replaced: a reopening's record, to draw the results it replaced and the position they were adjudicated from instead of the phase's own.
   def initialize(phase, replaced: nil)
     raise ArgumentError, "results are only for a revealed phase" if phase.open?
 
@@ -22,9 +22,9 @@ class PhaseResults
 
   def paradox? = @hash["paradox"] == true
 
-  # Spec 047 D11: the host's latest reopening of this phase, or nil. Its replaced results are what the rows are compared with. Nothing here
+  # The host's latest reopening of this phase, or nil. Its replaced results are what the rows are compared with. Nothing here
   # reads anything but the two results' hash forms.
-  # A replaced set carries no changed marker (spec 050 D9): it is nil for it, and a phase's own results keep their memo.
+  # A replaced set carries no changed marker: it is nil for it, and a phase's own results keep their memo.
   def reopening
     return @reopening if defined?(@reopening) # a phase that was never reopened is asked once, not for every row
 
@@ -52,13 +52,13 @@ class PhaseResults
     end
   end
 
-  # The host's reading order: groups holding a dislodged unit first (spec 025 D8).
+  # The host's reading order: groups holding a dislodged unit first.
   def reading_groups = self.class.reading_order(groups)
 
   # The one sort of the reading order, for any list of groups: those holding a dislodged unit first, the rest keeping the order given.
   def self.reading_order(groups) = groups.each_with_index.sort_by { |group, index| [ group.dislodged? ? 0 : 1, index ] }.map(&:first)
 
-  # From the stored position's dislodged units, which is the authority for the host's warnings (spec 025 D8).
+  # From the stored position's dislodged units, which is the authority for the host's warnings.
   def banners
     @hash.dig("position", "dislodged_units").map do |entry|
       unit = entry.fetch("unit")
@@ -98,7 +98,7 @@ class PhaseResults
 
   def key_of(outcome) = [ outcome.dig("order", "power"), outcome.dig("order", "at") ]
 
-  # The unit a row is about, by province. In a retreat phase it is the dislodged unit, not the unit that took its province (spec 046 D12);
+  # The unit a row is about, by province. In a retreat phase it is the dislodged unit, not the unit that took its province;
   # in a movement or an adjustment phase it is a unit on the board.
   def starting_units
     @starting_units ||= begin

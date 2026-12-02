@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/rules_helpers"
 require_relative "../support/results_fixtures"
 
-# Spec 050 Story 6 (AC-6.1 to AC-6.4) and AC-1.8: the page behind a reopening row's "Results it replaced" link.
+# The page behind a reopening row's "Results it replaced" link.
 RSpec.describe "The results a reopening replaced", type: :request do
   include RulesHelpers
   include ResultsFixtures
@@ -51,7 +51,7 @@ RSpec.describe "The results a reopening replaced", type: :request do
     page(session).css("[data-event-log] a").select { |link| link.text == "Results it replaced" }.map { |link| link["href"] }
   end
 
-  describe "absent-power notes (spec 048 on the replaced results, spec 050 D9)" do
+  describe "absent-power notes on the replaced results" do
     it "draws no civil-disorder note on the replaced page, which would describe the current results, and still draws them on the results page" do
       reveal_reopen_reveal!
       france = phone

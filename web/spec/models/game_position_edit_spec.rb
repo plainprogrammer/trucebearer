@@ -32,7 +32,7 @@ RSpec.describe Game, "#edit_position!" do
 
   describe "an edit that moves units" do
     { "adds" => ADD, "moves" => MOVE, "removes" => REMOVE }.each do |name, intent|
-      it "#{name} a unit and clears every seat's orders and submissions (AC-5.1)" do
+      it "#{name} a unit and clears every seat's orders and submissions" do
         order_everyone
         expect(counts).to eq([ 3, 2 ])
 
@@ -44,7 +44,7 @@ RSpec.describe Game, "#edit_position!" do
       end
     end
 
-    it "leaves a revealed phase's orders alone (AC-5.1)" do
+    it "leaves a revealed phase's orders alone" do
       order_everyone
       phase.reveal!
       next_phase = game.current_phase
@@ -59,7 +59,7 @@ RSpec.describe Game, "#edit_position!" do
 
   describe "an edit that keeps orders" do
     { "an owner edit" => OWNER, "a date edit" => DATE }.each do |name, intent|
-      it "keeps every order and submission after #{name} (AC-5.2)" do
+      it "keeps every order and submission after #{name}" do
         order_everyone
 
         game.edit_position!(1, intent)
@@ -70,7 +70,7 @@ RSpec.describe Game, "#edit_position!" do
   end
 
   describe "a refused edit" do
-    it "clears nothing and writes no record, whether the engine or the no-change rule refused it (AC-5.3, AC-6.1)" do
+    it "clears nothing and writes no record, whether the engine or the no-change rule refused it" do
       order_everyone
 
       expect { game.edit_position!(1, ADD.merge("type" => "fleet")) }.to raise_error(RulesEngine::EditRefused) { |e| expect(e.reason).to eq(:fleet_inland) }
@@ -82,7 +82,7 @@ RSpec.describe Game, "#edit_position!" do
       expect(PositionEdit.count).to eq(0)
     end
 
-    it "refuses a move to where the unit already is (AC-2.3)" do
+    it "refuses a move to where the unit already is" do
       expect { game.edit_position!(1, { "action" => "unit_moved", "from" => "par", "to" => "par", "to_coast" => nil }) }
         .to raise_error(RulesEngine::EditRefused) { |e| expect(e.reason).to eq(:no_change) }
       expect(PositionEdit.count).to eq(0)
@@ -90,14 +90,14 @@ RSpec.describe Game, "#edit_position!" do
   end
 
   describe "the record" do
-    it "writes exactly one row for each successful edit, with the phase and the detail (AC-6.1)" do
+    it "writes exactly one row for each successful edit, with the phase and the detail" do
       [ ADD, OWNER, DATE ].each { |intent| game.edit_position!(1, intent) }
 
       expect(PositionEdit.order(:id).map { |row| row.detail["action"] }).to eq(%w[unit_added owner_set date_set])
       expect(PositionEdit.pluck(:phase_id).uniq).to eq([ phase.id ])
     end
 
-    it "rolls the whole edit back when the record can't be written (AC-5.4)" do
+    it "rolls the whole edit back when the record can't be written" do
       order_everyone
       allow(PositionEdit).to receive(:create!).and_raise(ActiveRecord::RecordInvalid)
 
@@ -111,7 +111,7 @@ RSpec.describe Game, "#edit_position!" do
   describe "the status stream" do
     before { allow(game).to receive(:broadcast_seat_status) }
 
-    it "is told once when a submission was withdrawn (AC-5.5)" do
+    it "is told once when a submission was withdrawn" do
       order_everyone
       allow(game).to receive(:broadcast_seat_status)
 
@@ -120,7 +120,7 @@ RSpec.describe Game, "#edit_position!" do
       expect(game).to have_received(:broadcast_seat_status).once
     end
 
-    it "is not told when nothing was withdrawn, or when the edit keeps orders (AC-5.5)" do
+    it "is not told when nothing was withdrawn, or when the edit keeps orders" do
       game.edit_position!(1, ADD.merge("province" => "tyr"))
       order_everyone
       game.edit_position!(1, OWNER)
@@ -128,7 +128,7 @@ RSpec.describe Game, "#edit_position!" do
       expect(game).not_to have_received(:broadcast_seat_status)
     end
 
-    it "stands when the cable raises (AC-5.5)" do
+    it "stands when the cable raises" do
       order_everyone
       RSpec::Mocks.space.proxy_for(game).reset
       allow(Turbo::StreamsChannel).to receive(:broadcast_update_to).and_raise(StandardError)
@@ -138,7 +138,7 @@ RSpec.describe Game, "#edit_position!" do
     end
   end
 
-  # Spec 046 D16, AC-5.3, AC-5.5: England owns LON, EDI, LVP and NWY and has an army in YOR and a fleet in NTH, so it is owed 2 builds.
+  # England owns LON, EDI, LVP and NWY and has an army in YOR and a fleet in NTH, so it is owed 2 builds.
   describe "in an adjustment phase" do
     let(:owned) { { lon: :england, edi: :england, lvp: :england, nwy: :england } }
     let(:build) { ->(at) { json_of(rules_order(:build, :england, at, unit_type: "army", coast: nil)) } }
@@ -152,7 +152,7 @@ RSpec.describe Game, "#edit_position!" do
       allow(game).to receive(:broadcast_seat_status)
     end
 
-    it "clears every seat's orders and submissions after an owner edit that leaves one build due (AC-5.5)" do
+    it "clears every seat's orders and submissions after an owner edit that leaves one build due" do
       expect(counts).to eq([ 2, 1 ])
 
       row = game.edit_position!(1, to_germany)
@@ -163,14 +163,14 @@ RSpec.describe Game, "#edit_position!" do
       expect(game).to have_received(:broadcast_seat_status).once
     end
 
-    it "keeps orders after a date edit, and tells the status list all the same (AC-5.3)" do
+    it "keeps orders after a date edit, and tells the status list all the same" do
       game.edit_position!(1, next_year)
 
       expect(counts).to eq([ 2, 1 ])
       expect(game).to have_received(:broadcast_seat_status).once
     end
 
-    it "removes a home center from the builds a seat can place after a unit edit fills it, and clears orders (AC-5.3)" do
+    it "removes a home center from the builds a seat can place after a unit edit fills it, and clears orders" do
       expect(Duties.for(phase.position, "england").build_provinces).to eq(%w[edi lon lvp])
 
       game.edit_position!(1, { "action" => "unit_added", "power" => "france", "type" => "army", "province" => "lon", "coast" => nil })
@@ -180,7 +180,7 @@ RSpec.describe Game, "#edit_position!" do
       expect(game).to have_received(:broadcast_seat_status).once
     end
 
-    it "tells the status list when nobody had submitted, because a seat can change between Nothing to do and Not submitted (AC-5.3)" do
+    it "tells the status list when nobody had submitted, because a seat can change between Nothing to do and Not submitted" do
       england.clear_orders!(phase)
       game.edit_position!(1, next_year)
 
@@ -195,7 +195,7 @@ RSpec.describe Game, "#edit_position!" do
     end
   end
 
-  describe "in a retreat phase (spec 046 D16, AC-5.3)" do
+  describe "in a retreat phase" do
     before do
       phase.update_columns(position: rules_position(units: [ [ :germany, :army, :yor ] ], phase: "retreat", dislodged: [ [ :england, :army, :lon, :yor ] ]))
       allow(game).to receive(:broadcast_seat_status)
@@ -209,7 +209,7 @@ RSpec.describe Game, "#edit_position!" do
     end
   end
 
-  describe "a phase that was revealed (AC-7.11)" do
+  describe "a phase that was revealed" do
     it "raises Phase::Revealed for the number of a revealed phase and writes nothing" do
       phase.reveal!
       before = game.current_phase.position
@@ -222,7 +222,7 @@ RSpec.describe Game, "#edit_position!" do
   end
 
   describe "the history" do
-    it "lists reissues, step-ins and edits together, oldest first, with a reissue before a step-in before an edit at one instant (AC-6.2)" do
+    it "lists reissues, step-ins and edits together, oldest first, with a reissue before a step-in before an edit at one instant" do
       now = Time.current.change(usec: 0)
       travel_to(now) do
         row = game.edit_position!(1, ADD)
@@ -243,7 +243,7 @@ RSpec.describe Game, "#edit_position!" do
     end
   end
 
-  describe "in a game that is over (spec 046 D11, AC-7.5)" do
+  describe "in a game that is over" do
     before do
       owned = RulesEngine.supply_centers.first(RulesEngine.victory_centers).to_h { |center| [ center.to_sym, :germany ] }
       reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: owned)

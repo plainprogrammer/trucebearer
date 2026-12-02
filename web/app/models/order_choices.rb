@@ -1,6 +1,6 @@
 # What one unit can be told to do, as the picker's steps (spec 023 D1, D3, FR-2). Every choice is made from RulesEngine.legal_orders;
 # the model reads each order's hash form and names no gem class. step(draft) says which page the draft leads to, or nil when it names
-# no legal choice (the caller sends the player back to step 1). A movement unit, a dislodged unit (spec 046) and a unit of an
+# no legal choice (the caller sends the player back to step 1). A movement unit, a dislodged unit and a unit of an
 # adjustment phase are read the same way: the position's phase says which steps there are.
 class OrderChoices
   DRAFT_KEYS = %w[kind target to].freeze
@@ -61,7 +61,7 @@ class OrderChoices
     Step.new("What should it do?", [], choices, nil)
   end
 
-  # ---- Adjustment: the unit's Disband, and a way to take a saved one back (spec 046 D10). The gem lists that one order and no other.
+  # ---- Adjustment: the unit's Disband, and a way to take a saved one back. The gem lists that one order and no other.
   def disband_step
     disband = @orders.find { |_, h| h["type"] == "disband" }&.first
     return nil unless disband
@@ -71,7 +71,7 @@ class OrderChoices
     Step.new("Disband this unit?", [], choices, nil)
   end
 
-  # ---- Retreat: a dislodged unit's Disband (the gem lists it first), then "Retreat" and its destinations (spec 046 D4, D10)
+  # ---- Retreat: a dislodged unit's Disband (the gem lists it first), then "Retreat" and its destinations
   def retreat_action_step
     disband = @orders.find { |_, h| h["type"] == "disband" }.first
     choices = []
@@ -90,7 +90,7 @@ class OrderChoices
     end
   end
 
-  # ---- Move and retreat: orders grouped by destination province, in the order the gem lists them (D3)
+  # ---- Move and retreat: orders grouped by destination province, in the order the gem lists them
   def destinations(flow) = of_type(*flow.types).group_by { |_, h| h["type"] == "move_via_convoy" ? h["to"] : h["destination"]["province"] }
 
   def move_step(draft)

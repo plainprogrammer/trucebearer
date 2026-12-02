@@ -1,4 +1,4 @@
-# The sentence above the results of a phase that was revealed again (spec 047 D11): when the host reopened it and when it was revealed again,
+# The sentence above the results of a phase that was revealed again: when the host reopened it and when it was revealed again,
 # and what the correction changed. It reads PhaseResults and nothing else, so it shows no replaced result.
 module ChangedMarkerHelper
   def changed_marker_sentence(results)

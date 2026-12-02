@@ -53,7 +53,7 @@ RSpec.describe "What the home page shows each browser", type: :request do
     request.cookie_jar[name]
   end
 
-  it "lists exactly a browser's own games and nothing of the others (AC-3.1, AC-3.2)" do
+  it "lists exactly a browser's own games and nothing of the others" do
     only_a = phone([ a.game, "seat", a.seat_token ])
     # B's seat and C's seat, signed in as C's host: C is the host's card, B's is not.
     b_and_c = phone([ b.game, "seat", b.seat_token ], [ c.game, "seat", c.seat_token ], [ c.game, "host" ])
@@ -106,7 +106,7 @@ RSpec.describe "What the home page shows each browser", type: :request do
     }
   end
 
-  it "lists no game for a cookie that does not verify (AC-3.3)" do
+  it "lists no game for a cookie that does not verify" do
     id_a = a.game.public_id
     sets = bad_cookie_sets
     sets.each do |label, build|
@@ -136,7 +136,7 @@ RSpec.describe "What the home page shows each browser", type: :request do
     end
   end
 
-  it "answers junk for an existing game, junk for a missing one and no cookie with the same page (AC-3.4)" do
+  it "answers junk for an existing game, junk for a missing one and no cookie with the same page" do
     normalize = ->(session, id) { comparable(session.response, id).tap { |r| r[1] = r[1].gsub(/(name="csrf-token" content=")[^"]*/, '\1TOKEN') } }
     existing = junk_session(a.game.public_id)
     missing = junk_session(GameFlow::MISSING_ID)
@@ -147,7 +147,7 @@ RSpec.describe "What the home page shows each browser", type: :request do
     expect(normalize.call(missing, GameFlow::MISSING_ID)).to eq(normalize.call(none, GameFlow::MISSING_ID))
   end
 
-  it "ignores names that are not game cookies, and looks up no game for them (AC-3.5)" do
+  it "ignores names that are not game cookies, and looks up no game for them" do
     id = a.game.public_id
     token = Rack::Utils.escape(phone([ a.game, "seat", a.seat_token ]).cookies["seat_#{id}"])
     names = [ "seat_short", "host_#{'a' * 13}", "seat_#{id}x", "step_in_#{id}", "seat_#{id}.x", "seat_#{id}/x", "other_#{id}" ]
@@ -159,7 +159,7 @@ RSpec.describe "What the home page shows each browser", type: :request do
     expect(queries).to be_empty, "a name that is not a public id's shape must not cause a lookup"
   end
 
-  it "examines the first 40 ids in request order and no more (AC-3.6)" do
+  it "examines the first 40 ids in request order and no more" do
     id = a.game.public_id
     mine = header_pair("seat_#{id}", phone([ a.game, "seat", a.seat_token ]))
     filler = ->(count, from = 0) { Array.new(count) { |i| "seat_#{format('%012d', from + i)}=junk" } } # distinct ids
@@ -173,10 +173,10 @@ RSpec.describe "What the home page shows each browser", type: :request do
     expect(hrefs(session)).to eq([ "/games/#{id}" ])
   end
 
-  it "makes at most three queries on games, seats and phases, whatever the cookies (AC-3.7)" do
+  it "makes at most three queries on games, seats and phases, whatever the cookies" do
     mine = [ a, b, c ].map { |started| header_pair("seat_#{started.game.public_id}", phone([ started.game, "seat", started.seat_token ])) }
     filler = Array.new(57) { |i| "seat_#{format('%012d', i)}=junk" }
-    over = Game.start!(host: host_account, power: "turkey", name: "Dune table") # a game that is over holds the same limit (spec 046 AC-7.6)
+    over = Game.start!(host: host_account, power: "turkey", name: "Dune table") # a game that is over holds the same limit
     reveal_position!(over.game, units: [], orders: [], season: "fall", phase: "retreat",
                                 ownership: RulesEngine.supply_centers.first(RulesEngine.victory_centers).to_h { |center| [ center.to_sym, :turkey ] })
     mine << header_pair("seat_#{over.game.public_id}", phone([ over.game, "seat", over.seat_token ]))
@@ -188,7 +188,7 @@ RSpec.describe "What the home page shows each browser", type: :request do
     end
   end
 
-  it "stops listing a seat when the host reissues it, and lists it again for the new phone (AC-3.8)" do
+  it "stops listing a seat when the host reissues it, and lists it again for the new phone" do
     old_phone = phone([ b.game, "seat", b.seat_token ])
     old_phone.get "/"
     expect(hrefs(old_phone)).to eq([ "/games/#{b.game.public_id}" ])
@@ -202,7 +202,7 @@ RSpec.describe "What the home page shows each browser", type: :request do
     expect(hrefs(new_phone)).to eq([ "/games/#{b.game.public_id}" ])
   end
 
-  it "classifies GET / as showing no order, and says why (AC-3.11)" do
+  it "classifies GET / as showing no order, and says why" do
     entry = SecrecyRoutes::APP["GET /"]
 
     expect(entry).to include(shows: :none, revealed: :none)
@@ -212,7 +212,7 @@ RSpec.describe "What the home page shows each browser", type: :request do
     expect(SecrecyRoutes::APP["POST /games"][:why]).to include("name")
   end
 
-  it "keeps the home page free of any order, count or submitted state (AC-3.12)" do
+  it "keeps the home page free of any order, count or submitted state" do
     scanned = %w[app/controllers/concerns/resumable_games.rb app/views/home/_game_card.html.erb app/views/home/index.html.erb
                  app/helpers/game_cards_helper.rb]
     source = scanned.map { |path| File.read(Rails.root.join(path)) }.join("\n")

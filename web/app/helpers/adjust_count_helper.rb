@@ -1,4 +1,4 @@
-# The count of an adjustment phase: "Build 2" or "Disband 1" and how many are chosen (spec 046 D14). The helper picks the kind and the
+# The count of an adjustment phase: "Build 2" or "Disband 1" and how many are chosen. The helper picks the kind and the
 # number from the seat's duties; the partial is the only writer of the class.
 module AdjustCountHelper
   # Nothing outside an adjustment phase, and nothing when no build and no disband is due.

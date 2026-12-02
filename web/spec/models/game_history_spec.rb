@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 050 D1, D2, D4 (Phase 2): what one viewer reads on the history page, who sees which entry, and the merge point a new kind of event joins by.
+# What one viewer reads on the history page, who sees which entry, and the merge point a new kind of event joins by.
 RSpec.describe GameHistory do
   include RulesHelpers
   include ActiveSupport::Testing::TimeHelpers
@@ -35,7 +35,7 @@ RSpec.describe GameHistory do
   describe "a seat's view" do
     before { play_two_phases! }
 
-    it "lists the revealed phase's events oldest first in the kind order, and nothing of the open phase (AC-2.1, AC-2.2, AC-2.3)" do
+    it "lists the revealed phase's events oldest first in the kind order, and nothing of the open phase" do
       item = seat_view.timeline.first
 
       expect(item.phase.number).to eq(1)
@@ -45,12 +45,12 @@ RSpec.describe GameHistory do
       expect(seat_view.open_block).to be_empty
     end
 
-    it "holds no reveal among the events: the reveal is the timeline's row (D2)" do
+    it "holds no reveal among the events: the reveal is the timeline's row" do
       expect(kinds(seat_view.entries)).not_to include(:reveal)
       expect(seat_view.timeline.map { |row| row.phase.number }).to eq([ 1 ])
     end
 
-    it "is empty only when there is nothing in the timeline (AC-1.3)" do
+    it "is empty only when there is nothing in the timeline" do
       fresh = Game.start!(host: host_account, power: "england").game
 
       expect(GameHistory.new(fresh, host: false)).to be_empty
@@ -61,14 +61,14 @@ RSpec.describe GameHistory do
   describe "the host's view" do
     before { play_two_phases! }
 
-    it "puts the open phase's events in its own block and keeps them out of the timeline (AC-2.2)" do
+    it "puts the open phase's events in its own block and keeps them out of the timeline" do
       expect(kinds(host_view.open_block)).to eq(%i[reissue step_in position_edit])
       expect(host_view.open_block.map { |entry| entry.phase.number }.uniq).to eq([ 2 ])
       expect(kinds(host_view.timeline.first.entries)).to eq(%i[reissue step_in position_edit])
       expect(host_view.timeline.map { |row| row.phase.number }).to eq([ 1 ])
     end
 
-    it "is not empty for a game with only an event in the open phase (AC-1.3)" do
+    it "is not empty for a game with only an event in the open phase" do
       fresh = Game.start!(host: host_account, power: "england").game
       fresh.reissue_seat!(fresh.take_seat!("germany").first)
 
@@ -78,7 +78,7 @@ RSpec.describe GameHistory do
   end
 
   describe "the timeline" do
-    it "lists the revealed phases newest first, each with its events, and never an open phase (AC-1.1)" do
+    it "lists the revealed phases newest first, each with its events, and never an open phase" do
       travel_to(instant) { phase(1).reveal! }
       travel_to(instant + 1.minute) { phase(2).reveal! }
 
@@ -87,7 +87,7 @@ RSpec.describe GameHistory do
       expect(seat_view.timeline.flat_map(&:entries)).to be_empty
     end
 
-    it "orders events by time first, and a later phase's rows never sort before an earlier phase's (AC-2.3)" do
+    it "orders events by time first, and a later phase's rows never sort before an earlier phase's" do
       travel_to(instant) { StepIn.record!(phase: phase(1), seat: france) }
       travel_to(instant + 1.minute) { phase(1).reveal! }
       travel_to(instant + 2.minutes) { StepIn.record!(phase: phase(2), seat: france) }
@@ -103,7 +103,7 @@ RSpec.describe GameHistory do
       travel_to(instant + 1.minute) { game.reopen_latest!(1) }
     end
 
-    it "sits in the host's open-phase block while its phase is open, and shows a seat nothing (AC-2.6)" do
+    it "sits in the host's open-phase block while its phase is open, and shows a seat nothing" do
       expect(host_view.timeline).to be_empty
       expect(kinds(host_view.open_block)).to eq(%i[reissue step_in position_edit reopening])
       expect(host_view.open_block.map { |entry| entry.phase.number }.uniq).to eq([ 1 ])
@@ -111,7 +111,7 @@ RSpec.describe GameHistory do
       expect(seat_view.entries).to be_empty
     end
 
-    it "goes under its phase once the phase is revealed again, for a seat as well, and its phase is in the timeline once (AC-1.5, AC-2.8)" do
+    it "goes under its phase once the phase is revealed again, for a seat as well, and its phase is in the timeline once" do
       travel_to(instant + 2.minutes) { phase(1).reveal! }
 
       row = seat_view.timeline.first
@@ -121,7 +121,7 @@ RSpec.describe GameHistory do
       expect(seat_view.open_block).to be_empty
     end
 
-    it "lists a reopening for each reopening, oldest first, each with its own ordinal (AC-2.8)" do
+    it "lists a reopening for each reopening, oldest first, each with its own ordinal" do
       travel_to(instant + 2.minutes) { phase(1).reveal! }
       travel_to(instant + 3.minutes) { game.reopen_latest!(1) }
       travel_to(instant + 4.minutes) { phase(1).reveal! }
@@ -137,7 +137,7 @@ RSpec.describe GameHistory do
       travel_to(instant + 1.minute) { @draw = game.declare_draw!(1) }
     end
 
-    it "is the standing draw, shown first and outside any phase, for a seat and the host (D4, AC-4.13)" do
+    it "is the standing draw, shown first and outside any phase, for a seat and the host" do
       [ seat_view, host_view ].each do |view|
         expect(view.standing_draw).to eq(@draw)
         expect(kinds(view.entries)).to be_empty
@@ -147,7 +147,7 @@ RSpec.describe GameHistory do
       end
     end
 
-    it "is listed once under its phase when withdrawn, after the phase is revealed again, in the order draw, reopening (AC-5.3)" do
+    it "is listed once under its phase when withdrawn, after the phase is revealed again, in the order draw, reopening" do
       travel_to(instant + 2.minutes) { game.reopen_latest!(1) }
       travel_to(instant + 2.minutes) { phase(1).reveal! }
 
@@ -156,7 +156,7 @@ RSpec.describe GameHistory do
       expect(seat_view.timeline.first.entries.first).to be_withdrawn
     end
 
-    it "is in the host's open-phase block, not a seat's, while its phase is open again (D4)" do
+    it "is in the host's open-phase block, not a seat's, while its phase is open again" do
       travel_to(instant + 2.minutes) { game.reopen_latest!(1) }
 
       expect(kinds(host_view.open_block)).to eq(%i[draw reopening])
@@ -164,7 +164,7 @@ RSpec.describe GameHistory do
     end
   end
 
-  describe "the merge point (AC-2.7)" do
+  describe "the merge point" do
     let(:flag) do
       Data.define(:kind, :created_at, :phase, :id, :host_only) do
         def host_only? = host_only
@@ -193,7 +193,7 @@ RSpec.describe GameHistory do
     end
   end
 
-  describe "a draw, its withdrawal and a second draw at one instant (AC-5.3)" do
+  describe "a draw, its withdrawal and a second draw at one instant" do
     it "reads draw, reopening, draw under the phase, and the second draw stands" do
       travel_to(instant) do
         phase(1).reveal!
@@ -211,7 +211,7 @@ RSpec.describe GameHistory do
   end
 
   describe "the entries' shape" do
-    it "answers host_only? with false for every existing kind (D4)" do
+    it "answers host_only? with false for every existing kind" do
       play_two_phases!
       travel_to(instant + 1.minute) { game.reopen_latest!(1) }
       travel_to(instant + 2.minutes) { phase(1).reveal! }

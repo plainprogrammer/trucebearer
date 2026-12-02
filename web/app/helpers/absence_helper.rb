@@ -1,9 +1,9 @@
-# The words and the groups of the notes in a phase's results (spec 048 D6, D8 and the Words table).
+# The words and the groups of the notes in a phase's results (docs/behavior/results-and-history.md, "Results").
 module AbsenceHelper
   # One Absence for a phase's results, read once per page.
   def absence_for(results) = (@absences ||= {})[results.phase.id] ||= Absence.new(results.phase)
 
-  # The note's sentences, exactly the Words table of spec 048.
+  # The note's sentences, exactly as docs/behavior/results-and-history.md, "Results" gives them.
   def absence_sentences(note)
     return [ "Entered by the host." ] if note.kind == :host
 

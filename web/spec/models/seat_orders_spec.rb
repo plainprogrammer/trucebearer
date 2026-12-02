@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 022 FR-2, FR-3, FR-5, D4: the rules for saving orders and submitting, with no HTTP.
+# The rules for saving orders and submitting, with no HTTP.
 # England starts with a fleet in LON, a fleet in EDI and an army in LVP.
 RSpec.describe Seat, "saving orders" do
   include RulesHelpers
@@ -22,7 +22,7 @@ RSpec.describe Seat, "saving orders" do
     error.message
   end
 
-  describe "saving (AC-2.1, AC-2.10)" do
+  describe "saving" do
     it "stores one order per unit with the seat and the phase, and says it changed" do
       result = save({ "lon" => json_of(nth_from_lon), "lvp" => json_of(yor_from_lvp) })
 
@@ -32,13 +32,13 @@ RSpec.describe Seat, "saving orders" do
     end
   end
 
-  describe "what is refused, in the order the rules check it (FR-2)" do
-    it "refuses a key that is not a province, without echoing it (AC-2.5)" do
+  describe "what is refused, in the order the rules check it" do
+    it "refuses a key that is not a province, without echoing it" do
       expect(refusal_of({ "xyz" => json_of(hold_lon) })).to eq("That order couldn't be read.")
       expect(refusal_of({ "../x" => json_of(hold_lon) })).to eq("That order couldn't be read.")
     end
 
-    it "refuses a province where the seat has no unit, whether empty or held by another power (AC-2.2)" do
+    it "refuses a province where the seat has no unit, whether empty or held by another power" do
       expect(refusal_of({ "par" => json_of(rules_order(:hold, :france, :par)) })).to eq("You have no unit in PAR.")
       expect(refusal_of({ "bel" => json_of(rules_order(:hold, :england, :bel)) })).to eq("You have no unit in BEL.")
     end
@@ -47,22 +47,22 @@ RSpec.describe Seat, "saving orders" do
       expect(refusal_of({ "par" => "not json at all" })).to eq("You have no unit in PAR.")
     end
 
-    it "refuses text that is not an order (AC-2.5)" do
+    it "refuses text that is not an order" do
       [ "not json", "[]", "7", "null", "{}", '{"format":1,"type":"hold","power":"england"}',
         '{"format":2,"type":"hold","power":"england","at":"lon"}' ].each do |text|
         expect(refusal_of({ "lon" => text })).to eq("That order couldn't be read."), text
       end
     end
 
-    it "refuses an order posted under one province that names another (AC-2.6)" do
+    it "refuses an order posted under one province that names another" do
       expect(refusal_of({ "lon" => json_of(rules_order(:hold, :england, :edi)) })).to eq("That order couldn't be read.")
     end
 
-    it "refuses an order in another power's name, even for England's own unit (AC-2.3)" do
+    it "refuses an order in another power's name, even for England's own unit" do
       expect(refusal_of({ "lon" => json_of(rules_order(:hold, :france, :lon)) })).to eq("That order isn't for your power.")
     end
 
-    it "refuses an illegal order with the reason in words, naming the unit (AC-2.4)" do
+    it "refuses an illegal order with the reason in words, naming the unit" do
       expect(refusal_of({ "lon" => json_of(move(:england, :lon, :bel)) })).to eq("The fleet in LON can't reach there.")
       expect(refusal_of({ "lvp" => json_of(move(:england, :lvp, :lvp)) })).to eq("The army in LVP can't be ordered to its own province.")
     end
@@ -74,7 +74,7 @@ RSpec.describe Seat, "saving orders" do
     end
   end
 
-  describe "the sentences (FR-5)" do
+  describe "the sentences" do
     it "has one for every reason the gem reports, each reading as a sentence, and each about the unit unless it names none (spec 045 AC-4.3)" do
       with_unit = %i[foreign_unit own_province not_reachable coast_not_allowed coast_required coast_unreachable not_army
                      not_adjacent no_convoy_route same_province no_unit move_impossible not_fleet_at_sea bad_endpoints not_on_chain
@@ -110,7 +110,7 @@ RSpec.describe Seat, "saving orders" do
     end
   end
 
-  describe "the sentences that name a unit read right for a move, a retreat and a build (spec 046 D13, AC-2.7)" do
+  describe "the sentences that name a unit read right for a move, a retreat and a build" do
     phrases = { move: "the fleet in STP", retreat: "the dislodged fleet in STP", build: "a fleet in STP" }
 
     def words(reason, phrase) = format(Seat::REASONS.fetch(reason), unit: phrase, Unit: phrase.upcase_first)
@@ -131,7 +131,7 @@ RSpec.describe Seat, "saving orders" do
     end
   end
 
-  describe "changing orders (AC-2.7 to AC-2.9)" do
+  describe "changing orders" do
     before { save({ "lon" => json_of(nth_from_lon), "lvp" => json_of(yor_from_lvp) }) }
 
     it "clears an order with a blank value, and says it changed" do
@@ -163,7 +163,7 @@ RSpec.describe Seat, "saving orders" do
     end
   end
 
-  describe "submitting (AC-3.1 to AC-3.5)" do
+  describe "submitting" do
     it "records a submission, with orders or with none" do
       expect(save({}, submit: true)).to eq(Seat::Saved.new(changed: false, submitted: true))
       expect(seat.submitted?(phase)).to be(true)
@@ -176,7 +176,7 @@ RSpec.describe Seat, "saving orders" do
       expect(seat.submitted?(phase)).to be(true)
     end
 
-    it "puts a submitted seat back to not submitted when an order changes or is cleared (AC-3.2)" do
+    it "puts a submitted seat back to not submitted when an order changes or is cleared" do
       save({ "lon" => json_of(hold_lon) }, submit: true)
 
       expect(save({ "lon" => json_of(nth_from_lon) }).submitted).to be(false)
@@ -185,33 +185,33 @@ RSpec.describe Seat, "saving orders" do
       expect(seat.submitted?(phase)).to be(false)
     end
 
-    it "keeps the submission when nothing changes (AC-3.3)" do
+    it "keeps the submission when nothing changes" do
       save({ "lon" => json_of(hold_lon) }, submit: true)
 
       expect(save({ "lon" => json_of(hold_lon) })).to eq(Seat::Saved.new(changed: false, submitted: true))
     end
 
-    it "records one submission however often it is sent (AC-3.4)" do
+    it "records one submission however often it is sent" do
       2.times { save({}, submit: true) }
 
       expect(Submission.where(seat_id: seat.id).count).to eq(1)
     end
 
-    it "records nothing when an order in the same request is refused (AC-3.5)" do
+    it "records nothing when an order in the same request is refused" do
       expect { save({ "lon" => json_of(move(:england, :lon, :bel)) }, submit: true) }.to raise_error(Seat::Refusal)
 
       expect(seat.submitted?(phase)).to be(false)
       expect(SavedOrder.count).to eq(0)
     end
 
-    it "never locks: a submitted seat can keep editing (AC-3.6)" do
+    it "never locks: a submitted seat can keep editing" do
       save({}, submit: true)
 
       expect { save({ "lon" => json_of(hold_lon) }) }.not_to raise_error
     end
   end
 
-  describe "when the phase is no longer open (FR-6)" do
+  describe "when the phase is no longer open" do
     it "refuses, and stores nothing" do
       phase.update_columns(adjudication: RulesEngine.adjudicate(RulesEngine.starting_position, []), revealed_at: Time.current)
 
@@ -222,7 +222,7 @@ RSpec.describe Seat, "saving orders" do
     end
   end
 
-  describe "when the seat was reissued while the save was running (FR-2, D9)" do
+  describe "when the seat was reissued while the save was running" do
     it "refuses with Stale and stores nothing" do
       stale = Seat.find(seat.id)
       Seat.find(seat.id).update!(token_digest: Token.digest(Token.generate))
@@ -276,9 +276,9 @@ RSpec.describe Seat, "saving orders" do
     end
   end
 
-  # Spec 046 Story 2, Story 4. England has a dislodged army in LON, whose attacker came from YOR, so WAL is its one way out. A French
+  # England has a dislodged army in LON, whose attacker came from YOR, so WAL is its one way out. A French
   # army stands in BRE, and a dislodged Austrian army in VIE is not England's to order.
-  describe "in a retreat phase (spec 046 D5, D7, D13)" do
+  describe "in a retreat phase" do
     let(:units) { [ [ :germany, :army, :lon ], [ :france, :army, :bre ], [ :germany, :army, :bud ] ] }
     let(:dislodged) { [ [ :england, :army, :lon, :yor ], [ :austria, :army, :vie, :boh ] ] }
     let(:standoffs) { [] }
@@ -354,7 +354,7 @@ RSpec.describe Seat, "saving orders" do
       expect(refusal_of({ "gas" => json_of(with_coast) })).to eq("The dislodged army in GAS can't name a coast.")
     end
 
-    it "withdraws the submission when a saved retreat is edited (AC-2.8)" do
+    it "withdraws the submission when a saved retreat is edited" do
       save({ "lon" => json_of(retreat_to_wal) }, submit: true)
       expect(seat.submitted?(phase)).to be(true)
 
@@ -367,7 +367,7 @@ RSpec.describe Seat, "saving orders" do
     end
   end
 
-  describe "a seat with nothing to order (spec 046 D7, AC-4.7)" do
+  describe "a seat with nothing to order" do
     let(:quiet) { rules_position(units: [ [ :germany, :army, :lon ] ], phase: "retreat", dislodged: [ [ :france, :army, :par, :bur ] ]) }
 
     before do
@@ -408,7 +408,7 @@ RSpec.describe Seat, "saving orders" do
     end
   end
 
-  describe "an order whose unit is missing (spec 046 D13)" do
+  describe "an order whose unit is missing" do
     it "refuses a hold, a move or a retreat with the no-unit sentence and never raises NoMethodError" do
       %i[hold move retreat disband].each do |type|
         order = type == :hold || type == :disband ? rules_order(type, :england, :lon) : move(:england, :lon, :nth)
@@ -424,7 +424,7 @@ RSpec.describe Seat, "saving orders" do
     end
   end
 
-  describe "in an adjustment phase (spec 046 D5, D6, D13, AC-3.5, AC-3.7, AC-3.8)" do
+  describe "in an adjustment phase" do
     let(:game) { Game.start!(host: host_account, power: "russia").game }
     let(:seat) { game.seats.find_by(power: "russia") }
     let(:homes) { { mos: :russia, sev: :russia, stp: :russia, war: :russia } }
@@ -469,7 +469,7 @@ RSpec.describe Seat, "saving orders" do
         expect(refusal_of({ "xyz" => json_of(build(:mos)) })).to eq("That order couldn't be read.")
       end
 
-      it "withdraws the submission when a saved build is edited (AC-2.8)" do
+      it "withdraws the submission when a saved build is edited" do
         save({ "stp" => json_of(build(:stp)) }, submit: true)
         expect(seat.submitted?(phase)).to be(true)
 
@@ -477,7 +477,7 @@ RSpec.describe Seat, "saving orders" do
         expect(save({ "stp" => json_of(build(:stp, "fleet", "sc")) }).submitted).to be(false)
       end
 
-      it "refuses a build for a second province with the sentence for one due, keeping the first (AC-3.5)" do
+      it "refuses a build for a second province with the sentence for one due, keeping the first" do
         save({ "mos" => json_of(build(:mos)) })
 
         expect(refusal_of({ "war" => json_of(build(:war)) })).to eq("You have only 1 build due.")
@@ -529,7 +529,7 @@ RSpec.describe Seat, "saving orders" do
         expect(refusal_of({ "stp" => json_of(disband(:stp)) })).to eq("You have no unit in STP.")
       end
 
-      it "refuses a third disband when two are due, naming the count, and saves nothing of the request (AC-3.7)" do
+      it "refuses a third disband when two are due, naming the count, and saves nothing of the request" do
         entries = { "mos" => json_of(disband(:mos)), "sev" => json_of(disband(:sev)), "war" => json_of(disband(:war)) }
 
         expect(refusal_of(entries)).to eq("You have only 2 disbands due.")
@@ -559,7 +559,7 @@ RSpec.describe Seat, "saving orders" do
       end
     end
 
-    describe "a build the gem refuses, each with its sentence (AC-3.8)" do
+    describe "a build the gem refuses, each with its sentence" do
       let(:owned) { homes.merge(nwy: :russia, swe: :russia) }
 
       it "refuses a province that is not the power's home center" do

@@ -6,7 +6,7 @@ class Reissue < ApplicationRecord
 
   validate { errors.add(:seat, "is not in this game") unless seat && phase && seat.game_id == phase.game_id }
 
-  # A written row can't be changed or removed: update and destroy raise ActiveRecord::ReadOnlyRecord (a reopening or a draw moves the rows of a removed phase into its own record, spec 047 D2, spec 050 D5).
+  # A written row can't be changed or removed: update and destroy raise ActiveRecord::ReadOnlyRecord (a reopening or a draw moves the rows of a removed phase into its own record, docs/behavior/phase-lifecycle.md, "Reopening a revealed phase").
   def readonly? = persisted? || super
 
   def self.record!(phase:, seat:) = create!(phase: phase, seat: seat)

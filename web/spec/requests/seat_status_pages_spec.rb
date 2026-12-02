@@ -17,7 +17,7 @@ RSpec.describe "The status list on the pages", type: :request do
 
   def state_of(page, power) = page.at_css("#seat-status [data-power='#{power}'] .seat-status__state").text
 
-  it "shows the seven rows on the seat page under an h2 (AC-2.1)" do
+  it "shows the seven rows on the seat page under an h2" do
     page = page_of(created.session, "/games/#{id}")
 
     expect(page.css("#seat-status > li").map { |row| row["data-power"] }).to eq(%w[austria england france germany italy russia turkey])
@@ -25,7 +25,7 @@ RSpec.describe "The status list on the pages", type: :request do
     expect(page.css("main p").map { |node| node.text.squish }).not_to include("Submitted", "Not submitted") # the old single line is gone
   end
 
-  it "shows the seven rows on the host page, in the host section above the Reveal button, under an h3 (AC-1.1)" do
+  it "shows the seven rows on the host page, in the host section above the Reveal button, under an h3" do
     page = page_of(created.session, "/games/#{id}/host")
     section = page.at_css(".host-section")
     heading = section.css("h3").find { |node| node.text == "Who has submitted" }
@@ -39,17 +39,17 @@ RSpec.describe "The status list on the pages", type: :request do
     expect(section.at_css("#seat-status")["class"]).to eq("seat-status")
   end
 
-  it "is correct on a plain page load, with no live connection (AC-1.2, AC-5.1)" do
+  it "is correct on a plain page load, with no live connection" do
     england.first.save_orders!(phase, {}, submit: true)
 
     [ "/games/#{id}", "/games/#{id}/host" ].each do |path|
       page = page_of(created.session, path)
       expect(state_of(page, "england")).to eq("Submitted")
-      expect(state_of(page, "france")).to eq("Absent") # nobody holds France (spec 048 D3)
+      expect(state_of(page, "france")).to eq("Absent") # nobody holds France
     end
   end
 
-  it "is the same element on both pages, and its inside is what a stream message sends (AC-5.3)" do
+  it "is the same element on both pages, and its inside is what a stream message sends" do
     england.first.save_orders!(phase, {}, submit: true)
     seat_list = page_of(created.session, "/games/#{id}").at_css("#seat-status").to_html
     host_list = page_of(created.session, "/games/#{id}/host").at_css("#seat-status").to_html
@@ -61,7 +61,7 @@ RSpec.describe "The status list on the pages", type: :request do
     expect(squeeze.call(template)).to eq(squeeze.call(Nokogiri::HTML5.fragment(seat_list).at_css("ul").inner_html))
   end
 
-  it "has one status source whose signed name verifies to this game's status stream, and never another game's (AC-4.1, read with spec 025: one results source as well)" do
+  it "has one status source whose signed name verifies to this game's status stream, and never another game's (and one results source as well)" do
     names = [ "/games/#{id}", "/games/#{id}/host" ].map do |path|
       sources = page_of(created.session, path).css("turbo-cable-stream-source")
       verified = sources.map { |source| Turbo.signed_stream_verifier.verified(source["signed-stream-name"]) }
@@ -79,7 +79,7 @@ RSpec.describe "The status list on the pages", type: :request do
     expect(other_names).not_to include("seat_status:#{id}")
   end
 
-  it "gives no stream element to a stranger, a junk cookie, another game's cookie or a seat cookie on the host page (AC-4.2)" do
+  it "gives no stream element to a stranger, a junk cookie, another game's cookie or a seat cookie on the host page" do
     [ "", "/host" ].each do |suffix|
       stranger_responses(created, suffix: suffix).each_value do |(existing, _missing)|
         expect(existing[1]).not_to include("turbo-cable-stream-source")
@@ -88,7 +88,7 @@ RSpec.describe "The status list on the pages", type: :request do
     end
   end
 
-  it "answers a submit the same when the cable call fails, and still stores it (D7, AC-5.4)" do
+  it "answers a submit the same when the cable call fails, and still stores it" do
     path = "/games/#{id}/phases/1/orders"
     created.session.put path, params: { submit: "1" }
     expected = [ created.session.response.status, created.session.response.location, created.session.flash.to_h ]
@@ -102,7 +102,7 @@ RSpec.describe "The status list on the pages", type: :request do
     expect(england.first.submitted?(phase)).to be(true)
   end
 
-  it "does not let Turbo keep a snapshot of either page (D9, AC-5.2)" do
+  it "does not let Turbo keep a snapshot of either page" do
     [ "/games/#{id}", "/games/#{id}/host" ].each do |path|
       metas = page_of(created.session, path).css("meta[name='turbo-cache-control']")
 

@@ -10,7 +10,7 @@ module OrderLabelHelper
   end
 
   # An order in words with full names. It is given the unit as well, because a move's hash has no unit type. The unit may be nil (a
-  # result row for an order whose unit is not on the board, spec 025 D8): the move then has no "needs a convoy" remark.
+  # result row for an order whose unit is not on the board): the move then has no "needs a convoy" remark.
   def order_words(order, unit)
     h = order.to_h
     case h["type"]
@@ -26,7 +26,7 @@ module OrderLabelHelper
     end
   end
 
-  # What the order screen says before its list of units, by the kind of phase (spec 046 D10, D15).
+  # What the order screen says before its list of units, by the kind of phase.
   def order_lead(kind)
     case kind
     when :retreat then "Tap a unit to choose where it retreats, or to disband it. A unit with no order is disbanded."
@@ -39,12 +39,12 @@ module OrderLabelHelper
   # What a row says for no saved order: a unit holds, a dislodged unit is disbanded, a home center has no build, a unit is kept.
   def no_order_words(kind) = { retreat: "disbands", build: "no build", disband: "keeps" }.fetch(kind, "holds")
 
-  # What is made of a disband the seat did not choose (spec 046 D10). The rule is cited by number and not quoted.
+  # What is made of a disband the seat did not choose. The rule is cited by number and not quoted.
   def disband_default_words
     "Disbands you don't choose are made for you: the unit farthest from your supply centers goes first, then fleets before armies (DATC 6.J)."
   end
 
-  # The last line of the reveal confirmation: what happens to what a power did not order (spec 046 D15).
+  # The last line of the reveal confirmation: what happens to what a power did not order.
   def unordered_closing(kind)
     case kind
     when :retreat then "Their dislodged units will be disbanded."

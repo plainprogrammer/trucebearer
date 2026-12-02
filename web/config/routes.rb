@@ -20,7 +20,7 @@ Rails.application.routes.draw do
   scope "games/:public_id", constraints: { public_id: %r{[^/]+} }, format: false do
     get "/", to: "games#show", as: :game
     get "host", to: "hosts#show", as: :game_host
-    get "history", to: "histories#show", as: :game_history # spec 050: every seat and the host, never a stepped-in page
+    get "history", to: "histories#show", as: :game_history # every seat and the host, never a stepped-in page
     get "host-link", to: "host_links#show", as: :game_host_link
     post "host-link", to: "host_links#create"
     get "seat-link", to: "seat_links#show", as: :game_seat_link
@@ -31,7 +31,7 @@ Rails.application.routes.draw do
     post "host/seats/:power/reissue", to: "reissues#create"
     get "host/seats/:power/qr", to: "reissues#qr", as: :game_seat_qr
 
-    # Stepping into another seat (spec 026). The confirmation and the record carry the phase number, as the reveal does (D9).
+    # Stepping into another seat (spec 026). The confirmation and the record carry the phase number, as the reveal does.
     get "host/seats/:power/phases/:number/step-in", to: "step_ins#show", as: :game_step_in, constraints: { number: %r{[^/]+} }
     post "host/seats/:power/phases/:number/step-in", to: "step_ins#create", as: nil, constraints: { number: %r{[^/]+} }
     delete "host/seats/:power/step-in", to: "step_ins#destroy", as: :game_leave_step_in
@@ -47,23 +47,23 @@ Rails.application.routes.draw do
     post "host/phases/:number/board-flags/:id/dismiss", to: "board_flag_dismissals#create", as: :game_dismiss_board_flag,
                                                          constraints: { number: %r{[^/]+}, id: %r{[^/]+} }
 
-    # Phases (spec 022). A phase number is matched strictly in the controller, so a dot in it is a stranger, not a 404 page.
+    # Phases. A phase number is matched strictly in the controller, so a dot in it is a stranger, not a 404 page.
     get "phases/:number/orders", to: "seat_orders#show", as: :game_seat_orders, constraints: { number: %r{[^/]+} }
     put "phases/:number/orders", to: "seat_orders#update", constraints: { number: %r{[^/]+} }
     get "phases/:number/orders/:province", to: "order_pickers#show", as: :game_order_picker,
                                            constraints: { number: %r{[^/]+}, province: %r{[^/]+} } # spec 023
-    # Results of a revealed phase (spec 025). An open, later or unknown phase is the stranger response.
+    # Results of a revealed phase. An open, later or unknown phase is the stranger response.
     get "phases/:number/results", to: "results#show", as: :game_seat_results, constraints: { number: %r{[^/]+} }
     get "host/phases/:number/results", to: "host_results#show", as: :game_host_results, constraints: { number: %r{[^/]+} }
-    # The results a reopening replaced (spec 050 D9): the last segment is the reopening's number among its phase's, 1 for the first.
+    # The results a reopening replaced: the last segment is the reopening's number among its phase's, 1 for the first.
     get "phases/:number/replaced/:reopening", to: "replaced_results#show", as: :game_replaced_results,
                                               constraints: { number: %r{[^/]+}, reopening: %r{[^/]+} }
     get "host/phases/:number/reveal", to: "reveals#show", as: :game_reveal, constraints: { number: %r{[^/]+} }
     post "host/phases/:number/reveal", to: "reveals#create", as: nil, constraints: { number: %r{[^/]+} }
-    # The host takes back the latest reveal (spec 047). The number is the phase to reopen, as a reveal's is.
+    # The host takes back the latest reveal. The number is the phase to reopen, as a reveal's is.
     get "host/phases/:number/reopen", to: "reopenings#show", as: :game_reopen, constraints: { number: %r{[^/]+} }
     post "host/phases/:number/reopen", to: "reopenings#create", as: nil, constraints: { number: %r{[^/]+} }
-    # The host ends the game by a draw the table agreed (spec 050 D5). The number is the latest revealed phase, the phase the draw follows.
+    # The host ends the game by a draw the table agreed. The number is the latest revealed phase, the phase the draw follows.
     get "host/phases/:number/draw", to: "draws#show", as: :game_draw, constraints: { number: %r{[^/]+} }
     post "host/phases/:number/draw", to: "draws#create", as: nil, constraints: { number: %r{[^/]+} }
 
@@ -108,7 +108,7 @@ Rails.application.routes.draw do
     post "passkeys", to: "passkeys#create", as: :account_passkeys, defaults: { format: :json }
     get "passkeys/:id/remove", to: "passkeys#remove", as: :remove_account_passkey, constraints: { id: /\d+/ }
     delete "passkeys/:id", to: "passkeys#destroy", as: :account_passkey, constraints: { id: /\d+/ }
-    # Releasing a claimed seat (spec 044 D9): a seat is named by its game's public id, which is unique for an account (D8).
+    # Releasing a claimed seat (spec 044 D9): a seat is named by its game's public id, which is unique for an account.
     get "seats/:public_id/release", to: "seat_releases#show", as: :release_account_seat, constraints: { public_id: %r{[^/]+} }
     delete "seats/:public_id", to: "seat_releases#destroy", as: :account_seat, constraints: { public_id: %r{[^/]+} }
   end

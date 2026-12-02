@@ -32,23 +32,23 @@ RSpec.describe "Who writes and broadcasts the status" do
     expect(text.call(Rails.root.join("app/models/phase.rb").to_s)[/def reveal!.*?\n  end\n/m]).to include("broadcast_seat_status")
     expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def reissue_seat!.*?\n  end\n/m]).to include("broadcast_seat_status")
     expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def edit_position!.*?\n  end\n/m]).to include("broadcast_seat_status") # spec 027 AC-7.9
-    expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def take_seat!.*?\n  end\n/m]).to include("broadcast_seat_status") # spec 048 AC-1.5
-    expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def reopen_latest!.*?\n  end\n/m]).to include("broadcast_seat_status") # spec 047 D6
-    # And nowhere else: one call in Seat, one in Phase, and in Game the definition and four calls (a join, the reissue, spec 027's edit and spec 047's reopening).
+    expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def take_seat!.*?\n  end\n/m]).to include("broadcast_seat_status")
+    expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def reopen_latest!.*?\n  end\n/m]).to include("broadcast_seat_status")
+    # And nowhere else: one call in Seat, one in Phase, and in Game the definition and four calls (a join, the reissue, a position edit and a reopening).
     calls = %w[app/models/seat.rb app/models/phase.rb app/models/game.rb].to_h { |path| [ path, code.call(Rails.root.join(path).to_s).scan("broadcast_seat_status").size ] }
     expect(calls).to eq("app/models/seat.rb" => 1, "app/models/phase.rb" => 1, "app/models/game.rb" => 5)
   end
 
-  it "calls broadcast_results_refresh only from Phase#reveal!, Game#reopen_latest! and Game#declare_draw!, once each (spec 025 AC-4.6, spec 047 D6, spec 050 D5)" do
+  it "calls broadcast_results_refresh only from Phase#reveal!, Game#reopen_latest! and Game#declare_draw!, once each" do
     expect(named.call(/broadcast_results_refresh/)).to match_array(%w[app/models/game.rb app/models/phase.rb])
     expect(text.call(Rails.root.join("app/models/phase.rb").to_s)[/def reveal!.*?\n  end\n/m]).to include("broadcast_results_refresh")
     expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def reopen_latest!.*?\n  end\n/m]).to include("broadcast_results_refresh")
-    expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def declare_draw!.*?\n  end\n/m]).to include("broadcast_results_refresh") # spec 050 D5
+    expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def declare_draw!.*?\n  end\n/m]).to include("broadcast_results_refresh")
     calls = %w[app/models/phase.rb app/models/game.rb].to_h { |path| [ path, code.call(Rails.root.join(path).to_s).scan("broadcast_results_refresh").size ] }
     expect(calls).to eq("app/models/phase.rb" => 1, "app/models/game.rb" => 3) # in Game: the definition, the reopening and the draw
   end
 
-  it "names the cable only in Game's message and broadcast methods and in the two channels, which send a subscriber the same messages (AC-2.7c, AC-9.7, spec 025 AC-4.6)" do
+  it "names the cable only in Game's message and broadcast methods and in the two channels, which send a subscriber the same messages " do
     cable = /Turbo::StreamsChannel|Turbo::Broadcastable|ActionCable|\bbroadcasts\w*|\.broadcast\b|\bbroadcast_(?!seat_status\b|results_refresh\b)\w+/
     naming = files.select { |f| code.call(f).match?(cable) }.map(&rel)
     outside = code.call(Rails.root.join("app/models/game.rb").to_s)
@@ -63,18 +63,18 @@ RSpec.describe "Who writes and broadcasts the status" do
     end
   end
 
-  it "sends to a subscriber (transmit) only from the two channels, once each (AC-9.7)" do
+  it "sends to a subscriber (transmit) only from the two channels, once each" do
     expect(files.select { |f| code.call(f).match?(/\btransmit\b/) }.map(&rel)).to match_array(channels)
     channels.each { |path| expect(code.call(Rails.root.join(path).to_s).scan(/\btransmit\b/).size).to eq(1), path }
   end
 
-  it "starts a stream for a subscriber only in the two channels (AC-9.7)" do
+  it "starts a stream for a subscriber only in the two channels" do
     stream = /\bstream_(?:from|for)\b|\bstream_or_reject_for\b/
     expect(files.select { |f| code.call(f).match?(stream) }.map(&rel)).to match_array(channels)
     expect("stream_from name").to match(stream) # control
   end
 
-  it "defines the two messages only in Game (AC-9.7)" do
+  it "defines the two messages only in Game" do
     expect(named.call(/def (?:seat_status_message|results_refresh_message)\b/)).to eq([ "app/models/game.rb" ])
   end
 
@@ -90,11 +90,11 @@ RSpec.describe "Who writes and broadcasts the status" do
     expect("# transmit is only a word in a comment".lines.reject { |line| line.strip.start_with?("#") }.join).not_to match(/\btransmit\b/)
   end
 
-  it "renders the status partial only from the helper and from the message builder (AC-9.7)" do
+  it "renders the status partial only from the helper and from the message builder" do
     expect(named.call(%r{render\b[^\n]*["']shared/seat_status["']|partial:\s*["']shared/seat_status["']})).to match_array(%w[app/helpers/seat_status_helper.rb app/models/game.rb])
   end
 
-  it "keeps the status code away from saved orders (AC-3.7)" do
+  it "keeps the status code away from saved orders" do
     source = lambda do |path, pattern = nil|
       body = File.read(Rails.root.join(path))
       pattern ? body[pattern] : body

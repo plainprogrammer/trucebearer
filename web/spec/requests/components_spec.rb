@@ -1,10 +1,10 @@
 require "rails_helper"
 
-# Spec 022 Story 8: the phase header, the banner and the confirmation page, built once and used everywhere.
+# The phase header, the banner and the confirmation page, built once and used everywhere.
 RSpec.describe "The phase components", type: :request do
   around { |example| with_passphrase { example.run } }
 
-  describe "the banner (AC-8.2)" do
+  describe "the banner" do
     before { get "/styleguide" }
 
     let(:page) { Nokogiri::HTML5(response.body) }
@@ -18,7 +18,7 @@ RSpec.describe "The phase components", type: :request do
     end
   end
 
-  it "is written by one partial only: no other view writes a banner element (AC-8.2)" do
+  it "is written by one partial only: no other view writes a banner element" do
     views = Dir.glob(Rails.root.join("app/{views,helpers,controllers}/**/*.{erb,rb}")).reject { |path| path.end_with?("shared/_banner.html.erb") }
     offenders = views.select { |path| File.read(path).match?(/class(?:=|:\s*)["'\[][^"'\]]*\bbanner\b/) || File.read(path).include?("banner--") }
     expect(offenders).to be_empty, "banner written outside the partial: #{offenders.join(', ')}"
@@ -46,7 +46,7 @@ RSpec.describe "The phase components", type: :request do
     end
   end
 
-  describe "the confirmation page (AC-8.3)" do
+  describe "the confirmation page" do
     let(:created) { create_game(power: "england") }
     let(:id) { created.game.public_id }
 
@@ -79,7 +79,7 @@ RSpec.describe "The phase components", type: :request do
   end
 
   describe "the style guide" do
-    it "has one section for each component and keeps its one h1 (AC-8.4)" do
+    it "has one section for each component and keeps its one h1" do
       get "/styleguide"
       page = Nokogiri::HTML5(response.body)
 

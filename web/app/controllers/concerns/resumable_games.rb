@@ -65,7 +65,7 @@ module ResumableGames
   end
 
   # Each game's latest phase in one query: the open phase, or, for a game that is over, the last one revealed. A reveal always opens the
-  # phase after it, so the latest phase is the one with the highest number (spec 046 D11). For the rows [game, host, seat]; no rows, no query.
+  # phase after it, so the latest phase is the one with the highest number. For the rows [game, host, seat]; no rows, no query.
   def entries_for(rows, claim: false)
     return [] if rows.empty?
 

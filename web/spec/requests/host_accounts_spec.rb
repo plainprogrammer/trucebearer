@@ -54,7 +54,7 @@ RSpec.describe "Hosting is the account", type: :request do
     expect(state(game)).to eq(before), "#{label} changed something"
   end
 
-  it "answers every host-only route with the stranger 404 to five kinds of browser, and writes nothing (AC-3.2, AC-5.4, AC-8.4)" do
+  it "answers every host-only route with the stranger 404 to five kinds of browser, and writes nothing" do
     created = create_game
     id = created.game.public_id
     legacy = legacy_game(power: "england")
@@ -68,7 +68,7 @@ RSpec.describe "Hosting is the account", type: :request do
     strangers.each { |(label, game_id), session| expect_all_stranger(session, game_id, label) }
   end
 
-  it "also gives a signed-in legacy host cookie holder the stranger 404 on every host-only route (AC-5.4)" do
+  it "also gives a signed-in legacy host cookie holder the stranger 404 on every host-only route" do
     legacy = legacy_game(power: "england")
     phone = legacy_cookie_session(legacy)
     sign_in_session(make_account(email: "bob@example.org"), session: phone)
@@ -76,7 +76,7 @@ RSpec.describe "Hosting is the account", type: :request do
     expect_all_stranger(phone, legacy.game.public_id, "a signed-in legacy cookie")
   end
 
-  it "gives the host account its pages (AC-3.1)" do
+  it "gives the host account its pages" do
     created = create_game
     id = created.game.public_id
     %w[host host/close host/phases/1/reveal host/phases/1/position host/seats/england/reissue].each do |path|
@@ -85,7 +85,7 @@ RSpec.describe "Hosting is the account", type: :request do
     end
   end
 
-  it "gives the host the pages from any phone it signs in on (AC-3.4)" do
+  it "gives the host the pages from any phone it signs in on" do
     created = create_game
     id = created.game.public_id
     phone, = sign_in_session(created.account)
@@ -94,7 +94,7 @@ RSpec.describe "Hosting is the account", type: :request do
     expect(phone.response).to have_http_status(:ok)
   end
 
-  describe "signing out and in (AC-3.3)" do
+  describe "signing out and in" do
     it "makes every host-only route the stranger 404 at once and signing in again restores them" do
       created = create_game
       id = created.game.public_id
@@ -124,7 +124,7 @@ RSpec.describe "Hosting is the account", type: :request do
     end
   end
 
-  describe "another account (AC-3.4)" do
+  describe "another account" do
     it "hosts its own game and is a stranger on the first" do
       first = create_game
       second = create_game
@@ -140,7 +140,7 @@ RSpec.describe "Hosting is the account", type: :request do
     end
   end
 
-  describe "the step-in cookie (AC-3.5)" do
+  describe "the step-in cookie" do
     let(:created) { create_game(power: "germany") }
     let(:id) { created.game.public_id }
 
@@ -171,7 +171,7 @@ RSpec.describe "Hosting is the account", type: :request do
     end
   end
 
-  describe "a host on a phone that holds another seat's cookie (AC-3.6)" do
+  describe "a host on a phone that holds another seat's cookie" do
     it "is sent to the step-in confirmation and the seat cookie is deleted" do
       created = create_game(power: "germany")
       id = created.game.public_id
@@ -195,7 +195,7 @@ RSpec.describe "Hosting is the account", type: :request do
     end
   end
 
-  describe "a host-only write without an account (AC-3.7)" do
+  describe "a host-only write without an account" do
     it "is refused without a CSRF token, and with one it is the stranger 404" do
       created = create_game
       id = created.game.public_id
@@ -227,7 +227,7 @@ RSpec.describe "Hosting is the account", type: :request do
     end
   end
 
-  describe "the routes of the host or a seat (AC-3.1, AC-3.2)" do
+  describe "the routes of the host or a seat" do
     let(:created) { create_game }
     let(:id) { created.game.public_id }
 

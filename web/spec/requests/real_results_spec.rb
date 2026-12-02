@@ -12,7 +12,7 @@ RSpec.describe "Real results (spec 029 D4)", type: :request do
 
   def tags(page, power, province) = page.css(".result-group[data-power=#{power}] .result-row[data-province=#{province}] .outcome-tag").map(&:text)
 
-  describe "DATC 6.D.9: a dislodged holder and an unmatched support (AC-4.1)" do
+  describe "DATC 6.D.9: a dislodged holder and an unmatched support" do
     let(:created) { create_game(power: "italy") }
     let(:game) { created.game }
     let(:id) { game.public_id }
@@ -45,7 +45,7 @@ RSpec.describe "Real results (spec 029 D4)", type: :request do
     end
   end
 
-  describe "DATC 6.F.14: the simplest convoy paradox (AC-4.2)" do
+  describe "DATC 6.F.14: the simplest convoy paradox" do
     let(:created) { create_game(power: "england") }
     let(:game) { created.game }
     let(:id) { game.public_id }
@@ -113,8 +113,8 @@ RSpec.describe "Real results (spec 029 D4)", type: :request do
     end
   end
 
-  # Spec 046 AC-6.1, AC-6.2, AC-6.7: a retreat phase played through the seats and the real engine, read on the pages.
-  describe "a retreat phase (spec 046 AC-6.1, AC-6.2, AC-6.7)" do
+  # A retreat phase played through the seats and the real engine, read on the pages.
+  describe "a retreat phase" do
     let(:created) { create_game(power: "austria") }
     let(:game) { created.game }
     let(:id) { game.public_id }
@@ -138,9 +138,9 @@ RSpec.describe "Real results (spec 029 D4)", type: :request do
     end
   end
 
-  # Spec 046 AC-6.1, AC-6.3, AC-6.4: an adjustment phase played through the seats and the real engine, read on the pages. Russia builds an
+  # An adjustment phase played through the seats and the real engine, read on the pages. Russia builds an
   # army in MOS and a fleet on the south coast of STP; France disbands its army in BUR; England sends nothing and loses a unit to civil disorder.
-  describe "an adjustment phase (spec 046 AC-6.1, AC-6.3, AC-6.4)" do
+  describe "an adjustment phase" do
     let(:created) { create_game(power: "russia") }
     let(:game) { created.game }
     let(:id) { game.public_id }

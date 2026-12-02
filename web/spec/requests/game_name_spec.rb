@@ -13,7 +13,7 @@ RSpec.describe "Naming a game", type: :request do
     session
   end
 
-  it "stores the name and shows it on the host page (AC-1.1)" do
+  it "stores the name and shows it on the host page" do
     session = post_game(name: "Friday group")
     expect(Game.count).to eq(1)
     expect(Game.last.name).to eq("Friday group")
@@ -31,7 +31,7 @@ RSpec.describe "Naming a game", type: :request do
     expect { post_game(name: name, **rest) }.not_to change { [ Game.count, Seat.count ] }
   end
 
-  describe "the form (AC-1.2)" do
+  describe "the form" do
     let(:phone) { signed_in_phone }
 
     before { phone.get "/games/new" }
@@ -55,7 +55,7 @@ RSpec.describe "Naming a game", type: :request do
     end
   end
 
-  describe "a blank name is none (AC-1.3)" do
+  describe "a blank name is none" do
     { "none" => nil, "empty" => "", "spaces" => "   ", "a tab" => "\t", "a newline" => "\n", "a no-break space" => "\u00A0",
       "a zero-width space" => "\u200B", "joiners only" => "\u200D\u200D", "a combining mark" => "\u0301", "a hangul filler" => "\u3164" }.each do |label, name|
       it "stores no name for #{label}" do
@@ -67,7 +67,7 @@ RSpec.describe "Naming a game", type: :request do
     end
   end
 
-  describe "the name is cleaned (AC-1.4)" do
+  describe "the name is cleaned" do
     {
       "whitespace of every kind" => [ "  Friday\t\nnight   group\u00A0 ", "Friday night group" ],
       "a NUL between letters" => [ "Fri\u0000day", "Friday" ],
@@ -87,7 +87,7 @@ RSpec.describe "Naming a game", type: :request do
     end
   end
 
-  describe "the limit (AC-1.5, AC-1.6, AC-1.7)" do
+  describe "the limit" do
     it "accepts exactly 40 characters" do
       post_game(name: "x" * 40)
 
@@ -130,7 +130,7 @@ RSpec.describe "Naming a game", type: :request do
     end
   end
 
-  describe "the order of the refusals (AC-1.8)" do
+  describe "the order of the refusals" do
     it "shows the passphrase message and keeps the valid name in the field" do
       session = signed_in_phone
       refused(name: "Friday group", passphrase: "wrong", session: session)
@@ -180,7 +180,7 @@ RSpec.describe "Naming a game", type: :request do
     end
   end
 
-  describe "a huge name (AC-1.9)" do
+  describe "a huge name" do
     it "is refused without being echoed back" do
       session = signed_in_phone
       refused(name: "x" * 100_000, session: session)
@@ -192,7 +192,7 @@ RSpec.describe "Naming a game", type: :request do
     end
   end
 
-  describe "a name that is not text (AC-1.10)" do
+  describe "a name that is not text" do
     it "is no name when it arrives as an array" do
       signed_in_phone.post "/games", params: { passphrase: GameFlow::PASSPHRASE, power: "england", name: [ "Friday group" ] }
 
@@ -208,7 +208,7 @@ RSpec.describe "Naming a game", type: :request do
     end
   end
 
-  describe "a game made before names (AC-1.11)" do
+  describe "a game made before names" do
     it "has no name and its host page shows its date and no error" do
       created = create_game
       created.game.update_columns(name: nil)
@@ -236,7 +236,7 @@ RSpec.describe "Naming a game", type: :request do
 
   def cards(phone) = Nokogiri::HTML5(phone.response.body).css("main a.game-card")
 
-  describe "the game card (AC-2.1, AC-2.2, AC-2.3, AC-2.5)" do
+  describe "the game card" do
     it "shows the name as the title and the date as the note for a named game" do
       started = Game.start!(host: host_account, power: "england", name: "Friday group")
       phone = phone_for(started, :seat)
@@ -304,7 +304,7 @@ RSpec.describe "Naming a game", type: :request do
     end
   end
 
-  describe "the host page (AC-2.4, AC-2.6, AC-2.7)" do
+  describe "the host page" do
     def host_page(name)
       created = create_game(name: name)
       created.session.get "/games/#{created.game.public_id}/host"
@@ -340,7 +340,7 @@ RSpec.describe "Naming a game", type: :request do
     end
   end
 
-  describe "the name is a name and nothing else (AC-3.1 to AC-3.5)" do
+  describe "the name is a name and nothing else" do
     hostile = [
       "<script>alert(1)</script>",
       %("><img src=x onerror=alert(1)>),
@@ -369,7 +369,7 @@ RSpec.describe "Naming a game", type: :request do
       end
     end
 
-    it "escapes the markup in the raw body (AC-3.1)" do
+    it "escapes the markup in the raw body" do
       created = create_game(name: "<script>alert(1)</script>")
       created.session.get "/games/#{created.game.public_id}/host"
 
@@ -377,7 +377,7 @@ RSpec.describe "Naming a game", type: :request do
       expect(created.session.response.body).not_to include("<script>alert(1)")
     end
 
-    it "shows an ampersand entity as five typed characters (AC-3.2)" do
+    it "shows an ampersand entity as five typed characters" do
       created = create_game(name: "&amp;")
       created.session.get "/games/#{created.game.public_id}/host"
 
@@ -385,7 +385,7 @@ RSpec.describe "Naming a game", type: :request do
       expect(created.session.response.body).to include("&amp;amp;")
     end
 
-    it "puts a hostile name in the refused form's value attribute, escaped, with no second input (AC-3.3)" do
+    it "puts a hostile name in the refused form's value attribute, escaped, with no second input" do
       session = signed_in_phone
       typed = %("><input autofocus onfocus=alert(1)>)
       refused(name: typed, power: "", session: session)
@@ -397,7 +397,7 @@ RSpec.describe "Naming a game", type: :request do
       expect(doc.css("input[autofocus], input[onfocus]")).to be_empty
     end
 
-    it "draws quotes and apostrophes as typed (AC-3.5)" do
+    it "draws quotes and apostrophes as typed" do
       [ "Friday group", "Dad's table", %(Tuesday "board" night) ].each do |name|
         Rails.cache.clear
         created = create_game(name: name)
@@ -407,7 +407,7 @@ RSpec.describe "Naming a game", type: :request do
       end
     end
 
-    it "draws no bidirectional control (AC-3.4)" do
+    it "draws no bidirectional control" do
       created = create_game(name: "Fri\u202Eday\u2066")
       created.session.get "/"
 
@@ -415,7 +415,7 @@ RSpec.describe "Naming a game", type: :request do
     end
   end
 
-  describe "the pages the name stays off (AC-2.8)" do
+  describe "the pages the name stays off" do
     it "is on no seat, join, stranger or results page and in no title, before or after a reveal" do
       created = create_game(power: "germany", name: "Quartzfield table")
       game = created.game
@@ -444,7 +444,7 @@ RSpec.describe "Naming a game", type: :request do
     end
   end
 
-  describe "the name is no oracle and no join-page text (AC-4.4, AC-4.5)" do
+  describe "the name is no oracle and no join-page text" do
     it "gives a stranger the same page for a named game that exists and one that does not" do
       created = create_game(name: "Quartzfield table")
 

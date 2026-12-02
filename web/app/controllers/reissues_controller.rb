@@ -2,7 +2,7 @@ class ReissuesController < ApplicationController
   before_action :require_host
   before_action :no_store, only: :show # it can say the seat is claimed (spec 044 AC-4.3)
   before_action :find_seat
-  before_action :game_over!, if: -> { @game.over? }, only: %i[show create] # an over game has no phase to reissue a seat in (spec 046 AC-7.5)
+  before_action :game_over!, if: -> { @game.over? }, only: %i[show create] # an over game has no phase to reissue a seat in
 
   def show; end
 

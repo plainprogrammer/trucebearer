@@ -2,15 +2,15 @@ require "rails_helper"
 
 # Spec 023 AC-3.1: a pick is saved through the one endpoint and Seat#save_orders!; nothing else in the app writes a seat's orders.
 RSpec.describe "Who saves orders" do
-  it "has no other write to saved orders than the orders endpoint and the reissue (AC-3.1)" do
+  it "has no other write to saved orders than the orders endpoint and the reissue" do
     files = Dir.glob(Rails.root.join("app/**/*")).select { |f| File.file?(f) && !f.match?(/\.(png|svg|woff2?|ico)\z/) }
     callers = files.select { |f| File.binread(f).include?("save_orders!") }.map { |f| File.basename(f) } # views and helpers too
     expect(callers).to match_array(%w[seat.rb seat_orders_controller.rb])
   end
 
-  # Spec 048 AC-4.13, D2: a token or a held_since is written only by Game.start!, Game#take_seat! and Game#reissue_seat! (step_in! makes an
+  # A token or a held_since is written only by Game.start!, Game#take_seat! and Game#reissue_seat! (step_in! makes an
   # unheld seat with neither), nothing clears them, and nothing deletes a seat. A text scan is a tripwire, not a proof.
-  describe "who writes a seat's token and held_since (spec 048 AC-4.13)" do
+  describe "who writes a seat's token and held_since" do
     # Sessions and sign-in links (spec 042) have a token_digest column of their own; they are other tables, not a seat's.
     other_tables = %w[app/models/session.rb app/models/sign_in_link.rb].map { |path| Rails.root.join(path).to_s }
     files = Dir.glob(Rails.root.join("{app,lib}/**/*")).select { |f| File.file?(f) && !f.match?(/\.(png|svg|woff2?|ico)\z/) && !other_tables.include?(f) }

@@ -25,7 +25,7 @@ RSpec.describe OrderChoices do
     step.choices.flat_map { |choice| choice.save ? [ choice.save ] : saves_reachable(choices, choice.draft) }
   end
 
-  it "reaches exactly the legal orders of every unit, none missing, none extra, none twice (AC-2.10)" do
+  it "reaches exactly the legal orders of every unit, none missing, none extra, none twice" do
     positions.each do |name, position|
       position.units.each do |unit|
         choices = OrderChoices.new(position, unit, ordered: true)
@@ -36,7 +36,7 @@ RSpec.describe OrderChoices do
     end
   end
 
-  it "offers Hold always, a kind only when the unit has such a legal order, and No order only when ordered (AC-2.1)" do
+  it "offers Hold always, a kind only when the unit has such a legal order, and No order only when ordered" do
     start = RulesEngine.starting_position
     army = start.units.find { |u| u.location.province == :lvp }
     words = ->(ordered) { OrderChoices.new(start, army, ordered: ordered).step({}).choices.map(&:words) }
@@ -56,7 +56,7 @@ RSpec.describe OrderChoices do
   let(:sea) { rules_position(units: [ [ :france, :fleet, :mao ], [ :france, :fleet, :gol ] ]) }
   let(:ln) { rules_position(units: [ [ :england, :army, :lon ], [ :england, :fleet, :nth ] ]) }
 
-  it "lists each destination once, in the gem's order, and saves a destination that has one order (AC-2.4)" do
+  it "lists each destination once, in the gem's order, and saves a destination that has one order" do
     step = choices_for(start, :lon).step("kind" => "move")
     expected = legal_hashes(start, :lon).select { |h| h["type"] == "move" }.map { |h| h["destination"]["province"] }.uniq
 
@@ -65,7 +65,7 @@ RSpec.describe OrderChoices do
     expect(step.choices).to all(satisfy { |choice| choice.save && choice.draft.nil? })
   end
 
-  it "links a split-coast destination to its coast step, which lists the coasts the gem offered (AC-2.5)" do
+  it "links a split-coast destination to its coast step, which lists the coasts the gem offered" do
     spain = choices_for(sea, :mao).step("kind" => "move").choices.find { |c| c.province == "spa" }
     expect(spain.draft).to eq("kind" => "move", "to" => "spa")
     expect(spain.save).to be_nil
@@ -76,7 +76,7 @@ RSpec.describe OrderChoices do
     expect(coast.choices.map { |c| JSON.parse(c.save)["destination"]["coast"] }).to eq(%w[nc sc])
   end
 
-  it "notes the coast on a destination with one reachable coast, and saves from the row (spec D3)" do
+  it "notes the coast on a destination with one reachable coast, and saves from the row" do
     spain = choices_for(sea, :gol).step("kind" => "move").choices.find { |c| c.province == "spa" }
 
     expect(spain.note).to eq("south coast")
@@ -84,7 +84,7 @@ RSpec.describe OrderChoices do
     expect(spain.draft).to be_nil
   end
 
-  it "links a destination with a plain and a convoy move to 'By land' and 'By convoy' (AC-2.6)" do
+  it "links a destination with a plain and a convoy move to 'By land' and 'By convoy'" do
     yorkshire = choices_for(ln, :lon).step("kind" => "move").choices.find { |c| c.province == "yor" }
     expect(yorkshire.draft).to eq("kind" => "move", "to" => "yor")
 
@@ -94,14 +94,14 @@ RSpec.describe OrderChoices do
     expect(how.choices.map { |c| JSON.parse(c.save)["type"] }).to eq(%w[move move_via_convoy])
   end
 
-  it "marks an army's convoy-only destination 'needs a convoy' and saves the plain move (AC-2.7)" do
+  it "marks an army's convoy-only destination 'needs a convoy' and saves the plain move" do
     norway = choices_for(ln, :lon).step("kind" => "move").choices.find { |c| c.province == "nwy" }
 
     expect(norway.note).to eq("needs a convoy")
     expect(JSON.parse(norway.save)).to include("type" => "move", "at" => "lon")
   end
 
-  it "lists the supported units once, then 'Hold in place' first, then each destination (AC-2.8)" do
+  it "lists the supported units once, then 'Hold in place' first, then each destination" do
     list = choices_for(start, :lvp).step("kind" => "support")
     edinburgh = list.choices.find { |c| c.province == "edi" }
     expect(list.choices.map(&:province)).to eq(list.choices.map(&:province).uniq)
@@ -114,7 +114,7 @@ RSpec.describe OrderChoices do
     expect(how.choices.drop(1).map(&:province)).to eq(moves)
   end
 
-  it "lists the convoyable armies once, then their destinations (AC-2.9)" do
+  it "lists the convoyable armies once, then their destinations" do
     armies = choices_for(ln, :nth).step("kind" => "convoy")
     london = armies.choices.first
     expect(armies.choices.map(&:province)).to eq([ "lon" ])
@@ -126,7 +126,7 @@ RSpec.describe OrderChoices do
     expect(where.choices.map(&:province)).to eq(expected)
   end
 
-  it "gives nil for a draft that names no legal choice: unknown kind or key, a kind with no orders, a bad target or destination, a complete draft, a non-String (AC-2.11)" do
+  it "gives nil for a draft that names no legal choice: unknown kind or key, a kind with no orders, a bad target or destination, a complete draft, a non-String" do
     choices = choices_for(start, :lvp)
     [ { "kind" => "teleport" }, { "kind" => "move", "to" => "xyz" }, { "kind" => "support", "target" => "zzz" },
       { "kind" => "convoy" }, { "bad" => "1" }, { "kind" => 1 }, { "to" => "cly" }, { "kind" => "move", "to" => "cly" } ].each do |draft|
@@ -134,7 +134,7 @@ RSpec.describe OrderChoices do
     end
   end
 
-  it "gives the trail and the back draft of each step: nil for step 1, {} for a kind alone, the kind's draft for the second step (AC-2.14)" do
+  it "gives the trail and the back draft of each step: nil for step 1, {} for a kind alone, the kind's draft for the second step" do
     choices = choices_for(start, :lvp)
     expect(choices.step({}).back).to be_nil
     expect(choices.step("kind" => "move").back).to eq({})
@@ -143,8 +143,8 @@ RSpec.describe OrderChoices do
     expect(how.back).to eq("kind" => "support")
     expect(how.trail.map { |t| [ t.words, t.province ] }).to eq([ [ "Support", nil ], [ "Fleet in", "edi" ] ])
   end
-  # Spec 046 Story 2: a dislodged unit's picker. The retreat orders are the gem's own legal orders; the disband comes first.
-  describe "for a dislodged unit (spec 046 AC-2.2, AC-2.3)" do
+  # A dislodged unit's picker. The retreat orders are the gem's own legal orders; the disband comes first.
+  describe "for a dislodged unit" do
     let(:retreat) do
       rules_position(units: [ [ :germany, :army, :ser ], [ :germany, :army, :tyr ] ], phase: "retreat",
                      dislodged: [ [ :austria, :army, :vie, :boh ], [ :italy, :fleet, :gol, :tys ], [ :france, :fleet, :mao, :bre ] ])
@@ -214,8 +214,8 @@ RSpec.describe OrderChoices do
     end
   end
 
-  # Spec 046 AC-3.6: a unit of a power with a disband due has one step, "Disband".
-  describe "a unit in an adjustment phase (spec 046 D10)" do
+  # A unit of a power with a disband due has one step, "Disband".
+  describe "a unit in an adjustment phase" do
     let(:adjustment) do
       rules_position(units: [ [ :france, :army, :par ], [ :france, :fleet, :bre ] ], ownership: { par: :france }, phase: "adjustment", season: "fall")
     end

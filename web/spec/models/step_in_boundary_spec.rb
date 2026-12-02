@@ -6,12 +6,12 @@ RSpec.describe "The step-in boundary" do
   files = Dir.glob(File.join(root, "{app,lib,db}/**/*")).select { |path| File.file?(path) && !path.end_with?(".enc") }
   naming = files.select { |path| File.binread(path).force_encoding("UTF-8").scrub.match?(/\bStepIn\b/) }.map { |path| path.delete_prefix("#{root}/") }
 
-  it "names the StepIn constant only in its own files and the access and game code (AC-8.6)" do
+  it "names the StepIn constant only in its own files and the access and game code" do
     allowed = %w[app/models/step_in.rb app/models/game.rb app/controllers/step_ins_controller.rb app/controllers/concerns/game_access.rb]
     outside = naming.reject { |path| allowed.include?(path) }
 
     expect(outside).to be_empty, "names StepIn outside the boundary: #{outside.join(', ')}"
-    expect(naming).to include("app/models/step_in.rb", "app/models/game.rb", "app/controllers/concerns/game_access.rb") # the controller is allowed above, not required: Game#step_in! writes the row (spec 048 D7)
+    expect(naming).to include("app/models/step_in.rb", "app/models/game.rb", "app/controllers/concerns/game_access.rb") # the controller is allowed above, not required: Game#step_in! writes the row
   end
 
   it "holds no saved-orders association and reaches none (the record has no order)" do
@@ -21,7 +21,7 @@ RSpec.describe "The step-in boundary" do
     expect(File.read(File.join(root, "app/models/game.rb"))).not_to match(/through:\s*:?step_ins/)
   end
 
-  reissue_pattern = /\bReissue(?:\.\w|::|\s*<)/ # a method call, a scope or a subclass: not the word ending a sentence (spec 048's step-in words end with "Reissue.")
+  reissue_pattern = /\bReissue(?:\.\w|::|\s*<)/ # a method call, a scope or a subclass: not the word ending a sentence (the step-in words end with "Reissue.")
 
   it "names the Reissue constant only in its own file and Game (AC-10.7, a guard: it passes as soon as the model is in)" do
     reissue_users = files.select { |path| File.binread(path).force_encoding("UTF-8").scrub.match?(reissue_pattern) }.map { |path| path.delete_prefix("#{root}/") }
@@ -37,7 +37,7 @@ RSpec.describe "The step-in boundary" do
     expect("class ReissuesController < ApplicationController").not_to match(reissue_pattern)
   end
 
-  it "holds no saved-orders association and no through association for reissues, and nothing else reads the table (AC-10.7)" do
+  it "holds no saved-orders association and no through association for reissues, and nothing else reads the table" do
     expect(File.read(File.join(root, "app/models/reissue.rb"))).not_to match(/saved_order|SavedOrder|orders_for/i)
     expect(File.read(File.join(root, "app/models/game.rb"))).not_to match(/through:\s*:?reissues/)
     readers = Dir.glob(File.join(root, "app/{views,controllers,helpers}/**/*")).select do |path|
@@ -47,7 +47,7 @@ RSpec.describe "The step-in boundary" do
     expect(readers).to be_empty, "reads the reissues table outside the boundary: #{readers.join(', ')}"
   end
 
-  it "names the host history's reveal entry only in Game, and reads host_history in no view, controller or helper (spec 026 AC-11.7, spec 050 AC-1.7)" do
+  it "names the host history's reveal entry only in Game, and reads host_history in no view, controller or helper (spec 026 AC-11.7)" do
     users = files.select { |path| File.binread(path).force_encoding("UTF-8").scrub.match?(/\bRevealEntry\b/) }.map { |path| path.delete_prefix("#{root}/") }
     readers = Dir.glob(File.join(root, "app/{views,controllers,helpers}/**/*")).select { |path| File.file?(path) && File.read(path).match?(/\bhost_history\b/) }
                  .map { |path| path.delete_prefix("#{root}/") }

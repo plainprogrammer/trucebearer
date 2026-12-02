@@ -1,4 +1,4 @@
-<%# A confirmation is a full page, never a modal (spec 022 FR-10). Use it as render layout: "shared/confirm", locals: {...} do.
+<%# A confirmation is a full page, never a modal. Use it as render layout: "shared/confirm", locals: {...} do.
     locals: title, confirm_label, confirm_path (nil draws a plain button, for the style guide), cancel_path,
     danger (default false), cancel_label (default "Back"), heading (default "h1"; the style guide passes "h2"),
     hidden (default none: a hash of hidden fields the confirm form sends), confirm_method (default :post; spec 042 passes :delete) %>

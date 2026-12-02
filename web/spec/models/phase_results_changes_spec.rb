@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Spec 047 D11, Story 6 (AC-6.1 to AC-6.5): what a phase revealed again says about its results, compared with the results the reopening replaced.
+# What a phase revealed again says about its results, compared with the results the reopening replaced.
 # PhaseResults reads the two results' hash forms and nothing else.
 RSpec.describe PhaseResults, "after a reopening" do
   include RulesHelpers
@@ -26,7 +26,7 @@ RSpec.describe PhaseResults, "after a reopening" do
 
   def changed_rows(results) = results.groups.flat_map(&:rows).select(&:changed).map { |row| [ row.power, row.province ] }
 
-  it "marks exactly the rows whose outcome differs and counts them (AC-6.1)" do
+  it "marks exactly the rows whose outcome differs and counts them" do
     france.save_orders!(phase, { "par" => hold(:france, :par) }, submit: true)
     results = reveal_reopen_reveal!(first: { "lon" => json_of(move(:england, :lon, :nth)) }, second: { "lon" => hold(:england, :lon) })
 
@@ -36,14 +36,14 @@ RSpec.describe PhaseResults, "after a reopening" do
     expect(results.taken_out_count).to eq(0)
   end
 
-  it "reports nothing changed when every outcome is the same (AC-6.2)" do
+  it "reports nothing changed when every outcome is the same" do
     results = reveal_reopen_reveal!(first: { "lon" => hold(:england, :lon) }, second: { "lon" => hold(:england, :lon) })
 
     expect(results).to be_reopened
     expect([ results.changed_count, results.taken_out_count, changed_rows(results) ]).to eq([ 0, 0, [] ])
   end
 
-  it "is not reopened, and marks nothing, for a phase that never was (AC-6.3)" do
+  it "is not reopened, and marks nothing, for a phase that never was" do
     england.save_orders!(phase, { "lon" => hold(:england, :lon) }, submit: true)
     phase.reveal!
     results = results_for(phase)
@@ -52,7 +52,7 @@ RSpec.describe PhaseResults, "after a reopening" do
     expect(changed_rows(results)).to be_empty
   end
 
-  it "compares with the results the latest reopening replaced (AC-6.3)" do
+  it "compares with the results the latest reopening replaced" do
     england.save_orders!(phase, { "lon" => json_of(move(:england, :lon, :nth)) }, submit: true)
     phase.reveal!
     game.reopen_latest!(1)
@@ -101,7 +101,7 @@ RSpec.describe PhaseResults, "after a reopening" do
 
   def build_text(at) = JSON.generate(RulesEngine.load_order("format" => 1, "type" => "build", "power" => "germany", "at" => at, "unit_type" => "army", "coast" => nil).to_h)
 
-  it "marks a changed build and leaves an equal one unmarked, with the build that moved counted as taken out (AC-6.4)" do
+  it "marks a changed build and leaves an equal one unmarked, with the build that moved counted as taken out" do
     game2, germany, adjustment = adjustment_game
     germany.save_orders!(adjustment, { "kie" => build_text("kie"), "mun" => build_text("mun") }, submit: true)
     adjustment.reload.reveal!

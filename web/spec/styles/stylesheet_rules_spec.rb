@@ -10,7 +10,7 @@ RSpec.describe "Stylesheet rules" do
     expect(names).to match_array(%w[application.css tokens.css base.css layout.css components.css styleguide.css])
   end
 
-  it "starts every file with the same layer order, so load order does not matter (FR-1)" do
+  it "starts every file with the same layer order, so load order does not matter" do
     files.each do |file|
       first = Stylesheets.read(file).strip.lines.first.to_s.strip
       expect(first).to eq(Stylesheets::LAYER_LINE), "#{File.basename(file)} must start with the layer line"
@@ -24,7 +24,7 @@ RSpec.describe "Stylesheet rules" do
     expect(names).to all(start_with("--"))
   end
 
-  it "sets the header on ice with a steel rule, and no component reads steel (FR-2)" do
+  it "sets the header on ice with a steel rule, and no component reads steel" do
     layout = Stylesheets.rules(Stylesheets.read(File.join(Stylesheets::DIR, "layout.css")))
     header = layout.find { |selector, _| selector == ".app-header" }&.last.to_s
     expect(header).to include("background: var(--color-ice)")
@@ -53,7 +53,7 @@ RSpec.describe "Stylesheet rules" do
     expect(sizes.map(&:to_f).min).to be >= 0.875
   end
 
-  it "has no stray colors, banned properties, px font sizes, imports, fonts or url( in any file (AC-2.4, 2.5, 2.8, 1.5, 6.2, 4.4)" do
+  it "has no stray colors, banned properties, px font sizes, imports, fonts or url( in any file" do
     problems = files.flat_map do |f|
       Stylesheets.violations(Stylesheets.read(f), File.basename(f), token_file: f == Stylesheets::TOKENS,
                              font_face: File.basename(f) == "base.css")
@@ -71,7 +71,7 @@ RSpec.describe "Stylesheet rules" do
     expect(css).not_to include("user-scalable")
   end
 
-  it "keeps a custom property from holding a color outside the token file (AC-2.5)" do
+  it "keeps a custom property from holding a color outside the token file" do
     non_token_files.each do |f|
       Stylesheets.declarations(Stylesheets.read(f)).select { |p, _, _| p.start_with?("--") }.each do |p, v, line|
         expect(v).not_to match(Stylesheets::HEX_COLOR), "#{File.basename(f)}:#{line} #{p} holds a color"
@@ -79,14 +79,14 @@ RSpec.describe "Stylesheet rules" do
     end
   end
 
-  # The limits were 24 KB and 4 KB until spec 022 (changelog 1.2.0) raised them for the screen components the catalog plans, and the
+  # The limits were 24 KB and 4 KB until the screen components raised them for the screen components the catalog plans, and the
   # total went from 32 KB to 34 KB with spec 042 (changelog 2.2.0), for the sign-in screens.
-  it "keeps total weight within 34 KB and the style guide within 6 KB (FR-1)" do
+  it "keeps total weight within 34 KB and the style guide within 6 KB" do
     expect(files.sum { |f| File.size(f) }).to be <= 34 * 1024
     expect(File.size?(File.join(Stylesheets::DIR, "styleguide.css")).to_i).to be <= 6 * 1024
   end
 
-  it "has the rules of the three #50 components, each under its own comment, within 700 bytes together, sharing the list's box (spec 050 AC-9.5)" do
+  it "has the rules of the three #50 components, each under its own comment, within 700 bytes together, sharing the list's box" do
     css = File.read(File.join(Stylesheets::DIR, "components.css")) # the raw file, as the game card's check reads it
     rules = Stylesheets.rules(Stylesheets.read(File.join(Stylesheets::DIR, "components.css")))
     selectors = rules.flat_map { |selector, _| selector.split(",").map(&:strip) }
@@ -101,7 +101,7 @@ RSpec.describe "Stylesheet rules" do
     expect(box).to include(".list", ".timeline", ".event-log") # the list's box is shared, not restated
   end
 
-  it "gives the absent seat state one rule in the muted text colour, within 100 bytes (spec 048 D10)" do
+  it "gives the absent seat state one rule in the muted text colour, within 100 bytes" do
     components = Stylesheets.rules(Stylesheets.read(File.join(Stylesheets::DIR, "components.css")))
     rule = components.find { |selector, _| selector == ".seat-status__absent" }
 
@@ -175,7 +175,7 @@ RSpec.describe "Stylesheet rules" do
     expect(declarations.map(&:last)).to eq(%w[1em 1em 0.25em -0.125em])
   end
 
-  it "sets touch-action and safe-area insets, and sizes fields at 1rem (AC-1.4, 1.6, 3.5)" do
+  it "sets touch-action and safe-area insets, and sizes fields at 1rem" do
     css = files.map { |f| Stylesheets.read(f) }.join("\n")
     components = Stylesheets.rules(Stylesheets.read(File.join(Stylesheets::DIR, "components.css")))
     [ ".button", "a.list__row", ".choice" ].each do |selector|
@@ -193,7 +193,7 @@ RSpec.describe "Stylesheet rules" do
   describe "the scanner itself" do
     def found(css) = Stylesheets.violations(css, "x.css")
 
-    it "flags colors in every form (AC-2.4)" do
+    it "flags colors in every form" do
       [ "a { color: #fff; }", "a { color: #ffffff80; }", "a { color: rgb(0 0 0); }", "a { color: rgba(0,0,0,.5); }",
        "a { color: hsl(10 10% 10%); }", "a { color: oklch(50% 0.1 20); }", "a { color: red; }",
        "a { color: ButtonText; }", "a { background: linear-gradient(white, black); }" ].each do |css|
@@ -213,7 +213,7 @@ RSpec.describe "Stylesheet rules" do
       expect(found("a {\n  color: #fff;\n}")).to eq([ "x.css:2: hex color in color" ])
     end
 
-    it "flags banned properties but allows opacity: 1 (AC-2.8)" do
+    it "flags banned properties but allows opacity: 1" do
       expect(found("a { opacity: 0.5; }")).not_to be_empty
       expect(found("a { filter: blur(2px); }")).not_to be_empty
       expect(found("a { backdrop-filter: blur(2px); }")).not_to be_empty
@@ -221,7 +221,7 @@ RSpec.describe "Stylesheet rules" do
       expect(found("a { opacity: 1; }")).to be_empty
     end
 
-    it "reads a var() fallback, vendor colors, and old system colors, but not quoted text (AC-2.4)" do
+    it "reads a var() fallback, vendor colors, and old system colors, but not quoted text" do
       expect(found("a { color: var(--color-text, black); }")).not_to be_empty
       expect(found("a { color: Window; }")).not_to be_empty
       expect(found("a { color: -webkit-link; }")).not_to be_empty
@@ -230,20 +230,20 @@ RSpec.describe "Stylesheet rules" do
       expect(found('a::after { content: "Error: field required"; }')).to be_empty
     end
 
-    it "flags a px size reached through a font custom property (AC-1.5)" do
+    it "flags a px size reached through a font custom property" do
       expect(found(":root { --text-xs: 12px; }")).not_to be_empty
       expect(found(":root { --tap-min: max(44px, 2.75rem); }")).to be_empty
       expect(found(":root { --size: 12px; } a { font-size: var(--size); }")).not_to be_empty
       expect(found(":root { --tap-min: 44px; } a { min-height: var(--tap-min); }")).to be_empty
     end
 
-    it "flags px font sizes (AC-1.5)" do
+    it "flags px font sizes" do
       expect(found("a { font-size: 16px; }")).not_to be_empty
       expect(found("a { font: 16px/1.5 sans-serif; }")).not_to be_empty
       expect(found("a { font-size: var(--text-base); }")).to be_empty
     end
 
-    it "flags imports, a second font face and url( (AC-6.2)" do
+    it "flags imports, a second font face and url(" do
       expect(found("@import 'x.css';")).not_to be_empty
       expect(found("@font-face { font-family: X; }")).not_to be_empty
       expect(found("a { background: url(x.png); }")).not_to be_empty
@@ -253,14 +253,14 @@ RSpec.describe "Stylesheet rules" do
       expect(Stylesheets.violations("#{one} a { background: url(x.png); }", "x.css", font_face: true)).not_to be_empty
     end
 
-    it "lets the token file hold hex only in --color-* tokens (AC-2.5)" do
+    it "lets the token file hold hex only in --color-* tokens" do
       expect(Stylesheets.violations(":root { --color-page: #f6f3ec; }", "t.css", token_file: true)).to be_empty
       expect(Stylesheets.violations(":root { --brand: #123456; }", "t.css", token_file: true)).not_to be_empty
       expect(Stylesheets.violations(":root { --color-page: red; }", "t.css", token_file: true)).not_to be_empty
       expect(Stylesheets.violations(":root { --bg: url(a.png); }", "t.css", token_file: true)).not_to be_empty
     end
 
-    it "allows a power token only inside a badge, unit icon or supply-center icon variant rule (AC-4.4)" do
+    it "allows a power token only inside a badge, unit icon or supply-center icon variant rule" do
       expect(found(".power-badge--austria { --_fill: var(--color-power-austria); }")).to be_empty
       expect(found(".unit-icon--austria { --_power: var(--color-power-austria); }")).to be_empty
       expect(found(".supply-center-icon--austria { --_owner: var(--color-power-austria); }")).to be_empty

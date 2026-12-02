@@ -1,4 +1,4 @@
-# One time the host declared the game a draw (spec 050 D5, D6). Append-only. It holds what the removed phase held that is not secret and its
+# One time the host declared the game a draw. Append-only. It holds what the removed phase held that is not secret and its
 # position, never an order, a count of orders or a token. A draw is withdrawn when its phase has more reopenings than it had then.
 class Draw < ApplicationRecord
   belongs_to :phase
@@ -15,7 +15,7 @@ class Draw < ApplicationRecord
   def host_only? = false
 
   def withdrawn? = (@reopenings_now || phase.reopenings.count) > reopenings_before
-  def rank = (2 * reopenings_before) + 1 # at one instant a draw sorts just before its phase's next reopening (spec 050 D4)
+  def rank = (2 * reopenings_before) + 1 # at one instant a draw sorts just before its phase's next reopening
 
   private
 

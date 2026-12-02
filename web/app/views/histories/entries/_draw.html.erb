@@ -1,4 +1,4 @@
-<%# One time the host declared a draw (spec 050 D4, D6, AC-2.9): one sentence that names who acted, with its time inline. The removed phase is named for everyone and what it held
+<%# One time the host declared a draw: one sentence that names who acted, with its time inline. The removed phase is named for everyone and what it held
     is the host's alone. A withdrawn draw says which reopening took it back. locals: entry (a draw record), host %>
 <span>The host declared a draw that the table agreed at <%= table_time(entry.created_at) %>; <%= entry.discarded["phase"]["title"] %> was removed.<% if entry.withdrawn? %> It was withdrawn when the host reopened <%= entry.phase.title %>.<% end %></span>
 <%= render "histories/removed_lines", discarded: entry.discarded if host %>

@@ -12,7 +12,7 @@ RSpec.describe "Glyphs on the pages", type: :request do
   let(:game) { created.game }
   let(:id) { game.public_id }
 
-  it "draws the absent glyph on no swept page but inside an Absent state of the seat list, and the style guide's elsewhere (AC-4.3, spec 048 AC-6.3)" do
+  it "draws the absent glyph on no swept page but inside an Absent state of the seat list, and the style guide's elsewhere" do
     context = SecrecyRoutes::Context.new(id: id, code: game.join_code, host_account: created.account, france_token: "unused")
     checked = 0
     drawn_on = []
@@ -31,13 +31,13 @@ RSpec.describe "Glyphs on the pages", type: :request do
     expect(drawn_on).to include("/games/#{id}") # six powers nobody holds
   end
 
-  it "draws the style guide's absent glyph there, and only there (AC-7.1)" do
+  it "draws the style guide's absent glyph there, and only there" do
     get "/styleguide"
 
     expect(response.body).to include("glyph--absent")
   end
 
-  it "shows the seat list's glyphs on the seat page and the host page (AC-4.1)" do
+  it "shows the seat list's glyphs on the seat page and the host page" do
     [ "/games/#{id}", "/games/#{id}/host" ].each do |path|
       created.session.get path
       page = Nokogiri::HTML5(created.session.response.body)
@@ -46,7 +46,7 @@ RSpec.describe "Glyphs on the pages", type: :request do
     end
   end
 
-  it "draws each outcome tag of a revealed phase with the glyph of its kind, on a seat's results and the host's reading view (AC-3.4)" do
+  it "draws each outcome tag of a revealed phase with the glyph of its kind, on a seat's results and the host's reading view" do
     england = game.seats.find_by(power: "england") || game.take_seat!("england").first
     england.save_orders!(game.current_phase, { "lon" => json_of(move(:england, :lon, :nth)) }, submit: true)
     created.session.post "/games/#{id}/host/phases/1/reveal"
@@ -67,7 +67,7 @@ RSpec.describe "Glyphs on the pages", type: :request do
     end
   end
 
-  it "draws a banner that a redirect put in the flash with its glyph (AC-4.7)" do
+  it "draws a banner that a redirect put in the flash with its glyph" do
     phase = game.current_phase
     phase.update_columns(adjudication: RulesEngine.adjudicate(RulesEngine.starting_position, []), revealed_at: Time.current)
     game.phases.create!(number: 2, position: RulesEngine.starting_position)

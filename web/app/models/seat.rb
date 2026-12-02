@@ -4,13 +4,13 @@ class Seat < ApplicationRecord
   belongs_to :account, optional: true # the account that claimed this guest seat as a second way in (spec 044 D1); the token and cookie are untouched
   has_many :saved_orders, dependent: :destroy
   has_many :submissions, dependent: :destroy
-  has_many :step_ins, dependent: :restrict_with_exception # the host's entries into this seat (spec 026): a record, never deleted except with a phase a reopening removes, where the reopening keeps a snapshot (spec 047 D2); the rows hold no order
+  has_many :step_ins, dependent: :restrict_with_exception # the host's entries into this seat (spec 026): a record, never deleted except with a phase a reopening removes, where the reopening keeps a snapshot; the rows hold no order
 
   class Refusal < StandardError; end # the message is the sentence the player sees
-  class Stale < StandardError; end # the seat's token digest changed while a save was running (spec 022 D9)
+  class Stale < StandardError; end # the seat's token digest changed while a save was running
 
-  # %{things} is a count with its noun: "1 build", "2 disbands" (spec 046 D6). %{unit} is a noun phrase for the unit the order is about, and %{Unit} the same with a capital: "the army in LON" for a move, "the
-  # dislodged army in VIE" for a retreat and "a fleet in STP" for a build (spec 022 FR-5, spec 046 D13). A sentence that must be true
+  # %{things} is a count with its noun: "1 build", "2 disbands". %{unit} is a noun phrase for the unit the order is about, and %{Unit} the same with a capital: "the army in LON" for a move, "the
+  # dislodged army in VIE" for a retreat and "a fleet in STP" for a build. A sentence that must be true
   # for all three says nothing of moving.
   REASONS = {
     wrong_phase: "That kind of order can't be given in this phase.", no_such_unit: "There is no such unit to order.",
@@ -35,7 +35,7 @@ class Seat < ApplicationRecord
   }.freeze
   GENERIC = "That order isn't legal.".freeze
   UNREADABLE = "That order couldn't be read.".freeze
-  NOTHING_TO_ORDER = "You have nothing to order in this phase.".freeze # a Submit from a seat that has nothing to order (spec 046 D7)
+  NOTHING_TO_ORDER = "You have nothing to order in this phase.".freeze # a Submit from a seat that has nothing to order
 
   Saved = Data.define(:changed, :submitted)
 
@@ -57,23 +57,23 @@ class Seat < ApplicationRecord
   # The seat of this game the account holds other than this one, or nil (spec 044 D3's fifth state, which names its power).
   def other_seat_of(account) = game.seats.to_a.find { |other| other.account_id == account.id && other.id != id }
 
-  # An unheld seat has no token and no held_since (spec 048 D1, D7); the table's check constraint keeps the two together.
+  # An unheld seat has no token and no held_since; the table's check constraint keeps the two together.
   def held? = held_since.present?
 
   # This seat's own orders for a phase, { "lon" => order }. With save_orders! and clear_orders!, the only way anything
-  # outside Phase reads or writes saved orders (spec 022 FR-9).
+  # outside Phase reads or writes saved orders.
   def orders_for(phase) = saved_orders.where(phase_id: phase.id).to_h { |row| [ row.province, row.content ] }
 
   def submitted?(phase) = submissions.exists?(phase_id: phase.id)
 
   # When the host entered this seat in the phase, oldest first (spec 026 D6). Times only: no order, no count of orders. A step-in made
-  # while the seat was unheld is not the owner's to be told of: only those at or after held_since count (spec 048 D7, AC-4.15).
+  # while the seat was unheld is not the owner's to be told of: only those at or after held_since count.
   def step_in_times(phase)
     times = step_ins.where(phase_id: phase.id).order(:id).pluck(:created_at)
     held_since ? times.reject { |time| time < held_since } : times
   end
 
-  # Whether the seat became held after the given time (spec 048 D7).
+  # Whether the seat became held after the given time.
   def became_held_after?(time) = held_since.present? && held_since > time
 
   # How many units this seat has an order for, without reading or parsing the orders. among: limits it to the orders saved for those
@@ -86,20 +86,20 @@ class Seat < ApplicationRecord
 
   # Saves a set of orders and, if asked, marks the seat submitted. entries is { province => the order's JSON text, or a
   # blank to clear that unit's order }; provinces not named keep what they have. All of one call is one transaction,
-  # and either every change is stored or none is (spec 022 FR-2, D4, D8).
+  # and either every change is stored or none is.
   def save_orders!(phase, entries, submit: false)
     before = nil
     saved = Phase.transaction do
       begin
         phase.lock!
       rescue ActiveRecord::RecordNotFound
-        raise Phase::Gone # a reopening removed the phase under this save (spec 047 D10)
+        raise Phase::Gone # a reopening removed the phase under this save
       end
       raise Phase::Revealed unless phase.open?
       raise Stale unless Seat.exists?(id: id, token_digest: token_digest)
 
       before = submitted?(phase) # inside the lock, before any change (spec 024 D3)
-      # A seat with nothing to order is not waited for and never counts as submitted; its duties come from the position alone (spec 046 D7).
+      # A seat with nothing to order is not waited for and never counts as submitted; its duties come from the position alone.
       duties = Duties.for(phase.position, power)
       raise Refusal, NOTHING_TO_ORDER if submit && duties.idle?
 
@@ -128,7 +128,7 @@ class Seat < ApplicationRecord
     saved
   end
 
-  # Deletes this seat's saved orders and its submission for the phase (a reissue, spec 022 D9). The caller holds the phase lock.
+  # Deletes this seat's saved orders and its submission for the phase (a reissue, docs/behavior/access.md, "Seat links and reissue"). The caller holds the phase lock.
   # Returns whether a submission was removed, which is what the status stream is told about (spec 024 D3).
   def clear_orders!(phase)
     orders = saved_orders.where(phase_id: phase.id).destroy_all
@@ -149,8 +149,7 @@ class Seat < ApplicationRecord
   # province of one of the seat's dislodged units; otherwise it is the province of one of the seat's units. A province where the seat has
   # none gets the same sentence whether it is empty or held by another power. In an adjustment phase the key is a province too, but a
   # build province has no unit of the seat's, so there is none to find and the answer is nil: read_order refuses every order but a build
-  # that has no unit, and a blank only clears (spec 046 D5, D13). The message echoes only a key already known to be a province (spec 022
-  # FR-2).
+  # that has no unit, and a blank only clears. The message echoes only a key already known to be a province (docs/behavior/orders.md, "Entering orders").
   def subject_at(phase, province)
     raise Refusal, UNREADABLE unless province.match?(/\A[a-z]{3}\z/) && RulesEngine.province?(province)
 
@@ -163,7 +162,7 @@ class Seat < ApplicationRecord
   end
 
   # A seat never stores more builds than it has builds due, or more disbands than disbands due: the gem would not carry out the extra
-  # order, and which one is arbitrary (spec 046 D6). What counts is what would be saved when the call is done: what is stored, with
+  # order, and which one is arbitrary. What counts is what would be saved when the call is done: what is stored, with
   # this call's orders put over it and its blanks taken out. The call is one transaction, so a refusal leaves nothing of it saved.
   def enforce_caps!(duties, stored, parsed)
     return unless duties.kind == :adjustment
@@ -176,7 +175,7 @@ class Seat < ApplicationRecord
 
   def counted(count, word) = count == 1 ? "1 #{word}" : "#{count} #{word}s"
 
-  # The refusals in the order of FR-2: the key and unit (subject_at), then readable, then `at`, then power, then the check. A message is shown
+  # The refusals in order (docs/behavior/orders.md, "Entering orders"): the key and unit (subject_at), then readable, then `at`, then power, then the check. A message is shown
   # only to the sender and echoes only what has been checked: the province key once it is known to be a province, and for a build the unit
   # type the gem accepted ("a fleet in STP"). It never repeats the text that was sent.
   def read_order(phase, province, text, unit)
@@ -198,7 +197,7 @@ class Seat < ApplicationRecord
   end
 
   # The unit an order is about, in words: "the army in LON" for a move, "the dislodged army in VIE" for a retreat and "a fleet in STP" for
-  # a build (spec 046 D13).
+  # a build.
   def noun_phrase(phase, order, unit, province)
     place = "in #{province.upcase}"
     if order.to_h["type"] == "build"
