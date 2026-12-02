@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Over HTTP: the order screen. England starts with a fleet in EDI, a fleet in LON and an army in LVP.
+# The order screen, over HTTP. England starts with a fleet in EDI, a fleet in LON and an army in LVP.
 RSpec.describe "The order screen", type: :request do
   include RulesHelpers
 
@@ -36,7 +36,7 @@ RSpec.describe "The order screen", type: :request do
     expect(rows).to eq([ "Fleet in Edinburgh (EDI) holds", "Fleet in London (LON) Move to North Sea (NTH)", "Army in Liverpool (LVP) Hold" ])
     expect(page.at_css(".app-actions .submit-bar").text.squish).to include("2 of 3 ordered")
     expect(page.css("a.unit-row").map { |a| a["href"] }).to eq(%w[edi lon lvp].map { |p| "#{path}/#{p}" })
-    expect(page.css("select, option")).to be_empty # AC-1.6
+    expect(page.css("select, option")).to be_empty # The plain form is gone
     expect(page.text).not_to include("units ordered")
   end
 

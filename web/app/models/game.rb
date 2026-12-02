@@ -268,8 +268,8 @@ class Game < ApplicationRecord
   end
 
   # The reissues, the step-ins and the position edits together, oldest first. No page reads it now (the history page reads history_entries); it stays
-  # as the named reader of specs 026 and 027, which three specs still read. At the same instant a reissue comes before a step-in
-  # and a position edit after both (spec 027 D4).
+  # because three test files still read it. At the same instant a reissue comes before a step-in
+  # and a position edit after both.
   def seat_history
     (reissue_history.to_a + step_in_history.to_a + position_edit_history.to_a)
       .sort_by { |entry| [ entry.created_at, SEAT_HISTORY_ORDER.fetch(entry.kind), entry.id ] }
@@ -292,7 +292,7 @@ class Game < ApplicationRecord
     HISTORY_SOURCES.flat_map { |source| send(source).to_a }
                    .sort_by { |entry| [ entry.created_at, entry.phase.number, SEAT_HISTORY_ORDER.fetch(entry.kind), entry.try(:rank).to_i, entry.id ] }
   end
-  alias_method :host_history, :history_entries # the host's name for it, kept; it now also lists the draws
+  alias_method :host_history, :history_entries # kept as an alias; it also lists the draws
 
   # When the latest edit that moved units was made in this phase, or nil: what a seat's notice says (spec 027 D3).
   def board_cleared_at(phase)

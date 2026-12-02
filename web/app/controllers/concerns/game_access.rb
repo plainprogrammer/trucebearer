@@ -158,7 +158,7 @@ module GameAccess
   end
 
   # Where "your own seat" is: the seat page, or the host page when this browser holds no seat of its own.
-  # The host's own seat counts, not a foreign seat cookie, which D5 sends to a confirmation.
+  # The host's own seat counts, not a foreign seat cookie, which is sent to the step-in confirmation (docs/behavior/orders.md, "Stepping into a seat").
   def own_seat_target(game = @game) = seat_of(game) == game.host_seat ? game_path(game.public_id) : game_host_path(game.public_id)
 
   # The order screen's address for the seat this page acts for: the own URL, or the stepped-in one.

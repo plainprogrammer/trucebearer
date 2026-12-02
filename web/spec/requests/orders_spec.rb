@@ -308,7 +308,7 @@ RSpec.describe "Saving orders", type: :request do
     end
   end
 
-  describe "after the host has revealed the phase (AC-6.1 to AC-6.3, the page and the refusal)" do
+  describe "after the host has revealed the phase (the page and the refusal)" do
     before { reveal_directly }
 
     it "refuses a save with 409 and a sentence, and links to the current phase" do

@@ -598,7 +598,7 @@ RSpec.describe "Order secrecy", type: :request do
       def stream_names(body) = Nokogiri::HTML5(body).css("turbo-cable-stream-source").map { |source| Turbo.signed_stream_verifier.verified(source["signed-stream-name"]) }
 
       it "has a reveal row, with a reissue, a step-in and a position edit row, in the history page the sweep compares" do
-        viewers # makes the step-in, as the AC-10.6 example does
+        viewers # makes the step-in, as the reissue-history control example does
         created.session.get "/games/#{id}/history"
         history = Nokogiri::HTML5(created.session.response.body).at_css("[data-history]")
         text = history.css("li").map { |row| row.text.squish }.join(" ")
@@ -693,7 +693,7 @@ RSpec.describe "Order secrecy", type: :request do
         only_status_row_differs(listed, unsubmitted, submitted)
       end
 
-      it "gives each viewer the answers a step-in gives, with controls" do
+      it "gives each viewer the results pages' answers and the step-in redirect, with controls" do
         set_orders2(:none)
         shot = snapshot
         status = ->(viewer, label) { shot.fetch(viewer).fetch(label).first }

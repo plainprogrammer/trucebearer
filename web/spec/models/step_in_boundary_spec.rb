@@ -23,7 +23,7 @@ RSpec.describe "The step-in boundary" do
 
   reissue_pattern = /\bReissue(?:\.\w|::|\s*<)/ # a method call, a scope or a subclass: not the word ending a sentence (the step-in words end with "Reissue.")
 
-  it "names the Reissue constant only in its own file and Game (AC-10.7, a guard: it passes as soon as the model is in)" do
+  it "names the Reissue constant only in its own file and Game (a guard: it passes as soon as the model is in)" do
     reissue_users = files.select { |path| File.binread(path).force_encoding("UTF-8").scrub.match?(reissue_pattern) }.map { |path| path.delete_prefix("#{root}/") }
 
     expect(reissue_users).to match_array(%w[app/models/reissue.rb app/models/game.rb])
