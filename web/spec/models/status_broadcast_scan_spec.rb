@@ -3,7 +3,7 @@ require "rails_helper"
 # Who writes submissions, who calls the broadcast, who may name the cable. A text scan is a
 # tripwire, not a proof: review still matters.
 RSpec.describe "Who writes and broadcasts the status" do
-  channels = %w[app/channels/seat_status_channel.rb app/channels/results_channel.rb]
+  channels = %w[app/channels/seat_status_channel.rb app/channels/results_channel.rb app/channels/host_flags_channel.rb]
   files = Dir.glob(Rails.root.join("{app,lib}/**/*")).select { |f| File.file?(f) && !f.match?(/\.(png|svg|woff2?|ico)\z/) }
   text = ->(path) { File.binread(path).force_encoding("UTF-8").scrub }
   rel = ->(path) { path.delete_prefix("#{Rails.root}/") }
@@ -58,7 +58,7 @@ RSpec.describe "Who writes and broadcasts the status" do
     expect(code.call(Rails.root.join("app/models/game.rb").to_s).scan("broadcast_host_flags_refresh").size).to eq(4) # the definition and the three calls
   end
 
-  it "names the cable only in Game's message and broadcast methods and in the two channels, which send a subscriber the same messages " do
+  it "names the cable only in Game's message and broadcast methods and in the three channels, which send a subscriber the same messages" do
     cable = /Turbo::StreamsChannel|Turbo::Broadcastable|ActionCable|\bbroadcasts\w*|\.broadcast\b|\bbroadcast_(?!seat_status\b|results_refresh\b|host_flags_refresh\b)\w+/
     naming = files.select { |f| code.call(f).match?(cable) }.map(&rel)
     outside = code.call(Rails.root.join("app/models/game.rb").to_s)
@@ -80,12 +80,12 @@ RSpec.describe "Who writes and broadcasts the status" do
     expect(readers).to match_array(%w[app/controllers/concerns/authentication.rb app/channels/application_cable/connection.rb])
   end
 
-  it "sends to a subscriber (transmit) only from the two channels, once each" do
+  it "sends to a subscriber (transmit) only from the three channels, once each" do
     expect(files.select { |f| code.call(f).match?(/\btransmit\b/) }.map(&rel)).to match_array(channels)
     channels.each { |path| expect(code.call(Rails.root.join(path).to_s).scan(/\btransmit\b/).size).to eq(1), path }
   end
 
-  it "starts a stream for a subscriber only in the two channels" do
+  it "starts a stream for a subscriber only in the three channels" do
     stream = /\bstream_(?:from|for)\b|\bstream_or_reject_for\b/
     expect(files.select { |f| code.call(f).match?(stream) }.map(&rel)).to match_array(channels)
     expect("stream_from name").to match(stream) # control
@@ -124,7 +124,7 @@ RSpec.describe "Who writes and broadcasts the status" do
                     source.call("app/models/game.rb", /def broadcast_host_flags_refresh.*?\n  end\n/m),
                     source.call("app/models/game.rb", /def open_flag_marker.*?\n  end\n/m),
                     source.call("app/models/game.rb", /def refresh_message.*?\n  end\n/m),
-                    source.call("app/channels/seat_status_channel.rb"), source.call("app/channels/results_channel.rb"),
+                    source.call("app/channels/seat_status_channel.rb"), source.call("app/channels/results_channel.rb"), source.call("app/channels/host_flags_channel.rb"),
                     source.call("app/models/phase.rb", /def seat_statuses.*?\n  end\n/m) ]
 
     expect(status_code).to all(be_present)
