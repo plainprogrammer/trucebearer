@@ -22,6 +22,7 @@
   </head>
 
   <body class="app">
+    <% unless hotwire_native_app? %>
     <header class="app-header">
       <div class="app-column">
         <%= link_to "Trucebearer", root_path, class: "app-header__name" %>
@@ -29,6 +30,7 @@
         <%= link_to (signed_in? ? "Account" : "Sign in"), (signed_in? ? account_path : sign_in_path), class: "app-header__link" %>
       </div>
     </header>
+    <% end %>
 
     <main class="app-main app-column">
       <% if flash[:banner].is_a?(Hash) %><%= render "shared/banner", kind: flash[:banner]["kind"], text: flash[:banner]["text"] %><% end %>
