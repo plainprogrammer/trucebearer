@@ -6,6 +6,8 @@ module Trucebearer
     # phase"). Sorts out which order each unit follows, asks the Resolver, and reads the
     # outcome list and the next position from its decisions.
     # A retreat position goes to AdjudicateRetreat instead, and an adjustment position to AdjudicateAdjustment.
+    #
+    # @private
     module Adjudicate
       module_function
 

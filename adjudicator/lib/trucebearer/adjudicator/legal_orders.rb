@@ -9,6 +9,8 @@ module Trucebearer
     # no other test of its own. In a retreat position it hands the unit to Retreats, which lists
     # the disband and the retreats of a dislodged unit; in an adjustment position it hands the unit
     # to Adjustments, which lists the disband of a unit its power must give up.
+    #
+    # @private
     module LegalOrders
       SORTED_COASTAL = Reach::COASTAL.sort_by(&:to_s).freeze
 

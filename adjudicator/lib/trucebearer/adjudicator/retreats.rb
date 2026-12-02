@@ -5,6 +5,8 @@ module Trucebearer
     # Internal: the retreat rule (docs/interface.md `## Retreats`). One place decides
     # whether a dislodged unit may go to a location: `destination_reason`. The options, the
     # check of a Retreat order and the list of legal orders all use it, so they can't disagree.
+    #
+    # @private
     module Retreats
       ORDERS = [Order::Retreat, Order::Disband].freeze
 

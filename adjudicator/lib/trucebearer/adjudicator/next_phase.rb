@@ -8,6 +8,12 @@ module Trucebearer
     NextPhase = Data.define(:position, :winner, :skipped) do
       include Shape::Marshalable
 
+      # Builds what the step between two phases gives.
+      #
+      # @param position [Position] the position to play next (the final position when a power has won)
+      # @param winner [Symbol, nil] the power that has won alone, or nil
+      # @param skipped [Symbol, nil] +:adjustment+ when that phase was skipped, or nil
+      # @raise [InvalidInput] when a field has the wrong type or the combination is impossible (docs/interface.md, "The next phase")
       def initialize(position:, winner:, skipped:)
         Shape.instance_of!(position, Position, "position")
         Shape.symbol_of(winner, Shape::POWERS, "winner", "power") unless winner.nil?
@@ -18,10 +24,18 @@ module Trucebearer
         super(position: position, winner: winner, skipped: skipped)
       end
 
+      # Converts the object to its hash form, which can be written as JSON (docs/interface.md, "Value objects").
+      #
+      # @return [Hash{String => Object}] the hash form; it carries a +"format"+ key
       def to_h
         { "format" => Shape::FORMAT, "position" => position.to_h, "winner" => winner&.to_s, "skipped" => skipped&.to_s }
       end
 
+      # Rebuilds a NextPhase from its hash form, the shape +JSON.parse+ returns (docs/interface.md, "Value objects").
+      #
+      # @param hash [Hash] exactly the hash form +to_h+ gives, with string keys and string identifiers
+      # @return [NextPhase]
+      # @raise [InvalidInput] when the hash is malformed, has a missing or unknown key or +format+, or describes an impossible object
       def self.from_h(hash)
         Shape.format!(hash)
         Shape.keys!(hash, %w[format position winner skipped])

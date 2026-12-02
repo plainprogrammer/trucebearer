@@ -6,6 +6,8 @@ module Trucebearer
     # Adjudicate once the input is checked. A legal Retreat succeeds unless another legal Retreat
     # names the same destination province, in which case all of them bounce and their units are
     # disbanded; a dislodged unit with no legal order is disbanded by an implied Disband.
+    #
+    # @private
     module AdjudicateRetreat
       module_function
 

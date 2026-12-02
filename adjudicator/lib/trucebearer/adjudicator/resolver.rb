@@ -18,11 +18,22 @@ module Trucebearer
     # Szykman's rule turns the fleets of the paradox loop into holds (docs/ruleset.md, 4.A.2;
     # docs/algorithm.md, "Convoy paradoxes"), which takes their armies' routes away, and the
     # deciding goes on.
+    #
+    # @private
     class Resolver
+      # One unit with the order it follows.
+      # @private
       Entry = Data.define(:order, :unit) do
+        # The province the unit stands in.
         def province = unit.location.province
+
+        # The power that owns the unit.
         def power = unit.power
+
+        # True when the order is a move or a move via convoy.
         def move? = order.is_a?(Order::Move) || order.is_a?(Order::MoveViaConvoy)
+
+        # The province a move goes to.
         def destination = order.is_a?(Order::Move) ? order.destination.province : order.to
       end
 

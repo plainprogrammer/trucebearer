@@ -4,6 +4,8 @@ module Trucebearer
   module Adjudicator
     # Internal: the step between two phases (docs/interface.md `## The next phase`). It reads the
     # position as the end of a phase by the table "How each phase is read", and calls the adjustment code for the end of a fall.
+    #
+    # @private
     module PhaseStep
       module_function
 

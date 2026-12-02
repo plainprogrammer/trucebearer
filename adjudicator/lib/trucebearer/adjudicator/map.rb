@@ -7,15 +7,30 @@ module Trucebearer
     # The map: provinces, powers and what touches what. Query-only, never stored.
     # Built once from data/maps/classic.yml when this file is required.
     class Map
+      # One of the seven powers. A query result, not a value object: it has no hash form.
+      # Fields: +id+ (a Symbol such as +:england+) and +name+ (a String such as +"England"+).
       Power = Data.define(:id, :name)
+
+      # One province of the map. A query result, not a value object: it has no hash form.
+      # Fields: +id+ (Symbol), +name+ (String), +type+ (+:inland+, +:coastal+ or +:sea+),
+      # +coasts+ (Array of Symbol, empty unless the coast is split), +supply_center+ (Boolean)
+      # and +home+ (the power whose home center it is, or nil).
       Province = Data.define(:id, :name, :type, :coasts, :supply_center, :home)
 
+      # The data file the map is built from (docs/map-format.md).
+      # @private
       DATA_PATH = File.expand_path("../../../data/maps/classic.yml", __dir__)
+
+      # The neighbors of a location that has none.
+      # @private
       NO_NEIGHBORS = Set.new.freeze
 
       class << self
         # The classic map. Takes no path: the gem has one map, built in. The loader
-        # and the constructor are private, so there is no way to load another file.
+        # and the constructor are private, so there is no way to load another file
+        # (docs/interface.md, "Map"; docs/map-format.md).
+        #
+        # @return [Map] the same object on every call
         attr_reader :classic
 
         private
@@ -58,9 +73,25 @@ module Trucebearer
 
       private_class_method :new
 
-      # `victory_centers` is the number of supply centers that win the game alone (docs/interface.md, "Map").
-      attr_reader :id, :powers, :provinces, :supply_centers, :victory_centers
+      # @return [String] the map identifier, +"classic"+
+      attr_reader :id
 
+      # @return [Array<Power>] the seven powers, sorted by identifier
+      attr_reader :powers
+
+      # @return [Array<Province>] the 75 provinces, sorted by identifier
+      attr_reader :provinces
+
+      # @return [Array<Symbol>] the identifiers of the 34 supply-center provinces, sorted
+      attr_reader :supply_centers
+
+      # The number of supply centers that win the game alone: more than half of them
+      # (docs/interface.md, "Map#victory_centers").
+      #
+      # @return [Integer] 18 for the classic map
+      attr_reader :victory_centers
+
+      # @private
       def initialize(id:, powers:, provinces:, armies:, fleets:, starting_units:, victory_centers:)
         @id = id.freeze
         @powers = powers.sort_by(&:id).freeze
@@ -82,24 +113,52 @@ module Trucebearer
         freeze
       end
 
+      # One power.
+      #
+      # @param id [Symbol] a power identifier
+      # @return [Power]
+      # @raise [InvalidInput] when the map has no such power
       def power(id)
         @powers_by_id.fetch(id) { raise InvalidInput, "unknown power #{id.inspect}" }
       end
 
+      # One province.
+      #
+      # @param id [Symbol] a province identifier
+      # @return [Province]
+      # @raise [InvalidInput] when the map has no such province
       def province(id)
         @provinces_by_id.fetch(id) { raise InvalidInput, "unknown province #{id.inspect}" }
       end
 
+      # The coasts of a province: two for +bul+, +spa+ and +stp+, none for every other.
+      #
+      # @param province_id [Symbol] a province identifier
+      # @return [Array<Symbol>]
+      # @raise [InvalidInput] when the map has no such province
       def coasts(province_id)
         province(province_id).coasts
       end
 
+      # The home centers of one power, sorted.
+      #
+      # @param power_id [Symbol] a power identifier
+      # @return [Array<Symbol>]
+      # @raise [InvalidInput] when the map has no such power
       def home_centers(power_id)
         @home_centers.fetch(power_id) { raise InvalidInput, "unknown power #{power_id.inspect}" }
       end
 
-      # True when a unit of this type can move between the two locations in one step.
-      # Arguments are checked first, so a malformed question raises instead of answering false.
+      # True when a unit of this type can move between the two locations in one step
+      # (docs/interface.md, "Map#adjacent?"). Arguments are checked first, so a malformed
+      # question raises instead of answering false.
+      #
+      # @param unit_type [Symbol] +:army+ or +:fleet+
+      # @param from [Location] where the unit starts; an army's names no coast, a fleet's names
+      #   its coast on a split-coast province
+      # @param to [Location] where it would step to, under the same rule
+      # @return [Boolean]
+      # @raise [InvalidInput] when the unit type or a location is malformed
       def adjacent?(unit_type, from, to)
         unless %i[army fleet].include?(unit_type)
           raise InvalidInput, "unit type must be :army or :fleet, got #{unit_type.inspect}"
@@ -115,6 +174,9 @@ module Trucebearer
       # The units a game starts with, which Map#starting_position turns into a TA::Position.
       # Each entry is a frozen Hash with :power, :type and :location (a TA::Location).
       # Built on each call so that no Location is made while the map is loading.
+      #
+      # @private
+      # @return [Array<Hash>]
       def starting_units
         @starting_units.map do |u|
           { power: u[:power], type: u[:type],
@@ -124,7 +186,10 @@ module Trucebearer
 
       # The position the game starts from: spring 1901, the movement phase, each power's
       # units, and each power owning its own home centers. The neutral centers are absent
-      # from ownership. Built on each call: the map is frozen, and Position and Unit load after it.
+      # from ownership. Built on each call: the map is frozen, and Position and Unit load after it
+      # (docs/interface.md, "Map#starting_position").
+      #
+      # @return [Position] the position for spring 1901, in the movement phase
       def starting_position
         Position.new(
           map: id, season: :spring, year: 1901, phase: :movement,

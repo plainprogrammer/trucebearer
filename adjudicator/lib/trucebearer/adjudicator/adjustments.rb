@@ -6,6 +6,8 @@ module Trucebearer
     # capture of centers after a fall, the reasons a build or a disband may not stand, and the
     # legal builds and disbands. `reason` is the one place a build or disband is judged, so
     # checking and the legal lists can't disagree.
+    #
+    # @private
     module Adjustments
       MAP = Map.classic
 
