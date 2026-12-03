@@ -9,6 +9,14 @@ Until the first release the list below is everything the app does, written as th
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## 0.2.0 (2026-12-02)
+
+### Added
+
 - No page header inside the native app (#215). A request with Hotwire Native's user agent gets the page without its own header, since the native bar already shows the title and Back, and the home page gets a "Sign in" or "Account" button under "Join a game" so both stay reachable. A browser's page is unchanged, byte for byte. No new setting.
 - The navigation rules for the native app are served at `/native/path-configuration/v1.json` (#216), as Hotwire Native's path-configuration JSON: which pages push and which open as sheets. Any client may fetch it with no session and no cookie; it is cached for five minutes (`Cache-Control: public, max-age=300`, with a weak `ETag` and a 304 for a matching `If-None-Match`). `v1` is the version of the document's shape, so the rules change with a web release and the address does not; an instance from before this answers 404 and a shell then keeps its own rules. A spec holds the rules to the routes: every GET route is classified as a sheet, a push, the start page or not a page, a renamed or removed route fails the suite, and so does a new page nobody classified or a sheet with no rule (`docs/behavior/native-shells.md`). No visible change in a browser, and no setting.
 - Board flags reach the host page live (#170). When a seat flags the board, or the host dismisses a flag or fixes the board, every open host page of the game shows or drops the banner without a reload, over a host-only stream that sends a content-free refresh: the note is never on the wire. Only the game's host account can subscribe, which the cable connection checks from the sign-in cookie, so a seat holding a copy of the page's stream name is turned away. Signing in (the code form, the emailed link, a passkey), signing out and the host page's Dismiss button now end in a full page load, so the live connection is made with the right cookie. No new setting.
