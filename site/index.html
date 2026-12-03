@@ -2,3 +2,33 @@
 layout: default
 ---
 {% include table.html %}
+<h1>Gather round the table.</h1>
+<p class="description">A companion for the board game Diplomacy, played face to face. Everyone enters secret orders on their own phone, and Trucebearer works out the turn.</p>
+<div class="actions">
+  {%- include optional-link.html url=site.data.links.play label="Play" class="primary" -%}
+  {%- include optional-link.html url=site.data.links.guide label="Read the guide" class="secondary" -%}
+</div>
+{%- capture store_links -%}
+  {%- include optional-link.html url=site.data.links.stores.app_store label="Download on the App Store" class="secondary" -%}
+  {%- include optional-link.html url=site.data.links.stores.google_play label="Get it on Google Play" class="secondary" -%}
+{%- endcapture -%}
+{%- assign store_links = store_links | strip -%}
+{%- if store_links != "" %}
+<section id="get-the-app">
+  <h2>Get the app</h2>
+  <div class="actions">{{ store_links }}</div>
+</section>
+{%- endif -%}
+{%- capture support_links -%}
+  {%- for supporter in site.data.links.supporters -%}
+    {%- include optional-link.html url=supporter.url label=supporter.name class="secondary" -%}
+  {%- endfor -%}
+{%- endcapture -%}
+{%- assign support_links = support_links | strip -%}
+{%- if support_links != "" %}
+<section id="support">
+  <h2>Support the project</h2>
+  <p>Trucebearer is free and open source. If it earns a place at your table, you can help keep it going.</p>
+  <div class="actions">{{ support_links }}</div>
+</section>
+{%- endif %}

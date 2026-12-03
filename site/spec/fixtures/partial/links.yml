@@ -1,0 +1,11 @@
+play: https://play.trucebearer.app
+source: https://github.com/plainprogrammer/trucebearer
+guide: "   "
+stores:
+  app_store: https://apps.apple.com/app/id0000000000
+  google_play: ""
+supporters:
+  - name: No address
+  - url: https://example.org/no-name
+  - name: Give once
+    url: https://example.org/give

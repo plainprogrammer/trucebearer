@@ -1,0 +1,5 @@
+{%- assign link_url = include.url | strip -%}
+{%- assign link_label = include.label | strip -%}
+{%- if link_url != "" and link_label != "" -%}
+<a class="button {{ include.class }}" href="{{ link_url }}">{{ link_label }}</a>
+{%- endif -%}
