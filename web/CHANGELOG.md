@@ -13,6 +13,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Fixed
 
+- The image builds again (#236). The build stage of the `Dockerfile` installs OpenSSL's headers (`libssl-dev`), which the `openssl` gem needs to compile; the gem came in with passkeys (#42). The image for `0.2.0` failed to build for want of them, so `0.2.0` was tagged and never published: the first image with the changes listed under it is the next release. A spec keeps the package in the build stage while the lockfile carries the gem. Nothing changes in the app.
+
 ## 0.2.0 (2026-12-02)
 
 ### Added
