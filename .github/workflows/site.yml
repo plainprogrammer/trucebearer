@@ -1,0 +1,56 @@
+name: Site
+
+on:
+  pull_request:
+    paths:
+      - "site/**"
+      - "assets/icons/**"
+      - "assets/brand/**"
+      - ".ruby-version"
+      - ".github/workflows/site.yml"
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "assets/icons/**"
+      - "assets/brand/**"
+      - ".ruby-version"
+      - ".github/workflows/site.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  rspec:
+    # A distinct display name: the gem job's check is already called "rspec".
+    name: Site specs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # setup-ruby has no input for a version file outside its working
+      # directory, so read the root .ruby-version here. Run steps start in
+      # site/, hence the relative path.
+      - name: Read the Ruby version from the root .ruby-version
+        id: ruby
+        run: echo "version=$(tr -d '[:space:]' < ../.ruby-version)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Ruby and install gems
+        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          ruby-version: ${{ steps.ruby.outputs.version }}
+          bundler-cache: true
+          working-directory: site
+
+      # The specs build the site themselves, into a temporary folder, and read
+      # what was built. They also compare the site's copied artwork with the
+      # masters in assets/, which is why a change there runs this job.
+      - name: Run the specs
+        run: bundle exec rspec

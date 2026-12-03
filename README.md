@@ -12,9 +12,10 @@ Status: planning. There is no working code yet.
 | `web/` | The Rails app |
 | `guide/` | How to Play with Trucebearer: a guide for players and hosts, with short phone clips |
 | `mobile/` | The native app shells for iOS and Android, built with Hotwire Native |
+| `site/` | The home page at `trucebearer.app`, a small Jekyll site |
 | `docs/` | Architecture and repository layout |
 
-The four folders are separate projects. The app depends on tagged releases of the gem, the guide films the app, and the native shells show the app's pages. See `docs/repository-layout.md`.
+The five folders above `docs/` are separate projects. The app depends on tagged releases of the gem, the guide films the app, the native shells show the app's pages, and the home page links to the app and the guide. See `docs/repository-layout.md`.
 
 ## License
 
@@ -27,6 +28,7 @@ Trucebearer is free software, and as much of it as possible is copyleft. Each fo
 | `mobile/` (the native app shells) | MPL-2.0 |
 | `assets/` and `docs/` | CC BY-SA 4.0 |
 | `guide/` | CC BY-SA 4.0 for the guide's text, page and clips; AGPL-3.0-or-later for its capture scripts in `guide/capture/` |
+| `site/` | CC BY-SA 4.0 for the home page's text, pages and artwork; AGPL-3.0-or-later for its specs in `site/spec/` |
 
 You may run Trucebearer under its name and logo, modified or not, commercially or not, as long as you disclose modifications and don't present yourself as the official project. See `TRADEMARKS.md`.
 
