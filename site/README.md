@@ -69,6 +69,7 @@ The headline is set in Fraunces SemiBold, served from this site as `assets/fonts
 
 ## Hosting
 
+- Run `bundle exec rspec` in `site/` and see it pass before publishing. Nothing stops a blank `play` or `source` from building, so the specs are what guard the links file.
 - Run `bundle exec jekyll build` in `site/`. The folder `site/_site/` is then the whole site.
 - Publish `site/_site/` at the root of `trucebearer.app`. The pages link to their files from the root of the domain, so the site does not work from a subfolder.
 - Serve `404.html` for any address that does not exist. Most static hosts do this when the file is present.

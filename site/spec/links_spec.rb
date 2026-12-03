@@ -66,9 +66,24 @@ RSpec.describe "the links" do
     end
   end
 
+  context "with words and addresses that need escaping" do
+    let(:html) { BuiltSite.for(:awkward).page.html }
+
+    it "escapes a label and an address where they are written" do
+      expect(html).to include('href="https://example.org/give?a=1&amp;b=2"')
+      expect(html).to include("Ko-fi &amp; Patreon &lt;3 &quot;friends&quot;")
+      expect(html).not_to include("<3")
+    end
+
+    it "escapes an address that holds a quote" do
+      expect(html).to include('href="https://play.example.org/?a=1&amp;b=&quot;2&quot;"')
+      expect(html[/<footer.*<\/footer>/m]).to include('href="https://example.org/source?x=1&amp;y=&quot;2&quot;"')
+    end
+  end
+
   it "ships only whole https addresses" do
     data = YAML.load_file(SITE_ROOT.join("_data/links.yml"))
-    addresses = [data["play"], data["guide"], data["source"], *data.fetch("stores").values, *data.fetch("supporters").map { |s| s["url"] }]
+    addresses = [data["play"], data["guide"], data["source"], *data["stores"].to_h.values, *Array(data["supporters"]).compact.map { |s| s["url"] }]
     expect(addresses.compact.reject { |a| a.strip.empty? }).to all(match(%r{\Ahttps://\S+\z}))
     expect(data["play"]).to eq("https://play.trucebearer.app")
   end

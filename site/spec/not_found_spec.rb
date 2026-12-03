@@ -14,5 +14,6 @@ RSpec.describe "the 404 page" do
 
   it "keeps the home page's canonical address off itself" do
     expect(page.html).not_to include('rel="canonical"')
+    expect(page.html).not_to include('property="og:url"')
   end
 end

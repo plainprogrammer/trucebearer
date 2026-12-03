@@ -3,18 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {%- assign has_address = true %}
+  {%- if page.url == "/404.html" %}{% assign has_address = false %}{% endif %}
   {%- assign description = "Enter your secret orders on your phone and have each turn adjudicated, around a physical board." %}
   <title>{% if page.title %}{{ page.title }} · {% endif %}Trucebearer</title>
   <meta name="description" content="{{ description }}">
   <meta property="og:title" content="{% if page.title %}{{ page.title }} · {% endif %}Trucebearer">
   <meta property="og:description" content="{{ description }}">
-  {%- if page.url == "/" %}
-  <meta property="og:url" content="https://trucebearer.app/">
+  {%- if has_address %}
+  <meta property="og:url" content="{{ page.url | absolute_url }}">
   {%- endif %}
-  <meta property="og:image" content="https://trucebearer.app/assets/brand/og-image-1200x630.png">
+  <meta property="og:image" content="{{ '/assets/brand/og-image-1200x630.png' | absolute_url }}">
   <meta name="twitter:card" content="summary_large_image">
-  {%- if page.url == "/" %}
-  <link rel="canonical" href="https://trucebearer.app/">
+  {%- if has_address %}
+  <link rel="canonical" href="{{ page.url | absolute_url }}">
   {%- endif %}
   <link rel="stylesheet" href="/assets/site.css">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -29,7 +31,7 @@
     {{ content }}
   </main>
   <footer>
-    <p><a href="{{ site.data.links.source }}">Source code</a> · Text and artwork: CC BY-SA 4.0</p>
+    <p><a href="{{ site.data.links.source | escape }}">Source code</a> · Text and artwork: CC BY-SA 4.0</p>
     <p class="disclaimer">Trucebearer is an independent, unofficial companion for playing the board game Diplomacy. Diplomacy® is a registered trademark of Hasbro, Inc. Trucebearer is not affiliated with, sponsored or endorsed by Hasbro, Avalon Hill or Renegade Game Studios. Please support the game by buying a copy.</p>
   </footer>
 </body>

@@ -72,6 +72,11 @@ body {
   display: block;
 }
 
+.logo-wordmark {
+  max-width: 100%;
+  height: auto;
+}
+
 /* The table artwork. */
 .table {
   display: block;

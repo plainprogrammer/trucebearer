@@ -3,7 +3,7 @@ RSpec.describe "the artwork" do
   let(:html) { site.read("index.html") }
   let(:table) { html[/<svg class="table".*?<\/svg>/m] }
 
-  POWERS = %w[england france germany italy austria russia turkey].freeze
+  let(:powers) { %w[england france germany italy austria russia turkey] }
 
   it "shows the mark and a wordmark for each theme" do
     expect(html).to include('src="/assets/brand/mark-tile.svg"')
@@ -20,7 +20,7 @@ RSpec.describe "the artwork" do
 
   it "gives each power one piece, clockwise from the top, alternating army and fleet" do
     pieces = table.scan(/<use[^>]*class="piece power-(\w+)"[^>]*>/).flatten
-    expect(pieces).to eq(POWERS)
+    expect(pieces).to eq(powers)
     kinds = table.scan(/<use[^>]*href="#piece-(army|fleet)"[^>]*>/).flatten
     expect(kinds).to eq(%w[army fleet army fleet army fleet army])
   end

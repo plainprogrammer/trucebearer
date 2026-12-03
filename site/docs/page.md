@@ -34,9 +34,9 @@ The page for a missing address, `404.html`, uses the same layout: the logo, the 
 | `<title>` | "Trucebearer" on the home page; "Page not found · Trucebearer" on the 404 page |
 | `description` and `og:description` | "Enter your secret orders on your phone and have each turn adjudicated, around a physical board." These are the app manifest's own words |
 | `og:title` | The same as the title |
-| `og:image` | The full address of the copied `og-image-1200x630.png` |
+| `og:image` | The full address of the copied `og-image-1200x630.png`, built from `url` in `_config.yml` |
 | `twitter:card` | `summary_large_image` |
-| `og:url` and the canonical link | `https://trucebearer.app/`, on the home page only. A 404 page has no address of its own to name |
+| `og:url` and the canonical link | The page's own address, built from `url` in `_config.yml`, on every page except the 404 page. A 404 page has no address of its own to name |
 | `theme-color` | The ground color of each theme |
 | Icons | `icon.svg`, `favicon.ico` and `apple-touch-icon.png` |
 
@@ -77,7 +77,7 @@ The page follows the device's light or dark setting through `prefers-color-schem
 
 - **The light values match the guide's page,** so the two public pages look like one project.
 - **Dark puts the pieces on an Ice disc.** The app is light only, and its seven power colors are dark tones chosen for a pale ground. On Banner they nearly disappear. The disc keeps the exact colors and makes the table the brightest thing on the page. In light the disc is the ground color, so it does not show. Lighter tints of the power colors would be seven new colors that exist nowhere else in the project.
-- **Contrast.** Every pairing of text and ground meets WCAG AA, 4.5 to 1. The lowest are `--action` on `--ground` in light, at 5.9 to 1, and `--quiet` on `--ground` in light, at 6.8 to 1. `spec/stylesheet_spec.rb` computes the text pairings in both themes on every run. The small section headings use `--quiet` because Steel reaches only 4.1 to 1 on the light ground.
+- **Contrast.** Every pairing of text and ground meets WCAG AA, 4.5 to 1. The lowest in light are `--action` on `--ground`, at 5.9 to 1, `--on-action` on `--action` (the primary button's words), at 6.6 to 1, and `--quiet` on `--ground`, at 6.8 to 1. `spec/stylesheet_spec.rb` computes the text pairings in both themes on every run. The small section headings use `--quiet` because Steel reaches only 4.1 to 1 on the light ground.
 - **The pieces keep the app's colors** even where their contrast is low. On the Ice disc, Italy reaches about 2.9 to 1 and Austria about 3.1 to 1. That is accepted because the pieces are artwork: they carry nothing a visitor needs to read or press.
 
 ## Layout and type
