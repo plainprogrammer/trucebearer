@@ -8,6 +8,9 @@ RSpec.describe "what the build publishes" do
       assets/brand/og-image-1200x630.png
       assets/brand/wordmark-on-dark.svg
       assets/brand/wordmark.svg
+      assets/fonts/Fraunces.woff2
+      assets/fonts/OFL.txt
+      assets/site.css
       favicon.ico
       icon.svg
       index.html
