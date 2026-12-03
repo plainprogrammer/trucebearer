@@ -25,6 +25,10 @@ Each part of this repository carries its own LICENSE file.
     its text, page and clips)
   guide/capture/ (the scripts that film  AGPL-3.0-or-later
     the app for the guide)
+  site/ (the home page: its text,        CC BY-SA 4.0, with one file
+    pages and artwork)                   excepted (see below)
+  site/spec/ (the specs that build and   AGPL-3.0-or-later
+    check the home page)
 
 The additional term in web/NOTICE requires a modified version of the web
 app to say, in its interface, that it has been modified and how.
@@ -72,6 +76,14 @@ iOS shell's tests, is not part of the app, and stays under the MIT License.
 The license text is beside it in
 mobile/ios/TrucebearerUITests/Fixtures/TURBO-LICENSE.
 
+One file inside site/ is not under that folder's license:
+site/assets/fonts/Fraunces.woff2, Fraunces 72pt SemiBold, (C) The Fraunces
+Project Authors, under the SIL Open Font License 1.1. It is an unchanged
+copy of the project's own file, and its license text is beside it in
+site/assets/fonts/OFL.txt. The brand files and the unit and supply-center
+drawings that site/ copies from assets/ are under CC BY-SA 4.0 there as
+they are in assets/.
+
 Trademarks
 ----------
 The Trucebearer name and logo are trademarks of James Thompson. Anyone may
@@ -99,6 +111,8 @@ The interface glyphs are from Tabler Icons by Paweł Kuna (MIT License).
 
 The native app shells are built with Hotwire Native by 37signals (MIT
 License).
+
+The home page is built with Jekyll (MIT License).
 
 The coastlines of the base maps in assets/map/ are made with Natural Earth,
 free vector and raster map data at naturalearthdata.com. Natural Earth is in

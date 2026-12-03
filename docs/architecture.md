@@ -32,6 +32,7 @@ Neither target includes the phase clock, the shared display or backups. Also out
 
 ## Hosting
 
+- **The public addresses.** `trucebearer.app` is the home page, the static site in `site/`. `play.trucebearer.app` is the hosted instance of the app. `guide.trucebearer.app` is the guide, the page in `guide/`. The home page links to the other two and shares nothing else with them: no session, no cookie and no code. The native shells open `play.trucebearer.app` ("The boundary between the app and the native shells"). The bullets below are about the app's instance.
 - The instance runs on a VM in a home lab and is deployed with Kamal, from the published image `ghcr.io/plainprogrammer/trucebearer` by version (`bin/kamal deploy --skip-push --version=X.Y.Z`). Nothing is built on the deploy machine. `docs/repository-layout.md` describes the release and the image job.
 - The registry login, `KAMAL_REGISTRY_USERNAME` and `KAMAL_REGISTRY_PASSWORD`, is a deploy-machine setting that Kamal reads through `.kamal/secrets`. It is not an app setting, and the app never sees it.
 - A Cloudflare tunnel sits in front of it and terminates TLS. So Rails sets `config.assume_ssl = true`, and kamal-proxy runs with `ssl: false`.

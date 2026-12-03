@@ -6,4 +6,7 @@
 # Personal Claude Code settings
 .claude/settings.local.json
 
+# Working files of agent sessions (mockups, build ledgers)
+.superpowers/
+
 # Each side keeps its own .gitignore for build and runtime files.
