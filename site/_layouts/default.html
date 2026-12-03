@@ -8,10 +8,14 @@
   <meta name="description" content="{{ description }}">
   <meta property="og:title" content="{% if page.title %}{{ page.title }} · {% endif %}Trucebearer">
   <meta property="og:description" content="{{ description }}">
+  {%- if page.url == "/" %}
   <meta property="og:url" content="https://trucebearer.app/">
+  {%- endif %}
   <meta property="og:image" content="https://trucebearer.app/assets/brand/og-image-1200x630.png">
   <meta name="twitter:card" content="summary_large_image">
+  {%- if page.url == "/" %}
   <link rel="canonical" href="https://trucebearer.app/">
+  {%- endif %}
   <link rel="stylesheet" href="/assets/site.css">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon.ico" sizes="32x32">

@@ -3,6 +3,7 @@ RSpec.describe "what the build publishes" do
 
   it "publishes exactly the files meant for visitors" do
     expect(site.paths).to eq(%w[
+      404.html
       apple-touch-icon.png
       assets/brand/mark-tile.svg
       assets/brand/og-image-1200x630.png
