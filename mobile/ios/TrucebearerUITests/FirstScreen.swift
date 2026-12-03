@@ -6,17 +6,18 @@ import Foundation
 import XCTest
 import os
 
-/// How long the first screen after launch may take to appear.
+/// How long the first screen after launch, or after a server switch, may take to appear.
 ///
-/// On a developer's Mac the first page appears about 2 seconds after the app goes idle, and
-/// a failed first load in under 5. A shared CI runner was measured at two to three times
-/// slower than that, and its first test also pays for a cold simulator. 45 seconds leaves
-/// room for all of it while still failing well before the job's own limit. Later waits in a
-/// test keep their shorter timeouts, because by then the web view is warm.
+/// On a developer's Mac the first fixture page appears 1 to 2 seconds after the app goes
+/// idle, and a failed first load in under 5. On the shared CI runner the first fixture page
+/// took about 12 to 22 seconds to appear. 45 seconds leaves room for that while still failing
+/// well before the job's own limit. Later waits in a test keep their shorter timeouts,
+/// because by then the web view is warm.
 let firstScreenTimeout: TimeInterval = 45
 
 extension XCTestCase {
-  /// Waits for the first screen after launch. When it never appears, the failure says what is
+  /// Waits for the first screen after launch or after a server switch, which rebuilds the
+  /// navigation and its web view from nothing. When it never appears, the failure says what is
   /// on screen instead, what the fixture server saw, and whether the server still answers the
   /// test runner itself, and attaches the app's whole element tree.
   @MainActor
