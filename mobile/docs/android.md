@@ -67,7 +67,7 @@ The pull request for #214 is done when:
 
 1. `mobile/android/bin/ci` passes locally and in CI, with the unit and UI tests above.
 2. The app opens `https://play.trucebearer.app` on first launch, and every rule in `navigation.md` and `server.md` holds, checked by the tests where they can and by the manual check where they can't.
-3. The manual check in `mobile/README.md` has an Android half, and it has been walked on an emulator against a local `web/` server at `http://10.0.2.2:3000`, with what a sheet does when its page redirects to sign-in, and what a passkey and the typed sign-in code do, recorded in the "Not yet known" sections of `navigation.md` and `server.md` (or, once those are known, any way Android differs).
+3. The manual check in `mobile/README.md` has an Android half, and it has been walked on an emulator against a local `web/` server at `http://10.0.2.2:3000`, with any way Android differs from what `navigation.md` ("Sheets", for a sheet whose page redirects to sign-in) and `server.md` ("Signing in inside a shell", for a passkey and the typed sign-in code) state, recorded there.
 4. Screenshots of the start page, a pushed page, a sheet and the Server screen are published to the pull request's folder on the `pr-media` branch and linked in its description (`docs/repository-layout.md`, "Pull request media").
 5. The local environment steps above are corrected to what actually worked, this document becomes the Android shell's present-tense rules, `mobile/AGENTS.md` names the Android stack and its standing rules, and `mobile/CHANGELOG.md` records the shell under "Unreleased".
 6. No file outside `mobile/` changes in it.

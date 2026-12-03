@@ -28,11 +28,22 @@ The file's `settings` are empty.
 - **The start page resets the stack.** Exactly `/` replaces the whole stack with itself. The web header's "Trucebearer" link is on every page, so without this a person who follows it would pile a second start page on top of a deep stack.
 - **The start page is the current server's.** A shell recognises the start page by an exact match between the location and the current server's start URL (its origin followed by `/`). Only that page carries the "Server" button (`server.md`, "Reaching the Server screen").
 - **Sign-in pushes.** `/sign-in` and its steps (`/sign-in/check`, `/sign-in/link` and the rest) are not sheets. Signing in takes several steps and ends on a different page from the one it started on, so a sheet would buy nothing.
+- **A form the web app sends without Turbo loads in place.** The web app turns Turbo off on a few forms: the typed sign-in code, the emailed link's confirmation and "Sign out". Such a form posts as an ordinary page load inside the screen it is on, so the library never sees a visit and no rule applies to the page that loads. The screen keeps its title and its Back. After the typed code, the offer to add a passkey (on a first sign-in) or the start page loads under "Check your email"; after "Sign out", the start page loads under "Your account", without the "Server" button, because only a visit to the start page builds the screen that carries it. The header's "Trucebearer" link, or Back, returns to the real start page. Only the web app can change this, by letting Turbo send those forms.
+- **Back can show the page as it was left.** Going back restores the page underneath from Turbo's cache when it holds a copy, without asking the server, so it can be out of date: after creating a game, Back returns to a start page that does not list the new game yet. Pulling down reloads it.
 - **Links to another host open in the system's in-app browser.** This is the library's default, and no rule changes it. On iOS that browser is Safari's view controller; on Android it is a Custom Tab.
 
 ## Sheets
 
-A page opens as a sheet when it is a single form or a confirmation, reached from another page. The sheet slides up over that page and leaves it in place underneath. Dismissing the sheet returns the person to the page underneath. Finishing it goes wherever the form sends them, often that same page: when the form redirects to a page that pushes, the library closes the sheet and pushes that page, as creating a game does with the game's host page.
+A page opens as a sheet when it is a single form or a confirmation, reached from another page. The sheet slides up over that page and leaves it in place underneath. A sheet has no close button of its own: swiping it down, or a link on its page such as "Back" or "Not now", dismisses it and returns the person to the page underneath.
+
+Finishing a sheet goes wherever the form sends them:
+
+- **Back to the page underneath.** The library closes the sheet and reloads that page in place, with no second copy on the stack. The host's confirmations (revealing, closing joining) return to the host page this way, and the order picker's last choice returns to the orders list, which then shows the order.
+- **To a page that pushes.** The library closes the sheet and pushes that page, as creating a game does with the game's host page, whose Back returns to the start page.
+- **To another step of the same sheet.** A sheet page that links to itself with a different query, as the order picker does for each step of an order, pushes inside the sheet, with the sheet's own Back to the step before.
+- **To the start page.** The header's "Trucebearer" link, or "Not now" on the offer to add a passkey, closes the sheet and resets the stack to the start page.
+
+**A sheet follows a redirect inside itself.** When a sheet's page redirects, the page it redirects to shows in the sheet, whatever rule that page has. A signed-out person who taps "Create a game" sees the sign-in page in the sheet. The sign-in form's next step, "Check your email", pushes, so sending the email closes the sheet and pushes that page. The typed code then loads the start page in place (above), signed in; the web app does not return the person to the form, so they tap "Create a game" again. The library's behavior is kept: the shell adds no navigation code for it.
 
 These pages are sheets (`:game` is a game's public id, and the other `:` names are single path segments):
 
@@ -55,9 +66,3 @@ These pages are sheets (`:game` is a game's public id, and the other `:` names a
 Every other page pushes. In particular the game page, the host page, the history, the orders list, the results pages, the position editor and its other screens, the seat QR page, the host and seat link pages, the join pages, the account page, the About page and sign-in all push: each is a page a person reads or moves on from, not a single form they return from.
 
 When a web release adds a page that is a single form or confirmation, or turns one into something else, the sheets here and in the rules file change in a `mobile` pull request of their own (`docs/repository-layout.md`, "The native shells").
-
-## Not yet known
-
-The manual check in `mobile/README.md` settles this.
-
-- **A sheet whose page redirects to sign-in.** What a shell does when a sheet's page sends a signed-out person to `/sign-in` (for example `/games/new`) is recorded here once the manual check has been walked. The library's behavior is kept, whatever it is; if it is poor, that becomes a `web` or `mobile` Issue, not custom navigation code.

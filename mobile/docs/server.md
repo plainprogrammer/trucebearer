@@ -81,8 +81,12 @@ When the server did answer, the library's own error view stays: an HTTP error st
 
 **On iOS.** The screen shows for every `HotwireNativeError.web`, which covers the failures above, both on a page's first load and on a visit inside a loaded page; `.http` and `.load` keep the library's error view. `Info.plist` sets App Transport Security's `NSAllowsLocalNetworking`, the system's narrow exception for local-network hosts, rather than allowing `http` everywhere, and `NSLocalNetworkUsageDescription` gives the reason the system shows the first time the app reaches a server on the person's own network.
 
-## Not yet known
+## Signing in inside a shell
 
-The manual check in `mobile/README.md` settles this.
+A shell signs in with the web app's own pages, and the session cookie lives in the shell's web data store, apart from the phone's browser, so it lasts across launches and a person signed in in the browser is not signed in in the app.
 
-- **Signing in inside a shell.** What a passkey and the typed sign-in code do inside a shell is recorded here once the manual check has been walked.
+- **The typed code works.** "Sign in" and "Check your email" push, and typing the eight-digit code from the email signs the person in inside the shell. The page after it loads in place under "Check your email" (`navigation.md`, "Pushing, and going back"): the offer to add a passkey on a first sign-in, the start page after that.
+- **The emailed link leaves the app.** The shell has no associated domains, so the link opens the phone's browser and signs in the browser, not the app. The typed code is the way in inside the shell.
+- **A passkey is offered but fails.** The sign-in page shows "Sign in with a passkey" and the add-a-passkey page shows "Add a passkey on this device", because the web view reports that it can make passkeys. In the iOS simulator against a local server, tapping either asks the server for its options and then fails at once, with no system prompt, and the page says "That was cancelled. You can try again, or use the email link." A web view inside an app hands passkeys only to a site the app is associated with, and the shell has no associated domains. Issue #217 decides whether it gets them.
+
+Not yet known: what a passkey and the typed code do on a real iPhone against the hosted instance, which signing in there settles.
