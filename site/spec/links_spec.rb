@@ -39,7 +39,7 @@ RSpec.describe "the links" do
         ["https://example.org/give", "Give once"]
       )
       expect(headings(:filled)).to eq(["Gather round the table.", "Get the app", "Support the project"])
-      expect(BuiltSite.for(:filled).page.html).to include("Trucebearer is free and open source.")
+      expect(BuiltSite.for(:filled).page.html).to match(%r{<p>\s*Trucebearer is free and open source\.\s*</p>})
       expect(BuiltSite.for(:filled).page.html[/<footer.*<\/footer>/m]).to include('href="https://example.org/source"')
       expect(links(:filled).map(&:first)).not_to include("https://play.trucebearer.app", "https://github.com/plainprogrammer/trucebearer")
     end
