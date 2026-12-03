@@ -86,7 +86,7 @@ Everything that crosses the boundary is an immutable value object built on Ruby'
 
 ## The boundary between the app and the native shells
 
-Decided 2 December 2026 ([#212](https://github.com/plainprogrammer/trucebearer/issues/212), [#213](https://github.com/plainprogrammer/trucebearer/issues/213)).
+Decided 2 December 2026 ([#212](https://github.com/plainprogrammer/trucebearer/issues/212), [#213](https://github.com/plainprogrammer/trucebearer/issues/213), [#216](https://github.com/plainprogrammer/trucebearer/issues/216)).
 
 - **Thin shells.** A shell adds native navigation and nothing else. Every screen is a page the app serves, and a shell never hides or replaces what a page shows. A feature is built in the app, not in a shell.
 - **Any instance, any release.** A shell opens `https://play.trucebearer.app` unless the person gives it another host, so it meets self-hosted instances at every release. A shell therefore never needs a particular web release to work: anything it would like from the app is optional, and it has a built-in fallback.
@@ -94,7 +94,8 @@ Decided 2 December 2026 ([#212](https://github.com/plainprogrammer/trucebearer/i
   - Every screen is a Turbo Drive page with a meaningful URL and a title, as `web/AGENTS.md`, "Ready for Hotwire Native", requires.
   - `GET /up` answers 200 with no session when the app is running. A shell requests it before saving a host the person typed.
   - A shell marks its requests with Hotwire Native's user agent, which the app may use to tell a shell from a browser.
-- **Navigation rules.** Which pages push and which open as sheets is decided by `mobile/path-configuration.json`, bundled in each shell. A path it does not know pushes, so an older or newer web release never breaks a shell.
+- **Navigation rules.** Which pages push and which open as sheets is decided by a path configuration. Each shell bundles one, `mobile/path-configuration.json`, and an instance serves its own at `GET /native/path-configuration/v1.json`, with no session. The served copy is the preferred source, because it changes with a web release instead of an app release and describes the pages of the release that serves it. The bundled copy is the fallback, and a shell never needs the served one: an instance without the address answers 404, and a fetch that fails means the same. A path the rules do not know pushes, so an older or newer web release never breaks a shell.
+- **A served address keeps answering.** `v1` in the address is the version of the document's shape, not of the web release or of the rules in it. A shell in a person's hand cannot be upgraded by a deploy and asks only for the version it was built for, so an address that has answered keeps answering in its own shape, and a new shape is served at a new address. Retiring an address is a decision recorded here. `web/docs/behavior/native-shells.md` has the details.
 - **Not part of a release.** The shells run on a simulator and a development phone. They are in no version of the app, and they are not distributed through the stores.
 
 ## Accounts and sign-in
