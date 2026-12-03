@@ -124,8 +124,8 @@ h1 {
   text-align: center;
 }
 
-/* The small section headings. Quieter text, not the mockup's Steel, because
-   Steel falls short of 4.5 to 1 on the light ground. */
+/* The small section headings, in quieter text: Steel falls short of 4.5 to 1
+   on the light ground (docs/page.md, "Light and dark"). */
 h2 {
   margin: 0 0 0.625rem;
   color: var(--quiet);
