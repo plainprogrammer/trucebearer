@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {%- assign description = "Enter your secret orders on your phone and have each turn adjudicated, around a physical board." %}
+  <title>{% if page.title %}{{ page.title }} · {% endif %}Trucebearer</title>
+  <meta name="description" content="{{ description }}">
+  <meta property="og:title" content="{% if page.title %}{{ page.title }} · {% endif %}Trucebearer">
+  <meta property="og:description" content="{{ description }}">
+  <meta property="og:url" content="https://trucebearer.app/">
+  <meta property="og:image" content="https://trucebearer.app/assets/brand/og-image-1200x630.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://trucebearer.app/">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#eef3f6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#16191D" media="(prefers-color-scheme: dark)">
+</head>
+<body>
+  <main>
+    {{ content }}
+  </main>
+  <footer>
+    <p><a href="{{ site.data.links.source }}">Source code</a> · Text and artwork: CC BY-SA 4.0</p>
+    <p class="disclaimer">Trucebearer is an independent, unofficial companion for playing the board game Diplomacy. Diplomacy® is a registered trademark of Hasbro, Inc. Trucebearer is not affiliated with, sponsored or endorsed by Hasbro, Avalon Hill or Renegade Game Studios. Please support the game by buying a copy.</p>
+  </footer>
+</body>
+</html>

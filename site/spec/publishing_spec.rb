@@ -2,6 +2,12 @@ RSpec.describe "what the build publishes" do
   let(:site) { BuiltSite.for(:shipped) }
 
   it "publishes exactly the files meant for visitors" do
-    expect(site.paths).to eq(%w[index.html])
+    expect(site.paths).to eq(%w[
+      apple-touch-icon.png
+      assets/brand/og-image-1200x630.png
+      favicon.ico
+      icon.svg
+      index.html
+    ])
   end
 end
