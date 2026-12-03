@@ -1,0 +1,9 @@
+play: https://play.example.org/?a=1&b="2"
+source: https://example.org/source?x=1&y="2"
+guide:
+stores:
+  app_store:
+  google_play:
+supporters:
+  - name: 'Ko-fi & Patreon <3 "friends"'
+    url: 'https://example.org/give?a=1&b=2'

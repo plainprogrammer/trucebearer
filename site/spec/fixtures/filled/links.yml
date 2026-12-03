@@ -1,0 +1,11 @@
+play: https://play.example.org
+source: https://example.org/source
+guide: https://guide.example.org
+stores:
+  app_store: https://apps.apple.com/app/id0000000000
+  google_play: https://play.google.com/store/apps/details?id=app.trucebearer.example
+supporters:
+  - name: Sponsor on GitHub
+    url: https://github.com/sponsors/example
+  - name: Give once
+    url: https://example.org/give

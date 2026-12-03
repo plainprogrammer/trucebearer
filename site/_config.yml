@@ -1,0 +1,16 @@
+title: Trucebearer
+url: https://trucebearer.app
+baseurl: ""
+
+# Jekyll publishes every file it is not told to leave out. A new file that is
+# not meant for visitors must be added here; spec/publishing_spec.rb lists
+# exactly what is public. (Gemfile, Gemfile.lock and vendor are already
+# excluded by Jekyll.)
+exclude:
+  - AGENTS.md
+  - CLAUDE.md
+  - README.md
+  - LICENSE
+  - docs
+  - spec
+  - .rspec
