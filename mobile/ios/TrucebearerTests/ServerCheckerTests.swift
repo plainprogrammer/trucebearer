@@ -70,8 +70,9 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
 }
 
 /// Groups every suite that uses the static `StubURLProtocol`, so none of them runs in parallel
-/// with another.
-@Suite(.serialized) enum StubbedNetwork {}
+/// with another. The time limit applies to every test in them, so a broken stub or cancellation
+/// fails instead of hanging the run.
+@Suite(.serialized, .timeLimit(.minutes(1))) enum StubbedNetwork {}
 
 /// Pins what counts as a server answering (mobile/docs/server.md, "The check").
 extension StubbedNetwork {

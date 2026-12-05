@@ -9,8 +9,8 @@ protocol ServedRulesFetching: Sendable {
   func rules(for address: ServerAddress) async -> Data?
 }
 
-/// Asks a server for its navigation rules. Only a direct 200 whose body is a JSON object with a
-/// `rules` list counts: a redirect means the server is not the one asked for, and any other
+/// Asks a server for its navigation rules. Only a direct 200 whose body, at most 512 KiB, is a JSON
+/// object with a `rules` list counts: a redirect means the server is not the one asked for, and any other
 /// answer is not a rules document, so the shell keeps the bundled rules. Nothing is cached, so a
 /// document never outlives the launch that fetched it (mobile/docs/server.md, "The served rules").
 struct ServedRulesFetcher: ServedRulesFetching {
@@ -27,6 +27,10 @@ struct ServedRulesFetcher: ServedRulesFetching {
     return URLSession(configuration: configuration)
   }()
 
+  /// The most bytes a rules document may hold. A real document is a few kilobytes, so a larger
+  /// body is not one, and refusing it keeps a server from filling the phone's memory.
+  private static let sizeCap = 512 * 1024
+
   private let session: URLSession
 
   init(session: URLSession = Self.fetchingSession) {
@@ -40,6 +44,7 @@ struct ServedRulesFetcher: ServedRulesFetching {
     do {
       let (data, response) = try await session.data(for: request, delegate: RefuseRedirects())
       guard (response as? HTTPURLResponse)?.statusCode == 200,
+        data.count <= Self.sizeCap,
         let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
         object["rules"] is [Any]
       else { return nil }

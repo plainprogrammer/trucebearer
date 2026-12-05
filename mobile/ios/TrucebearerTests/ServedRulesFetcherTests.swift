@@ -79,6 +79,22 @@ extension StubbedNetwork {
       #expect(await fetcher().rules(for: address) == nil)
     }
 
+    @Test func aBodyJustUnderTheSizeCapIsADocument() async {
+      let padding = String(repeating: "x", count: 512 * 1024 - 64)
+      let body = Data(#"{"rules":[],"padding":"\#(padding)"}"#.utf8)
+      #expect(body.count <= 512 * 1024)
+      StubURLProtocol.reset([address.pathConfigurationURL: .respond(status: 200, body: body)])
+      #expect(await fetcher().rules(for: address) == body)
+    }
+
+    @Test func aBodyOverTheSizeCapReturnsNil() async {
+      let padding = String(repeating: "x", count: 512 * 1024)
+      let body = Data(#"{"rules":[],"padding":"\#(padding)"}"#.utf8)
+      #expect(body.count > 512 * 1024)
+      StubURLProtocol.reset([address.pathConfigurationURL: .respond(status: 200, body: body)])
+      #expect(await fetcher().rules(for: address) == nil)
+    }
+
     @Test(arguments: [URLError.Code.serverCertificateUntrusted, .timedOut])
     func aTransportFailureReturnsNil(_ code: URLError.Code) async {
       StubURLProtocol.reset([address.pathConfigurationURL: .fail(code)])
