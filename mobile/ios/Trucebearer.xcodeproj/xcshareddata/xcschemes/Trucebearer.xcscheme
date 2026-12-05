@@ -28,6 +28,15 @@
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       shouldUseLaunchSchemeArgsEnv = "NO"
       shouldAutocreateTestPlan = "YES">
+      <PostActions>
+         <ExecutionAction
+            ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
+            <ActionContent
+               title = "Run Script"
+               scriptText = "# Removes the app from the simulator the tests ran on, so what the tests saved does not stay.&#10;# The UI tests save a fixture server on the Server screen, and the app keeps it in its&#10;# preferences; a plain launch afterwards would open on that stopped server (&quot;Can't reach&quot;).&#10;# A test cannot take it back out: the app holds no code for tests, and deleting the preferences&#10;# file under the system's preferences daemon does not change what the app reads next. Removing&#10;# the app removes its preferences with it, and the next run installs it again.&#10;# xcodebuild sets RUN_DESTINATION_DEVICE_UDID; Xcode sets TARGET_DEVICE_IDENTIFIER. A device&#10;# that is not a simulator makes simctl fail, and nothing here may fail or hide a test result.&#10;udid=&quot;${RUN_DESTINATION_DEVICE_UDID:-$TARGET_DEVICE_IDENTIFIER}&quot;&#10;if [ -n &quot;$udid&quot; ]; then&#10;  xcrun simctl uninstall &quot;$udid&quot; app.trucebearer.ios &gt;/dev/null 2&gt;&amp;1 || true&#10;fi&#10;exit 0&#10;">
+            </ActionContent>
+         </ExecutionAction>
+      </PostActions>
       <Testables>
          <TestableReference
             skipped = "NO"

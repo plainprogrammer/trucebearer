@@ -10,4 +10,5 @@ All notable changes to the Trucebearer native shells are recorded here. The shel
 
 ### Changed
 
+- The iOS tests (#232) share no preferences and leave none on the simulator: the store and form tests use in-memory defaults, and the scheme's Test action removes the app from the test destination afterwards, so a server a UI test saved no longer makes the next launch open on "Can't reach". The UI tests no longer rely on the English "Clear text" button and pass on a simulator set to another language. A unit test fails if the health check's session starts to use a cache or cookies, or gets more than ten seconds in total.
 - The manual check and the navigation notes (#223) no longer assume the web app draws its own header inside a shell. The check looks at the "Sign in" / "Account" button the start page carries instead, and goes Back to the start page instead of tapping the header's "Trucebearer" link. The start page's reset rule is now explained as protection against an older web release's header link.
