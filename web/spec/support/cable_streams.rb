@@ -1,0 +1,58 @@
+# What system specs use to watch a page's cable stream elements and its Action Cable connection. The consumer is reached through the module
+# turbo-rails exports, as the page's own script reaches it.
+module CableStreams
+  def connected(count) = expect(page).to have_css("turbo-cable-stream-source[connected]", count: count, visible: :all, wait: 5)
+
+  # A marker on the window shows later that the document was never reloaded.
+  def mark_document = execute_script("window.sameDocument = true")
+
+  def same_document? = evaluate_script("window.sameDocument === true")
+
+  def stream_name(channel) = find("turbo-cable-stream-source[channel='#{channel}']", visible: :all)["signed-stream-name"]
+
+  def host_flag_name = stream_name("HostFlagsChannel")
+
+  # Puts a stream element into the page, as a browser that copied a name from another screen would.
+  def inject_source(channel, name, id)
+    execute_script(<<~JS, channel, name, id)
+      const source = document.createElement("turbo-cable-stream-source")
+      source.setAttribute("channel", arguments[0])
+      source.setAttribute("signed-stream-name", arguments[1])
+      source.id = arguments[2]
+      document.body.appendChild(source)
+    JS
+  end
+
+  def inject_host_flag_source(name) = inject_source("HostFlagsChannel", name, "injected-host-flags")
+
+  # Keeps the document's present web socket on the window, so a later check can say whether it is still the one in use.
+  def remember_socket
+    page.evaluate_async_script(<<~JS)
+      const done = arguments[arguments.length - 1]
+      import("@hotwired/turbo-rails").then(({ cable }) => cable.getConsumer()).then((consumer) => {
+        window.oldSocket = consumer.connection.webSocket
+        done(true)
+      })
+    JS
+  end
+
+  # What the document's connection looks like now: whether it has a socket at all, whether that is the remembered one, the remembered
+  # one's readyState (1 is open, 2 closing, 3 closed), and whether the connection reconnects by itself.
+  def socket_state
+    page.evaluate_async_script(<<~JS)
+      const done = arguments[arguments.length - 1]
+      import("@hotwired/turbo-rails").then(({ cable }) => cable.getConsumer()).then((consumer) => {
+        const socket = consumer.connection.webSocket
+        done({
+          "present": socket != null,
+          "same": socket != null && socket === window.oldSocket,
+          "old_ready_state": window.oldSocket ? window.oldSocket.readyState : null,
+          "monitor_running": !!consumer.connection.monitor.isRunning()
+        })
+      })
+    JS
+  end
+
+  # A Turbo visit made by the page itself, as a shell's deep link or a tapped link would arrive: the document and its socket stay.
+  def turbo_visit(path) = execute_script("Turbo.visit(arguments[0])", path)
+end

@@ -3,12 +3,12 @@ require "rails_helper"
 # A board flag reaches an open host page without a reload, and goes from it the same way. The test cable adapter delivers inside this
 # process, so these specs exercise Turbo and the page, not Solid Cable's own delivery (docs/behavior/live-updates.md, "The host-flag stream").
 RSpec.describe "Board flags on the host page, live", type: :system do
+  include CableStreams
+
   let(:started) { Game.start!(host: host_account, power: "germany") }
   let(:game) { started.game }
   let(:id) { game.public_id }
   let!(:france) { game.take_seat!("france") }
-
-  def connected(count) = expect(page).to have_css("turbo-cable-stream-source[connected]", count: count, visible: :all, wait: 5)
 
   # The host page's three sources are connected, and a marker on the window shows later that the document was never reloaded.
   def open_host_page
@@ -17,8 +17,6 @@ RSpec.describe "Board flags on the host page, live", type: :system do
     connected(3)
     execute_script("window.sameDocument = true")
   end
-
-  def same_document? = evaluate_script("window.sameDocument === true")
 
   def france_flags(note = "My fleet is in Gascony, not Brest")
     Capybara.using_session(:france) do
@@ -52,19 +50,6 @@ RSpec.describe "Board flags on the host page, live", type: :system do
   end
 
   def renders = evaluate_script("window.renders")
-
-  def host_flag_name = find("turbo-cable-stream-source[channel='HostFlagsChannel']", visible: :all)["signed-stream-name"]
-
-  # Puts a stream element naming the host-flag stream into the page, as a seat that copied the name from a host's screen would.
-  def inject_host_flag_source(name)
-    execute_script(<<~JS, name)
-      const source = document.createElement("turbo-cable-stream-source")
-      source.setAttribute("channel", "HostFlagsChannel")
-      source.setAttribute("signed-stream-name", arguments[0])
-      source.id = "injected-host-flags"
-      document.body.appendChild(source)
-    JS
-  end
 
   it "shows a banner for a flag a seat raises in another browser, without a reload" do
     with_viewport(360) do
@@ -161,45 +146,6 @@ RSpec.describe "Board flags on the host page, live", type: :system do
           expect(page).to have_css("turbo-cable-stream-source[connected]", count: 2, visible: :all) # its own two sources are unaffected
         end
       end
-    end
-  end
-
-  it "never connects the name on the page reached right after the host signs out, because signing out is a full load and the new socket carries no account" do
-    with_viewport(360) do
-      open_host_page
-      name = host_flag_name
-      click_link "Account"
-      click_button "Sign out"
-      expect(page).to have_link("Sign in")
-
-      inject_host_flag_source(name) # on this very page: no visit in between, so the socket is the one signing out made
-      sleep 1.5
-      expect(page).to have_no_css("#injected-host-flags[connected]", visible: :all)
-    end
-  end
-
-  it "connects the host page's streams for a browser that was a guest and signed in by the typed code, with Turbo visits around it" do
-    ActionMailer::Base.deliveries.clear
-    host_account
-    with_viewport(360) do
-      visit "/games/#{id}/seat-link?token=#{france.last}"
-      visit "/games/#{id}"
-      connected(2) # an anonymous socket, opened on a seat page
-      click_link "Sign in"
-      fill_in "Email address", with: "host@example.org"
-      with_mail_on do
-        click_button "Email me a link"
-        expect(page).to have_content("Check your email")
-      end
-      fill_in "Code from the email", with: ActionMailer::Base.deliveries.last.text_part.body.to_s[/\b(\d{8})\b/, 1]
-      click_button "Sign in" # a full page load, so the next socket is made with the new cookie
-      expect(page).to have_link("Account")
-
-      find("a.game-card", text: "You host this game").click # the host's game card, a Turbo visit from the home page
-      connected(3)
-
-      france_flags
-      expect(page).to have_css(".drift-flag .banner--warning", text: "France says the board doesn't match the table", wait: 5)
     end
   end
 end
