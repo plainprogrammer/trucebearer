@@ -18,8 +18,8 @@ final class AnnouncementSpy {
 }
 
 /// Pins the layout and the announcement of the screen shown when the server cannot be reached
-/// (mobile/docs/server.md, "Large text and screen readers"). Serialized because the tests that
-/// wait for a transition would otherwise let other tests use the same scene in between.
+/// (mobile/docs/server.md, "Large text and screen readers"). Serialized so that this suite's
+/// tests, which wait for a transition, do not run in turn with one another on the same scene.
 @MainActor
 @Suite(.serialized)
 struct ConnectionErrorViewTests {
@@ -185,6 +185,9 @@ struct ConnectionErrorViewTests {
     defer { window.isHidden = true }
 
     navigation.pushViewController(page, animated: true)
+    await wait { page.view.window != nil }
+    // The real case: the page's view is already in the window while the push still animates.
+    try #require(page.view.window != nil)
     try #require(page.transitionCoordinator != nil)
     screen(spy).cover(page)
     #expect(spy.calls.isEmpty)
@@ -199,6 +202,9 @@ struct ConnectionErrorViewTests {
     defer { window.isHidden = true }
 
     navigation.pushViewController(page, animated: true)
+    await wait { page.view.window != nil }
+    // The real case: the page's view is already in the window while the push still animates.
+    try #require(page.view.window != nil)
     try #require(page.transitionCoordinator != nil)
     let covering = screen(spy)
     covering.cover(page)
