@@ -12,6 +12,10 @@ import Foundation
 /// own values would be shadowed. This one never touches the disk, never reads the argument
 /// domain, and so shares nothing with another test or suite.
 ///
+/// It replaces the methods `ServerStore` calls: `object(forKey:)`, `string(forKey:)`,
+/// `set(_:forKey:)` and `removeObject(forKey:)`. Any other method still reaches the real
+/// suite, so a store that starts to use one has to override it here first.
+///
 /// A test that needs a value to shadow the stored one, the way a launch argument does, passes
 /// `shadowing`: reads of those keys return that value whatever is saved. The real argument
 /// domain is covered by the UI tests, which launch the app with `-ServerOrigin`
@@ -32,8 +36,13 @@ final class InMemoryDefaults: UserDefaults, @unchecked Sendable {
     shadow[defaultName] ?? lock.withLock { stored[defaultName] }
   }
 
+  /// Like the real one, a stored number reads back as its text.
   override func string(forKey defaultName: String) -> String? {
-    object(forKey: defaultName) as? String
+    switch object(forKey: defaultName) {
+    case let text as String: text
+    case let number as NSNumber: number.stringValue
+    default: nil
+    }
   }
 
   override func set(_ value: Any?, forKey defaultName: String) {

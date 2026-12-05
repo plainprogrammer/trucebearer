@@ -132,6 +132,6 @@ struct ServerCheckerSessionTests {
   }
 
   @Test func theWholeCheckIsBoundedByTenSeconds() {
-    #expect(configuration.timeoutIntervalForResource <= 10)
+    #expect(configuration.timeoutIntervalForResource == 10)
   }
 }
