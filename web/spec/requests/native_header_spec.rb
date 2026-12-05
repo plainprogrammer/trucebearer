@@ -108,7 +108,10 @@ RSpec.describe "The native header", type: :request do
     end
   end
 
-  describe "native equals browser, minus the header and the home row" do
+  describe "native equals browser, minus the header and the home row, on an instance that names the app" do
+    # Where an instance names no app, a shell is shown one sentence in place of each passkey control (passkey_offer_in_shell_spec).
+    around { |example| with_env({ "TRUCEBEARER_IOS_APP_ID" => "ABCDE12345.app.trucebearer.ios" }) { example.run } }
+
     # The home row is removed on the home page only: the seat page's callout has its own "Your account" button, which must stay.
     def strip(html, path)
       doc = Nokogiri::HTML5(html)
