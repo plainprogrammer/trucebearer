@@ -1,0 +1,92 @@
+# The server
+
+Which server a shell talks to, how a person chooses another, and what a shell shows when its server cannot be reached. These rules bind both shells. Where a rule needs an iOS mechanism named, an "On iOS" note says so.
+
+## The default
+
+A shell opens `https://play.trucebearer.app`, the hosted instance, on first launch, with no questions asked. A person who plays on a self-hosted instance points the app at it from the Server screen (below), once.
+
+## Addresses
+
+The Server screen takes a host name, with or without a scheme, and an optional port. What it stores is an origin: a scheme, a host and a port, nothing else.
+
+- **The stored form.** The scheme and host are lowercase, a port that is the scheme's default (443 for `https`, 80 for `http`) is dropped, and there is no trailing slash: `https://play.example.org`, `https://play.example.org:8443`, `http://localhost:3000`. An IPv6 host is written in brackets, `http://[::1]:3000`.
+- **What is cleaned up.** Spaces around the text are ignored, as are a different case and a single trailing `/`. `  https://Play.Example.org/  ` is stored as `https://play.example.org`.
+- **A bare host gets `https`.** `play.example.org` becomes `https://play.example.org`, and `192.168.1.20:3000` becomes `https://192.168.1.20:3000`.
+- **`http` only on the local network.** Plain `http` is kept only when the person types it and the host is on their own network: `localhost`, a name ending in `.local`, an IPv4 address in 127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 or 169.254.0.0/16, or the IPv6 loopback `::1`. Any other `http` address is refused. This lets a person reach a development server (`bin/rails server`) without the app ever sending a session cookie in clear text over the internet.
+- **Leading zeros are not local.** An IPv4 address with a leading zero in any part, such as `010.0.0.5` or `192.168.01.20`, never counts as local, because different resolvers read such a part differently, some as octal: `010.0.0.5` can reach the public address `8.0.0.5`. Over `http` it is refused; over `https` it is kept as typed.
+- **What is refused as more than a host.** A path (`play.example.org/games`), a query, a fragment, or a user name or password (`https://user@play.example.org`).
+- **What is refused as not an address.** Empty text, text with a space inside it, a scheme other than `http` or `https`, a scheme with no host, a port outside 1 to 65535, a host name with a trailing dot or two dots in a row, and a host with characters a plain ASCII host name never holds, which includes an internationalised name typed in its own script.
+
+How an address is shown back to the person: an `https` origin without its scheme (`play.example.org`), and an `http` origin in full (`http://localhost:3000`), so the insecure scheme is always visible.
+
+## Remembering the server
+
+- **Where it is kept.** The current server's origin is stored in the app's preferences under the key `ServerOrigin`.
+- **Read once, at launch.** A shell reads the preference when it starts and keeps the current server in memory from then on. A missing value, a value that is not a string, and a string that is not exactly an origin in the stored form above all mean the default server, so a damaged preference never strands the app.
+- **Saved only after a check.** A new server is saved only once it has answered (below). Saving updates the server in memory and the preference together.
+
+**On iOS.** The preference is `UserDefaults`. A launch argument `-ServerOrigin <origin>` sits in the argument domain, which shadows the stored key for the whole launch. That is how the UI tests point the app at their fixture server with no test-only code in the app, and how the scheme's Test action keeps the app that hosts the unit tests off the hosted instance (`-ServerOrigin http://127.0.0.1:59999`). It is also why the store keeps the current server in memory: under such an argument, a value saved during the launch can never be read back from the preferences in that launch.
+
+## The check
+
+Before a server is saved, the shell asks it whether it answers.
+
+- **The request.** `GET <origin>/up`, the web app's health route. `docs/architecture.md`, "The boundary between the app and the native shells", records that the app keeps it answering 200 with no session.
+- **Fresh, bare and bounded.** The answer never comes from a cache, so a server that has gone away is not taken for one that answers. No cookie goes with the request, because the question needs no session and a server not yet chosen gets nothing from the app. The whole check takes at most ten seconds, not ten seconds between bytes, so a server that answers slowly cannot hold Save, Cancel and the sheet disabled indefinitely.
+- **Only a direct 200 counts.** Any other status is no answer. A redirect is not followed and counts as no answer, because a server that sends the app elsewhere is not the server the person asked for. A failure to connect, a timeout and a certificate the system does not trust are no answer too.
+- **What it proves.** That a server answers at that address, not that it runs Trucebearer. Any server that answers 200 at `/up` passes; the person chose the address, and the pages that load next show what it is.
+
+## Reaching the Server screen
+
+The Server screen opens as a sheet from two places only:
+
+- **The "Server" button** in the native bar of the start page, the current server's `/` (`navigation.md`, "Pushing, and going back"). No other page has it, so it is never inside a sheet and never competes with Back. The web header's "Trucebearer" link returns to the start page from any page.
+- **"Change server"** on the "Can't reach" screen (below).
+
+## The Server screen
+
+| Part | Copy | What it does |
+|---|---|---|
+| Title | Server | |
+| Cancel | Cancel (the platform's own cancel button) | Closes the screen. Nothing changes |
+| Field | labeled "Server" for screen readers | Starts with the current server, shown as above. A URL keyboard with no autocorrection, autocapitalization or spell checking |
+| Use the default | Use the default | Puts `play.trucebearer.app` in the field and clears any message. It saves nothing |
+| Save | Save | Checks the address in the field. The keyboard's Go key does the same |
+
+**Saving.** Save first checks that the text is an address (above). If it is not, a message says why and the server is not asked. If it is, the shell asks the server (above). Nothing is saved on a refusal or when no server answers; the message stays under the field until the next Save or "Use the default", and it is announced to screen readers.
+
+| When | Message |
+|---|---|
+| The field is empty, or the text is not an address | Enter a host name, such as play.example.org. |
+| The text has a path, query, fragment or user name | Enter only the host name, with nothing after it. |
+| The text is `http` to a host that is not on the local network | Use https, unless the server is on your own network. |
+| The server did not answer with a 200 | No server answered at that address. |
+
+**While the check runs** Save shows that it is working, and the field, "Use the default", Save and Cancel are disabled. The sheet cannot be swiped away either. Nothing on the screen can start another change or leave it, so an answer never arrives after the person has backed out.
+
+**When the server answers,** the sheet closes with its controls still disabled, so nothing can be tapped on the way out, and then the shell saves the new server and switches to it. Switching rebuilds navigation from nothing on the new server's start page, so no page or history from one server survives into another. Cookies are kept per host by the system's web data store, which switching does not clear, so a person who switches back finds themselves still signed in.
+
+## The "Can't reach" screen
+
+When a page cannot load because no usable HTTP answer came back, a shell covers the page with its own screen in place of the library's error view. That includes a connection that failed or timed out, a certificate the system does not trust, a request the system's transport security blocked, and too many redirects:
+
+| Part | Copy | What it does |
+|---|---|---|
+| Message | Can't reach `<server>`. (the current server, shown as above) | |
+| Try again | Try again | Removes the screen and loads the page again |
+| Change server | Change server | Opens the Server screen over it. Cancelling there leaves the "Can't reach" screen in place |
+
+When the server did answer, the library's own error view stays: an HTTP error status from the server, or a page whose Turbo JavaScript did not load. "Change server" would not help there.
+
+**On iOS.** The screen shows for every `HotwireNativeError.web`, which covers the failures above, both on a page's first load and on a visit inside a loaded page; `.http` and `.load` keep the library's error view. `Info.plist` sets App Transport Security's `NSAllowsLocalNetworking`, the system's narrow exception for local-network hosts, rather than allowing `http` everywhere, and `NSLocalNetworkUsageDescription` gives the reason the system shows the first time the app reaches a server on the person's own network.
+
+## Signing in inside a shell
+
+A shell signs in with the web app's own pages, and the session cookie lives in the shell's web data store, apart from the phone's browser, so it lasts across launches and a person signed in in the browser is not signed in in the app.
+
+- **The typed code works.** "Sign in" and "Check your email" push, and typing the eight-digit code from the email signs the person in inside the shell. The page after it loads in place under "Check your email" (`navigation.md`, "Pushing, and going back"): the offer to add a passkey on a first sign-in, the start page after that.
+- **The emailed link leaves the app.** The shell has no associated domains, so the link opens the phone's browser and signs in the browser, not the app. The typed code is the way in inside the shell.
+- **A passkey is offered but fails.** The sign-in page shows "Sign in with a passkey" and the add-a-passkey page shows "Add a passkey on this device", because the web view reports that it can make passkeys. In the iOS simulator against a local server, tapping either asks the server for its options and then fails at once, with no system prompt, and the page says "That was cancelled. You can try again, or use the email link." A web view inside an app hands passkeys only to a site the app is associated with, and the shell has no associated domains. Issue #217 decides whether it gets them.
+
+Not yet known: what a passkey and the typed code do on a real iPhone against the hosted instance, which signing in there settles.

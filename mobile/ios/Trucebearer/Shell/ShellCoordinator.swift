@@ -1,0 +1,86 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import HotwireNative
+import UIKit
+
+/// Owns the window's navigator: builds one for the current server, and a fresh one whenever
+/// the server changes, so no page or history from one server survives into another.
+@MainActor
+final class ShellCoordinator: @preconcurrency NavigatorDelegate {
+  private let window: UIWindow
+  private let store: ServerStore
+  private let checker: ServerChecking
+  private var navigator: Navigator?
+
+  init(window: UIWindow, store: ServerStore, checker: ServerChecking) {
+    self.window = window
+    self.store = store
+    self.checker = checker
+  }
+
+  /// Builds a navigator for the current server and shows it.
+  func start() {
+    let navigator = Navigator(
+      configuration: .init(name: "main", startLocation: store.current.startURL),
+      delegate: self
+    )
+    self.navigator = navigator
+    window.rootViewController = navigator.rootViewController
+    navigator.start()
+  }
+
+  /// Saves the address, then replaces the window's root with a navigator for it.
+  func switchServer(to address: ServerAddress) {
+    store.save(address)
+    start()
+  }
+
+  /// Presents the Server screen as a sheet over whatever is on top, the start page or the
+  /// connection error screen.
+  func showServerScreen() {
+    guard var top = navigator?.rootViewController as UIViewController? else { return }
+    while let presented = top.presentedViewController { top = presented }
+
+    let screen = ServerViewController(form: ServerForm(store: store, checker: checker)) {
+      [weak self] address in self?.serverChosen(address)
+    }
+    top.present(UINavigationController(rootViewController: screen), animated: true)
+  }
+
+  /// Dismisses everything the old root presents before switching, so no sheet outlives the
+  /// navigator it belongs to.
+  private func serverChosen(_ address: ServerAddress) {
+    guard let root = navigator?.rootViewController, root.presentedViewController != nil else {
+      switchServer(to: address)
+      return
+    }
+    root.dismiss(animated: true) { [weak self] in self?.switchServer(to: address) }
+  }
+
+  func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
+    guard proposal.url == store.current.startURL else { return .accept }
+    return .acceptCustom(
+      StartPageViewController(url: proposal.url) { [weak self] in self?.showServerScreen() })
+  }
+
+  /// A page that failed with no usable HTTP answer gets the connection error screen, which
+  /// offers another server (mobile/docs/server.md, the "Can't reach" screen). An HTTP error
+  /// status, or Turbo not loading, means the server answered, so the library's own error view
+  /// stays.
+  func visitableDidFailRequest(
+    _ visitable: Visitable, error: HotwireNativeError, retryHandler: RetryBlock?
+  ) {
+    let page = visitable.visitableViewController
+    guard case .web = error else {
+      page.presentError(error, retryHandler: retryHandler)
+      return
+    }
+    ConnectionErrorView(
+      displayText: store.current.displayText,
+      onTryAgain: { retryHandler?() },
+      onChangeServer: { [weak self] in self?.showServerScreen() }
+    ).cover(page.view)
+  }
+}
