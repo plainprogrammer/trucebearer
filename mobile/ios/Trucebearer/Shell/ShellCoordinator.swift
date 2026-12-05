@@ -85,17 +85,28 @@ final class ShellCoordinator: @preconcurrency NavigatorDelegate {
         StartPageViewController(
           url: proposal.url,
           onAccount: { [weak self] in self?.showAccount() },
-          onServer: { [weak self] in self?.showServerScreen() }))
+          onServer: { [weak self] in self?.showServerScreen() },
+          onFreshReturn: { [weak self] in self?.clearSnapshotCache() }))
     }
     // A sheet gets Close instead of Account: Account would open inside the sheet and leave the
     // person in a modal flow (mobile/docs/navigation.md, "The Account button"), and a sheet
     // needs a way out that does not depend on a swipe (mobile/docs/navigation.md, "Sheets").
     if proposal.context == .modal {
+      SheetBeneath.flag(
+        for: proposal.context, onTopOf: navigator.rootViewController.topViewController)
       return .acceptCustom(
         ShellSheetViewController(url: proposal.url) { [weak self] in self?.closeSheet() })
     }
     return .acceptCustom(
-      ShellPageViewController(url: proposal.url) { [weak self] in self?.showAccount() })
+      ShellPageViewController(
+        url: proposal.url, onAccount: { [weak self] in self?.showAccount() },
+        onFreshReturn: { [weak self] in self?.clearSnapshotCache() }))
+  }
+
+  /// Empties the main web view's snapshot cache. The session is read when this runs, not when
+  /// the page is built, because the library replaces it after a web view's process ends.
+  private func clearSnapshotCache() {
+    navigator?.session.clearSnapshotCache()
   }
 
   /// A page that failed with no usable HTTP answer gets the connection error screen, which

@@ -279,10 +279,55 @@ final class ShellNavigationUITests: XCTestCase {
     let sheet = app.navigationBars["New game"]
     XCTAssertTrue(sheet.waitForExistence(timeout: 15))
     dismissSheet(sheet, in: app)
-    XCTAssertTrue(app.buttons["server-button"].waitForExistence(timeout: 5))
-    XCTAssertTrue(app.buttons["server-button"].isHittable)
+    // The start page's button exists beneath the sheet all along, so existence settles nothing:
+    // wait until the sheet's bar is gone and the button can be tapped, then give a late refetch
+    // time to show in the log before counting.
+    let settled = NSPredicate { _, _ in !sheet.exists && app.buttons["server-button"].isHittable }
+    let deadline = Date().addingTimeInterval(5)
+    while !settled.evaluate(with: nil) && Date() < deadline {
+      RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+    }
+    XCTAssertTrue(settled.evaluate(with: nil))
+    RunLoop.current.run(until: Date().addingTimeInterval(1))
 
     XCTAssertEqual(startPageLoads(server), 1, "the log: \(server.log)")
+  }
+
+  /// A form in a sheet that ends on another page closes the sheet and pushes that page over the
+  /// page the sheet opened from. Back then shows that page as the server serves it now, once,
+  /// not the copy Turbo stored when the sheet's form sent the person on.
+  @MainActor
+  func testBackAfterASheetFinishedElsewhereShowsTheCurrentStartPage() throws {
+    let (app, server) = try launchAgainstFixture()
+    XCTAssertTrue(app.staticTexts["Start loads: 1"].waitForExistence(timeout: 15))
+
+    app.links["New game"].tap()
+    XCTAssertTrue(app.navigationBars["New game"].waitForExistence(timeout: 15))
+    let create = app.buttons["Create"]
+    XCTAssertTrue(create.waitForExistence(timeout: 15))
+    create.tap()
+
+    let host = app.navigationBars["Host page"]
+    XCTAssertTrue(host.waitForExistence(timeout: 15), "the log: \(server.log)")
+    XCTAssertTrue(host.buttons["BackButton"].waitForExistence(timeout: 15))
+    host.buttons["BackButton"].tap()
+
+    XCTAssertTrue(
+      app.staticTexts["Start loads: 2"].waitForExistence(timeout: 15),
+      "Back showed the stale start page. The log: \(server.log)")
+    XCTAssertEqual(startPageLoads(server), 2, "the log: \(server.log)")
+
+    // A push and Back with no sheet opened between asks for nothing.
+    app.links["Second page"].tap()
+    let second = app.navigationBars["Second page"]
+    XCTAssertTrue(second.waitForExistence(timeout: 15))
+    second.buttons["BackButton"].tap()
+    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.buttons["server-button"].waitForExistence(timeout: 5))
+    RunLoop.current.run(until: Date().addingTimeInterval(1))
+
+    XCTAssertTrue(app.staticTexts["Start loads: 2"].exists)
+    XCTAssertEqual(startPageLoads(server), 2, "the log: \(server.log)")
   }
 
   /// On an iPhone in landscape the system presents a sheet full screen, where no swipe down
