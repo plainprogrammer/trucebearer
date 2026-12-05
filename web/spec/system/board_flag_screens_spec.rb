@@ -94,6 +94,8 @@ RSpec.describe "The board flag screens", type: :system do
       visit "/games/#{id}/seat-link?token=#{france.last}"
       visit "/games/#{id}"
       click_button "This doesn't match the table"
+      # The click returns before the form's response; the host's page is opened only once the flag is saved.
+      expect(page).to have_css(".banner--info", text: "You told the host at")
     end
 
     Capybara.using_session(:host) do
