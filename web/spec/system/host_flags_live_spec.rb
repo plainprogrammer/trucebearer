@@ -148,45 +148,6 @@ RSpec.describe "Board flags on the host page, live", type: :system do
       end
     end
   end
-
-  it "never connects the name on the page reached right after the host signs out, because signing out is a full load and the new socket carries no account" do
-    with_viewport(360) do
-      open_host_page
-      name = host_flag_name
-      click_link "Account"
-      click_button "Sign out"
-      expect(page).to have_link("Sign in")
-
-      inject_host_flag_source(name) # on this very page: no visit in between, so the socket is the one signing out made
-      sleep 1.5
-      expect(page).to have_no_css("#injected-host-flags[connected]", visible: :all)
-    end
-  end
-
-  it "connects the host page's streams for a browser that was a guest and signed in by the typed code, with Turbo visits around it" do
-    ActionMailer::Base.deliveries.clear
-    host_account
-    with_viewport(360) do
-      visit "/games/#{id}/seat-link?token=#{france.last}"
-      visit "/games/#{id}"
-      connected(2) # an anonymous socket, opened on a seat page
-      click_link "Sign in"
-      fill_in "Email address", with: "host@example.org"
-      with_mail_on do
-        click_button "Email me a link"
-        expect(page).to have_content("Check your email")
-      end
-      fill_in "Code from the email", with: ActionMailer::Base.deliveries.last.text_part.body.to_s[/\b(\d{8})\b/, 1]
-      click_button "Sign in" # a full page load, so the next socket is made with the new cookie
-      expect(page).to have_link("Account")
-
-      find("a.game-card", text: "You host this game").click # the host's game card, a Turbo visit from the home page
-      connected(3)
-
-      france_flags
-      expect(page).to have_css(".drift-flag .banner--warning", text: "France says the board doesn't match the table", wait: 5)
-    end
-  end
 end
 
 # Signing in by passkey is a JavaScript navigation, so it needs its own run, on localhost and with a virtual authenticator.

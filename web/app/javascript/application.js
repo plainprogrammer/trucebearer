@@ -1,6 +1,18 @@
 // Configure your import map in config/importmap.rb. Read more: https://github.com/rails/importmap-rails
-import "@hotwired/turbo-rails"
+import { cable } from "@hotwired/turbo-rails"
 import "controllers"
 
 // Mobile Safari applies :active on touch only when the page has a touchstart listener. This one does nothing and is passive, so it never delays scrolling.
 document.addEventListener("touchstart", () => {}, { passive: true })
+
+// A form that starts or ends an account session ends this document's cable connection when its own request is redirected, which is
+// when the session changed. The next stream element to subscribe opens a new socket, made with the new cookie
+// (docs/behavior/live-updates.md, "The host-flag stream"). disconnect() stops the reconnecting and closes an open socket; a socket that is
+// still connecting carries the old cookie too and disconnect() leaves it alone, so it is closed by hand.
+document.addEventListener("turbo:submit-end", async (event) => {
+  if (!event.target.matches("form[data-session-change]") || !event.detail.fetchResponse?.redirected) return
+
+  const consumer = await cable.getConsumer()
+  consumer.disconnect()
+  consumer.connection.webSocket?.close()
+})
