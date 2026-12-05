@@ -49,6 +49,6 @@
     <% end %>
   </section>
 
-  <%= button_to "Sign out", session_path, method: :delete, class: "button button--secondary", form: { data: { turbo: false } } %>
+  <%= button_to "Sign out", session_path, method: :delete, class: "button button--secondary", form: { data: { session_change: true } } %>
   <%= button_to "Sign out of other devices", other_sessions_path, method: :delete, class: "button button--secondary" %>
 </div>
