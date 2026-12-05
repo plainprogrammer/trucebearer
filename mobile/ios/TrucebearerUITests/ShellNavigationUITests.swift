@@ -197,7 +197,7 @@ final class ShellNavigationUITests: XCTestCase {
   }
 
   /// A guard, not a driver of the button: it passes before the button exists and must keep
-  /// passing, because a sheet has no Back button for the Account button to compete with.
+  /// passing, because a sheet gets no Account button (it would open Account inside the sheet).
   @MainActor
   func testASheetHasNoAccountButton() throws {
     let app = try launchAgainstFixture().app
