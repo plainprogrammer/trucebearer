@@ -41,7 +41,7 @@ Before a server is saved, the shell asks it whether it answers.
 
 The Server screen opens as a sheet from two places only:
 
-- **The "Server" button** in the native bar of the start page, the current server's `/` (`navigation.md`, "Pushing, and going back"). No other page has it, so it is never inside a sheet and never competes with Back. The web header's "Trucebearer" link returns to the start page from any page.
+- **The "Server" button** in the native bar of the start page, the current server's `/` (`navigation.md`, "Pushing, and going back"). No other page has it, so it is never inside a sheet and never competes with Back. Going Back through the stack returns to it, and so does an older web release's header "Trucebearer" link from any page.
 - **"Change server"** on the "Can't reach" screen (below).
 
 ## The Server screen

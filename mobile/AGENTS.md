@@ -26,7 +26,7 @@ Everything here is MPL-2.0 (`LICENSE`), except the app icon images, which stay C
 - Minimum iOS 17.2, because the web app turns away browsers older than Safari 17.2 and a web view reports the system's version. iPhone only (`TARGETED_DEVICE_FAMILY = 1`). Swift 6 language mode (`SWIFT_VERSION = 6`).
 - The bundle identifier is `app.trucebearer.ios` and the display name is `Trucebearer`. The test bundles are `app.trucebearer.ios.tests` and `app.trucebearer.ios.uitests`.
 - The default server is `https://play.trucebearer.app`.
-- The native bar uses the web header's colors (`BarBackground` Ice, `BarText` Iron) and the app is light only, because the web app is (`README.md`, "Icon and colors").
+- The native bar uses the web app's brand colors (`BarBackground` Ice, `BarText` Iron) and the app is light only, because the web app is (`README.md`, "Icon and colors").
 - The only dependency is Hotwire Native (`https://github.com/hotwired/hotwire-native-ios`), pinned at an exact version, with `Package.resolved` committed. Adding another needs a reason in the pull request.
 - No signing identity or team ID is committed. `DEVELOPMENT_TEAM` comes from the untracked `ios/Local.xcconfig`; `ios/Local.xcconfig.example` shows the one line.
 - The app holds no test-only code. Tests change what the app does only through launch arguments.
