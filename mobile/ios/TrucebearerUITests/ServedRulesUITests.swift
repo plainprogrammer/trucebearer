@@ -33,11 +33,11 @@ final class ServedRulesUITests: XCTestCase {
 
   /// The rules one server serves never follow the person to another server. "New game" is a
   /// push under the served document and a sheet under the bundled rules, so it tells the two
-  /// apart without opening a sheet on the first server: a sheet has a web view of its own, and
-  /// this test already builds a second navigator, so the page it shows second is the costly
-  /// one on a loaded runner. The sheet-on-first-server direction is proven by
-  /// `testAServedDocumentChangesAPagesPresentation`, and both pages' bundled presentations by
-  /// the relaunch tests.
+  /// apart without opening a sheet on the first server, which keeps the work before the switch,
+  /// on a loaded runner the slowest part of the suite, to a push. "Second page" as a sheet under
+  /// the served rules is proven by `testAServedDocumentChangesAPagesPresentation`, its reset
+  /// to a push after a switch by `NavigationRulesLoadTests.aFailedFetchAfterAGoodOneEndsOnTheBundledRules`,
+  /// and both pages' bundled presentations by the relaunch tests.
   @MainActor
   func testServedRulesDoNotFollowThePersonToAServerThatAnswers404() throws {
     let first = try startServer()
@@ -113,6 +113,8 @@ final class ServedRulesUITests: XCTestCase {
     let end = Date().addingTimeInterval(deadline)
 
     while true {
+      XCTAssertTrue(
+        app.buttons["server-button"].waitForExistence(timeout: 15), file: file, line: line)
       app.links["New game"].tap()
       switch settledPresentation(of: newGame, over: start) {
       case .pushed:
