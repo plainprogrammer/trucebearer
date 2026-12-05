@@ -1,6 +1,6 @@
 # Reach "Sign in" and "Account" from the native bar (Issue #220)
 
-Status: draft. The maintainer settled the one product question: sheets carry no button (below).
+Status: approved. The maintainer settled the one product question: sheets carry no button (below).
 
 ## Why
 
@@ -43,7 +43,7 @@ So either address resolves the person's state by itself. Both routes exist at ev
 - A bar button on the trailing (right) side of the navigation bar: the SF Symbol `person.crop.circle`, VoiceOver label "Account", accessibility identifier `account-button`. The label is the same whether or not the person is signed in, because the shell does not know; the page it opens says which one it is. An icon rather than text so it never crowds a long page title or Back.
 - A tap routes the current server's `/account` through the navigator, as if a link to it had been tapped. The page pushes (it matches no sheet rule). Signed out, `/account` redirects to `/sign-in`, which also pushes; the library re-proposes a followed redirect as a replace, so the stack holds the one Sign in page and Back returns to the page the person was on.
 - A tap while Account is already on top replaces it with itself. A tap while Sign in is on top pushes `/account`, the redirect to `/sign-in` then lands on the page directly below the top one, which the library resolves by popping, so the one Sign in page stays. Both are the library's own stack behavior (`navigation.md`, "Pushing, and going back"), no shell code.
-- A person who signs in after tapping the button lands where the web app sends a fresh sign-in (a return path an earlier page stored, else the passkey offer on a first sign-in, else the start page), not on Account: the web app stores no return path for `require_account`. The button promises to reach Account or Sign in, nothing more.
+- A person who signs in after tapping the button lands where the web app sends a fresh sign-in (a return path an earlier page stored, else the passkey offer on a first sign-in, else the start page), not on Account: the web app stores no return path for `require_account`. The button promises to reach Account or Sign in, nothing more. The landing improves once web Issue #253 ships, which stores `/account` as the return path for a signed-out visit; the shell does not depend on it.
 
 ### Where it appears
 
@@ -67,7 +67,7 @@ An instance older than web #215 draws its header, with its own "Sign in" or "Acc
 
 ### The home-page link row
 
-The row in `web/app/views/home/index.html.erb` shown for native requests duplicates the button once the shell ships. It should go, in a `web` Issue (opened after the spec is approved). That is safe because the shells are in no release and are not distributed, so no installed shell lacks the button. Until the web change ships, the start page shows both, which is harmless.
+The row in `web/app/views/home/index.html.erb` shown for native requests duplicates the button once the shell ships. It should go, as web Issue #252. That is safe because the shells are in no release and are not distributed, so no installed shell lacks the button. Until the web change ships, the start page shows both, which is harmless.
 
 ### Code shape (iOS)
 
