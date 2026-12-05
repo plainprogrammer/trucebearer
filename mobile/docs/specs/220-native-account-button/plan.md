@@ -69,7 +69,7 @@
   - `testTappingAccountOnAccountStaysOnOnePage`: from the start page open Account, tap `account-button` again, wait until `server.log` shows a second `GET /account`, then tap `BackButton`: the start bar appears (so no second Account page was stacked). `launchAgainstFixture` must return the server too: change its return to `(app: XCUIApplication, server: FixtureServer)` and update the three existing callers (small edit).
 - [ ] **Step 3: Run** `-only-testing:TrucebearerUITests/ShellNavigationUITests`. Expected: the four new tests FAIL (no `account-button`); the existing ones PASS.
 - [ ] **Step 4: Implement** `ShellPageViewController` (the notice, `import HotwireNative`, `import UIKit`): stores `onAccount`; `viewDidLoad` calls super and sets `navigationItem.rightBarButtonItem` to a `UIBarButtonItem(image: UIImage(systemName: "person.crop.circle"), primaryAction: UIAction { [weak self] _ in self?.onAccount() })` with `accessibilityLabel` "Account" and `accessibilityIdentifier` "account-button"; the `@available(*, unavailable) init?(coder:)` pattern from `StartPageViewController`. Make `StartPageViewController` subclass it, taking `onAccount` and `onServer`, keeping only the Server button. In `ShellCoordinator`: add `func showAccount()` (`navigator?.route(store.current.accountURL)`), and in `handle(proposal:)` return the start controller for the start URL (passing `onAccount` and `onServer` closures with `[weak self]`), `.accept` when `proposal.context == .modal`, else `.acceptCustom(ShellPageViewController(url: proposal.url) { [weak self] in self?.showAccount() })`. Update the class doc comments (the start page's no longer says it is the only page with a bar button).
-- [ ] **Step 5: Run** the same command, then `swift format lint --strict --recursive ios` from `mobile/`. Expected: all PASS, lint clean. If the symbol's tint is not `BarText`, set `tintColor` the way the Server button gets it (check by screenshot in Task 4).
+- [ ] **Step 5: Run** the same command, then `swift format lint --strict --recursive ios` from `mobile/`. Expected: all PASS, lint clean. If the symbol's tint is not `BarText`, set `tintColor` the way the Server button gets it (check by screenshot in Task 5).
 - [ ] **Step 6: Commit** "Add the Account button to the start page and pushed pages".
 
 ### Task 3: Signed out, and the sheet
@@ -91,7 +91,21 @@
 - [ ] **Step 5: Run** `swift format lint --strict --recursive ios` from `mobile/`. Expected: clean.
 - [ ] **Step 6: Commit** "Test the Account button signed out and on a sheet".
 
-### Task 4: Walk it in the simulator
+### Task 4: Doc comments that still mention the web header
+
+Asked for by the #223 worker, whose docs change leaves two Swift comments describing the bar and the start page in terms of the web header a shell's pages no longer draw. Comment-only, so no test; the check is the lint and a grep.
+
+**Files:**
+- Modify: `mobile/ios/Trucebearer/AppDelegate.swift:23` (the doc comment on `styleNavigationBars`), `mobile/ios/Trucebearer/Shell/StartPageViewController.swift` (its type doc comment, rewritten in Task 2; this task confirms no mention of the web header or its "Trucebearer" link remains)
+
+- [ ] **Step 1:** Reword the `styleNavigationBars` comment to say the bar takes the colors the web header has in a browser, so the app's bar and the web app's pages read as one surface (`mobile/README.md`, "Icon and colors"); it must not say a header sits beneath the bar. Merge `origin/main` first if the #223 change has landed, and match the wording it settles on in `docs/navigation.md` and `README.md`.
+- [ ] **Step 2:** Run `grep -rn "web header" mobile/ios` and confirm every remaining hit is about colors, not about a link or a header the shell's pages show.
+- [ ] **Step 3:** Run `swift format lint --strict --recursive ios` from `mobile/`. Expected: clean.
+- [ ] **Step 4: Commit** "Reword the doc comments that mention the web header".
+
+---
+
+### Task 5: Walk it in the simulator
 
 Done by the supervising agent, not an implementer. No code unless it finds a bug (a bug starts with a failing test).
 
@@ -99,22 +113,22 @@ Done by the supervising agent, not an implementer. No code unless it finds a bug
 - [ ] **Step 2:** Walk README steps 3, 4, 6, 7 and 12 and, new: signed out, tap the button from the start page and from a pushed page (Join a game): Sign in shows and Back returns. Signed in: Account shows. A sheet ("Create a game") has no button.
 - [ ] **Step 3:** Walk the warm-sheet redirect: end every session (`bin/rails runner 'Session.delete_all'` in `web/`), open "Create a game" twice (the second time the sheet's web view is warm). **Record** whether the Sign in page shows inside the sheet with no button or replaces the page below with the button, for each of the two taps.
 - [ ] **Step 4:** Take screenshots (start page with both buttons, Account from a pushed page, a sheet without it) and a short GIF of the tap and Back; keep them in the scratchpad for the PR (`pr-media` branch, `pr-media/<PR number>/`).
-- [ ] **Step 5:** Note on the commit log nothing; keep the observations for Task 5.
+- [ ] **Step 5:** Note on the commit log nothing; keep the observations for Task 6.
 
-### Task 5: Documents, retire the spec
+### Task 6: Documents, retire the spec
 
 **Files:**
 - Modify: `mobile/docs/navigation.md`, `mobile/docs/android.md`, `mobile/README.md`, `mobile/CHANGELOG.md`
 - Delete: `mobile/docs/specs/220-native-account-button/` (spec and this plan)
 
-- [ ] **Step 1: `navigation.md`:** add a rule "The Account button" under "Pushing, and going back" (or its own section above "Sheets"), in present-tense facts with reasons: what it is and where (trailing, start page and every pushed page, not on sheets or the Server screen); the fixed target `/account` and why one button is enough (signed out it redirects to Sign in, signed in `/sign-in` redirects to Account, both resolved by the web app, so the shell holds no account state); the button follows the screen not the page loaded in it, with what Task 4 recorded for the cold and warm sheet redirect; tap on Account or on Sign in leaves one page (library's own stack behavior); after signing in the person lands where the web app sends a fresh sign-in, not on Account; an instance that still draws its header shows its own link beside the button and the shell hides nothing. Correct the two sentences the button falsifies: the opening line ("a shell's own navigation code goes no further than the start page's Server button, switching servers and the "Can't reach" screen") and the "Sign out" note (the start page there has the Account button but no "Server" button). Write nothing about a sheet close control and do not cite Issue numbers except web Issue #253 for the landing.
+- [ ] **Step 1: `navigation.md`:** add a rule "The Account button" under "Pushing, and going back" (or its own section above "Sheets"), in present-tense facts with reasons: what it is and where (trailing, start page and every pushed page, not on sheets or the Server screen); the fixed target `/account` and why one button is enough (signed out it redirects to Sign in, signed in `/sign-in` redirects to Account, both resolved by the web app, so the shell holds no account state); the button follows the screen not the page loaded in it, with what Task 5 recorded for the cold and warm sheet redirect; tap on Account or on Sign in leaves one page (library's own stack behavior); after signing in the person lands where the web app sends a fresh sign-in, not on Account; an instance that still draws its header shows its own link beside the button and the shell hides nothing. Correct the two sentences the button falsifies: the opening line ("a shell's own navigation code goes no further than the start page's Server button, switching servers and the "Can't reach" screen") and the "Sign out" note (the start page there has the Account button but no "Server" button). Write nothing about a sheet close control and do not cite Issue numbers except web Issue #253 for the landing.
 - [ ] **Step 2: `android.md`:** one line: the Android shell carries the same button as a trailing top-bar action on the same screens, with the same fixed target.
-- [ ] **Step 3: `README.md`:** in the manual check, mention the Account button in step 4's end ("the start page shows the Account button, and "Account" and the "Server" button") and add the signed-out Sign in tap and the warm-sheet redirect from Task 4 as a short step; keep the edit small.
+- [ ] **Step 3: `README.md`:** in the manual check, mention the Account button in step 4's end ("the start page shows the Account button, and "Account" and the "Server" button") and add the signed-out Sign in tap and the warm-sheet redirect from Task 5 as a short step; keep the edit small.
 - [ ] **Step 4: `CHANGELOG.md`:** one line under Unreleased, "Added": the Account button (#220): a button in the native bar of the start page and every pushed page opens Account when signed in and Sign in when not.
 - [ ] **Step 5:** `git rm -r mobile/docs/specs/220-native-account-button`. Run `grep -rn "220-native\|spec" mobile/docs mobile/ios` to confirm nothing cites the spec folder.
 - [ ] **Step 6: Commit** "Fold the Account button rules into navigation.md".
 
-### Task 6: Verify and ship (supervising agent)
+### Task 7: Verify and ship (supervising agent)
 
 - [ ] Opus read-only implementation review of the diff; fix what it finds.
 - [ ] Ask for a CI slot, run `mobile/ios/bin/ci` on iPhone 17 and release the slot with the SHA and result.
