@@ -11,6 +11,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Changed
 
+- The example deployment runs the tunnel accessory on `cloudflare/cloudflared:2026.12.0`, up from 2026.11.2. That release refreshes its bootstrap before reconnecting after a region change, reports rate limits as their own error, and updates its websocket libraries. The app image is unchanged. A self-hoster picks it up with `bin/kamal accessory reboot cloudflared`.
+
 ### Fixed
 
 ## 0.3.0 (2026-12-05)
