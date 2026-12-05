@@ -23,6 +23,15 @@ extension StubbedNetwork {
       return ServedRulesFetcher(session: URLSession(configuration: configuration))
     }
 
+    @Test func theDefaultSessionKeepsNothingAndIsBoundedByTheResourceTimeout() {
+      let configuration = ServedRulesFetcher.fetchingSession.configuration
+      #expect(configuration.urlCache == nil)
+      #expect(configuration.httpCookieStorage == nil)
+      #expect(configuration.httpShouldSetCookies == false)
+      #expect(configuration.requestCachePolicy == .reloadIgnoringLocalCacheData)
+      #expect(configuration.timeoutIntervalForResource == 10)
+    }
+
     @Test func theRequestIsAGetOfTheVersionOneAddressWithATenSecondTimeout() async {
       StubURLProtocol.reset([address.pathConfigurationURL: .respond(status: 200, body: document)])
       _ = await fetcher().rules(for: address)
