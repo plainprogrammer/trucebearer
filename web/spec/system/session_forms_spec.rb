@@ -280,6 +280,7 @@ RSpec.describe "Signing in and out without leaving the document", type: :system 
         type_code
 
         expect(page).to have_css("h1", text: "We can't find that page.")
+        expect(page).to have_current_path("/sign-in/check") # Turbo draws a failed form response in place
         expect(Account.find_by(email: "ann@example.org").sessions.count).to eq(1)
         expect(socket_state["old_ready_state"]).to be >= 2
         expect(same_document?).to be(true)

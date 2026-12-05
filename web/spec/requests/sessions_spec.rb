@@ -13,6 +13,7 @@ RSpec.describe "Sessions", type: :request do
       expect(browser.response).to have_http_status(:ok)
 
       browser.delete "/session"
+      expect(browser.response).to have_http_status(:see_other)
       expect(redirect_path(browser)).to eq("/")
       expect(Session.exists?(row.id)).to be(false)
       expect(cookie_deleted?(browser.response)).to be(true)
