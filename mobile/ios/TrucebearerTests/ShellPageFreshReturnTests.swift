@@ -102,7 +102,9 @@ final class ShellPageFreshReturnTests {
     page.transitionWasCancelled()
     #expect(page.isFlaggedFresh)
 
-    leaveAndReturn(.coveredByPush)
+    // A cancelled pop gets no `viewDidDisappear` of the page being revealed, so the cover record
+    // is not retaken: the re-armed flag must carry it, and the next appearance loads fresh.
+    page.viewWillAppear(false)
     #expect(fresh == 2)
   }
 }
