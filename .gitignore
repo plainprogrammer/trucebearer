@@ -9,4 +9,7 @@
 # Working files of agent sessions (mockups, build ledgers)
 .superpowers/
 
+# A self-hoster's own deployment files, kept as a private repository of their own (docs/self-hosting.md)
+/deploy/
+
 # Each side keeps its own .gitignore for build and runtime files.
