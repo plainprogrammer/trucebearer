@@ -34,6 +34,11 @@ RSpec.describe "The Signing in note in the README" do
     expect(section).to include("lost").and include("Remove")
   end
 
+  it "names the native app setting, says a change reaches phones within about a week, and says self-built apps are unsupported" do
+    expect(section).to include("`TRUCEBEARER_IOS_APP_ID`").and include("about a week")
+    expect(section).to include("does not support such builds")
+  end
+
   it "says what guests keep, and that the account and the session are separate from game cookies" do
     expect(section).to include("guest").and include("unchanged")
   end
