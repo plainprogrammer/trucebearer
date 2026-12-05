@@ -50,13 +50,14 @@ RSpec.describe "The iOS association file", type: :request do
       end
     end
 
-    it "reads no account and no session to answer" do
+    it "does no query for a signed-in client's request, reading no session" do
       named do
+        member, = sign_in_session(make_account)
         queries = []
         callback = ->(*, payload) { queries << payload[:sql] unless %w[SCHEMA TRANSACTION].include?(payload[:name]) }
-        ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { get address }
+        ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { member.get address }
 
-        expect(response).to have_http_status(:ok)
+        expect(member.response).to have_http_status(:ok)
         expect(queries).to eq([])
       end
     end
