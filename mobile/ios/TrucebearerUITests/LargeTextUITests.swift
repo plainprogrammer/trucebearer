@@ -12,12 +12,13 @@ final class LargeTextUITests: XCTestCase {
 
   /// Fails, with the fix, when the Server screen shows no software keyboard. The large-text
   /// tests on that screen need it, and a Simulator with a hardware keyboard connected, or a
-  /// CI runner configured that way, shows none.
+  /// CI runner configured that way, shows none. The first keyboard on a fresh simulator is slow
+  /// to appear, so it waits long enough for that; a missing one costs the wait once.
   @MainActor
   private func requireKeyboard(
     _ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
   ) {
-    if app.keyboards.firstMatch.waitForExistence(timeout: 5) { return }
+    if app.keyboards.firstMatch.waitForExistence(timeout: 30) { return }
     XCTFail(
       "No software keyboard. In the Simulator, turn off I/O > Keyboard > Connect Hardware Keyboard.",
       file: file, line: line)
