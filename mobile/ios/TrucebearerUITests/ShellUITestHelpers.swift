@@ -98,14 +98,40 @@ extension XCTestCase {
     XCTAssertTrue(sheet.waitForNonExistence(timeout: 15))
   }
 
+  /// How a page that was just opened sits on the navigation: pushed onto the start page's
+  /// stack, or as a sheet over it.
+  enum PagePresentation: Sendable {
+    case pushed, sheet, neither
+  }
+
+  /// Waits for `page`'s bar and says how the page was presented, once that is settled.
+  ///
+  /// A page is called pushed only when its Back button shows, never because the button is
+  /// missing, since a page that is still being pushed has none yet and can show both bars. A
+  /// sheet is two bars on screen and no Back button, seen twice a second apart, so a page
+  /// still sliding in is not taken for one. `.neither` means neither outcome showed within
+  /// the timeout.
+  @MainActor
+  func settledPresentation(
+    of page: XCUIElement, over start: XCUIElement, timeout: TimeInterval = firstScreenTimeout
+  ) -> PagePresentation {
+    let back = page.buttons["BackButton"]
+    let end = Date().addingTimeInterval(timeout)
+    while Date() < end {
+      if back.exists { return .pushed }
+      if page.exists && start.exists {
+        Thread.sleep(forTimeInterval: 1)
+        if !back.exists && page.exists && start.exists { return .sheet }
+      } else {
+        Thread.sleep(forTimeInterval: 0.25)
+      }
+    }
+    return .neither
+  }
+
   /// Taps "Second page" on the start page until it opens as a sheet, which only happens once
   /// the served rules have been applied. Rules that land after the first tap leave that page
   /// pushed, so a pushed page goes Back and the tap is tried again until the deadline.
-  ///
-  /// A page is called pushed only when its Back button shows, never because the button is
-  /// missing, since a page that is still being pushed has none yet. A sheet is two bars on
-  /// screen and no Back button, seen twice a second apart, so a page still sliding in is not
-  /// taken for one.
   @MainActor
   func waitForSecondPageToBeASheet(
     in app: XCUIApplication, server: FixtureServer, deadline: TimeInterval = 20,
@@ -115,7 +141,6 @@ extension XCTestCase {
       app.navigationBars["Fixture start"], in: app, server: server, file: file, line: line)
     let second = app.navigationBars["Second page"]
     let start = app.navigationBars["Fixture start"]
-    let back = second.buttons["BackButton"]
     let end = Date().addingTimeInterval(deadline)
 
     while true {
@@ -123,23 +148,10 @@ extension XCTestCase {
         app.buttons["server-button"].waitForExistence(timeout: 15), file: file, line: line)
       app.links["Second page"].tap()
 
-      var outcome = ""
-      let settle = Date().addingTimeInterval(firstScreenTimeout)
-      while outcome.isEmpty && Date() < settle {
-        if back.exists {
-          outcome = "pushed"
-        } else if second.exists && start.exists {
-          Thread.sleep(forTimeInterval: 1)
-          if !back.exists && second.exists && start.exists { outcome = "sheet" }
-        } else {
-          Thread.sleep(forTimeInterval: 0.25)
-        }
-      }
-
-      switch outcome {
-      case "sheet":
+      switch settledPresentation(of: second, over: start) {
+      case .sheet:
         return
-      case "pushed":
+      case .pushed:
         if Date() >= end {
           XCTFail(
             "\"Second page\" still pushed after \(Int(deadline)) s: the served rules never applied."
@@ -148,9 +160,10 @@ extension XCTestCase {
             file: file, line: line)
           return
         }
-        back.tap()
-        XCTAssertTrue(start.waitForExistence(timeout: 15), file: file, line: line)
-      default:
+        second.buttons["BackButton"].tap()
+        XCTAssertTrue(
+          start.waitForExistence(timeout: firstScreenTimeout), file: file, line: line)
+      case .neither:
         XCTFail("\"Second page\" neither pushed nor opened as a sheet.", file: file, line: line)
         return
       }

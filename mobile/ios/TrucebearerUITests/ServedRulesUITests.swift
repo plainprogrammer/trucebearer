@@ -18,17 +18,17 @@ final class ServedRulesUITests: XCTestCase {
     let server = try startServer()
     server.rules = .document(servedSheetsSecondPage)
     let app = launch(on: server.origin)
+    let start = app.navigationBars["Fixture start"]
 
-    waitForFirstScreen(app.navigationBars["Fixture start"], in: app, server: server)
+    waitForFirstScreen(start, in: app, server: server)
     waitForRulesRequest(number: 1, on: server)
     waitForSecondPageToBeASheet(in: app, server: server)
-    XCTAssertTrue(app.navigationBars["Fixture start"].exists)
+    XCTAssertTrue(start.exists)
     dismissSheet(app.navigationBars["Second page"], in: app)
 
     app.links["New game"].tap()
-    let newGame = app.navigationBars["New game"]
-    XCTAssertTrue(newGame.waitForExistence(timeout: 15))
-    XCTAssertTrue(newGame.buttons["BackButton"].exists)
+    XCTAssertEqual(
+      settledPresentation(of: app.navigationBars["New game"], over: start), .pushed)
   }
 
   @MainActor
@@ -44,21 +44,11 @@ final class ServedRulesUITests: XCTestCase {
     let field = openServerScreen(app, from: first)
     replaceText(in: field, with: second.origin)
     app.buttons["server-save"].tap()
-    waitForFirstScreen(app.navigationBars["Other start"], in: app, server: second)
+    let other = app.navigationBars["Other start"]
+    waitForFirstScreen(other, in: app, server: second)
     waitForRulesRequest(number: 1, on: second)
 
-    app.links["Second page"].tap()
-    let secondPage = app.navigationBars["Second page"]
-    XCTAssertTrue(secondPage.waitForExistence(timeout: 15))
-    XCTAssertTrue(secondPage.buttons["BackButton"].exists)
-    secondPage.buttons["BackButton"].tap()
-    XCTAssertTrue(app.navigationBars["Other start"].waitForExistence(timeout: 15))
-
-    app.links["New game"].tap()
-    let newGame = app.navigationBars["New game"]
-    XCTAssertTrue(newGame.waitForExistence(timeout: 15))
-    XCTAssertFalse(newGame.buttons["BackButton"].exists)
-    XCTAssertTrue(app.navigationBars["Other start"].exists)
+    assertBundledPresentations(in: app, start: other)
   }
 
   @MainActor
@@ -86,26 +76,32 @@ final class ServedRulesUITests: XCTestCase {
     let firstLaunch = launch(on: server.origin)
     waitForSecondPageToBeASheet(in: firstLaunch, server: server)
     firstLaunch.terminate()
+    // Only a request the second launch makes counts, not one the first launch made.
+    let before = rulesRequests(in: server)
 
     server.rules = failure
     let app = launch(on: server.origin)
-    waitForFirstScreen(app.navigationBars["Fixture start"], in: app, server: server)
-    waitForRulesRequest(number: 2, on: server)
+    let start = app.navigationBars["Fixture start"]
+    waitForFirstScreen(start, in: app, server: server)
+    waitForRulesRequest(number: before + 1, on: server)
 
-    app.links["Second page"].tap()
-    let secondPage = app.navigationBars["Second page"]
-    XCTAssertTrue(secondPage.waitForExistence(timeout: 15))
-    XCTAssertTrue(secondPage.buttons["BackButton"].exists)
-    secondPage.buttons["BackButton"].tap()
-    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: 15))
-
-    app.links["New game"].tap()
-    let newGame = app.navigationBars["New game"]
-    XCTAssertTrue(newGame.waitForExistence(timeout: 15))
-    XCTAssertFalse(newGame.buttons["BackButton"].exists)
-    XCTAssertTrue(app.navigationBars["Fixture start"].exists)
+    assertBundledPresentations(in: app, start: start)
 
     // A stalled request stays out until the fixture stops, so the app ends first.
     app.terminate()
+  }
+
+  /// Under the bundled rules "Second page" is pushed and "New game" is a sheet. Starts and
+  /// ends on the start page, which `start` is the bar of.
+  @MainActor
+  private func assertBundledPresentations(in app: XCUIApplication, start: XCUIElement) {
+    app.links["Second page"].tap()
+    let secondPage = app.navigationBars["Second page"]
+    XCTAssertEqual(settledPresentation(of: secondPage, over: start), .pushed)
+    secondPage.buttons["BackButton"].tap()
+    XCTAssertTrue(start.waitForExistence(timeout: firstScreenTimeout))
+
+    app.links["New game"].tap()
+    XCTAssertEqual(settledPresentation(of: app.navigationBars["New game"], over: start), .sheet)
   }
 }
