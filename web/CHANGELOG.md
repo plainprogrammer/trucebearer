@@ -11,6 +11,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Changed
 
+- The self-hosting notes point at a private `deploy/` folder (#240). `README.md` and the comment in `config/deploy.yml` no longer suggest leaving your server's address as an uncommitted edit: to keep a deployment, copy the config into a root `deploy/` folder, which the repository ignores, and run Kamal from there (`docs/self-hosting.md` in the repository root). A checkout set up that way is clean, so `bin/release` runs from `main` without a second worktree. No setting changes, and deploying from `web/` works as before.
+
 ### Fixed
 
 ## 0.2.1 (2026-12-02)
