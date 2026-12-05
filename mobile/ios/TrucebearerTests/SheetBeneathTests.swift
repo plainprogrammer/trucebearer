@@ -36,10 +36,12 @@ struct SheetBeneathTests {
 
   @Test func noTopControllerOrAnotherKindOfOneIsLeftAlone() {
     let beneath = page()
+    let stack = UINavigationController(rootViewController: beneath)
+    stack.pushViewController(ShellSheetViewController(url: url, onClose: {}), animated: false)
 
     SheetBeneath.flag(for: .modal, onTopOf: nil)
     SheetBeneath.flag(for: .modal, onTopOf: UIViewController())
-    SheetBeneath.flag(for: .modal, onTopOf: ShellSheetViewController(url: url, onClose: {}))
+    SheetBeneath.flag(for: .modal, onTopOf: stack.topViewController)
 
     #expect(!beneath.isFlaggedFresh)
   }
