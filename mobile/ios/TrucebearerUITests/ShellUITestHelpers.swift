@@ -91,13 +91,23 @@ extension XCTestCase {
   }
 
   /// Drags the sheet by its bar to the bottom of the screen, the way a person dismisses it,
-  /// and waits until it is gone, so a later tap never lands under a moving sheet.
+  /// and waits until it is gone, so a later tap never lands under a moving sheet. A drag that
+  /// did not register on a loaded machine is repeated, up to three times.
   @MainActor
-  func dismissSheet(_ sheet: XCUIElement, in app: XCUIApplication) {
-    let grip = sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-    let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98))
-    grip.press(forDuration: 0.1, thenDragTo: bottom)
-    XCTAssertTrue(sheet.waitForNonExistence(timeout: 15))
+  func dismissSheet(
+    _ sheet: XCUIElement, in app: XCUIApplication,
+    file: StaticString = #filePath, line: UInt = #line
+  ) {
+    let attempts = 3
+    for attempt in 1...attempts {
+      let grip = sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+      let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98))
+      grip.press(forDuration: 0.1, thenDragTo: bottom)
+      if sheet.waitForNonExistence(timeout: attempt == attempts ? firstScreenTimeout : 5) {
+        return
+      }
+    }
+    XCTFail("The sheet \(sheet) was still there after \(attempts) drags.", file: file, line: line)
   }
 
   /// How a page that was just opened sits on the navigation: pushed onto the start page's
