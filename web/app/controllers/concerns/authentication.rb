@@ -9,12 +9,16 @@ module Authentication
 
   included do
     before_action :resume_session
-    helper_method :signed_in?
+    helper_method :signed_in?, :passkeys_offered?
   end
 
   private
 
   def signed_in? = Current.account.present?
+
+  # A browser is always offered passkeys. A native shell is offered them only on an instance that names an app for its platform,
+  # because a web view hands passkeys only to an app its site is associated with (docs/behavior/native-shells.md, "Passkeys in a shell").
+  def passkeys_offered? = !hotwire_native_app? || NativeAssociation.passkeys_offered_to_shell?(request.user_agent)
 
   # A forged, unsigned, tampered, old or unknown cookie is signed out and deleted, never an error. No cookie, no query.
   def resume_session
@@ -55,8 +59,9 @@ module Authentication
     cookies.delete(:passkey_nonce)
   end
 
-  # Where a successful sign-in lands: the stored return path once (docs/behavior/access.md, "Accounts and signing in"), for an account made just now, "Add a passkey", otherwise the home page.
-  def landing_path(account_made) = take_return || (account_made ? new_account_passkey_path : root_path)
+  # Where a successful sign-in lands: the stored return path once (docs/behavior/access.md, "Accounts and signing in"), for an account made
+  # just now "Add a passkey" where passkeys are offered, otherwise the home page.
+  def landing_path(account_made) = take_return || (account_made && passkeys_offered? ? new_account_passkey_path : root_path)
 
   # A page sends a signed-out browser to sign in, with no return address (so no open redirect); a JSON route says so in JSON.
   def require_account

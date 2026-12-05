@@ -30,7 +30,11 @@
     <% else %>
       <p>No passkey yet. You can always sign in with an emailed link.</p>
     <% end %>
-    <%= link_to "Add a passkey", new_account_passkey_path, class: "button button--secondary" %>
+    <% if passkeys_offered? %>
+      <%= link_to "Add a passkey", new_account_passkey_path, class: "button button--secondary" %>
+    <% else %>
+      <%= render "passkeys/elsewhere" %>
+    <% end %>
   </section>
 
   <section class="stack" aria-labelledby="seats-heading">
