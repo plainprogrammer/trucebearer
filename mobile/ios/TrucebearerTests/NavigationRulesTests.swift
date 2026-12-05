@@ -83,9 +83,7 @@ struct NavigationRulesTests {
     return PathConfiguration(sources: [.file(url)])
   }
 
-  @Test(arguments: table)
-  func rulesDecideTheContext(row: Row) throws {
-    let properties = try Self.loadedConfiguration().properties(for: row.path)
+  static func expect(_ row: Row, in properties: PathProperties) {
     switch row.expectation {
     case .modal:
       #expect(properties["context"] as? String == "modal")
@@ -96,5 +94,10 @@ struct NavigationRulesTests {
       #expect(properties["context"] as? String == "default")
       #expect(properties["presentation"] as? String == "replace_root")
     }
+  }
+
+  @Test(arguments: table)
+  func rulesDecideTheContext(row: Row) throws {
+    Self.expect(row, in: try Self.loadedConfiguration().properties(for: row.path))
   }
 }

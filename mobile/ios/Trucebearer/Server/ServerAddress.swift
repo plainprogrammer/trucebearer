@@ -72,7 +72,12 @@ struct ServerAddress: Equatable {
 
   var startURL: URL { url(path: "/") }
 
+  /// The web app resolves this to Account or Sign in (mobile/docs/navigation.md, "The Account button").
+  var accountURL: URL { url(path: "/account") }
+
   var healthURL: URL { url(path: "/up") }
+
+  var pathConfigurationURL: URL { url(path: "/native/path-configuration/v1.json") }
 
   var displayText: String {
     scheme == "https" ? String(origin.dropFirst("https://".count)) : origin

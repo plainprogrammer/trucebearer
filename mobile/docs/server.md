@@ -37,6 +37,19 @@ Before a server is saved, the shell asks it whether it answers.
 - **Only a direct 200 counts.** Any other status is no answer. A redirect is not followed and counts as no answer, because a server that sends the app elsewhere is not the server the person asked for. A failure to connect, a timeout and a certificate the system does not trust are no answer too.
 - **What it proves.** That a server answers at that address, not that it runs Trucebearer. Any server that answers 200 at `/up` passes; the person chose the address, and the pages that load next show what it is.
 
+## The served rules
+
+A shell also asks the current server for its navigation rules, and uses them in place of the bundled ones (`navigation.md`, "The rules file").
+
+- **The request.** `GET <origin>/native/path-configuration/v1.json`. `docs/architecture.md`, "The boundary between the app and the native shells", records that the web app serves it with no session.
+- **When it runs.** At launch, which includes the system rebuilding the app's window, for the server the shell opens on, and again after each switch, for the server it switches to. Nothing else starts it: not foregrounding, not "Try again", not a timer. A server that was down at launch keeps the bundled rules until the next launch or switch. It never holds up a page, which loads at once under the bundled rules, and a failure shows no error.
+- **Fresh, bare and bounded, like the check.** No cache answers it, no cookie goes with it, and the whole fetch takes at most ten seconds. A redirect is refused, because a server that sends the app elsewhere is not the server the person chose.
+- **What counts as no served copy.** Anything but a direct 200 whose body is a JSON object holding a `rules` list: another status, a redirect, a body that is not JSON or has no list, a body over 512 KiB, a timeout, a failure to connect, a certificate the system does not trust. A document the library cannot decode counts too. The bundled rules stay in force. A document whose list is empty is a served copy: the person chose the server, and the shell does not second-guess a document beyond this, so only the library's own default rules apply with it.
+- **Nothing is kept.** The copy lives in memory for the server it came from. A switch, and a new launch, start from the bundled rules, and an answer for a server the person has already left is dropped, so one server's rules never apply to another.
+- **HTTP caching headers are ignored on purpose.** The shell makes one request per launch and one per switch, and honouring `Cache-Control` or `ETag` would need a stored copy keyed by a URL every server shares. The document is small and a launch is rare, so a web release reaches a shell at its next launch or switch.
+
+**On iOS.** The shell fetches the document itself with an ephemeral session and hands the library its bytes as a data source after the bundled file, which the library loads synchronously and replaces the bundled rules with. It never uses the library's server source: that source writes one cache file named for the last part of the address, which every server shares, so one instance's rules would apply to another and would survive a failed fetch.
+
 ## Reaching the Server screen
 
 The Server screen opens as a sheet from two places only:
@@ -85,7 +98,7 @@ When the server did answer, the library's own error view stays: an HTTP error st
 
 A shell signs in with the web app's own pages, and the session cookie lives in the shell's web data store, apart from the phone's browser, so it lasts across launches and a person signed in in the browser is not signed in in the app.
 
-- **The typed code works.** "Sign in" and "Check your email" push, and typing the eight-digit code from the email signs the person in inside the shell. The page after it loads in place under "Check your email" (`navigation.md`, "Pushing, and going back"): the offer to add a passkey on a first sign-in, the start page after that.
+- **The typed code works.** "Sign in" and "Check your email" push, and typing the eight-digit code from the email signs the person in inside the shell. A person reaches Sign in from the Account button in the bar of the start page and of every pushed page (`navigation.md`, "The Account button"). The page after it loads in place under "Check your email" (`navigation.md`, "Pushing, and going back"): the offer to add a passkey on a first sign-in, the start page after that.
 - **The emailed link leaves the app.** The shell has no associated domains, so the link opens the phone's browser and signs in the browser, not the app. The typed code is the way in inside the shell.
 - **A passkey is offered but fails.** The sign-in page shows "Sign in with a passkey" and the add-a-passkey page shows "Add a passkey on this device", because the web view reports that it can make passkeys. In the iOS simulator against a local server, tapping either asks the server for its options and then fails at once, with no system prompt, and the page says "That was cancelled. You can try again, or use the email link." A web view inside an app hands passkeys only to a site the app is associated with, and the shell has no associated domains. Issue #217 decides whether it gets them.
 

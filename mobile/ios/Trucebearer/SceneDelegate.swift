@@ -16,8 +16,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     guard let windowScene = scene as? UIWindowScene else { return }
 
     let window = UIWindow(windowScene: windowScene)
+    let rules = NavigationRules(
+      bundled: Bundle.main.url(forResource: "path-configuration", withExtension: "json")!,
+      fetcher: ServedRulesFetcher())
     let coordinator = ShellCoordinator(
-      window: window, store: ServerStore(), checker: ServerChecker())
+      window: window, store: ServerStore(), checker: ServerChecker(), rules: rules)
     self.window = window
     self.coordinator = coordinator
 

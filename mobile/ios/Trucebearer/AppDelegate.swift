@@ -2,7 +2,6 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import HotwireNative
 import UIKit
 
 @main
@@ -11,16 +10,11 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    // A navigator takes the path configuration when it is built, so the rules must be loaded
-    // before any scene connects. The bundled file is the only source.
-    if let rules = Bundle.main.url(forResource: "path-configuration", withExtension: "json") {
-      Hotwire.loadPathConfiguration(from: [.file(rules)])
-    }
     styleNavigationBars()
     return true
   }
 
-  /// Gives every navigation bar the web header's colors, so the bar and the header beneath it
+  /// Gives every navigation bar the web app's brand colors, so the bar and the web app's pages
   /// read as one surface (mobile/README.md, "Icon and colors").
   private func styleNavigationBars() {
     let text = UIColor(named: "BarText")!

@@ -6,22 +6,29 @@ import HotwireNative
 import UIKit
 
 /// Owns the window's navigator: builds one for the current server, and a fresh one whenever
-/// the server changes, so no page or history from one server survives into another.
+/// the server changes, so no page or history from one server survives into another. A start
+/// also loads the navigation rules for the server it builds the navigator for, so the rules
+/// that server serves never apply to another.
 @MainActor
 final class ShellCoordinator: @preconcurrency NavigatorDelegate {
   private let window: UIWindow
   private let store: ServerStore
   private let checker: ServerChecking
+  private let rules: NavigationRules
   private var navigator: Navigator?
 
-  init(window: UIWindow, store: ServerStore, checker: ServerChecking) {
+  init(window: UIWindow, store: ServerStore, checker: ServerChecking, rules: NavigationRules) {
     self.window = window
     self.store = store
     self.checker = checker
+    self.rules = rules
   }
 
-  /// Builds a navigator for the current server and shows it.
+  /// Builds a navigator for the current server and shows it. The rules load first: the bundled
+  /// ones are in force at once, and the server's follow when they arrive, without holding up
+  /// the first page (mobile/docs/navigation.md, "The rules file").
   func start() {
+    rules.load(for: store.current)
     let navigator = Navigator(
       configuration: .init(name: "main", startLocation: store.current.startURL),
       delegate: self
@@ -59,10 +66,25 @@ final class ShellCoordinator: @preconcurrency NavigatorDelegate {
     root.dismiss(animated: true) { [weak self] in self?.switchServer(to: address) }
   }
 
+  /// Opens the server's account page, which the web app resolves to Account or Sign in
+  /// (mobile/docs/navigation.md, "The Account button").
+  func showAccount() {
+    navigator?.route(store.current.accountURL)
+  }
+
   func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
-    guard proposal.url == store.current.startURL else { return .accept }
+    if proposal.url == store.current.startURL {
+      return .acceptCustom(
+        StartPageViewController(
+          url: proposal.url,
+          onAccount: { [weak self] in self?.showAccount() },
+          onServer: { [weak self] in self?.showServerScreen() }))
+    }
+    // A sheet gets no Account button: Account would open inside the sheet and leave the person
+    // in a modal flow (mobile/docs/navigation.md, "The Account button").
+    if proposal.context == .modal { return .accept }
     return .acceptCustom(
-      StartPageViewController(url: proposal.url) { [weak self] in self?.showServerScreen() })
+      ShellPageViewController(url: proposal.url) { [weak self] in self?.showAccount() })
   }
 
   /// A page that failed with no usable HTTP answer gets the connection error screen, which
