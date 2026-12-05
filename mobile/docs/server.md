@@ -94,6 +94,16 @@ When the server did answer, the library's own error view stays: an HTTP error st
 
 **On iOS.** The screen shows for every `HotwireNativeError.web`, which covers the failures above, both on a page's first load and on a visit inside a loaded page; `.http` and `.load` keep the library's error view. `Info.plist` sets App Transport Security's `NSAllowsLocalNetworking`, the system's narrow exception for local-network hosts, rather than allowing `http` everywhere, and `NSLocalNetworkUsageDescription` gives the reason the system shows the first time the app reaches a server on the person's own network.
 
+## Large text and screen readers
+
+At the largest accessibility text size, in portrait and landscape, on the smallest supported phone, the Server screen and the "Can't reach" screen both scroll and nothing on them is cut off. Every control can be reached and tapped, and a screen that fits stays centered without scrolling.
+
+- **The keyboard.** With the keyboard up, the Server screen's controls scroll into view, and so does its message after an invalid Save, so the person never types or reads behind the keyboard.
+- **The "Can't reach" screen is announced.** When it appears, a screen reader is told that the screen changed and moves to its message, "Can't reach `<server>`.", so a person who cannot see the screen learns that the page did not load. Each time the screen is shown it is announced once.
+- **The page behind it cannot be reached.** The screen covers the page, so a screen reader would otherwise still find the page's content under it. The content is hidden from the screen reader while the screen shows. The native bar stays reachable (its title, Back and the "Server" button), so the person can still leave.
+
+**On iOS.** The "Can't reach" screen's stack of views sits in a scroll view pinned to the safe area, which is what lets it scroll at large sizes and stay centered when it fits. The screen posts `UIAccessibility.Notification.screenChanged` with its message once its page is in a window and no transition is running: a page that is mid-push is announced when the transition completes, and a page not yet in a window is announced when it gets one. `accessibilityViewIsModal` hides the page's content from VoiceOver. The UI tests launch the app with `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL` to check both screens at the largest size.
+
 ## Signing in inside a shell
 
 A shell signs in with the web app's own pages, and the session cookie lives in the shell's web data store, apart from the phone's browser, so it lasts across launches and a person signed in in the browser is not signed in in the app.
