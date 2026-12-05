@@ -1,10 +1,14 @@
 # Navigation
 
-Which pages push onto the stack, which open as sheets, and why. These rules bind both shells: they live in one file both platform libraries read, and a shell's own navigation code goes no further than the start page's Server button, the Account button, switching servers, and the "Can't reach" screen (`server.md`).
+Which pages push onto the stack, which open as sheets, and why. These rules bind both shells: the bundled rules live in one file both platform libraries read, and a copy the server serves can replace them. A shell's own navigation code goes no further than the start page's Server button, the Account button, switching servers, and the "Can't reach" screen (`server.md`).
 
 ## The rules file
 
-`mobile/path-configuration.json` is in Hotwire Native's path-configuration format, which the iOS and Android libraries both read. It is bundled in each app, and it is the only source of rules: no copy is fetched from the server, so a shell behaves the same against every instance and every web release.
+`mobile/path-configuration.json` is in Hotwire Native's path-configuration format, which the iOS and Android libraries both read. It is bundled in each app, and it is the first source of rules and the fallback.
+
+**A served copy replaces the bundled rules.** The current server's own copy, when it has one, applies in place of the bundled file for that server's pages; the two are never merged, because the served document is complete and a merge would keep a rule the web release has removed. The shell fetches it at launch and after each server switch and stores no copy (`server.md`, "The served rules"), so a copy from one server never applies to another. Anything but a direct 200 with a JSON object holding a `rules` list is no served copy, and neither is a document the library cannot decode: the bundled rules stay in force. A page the served rules do not name pushes. Rules that arrive after a page has been proposed apply from the next visit: the page on screen and the pages already on the stack keep the presentation they were given, because the library reads a page's rules only when a visit begins. The one exception is a page whose web view the library rebuilds after the web content process is terminated: it re-reads the rules and replaces the page with a fresh visit of the same location, so a page pushed under the bundled rules can come back under the served ones.
+
+**The tables below describe the bundled rules at an app release.** A served copy may differ from them, and that drift is expected and harmless: a web release changes its sheets without an app release, and a shell that cannot get the served copy is still correct, only as of the app's release.
 
 Each rule has a list of regular-expression `patterns` and a set of `properties`. Every rule whose pattern matches a page's location applies, in the order the file lists them, and a later rule's property replaces an earlier one's. The file has three rules, in this order:
 
@@ -77,4 +81,4 @@ These pages are sheets (`:game` is a game's public id, and the other `:` names a
 
 Every other page pushes. In particular the game page, the host page, the history, the orders list, the results pages, the position editor and its other screens, the seat QR page, the host and seat link pages, the join pages, the account page, the About page and sign-in all push: each is a page a person reads or moves on from, not a single form they return from.
 
-When a web release adds a page that is a single form or confirmation, or turns one into something else, the sheets here and in the rules file change in a `mobile` pull request of their own (`docs/repository-layout.md`, "The native shells").
+When a web release adds a page that is a single form or confirmation, or turns one into something else, the sheets here and in the bundled rules file change in a `mobile` pull request of their own (`docs/repository-layout.md`, "The native shells").

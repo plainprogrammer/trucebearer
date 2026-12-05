@@ -100,6 +100,13 @@ struct ServerAddressTests {
     #expect(address.healthURL.absoluteString == "https://play.example.org:8443/up")
   }
 
+  @Test func thePathConfigurationURLIsTheVersionOneAddress() {
+    let address = ServerAddress(stored: "https://play.example.org:8443")!
+    #expect(
+      address.pathConfigurationURL.absoluteString
+        == "https://play.example.org:8443/native/path-configuration/v1.json")
+  }
+
   @Test func accountURLIsTheOriginFollowedByAccount() throws {
     let expected = [
       ("play.trucebearer.app", "https://play.trucebearer.app/account"),

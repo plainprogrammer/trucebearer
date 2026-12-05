@@ -77,6 +77,8 @@ struct ServerAddress: Equatable {
 
   var healthURL: URL { url(path: "/up") }
 
+  var pathConfigurationURL: URL { url(path: "/native/path-configuration/v1.json") }
+
   var displayText: String {
     scheme == "https" ? String(origin.dropFirst("https://".count)) : origin
   }

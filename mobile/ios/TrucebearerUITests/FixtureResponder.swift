@@ -6,13 +6,26 @@ import Foundation
 import Network
 import os
 
+/// What the fixture answers at `/native/path-configuration/v1.json`.
+enum RulesAnswer: Sendable {
+  /// A 404, as an instance that serves no rules answers.
+  case notFound
+  /// A 200 with this text as `application/json`.
+  case document(String)
+  /// A 200 with this text, which is not JSON, typed `text/html`.
+  case body(String)
+  /// The request is accepted and never answered, and its connection stays open.
+  case stall
+}
+
 /// Answers one HTTP/1.1 request per connection from the pages in `Fixtures/`, then closes it.
 ///
 /// `GET /` is the start page, titled with the start title. `/page` and `/games/new` are the
 /// pages it links to, `/turbo.js` is the Turbo build every page loads, and `/up` answers with
 /// `healthStatus` and no body. `/account` is the Account page, and `/sign-in` the Sign in page;
 /// while `signedOut` is true, `/account` answers `303 See Other` to `/sign-in` instead, as the
-/// web app does for a visitor who has not signed in. Anything else is a 404.
+/// web app does for a visitor who has not signed in. `/native/path-configuration/v1.json` answers
+/// as `rules` says. Anything else is a 404.
 ///
 /// It keeps a log of every connection and request, so a test whose first page never appears
 /// can say whether the app reached the server at all.
@@ -20,6 +33,12 @@ final class FixtureResponder: Sendable {
   var healthStatus: Int {
     get { health.withLock { $0 } }
     set { health.withLock { $0 = newValue } }
+  }
+
+  /// The answer to the navigation rules request. A 404 until a test sets it.
+  var rules: RulesAnswer {
+    get { rulesAnswer.withLock { $0 } }
+    set { rulesAnswer.withLock { $0 = newValue } }
   }
 
   /// Whether `/account` redirects to `/sign-in` instead of answering with the Account page.
@@ -33,6 +52,10 @@ final class FixtureResponder: Sendable {
 
   private let queue: DispatchQueue
   private let health = OSAllocatedUnfairLock(initialState: 200)
+  private let rulesAnswer = OSAllocatedUnfairLock<RulesAnswer>(initialState: .notFound)
+  /// Connections whose request was accepted and never answered. A connection stays alive only
+  /// while something refers to it, so a stalled one is kept here until `cancelStalled()`.
+  private let stalled = OSAllocatedUnfairLock<[NWConnection]>(initialState: [])
   private let signedOutFlag = OSAllocatedUnfairLock(initialState: false)
   private let events = OSAllocatedUnfairLock<[String]>(initialState: [])
   private let started = Date()
@@ -103,12 +126,21 @@ final class FixtureResponder: Sendable {
     let path = String(target.split(separator: "?", maxSplits: 1).first ?? "")
 
     let response: Data
+    if parts.count == 3, parts[0] == "GET", path == Self.rulesPath,
+      case .stall = rules
+    {
+      record("\(requestLine) -> stalled")
+      stalled.withLock { $0.append(connection) }
+      return
+    }
     if parts.count != 3 {
       response = Self.response(status: 400)
     } else if parts[0] != "GET" {
       response = Self.response(status: 405)
     } else if path == "/up" {
       response = Self.response(status: healthStatus)
+    } else if path == Self.rulesPath {
+      response = rulesResponse()
     } else if path == "/account" && signedOut {
       response = Self.response(status: 303, location: "/sign-in")
     } else if let route = routes[path] {
@@ -125,6 +157,28 @@ final class FixtureResponder: Sendable {
         if let error { self.record("sending the answer to \(requestLine) failed: \(error)") }
         connection.cancel()
       })
+  }
+
+  /// Cancels every connection `rules = .stall` left unanswered.
+  func cancelStalled() {
+    let connections = stalled.withLock { held in
+      defer { held = [] }
+      return held
+    }
+    for connection in connections { connection.cancel() }
+  }
+
+  private static let rulesPath = "/native/path-configuration/v1.json"
+
+  private func rulesResponse() -> Data {
+    switch rules {
+    case .document(let text):
+      Self.response(status: 200, type: "application/json", body: Data(text.utf8))
+    case .body(let text):
+      Self.response(status: 200, type: "text/html; charset=utf-8", body: Data(text.utf8))
+    case .notFound, .stall:
+      Self.response(status: 404)
+    }
   }
 
   func record(_ event: String) {

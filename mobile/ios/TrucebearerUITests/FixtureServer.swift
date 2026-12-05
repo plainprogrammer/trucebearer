@@ -25,6 +25,12 @@ final class FixtureServer: Sendable {
     set { responder.healthStatus = newValue }
   }
 
+  /// What the server answers at `/native/path-configuration/v1.json`.
+  var rules: RulesAnswer {
+    get { responder.rules }
+    set { responder.rules = newValue }
+  }
+
   /// Whether `/account` redirects to `/sign-in` (`FixtureResponder`).
   var signedOut: Bool {
     get { responder.signedOut }
@@ -84,5 +90,6 @@ final class FixtureServer: Sendable {
 
   func stop() {
     listener.cancel()
+    responder.cancelStalled()
   }
 }
