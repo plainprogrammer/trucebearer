@@ -135,8 +135,8 @@ RSpec.describe ReleaseTools::Release do
       expect { release.run("0.1.0") }.to raise_error(ReleaseTools::Error, /not clean|uncommitted/i)
     end
 
-    # The maintainer keeps their server address as an uncommitted edit of config/deploy.yml, so they release from a clean
-    # checkout of main. The script never makes an exception for one file.
+    # A self-hoster who writes their server address into config/deploy.yml has an uncommitted edit, and releases from a clean
+    # checkout of main (README.md, "Releasing"). The script never makes an exception for one file.
     it "refuses an uncommitted edit of a tracked file, config/deploy.yml included" do
       write("config/deploy.yml", "servers: the real address\n")
 

@@ -142,7 +142,7 @@ This is how the playtest runs: one VM, deployed with Kamal, behind a Cloudflare 
 
 Secrets are listed by name under `env.secret` in `config/deploy.yml` (the tunnel token under `accessories.cloudflared.env.secret`, the registry login under `registry`) and their values come from `.kamal/secrets`, which holds no raw values and is safe to commit. Set all of these on the deploy machine, in the shell that runs `bin/kamal`, the way you set `TRUCEBEARER_HOST`; an unset registry variable is empty, `bin/kamal config` does not notice, and the login then fails on the VM. Clear settings are in `env.clear`.
 
-**Point `deploy.yml` at your VM.** Change the address under `servers.web` (the file ships with the placeholder `192.168.0.1`). Kamal reads the file from your working copy, so this edit can stay uncommitted.
+**Point `deploy.yml` at your VM.** Change the address under `servers.web` (the file ships with the placeholder `192.168.0.1`). Editing the file in place is the quick way to try a deploy. To keep a deployment, copy the file into a private `deploy/` folder at the root of your checkout and run Kamal from there: the repository ignores that folder, so your server's address and your scripts get a repository of their own and this checkout stays clean. `docs/self-hosting.md` in the repository root has the steps. The commands below are written for `web/`; from a `deploy/` folder they are the same, run through its wrapper.
 
 **The image.** `config/deploy.yml` names the image `plainprogrammer/trucebearer` on `ghcr.io`, and you pick the release with `--version`: the tags carry no `v`, so `--version=0.1.0` pulls `ghcr.io/plainprogrammer/trucebearer:0.1.0`. The "Web image" workflow publishes an image for each `web-vX.Y.Z` tag (see "Releasing"). A package on GitHub starts out private, so the maintainer has to make it public once, after the first tag (`docs/repository-layout.md`, "Checking the image job", step 2); until then only a token that can read the package can pull it. The image also carries the label `service="web"`, which Kamal checks on every image it pulls and refuses without.
 
@@ -203,7 +203,7 @@ bin/pr-media --no-run 162    # publish the files already in tmp/pr-media (to pub
 
 A release is a git tag `web-vX.Y.Z` on a commit of `main`. The tag is the version: there is no version file, and nothing in the app reads one. The "Web image" workflow publishes `ghcr.io/plainprogrammer/trucebearer:X.Y.Z` (and `:X.Y` and `:latest`) for the tag, built with `TRUCEBEARER_VERSION` and `TRUCEBEARER_COMMIT` so that the About page can say which release it is. `CHANGELOG.md` records each release, and its newest `## X.Y.Z (date)` heading is the last version released. `docs/repository-layout.md` in the repository root describes the image job.
 
-Entries go under "Unreleased" in `CHANGELOG.md` in the pull request that makes the change. To release, from a **clean checkout of main** (the script refuses any uncommitted change anywhere in the repository, so not from the working copy where your server address is an uncommitted edit of `config/deploy.yml`; a second worktree does well, made with `git fetch origin && git worktree add --detach ../tb-release origin/main`, because git will not check `main` out twice), in this folder:
+Entries go under "Unreleased" in `CHANGELOG.md` in the pull request that makes the change. To release, from a **clean checkout of main** (the script refuses any uncommitted change or untracked file anywhere in the repository), in this folder, run the commands below. A checkout whose own config lives in a private `deploy/` folder, which the repository ignores, is clean and releases from `main`. When your working copy carries local edits, such as a server address written into `config/deploy.yml`, use a second worktree, made with `git fetch origin && git worktree add --detach ../tb-release origin/main`, because git will not check `main` out twice.
 
 ```sh
 git fetch --tags                 # the script compares the tags here with CHANGELOG.md
@@ -215,5 +215,5 @@ After the first release, give `major`, `minor` or `patch` instead of the number.
 
 1. Push the commit and the tag together, the command the script prints: `git push --atomic origin HEAD:main web-vX.Y.Z` from a detached worktree, or `git push --atomic origin main web-vX.Y.Z` from a checkout of `main`.
 2. Watch the "Web image" run for the tag go green. On the first release, make the package public and check it, as `docs/repository-layout.md` ("Checking the image job") says.
-3. Deploy from your working copy, with the registry variables exported (see "Self-hosting on a home lab"): `bin/kamal deploy --skip-push --version=X.Y.Z`.
+3. Deploy from where your config lives, `web/` or your private `deploy/` folder, with the registry variables exported (see "Self-hosting on a home lab"): `bin/kamal deploy --skip-push --version=X.Y.Z`.
 4. Check `/up`, and the About page, which should name the release and its commit.

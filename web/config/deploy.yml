@@ -16,8 +16,8 @@ image: plainprogrammer/trucebearer
 <%- cable_origins = ENV["TRUCEBEARER_CABLE_ORIGINS"].to_s.strip -%>
 <%- cable_origins = "https://#{host}" if cable_origins.empty? -%>
 
-# Deploy to these servers: change the address to your VM's. This one edit can stay uncommitted: Kamal reads this file from your
-# working copy. builder.arch below must match the VM's CPU.
+# Deploy to these servers: change the address to your VM's. To keep a deployment, make that change in a copy of this file in a
+# private deploy/ folder (docs/self-hosting.md in the repository root). builder.arch below must match the VM's CPU.
 servers:
   web:
     - 192.168.0.1

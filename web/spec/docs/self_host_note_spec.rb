@@ -47,6 +47,14 @@ RSpec.describe "The self-hosting note in the README" do
     expect(section).to include("curl -i http://play.example.org/")
   end
 
+  # A self-hoster's own server address belongs in a private copy of the config, in the root deploy/ folder the repository
+  # ignores (docs/self-hosting.md in the repository root), not in an uncommitted edit of the public file.
+  it "sends a self-hoster's own config to the private deploy folder, not to an uncommitted edit" do
+    expect(section).to include("docs/self-hosting.md")
+    expect(section).to include("`deploy/`")
+    expect(section).not_to match(/can stay uncommitted/)
+  end
+
   # Kamal reads only the environment of the shell that runs it, so a sourced .env file must export what it sets.
   it "says how to load a .env file so bin/kamal sees its variables" do
     expect(section).to include("set -a; source .env; set +a")
