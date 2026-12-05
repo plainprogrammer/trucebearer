@@ -13,6 +13,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Fixed
 
+- `websocket-driver` is upgraded from 0.9.0 to 0.9.2, which closes GHSA-7c6x-34q5-4g2j: versions before 0.9.1 kept buffering data that arrived after a socket was closed, so a client could make the server use up its memory. Action Cable, which carries the live updates, is the part of the app that uses this gem. Nothing changes on screen and no setting changes.
+
 ## 0.2.2 (2026-12-05)
 
 ### Changed
