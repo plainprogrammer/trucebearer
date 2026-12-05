@@ -17,6 +17,17 @@ final class AnnouncementSpy {
   }
 }
 
+/// A page that notes when UIKit has finished showing it, which is when a push from it animates.
+@MainActor
+final class AppearanceProbe: UIViewController {
+  private(set) var hasAppeared = false
+
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    hasAppeared = true
+  }
+}
+
 /// Pins the layout and the announcement of the screen shown when the server cannot be reached
 /// (mobile/docs/server.md, "Large text and screen readers"). Serialized so that this suite's
 /// tests, which wait for a transition, do not run in turn with one another on the same scene.
@@ -123,10 +134,13 @@ struct ConnectionErrorViewTests {
   private func navigation() async throws -> (UIWindow, UINavigationController, UIViewController) {
     let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 375, height: 667))
     window.windowScene = try scene()
-    let navigation = UINavigationController(rootViewController: UIViewController())
+    let root = AppearanceProbe()
+    let navigation = UINavigationController(rootViewController: root)
     window.rootViewController = navigation
     window.isHidden = false
-    await turn()
+    // A push is animated only once the navigation controller has finished appearing.
+    await wait { root.hasAppeared }
+    try #require(root.hasAppeared)
     return (window, navigation, UIViewController())
   }
 
@@ -185,7 +199,7 @@ struct ConnectionErrorViewTests {
     defer { window.isHidden = true }
 
     navigation.pushViewController(page, animated: true)
-    await wait { page.view.window != nil }
+    await wait { page.view.window != nil && page.transitionCoordinator != nil }
     // The real case: the page's view is already in the window while the push still animates.
     try #require(page.view.window != nil)
     try #require(page.transitionCoordinator != nil)
@@ -202,7 +216,7 @@ struct ConnectionErrorViewTests {
     defer { window.isHidden = true }
 
     navigation.pushViewController(page, animated: true)
-    await wait { page.view.window != nil }
+    await wait { page.view.window != nil && page.transitionCoordinator != nil }
     // The real case: the page's view is already in the window while the push still animates.
     try #require(page.view.window != nil)
     try #require(page.transitionCoordinator != nil)
