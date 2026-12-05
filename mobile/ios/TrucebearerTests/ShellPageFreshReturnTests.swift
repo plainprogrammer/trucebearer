@@ -74,6 +74,7 @@ final class ShellPageFreshReturnTests {
   }
 
   @Test func aPushThatCoveredThePageBeforeItWasFlaggedDoesNotCount() {
+    page.loadFreshWhenRevealed()
     page.disappearReason = .coveredByPush
     page.viewDidDisappear(false)
 
@@ -102,8 +103,9 @@ final class ShellPageFreshReturnTests {
     page.transitionWasCancelled()
     #expect(page.isFlaggedFresh)
 
-    // A cancelled pop gets no `viewDidDisappear` of the page being revealed, so the cover record
-    // is not retaken: the re-armed flag must carry it, and the next appearance loads fresh.
+    // The record is re-armed whichever order UIKit sends the callbacks in: `disappearReason`
+    // stays `.coveredByPush`, because `HotwireNavigationController.popViewController` only
+    // touches the popped page. The next appearance loads fresh.
     page.viewWillAppear(false)
     #expect(fresh == 2)
   }

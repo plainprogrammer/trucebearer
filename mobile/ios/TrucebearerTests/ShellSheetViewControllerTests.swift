@@ -14,7 +14,7 @@ import UIKit
 struct ShellSheetViewControllerTests {
   private let url = URL(string: "http://127.0.0.1:59999/games/new")!
 
-  @Test func closeItemIsTheSystemCloseItem() throws {
+  @Test func closeItemCarriesTheIdentifierAndNoCustomLabel() throws {
     let sheet = ShellSheetViewController(url: url, onClose: {})
     sheet.loadViewIfNeeded()
 
