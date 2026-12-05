@@ -188,8 +188,8 @@ final class LargeTextUITests: XCTestCase {
     scrollIntoView(app.buttons["error-change-server"], in: scroll, of: app)
   }
 
-  /// The message lies inside the window and below the navigation bar once the screen is scrolled
-  /// to the top, and both buttons can be scrolled into view. Attaches a screenshot so that the
+  /// The message lies inside the window and below the navigation bar, at rest and once the screen
+  /// is scrolled to the top, and both buttons can be scrolled into view. Attaches a screenshot so that the
   /// result shows what was checked.
   @MainActor
   private func checkTheCantReachScreen(
@@ -197,17 +197,24 @@ final class LargeTextUITests: XCTestCase {
   ) {
     let scroll = app.scrollViews["error-screen-scroll"]
     XCTAssertTrue(scroll.waitForExistence(timeout: 5))
-    scrollToTop(scroll, in: app)
 
     let message = app.staticTexts["Can't reach \(origin)."]
     let window = app.windows.firstMatch.frame
     let bar = app.navigationBars.firstMatch
-    let barBottom = bar.exists ? bar.frame.maxY : 0
-    XCTAssertTrue(
-      window.contains(message.frame),
-      "The message \(message.frame) is not inside the window \(window) in \(name).")
-    XCTAssertGreaterThanOrEqual(
-      message.frame.minY, barBottom, "The message is under the navigation bar in \(name).")
+    func checkTheMessageIsClear(_ when: String) {
+      let barBottom = bar.exists ? bar.frame.maxY : 0
+      XCTAssertTrue(
+        window.contains(message.frame),
+        "The message \(message.frame) is not inside the window \(window) \(when) in \(name).")
+      XCTAssertGreaterThanOrEqual(
+        message.frame.minY, barBottom,
+        "The message is under the navigation bar \(when) in \(name).")
+    }
+
+    // At rest, as the person first sees it, and then once scrolled to the top.
+    checkTheMessageIsClear("at rest")
+    scrollToTop(scroll, in: app)
+    checkTheMessageIsClear("after scrolling to the top")
 
     checkTheButtons(in: app)
 
@@ -268,10 +275,13 @@ final class LargeTextUITests: XCTestCase {
     return field
   }
 
-  /// How far the field sits below the top of the Server screen's scroll view when the content is
-  /// at the top: the space the screen leaves above its stack (`ServerViewController.layOut`, the
-  /// stack's top constant).
-  private let serverFieldOffset: CGFloat = 24
+  /// How far the field sits below the top of the Server screen's scroll view while the content
+  /// is at the top, measured before anything has scrolled it. It is the resting position the
+  /// scrolling helpers return to, so they never drag down at the top of the sheet.
+  @MainActor
+  private func restingOffset(of field: XCUIElement, in scroll: XCUIElement) -> CGFloat {
+    field.frame.minY - scroll.frame.minY
+  }
 
   @MainActor
   private func attachScreenshot(of app: XCUIApplication, named name: String) {
@@ -285,32 +295,34 @@ final class LargeTextUITests: XCTestCase {
   /// still up after each scroll.
   @MainActor
   private func checkTheServerControls(
-    in app: XCUIApplication, scroll: XCUIElement, field: XCUIElement, named name: String
+    in app: XCUIApplication, scroll: XCUIElement, field: XCUIElement, offset: CGFloat,
+    named name: String
   ) {
     let controls = [field, app.buttons["server-use-default"], app.buttons["server-save"]]
     for control in controls {
-      scrollIntoView(control, in: scroll, of: app, anchor: field, restingOffset: serverFieldOffset)
+      scrollIntoView(control, in: scroll, of: app, anchor: field, restingOffset: offset)
       XCTAssertTrue(
         app.keyboards.firstMatch.exists,
         "The keyboard went away while scrolling to \(control) in \(name).")
       attachScreenshot(of: app, named: "Server, \(name), keyboard up, \(control.identifier)")
     }
     // Back from the bottom: the way up has to work as well as the way down.
-    scrollIntoView(field, in: scroll, of: app, anchor: field, restingOffset: serverFieldOffset)
+    scrollIntoView(field, in: scroll, of: app, anchor: field, restingOffset: offset)
   }
 
   /// Saves an address with a path, which the screen turns away, and checks that its message can
   /// be scrolled into view. Saving disables the field, which puts the keyboard away.
   @MainActor
   private func checkTheMessage(
-    in app: XCUIApplication, scroll: XCUIElement, field: XCUIElement, named name: String
+    in app: XCUIApplication, scroll: XCUIElement, field: XCUIElement, offset: CGFloat,
+    named name: String
   ) {
-    scrollIntoView(field, in: scroll, of: app, anchor: field, restingOffset: serverFieldOffset)
+    scrollIntoView(field, in: scroll, of: app, anchor: field, restingOffset: offset)
     replaceText(in: field, with: "play.example.org/games")
     requireKeyboard(app)
     scrollIntoView(
       app.buttons["server-save"], in: scroll, of: app, anchor: field,
-      restingOffset: serverFieldOffset)
+      restingOffset: offset)
     app.buttons["server-save"].tap()
 
     let message = app.staticTexts["server-message"]
@@ -322,7 +334,7 @@ final class LargeTextUITests: XCTestCase {
     }
 
     scrollIntoView(
-      message, in: scroll, of: app, anchor: field, restingOffset: serverFieldOffset, hittable: false
+      message, in: scroll, of: app, anchor: field, restingOffset: offset, hittable: false
     )
     attachScreenshot(of: app, named: "Server, \(name), message")
   }
@@ -334,12 +346,14 @@ final class LargeTextUITests: XCTestCase {
     let field = openServerScreenWithKeyboard(app, from: server)
     let scroll = app.scrollViews["server-scroll"]
     XCTAssertTrue(scroll.waitForExistence(timeout: 5))
+    let offset = restingOffset(of: field, in: scroll)
 
-    checkTheServerControls(in: app, scroll: scroll, field: field, named: "portrait")
+    checkTheServerControls(in: app, scroll: scroll, field: field, offset: offset, named: "portrait")
 
     rotate(to: .landscapeLeft, in: app)
     requireKeyboard(app)
-    checkTheServerControls(in: app, scroll: scroll, field: field, named: "landscape")
+    checkTheServerControls(
+      in: app, scroll: scroll, field: field, offset: offset, named: "landscape")
   }
 
   @MainActor
@@ -349,10 +363,11 @@ final class LargeTextUITests: XCTestCase {
     let field = openServerScreenWithKeyboard(app, from: server)
     let scroll = app.scrollViews["server-scroll"]
     XCTAssertTrue(scroll.waitForExistence(timeout: 5))
+    let offset = restingOffset(of: field, in: scroll)
 
-    checkTheMessage(in: app, scroll: scroll, field: field, named: "portrait")
+    checkTheMessage(in: app, scroll: scroll, field: field, offset: offset, named: "portrait")
 
     rotate(to: .landscapeLeft, in: app)
-    checkTheMessage(in: app, scroll: scroll, field: field, named: "landscape")
+    checkTheMessage(in: app, scroll: scroll, field: field, offset: offset, named: "landscape")
   }
 }

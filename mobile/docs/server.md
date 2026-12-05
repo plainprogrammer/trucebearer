@@ -96,7 +96,7 @@ When the server did answer, the library's own error view stays: an HTTP error st
 
 ## Large text and screen readers
 
-At the largest accessibility text size, in portrait and landscape, on the smallest supported phone, the Server screen and the "Can't reach" screen both scroll and nothing on them is cut off. Every control can be reached and tapped, and a screen that fits stays centered without scrolling.
+At the largest accessibility text size, in portrait and landscape, on the smallest supported phone, the Server screen and the "Can't reach" screen both scroll and nothing on them is cut off. Every control can be reached and tapped, and a screen that fits does not scroll: the "Can't reach" screen is then centered in the safe area, and the Server screen stays at the top.
 
 - **The keyboard.** With the keyboard up, the Server screen's controls scroll into view, and so does its message after an invalid Save, so the person never types or reads behind the keyboard.
 - **The "Can't reach" screen is announced.** When it appears, a screen reader is told that the screen changed and moves to its message, "Can't reach `<server>`.", so a person who cannot see the screen learns that the page did not load. Each time the screen is shown it is announced once.

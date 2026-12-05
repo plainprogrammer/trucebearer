@@ -104,9 +104,6 @@ final class ConnectionErrorView: UIView {
   /// Fills the page's view, the way the library adds its own error view, replacing any earlier
   /// one, and tells VoiceOver the screen has replaced the page.
   func cover(_ page: UIViewController) {
-    // Set before the view is added: a page already in a window reaches `didMoveToWindow` inside
-    // `addSubview`, and the announcement must know the page to wait for its transition.
-    self.page = page
     let view: UIView = page.view
     Self.remove(from: view)
     view.addSubview(self)
@@ -117,6 +114,10 @@ final class ConnectionErrorView: UIView {
       topAnchor.constraint(equalTo: view.topAnchor),
       bottomAnchor.constraint(equalTo: view.bottomAnchor),
     ])
+    // Set last, so that `didMoveToWindow` inside `addSubview`, which finds no page, leaves the
+    // decision here: the announcement then waits for the page's transition, and its message has
+    // been laid out when it is posted.
+    self.page = page
     settleThenAnnounce()
   }
 
@@ -147,6 +148,8 @@ final class ConnectionErrorView: UIView {
   private func postIfStillShown() {
     guard superview != nil, !hasAnnounced, window != nil else { return }
     hasAnnounced = true
+    // VoiceOver moves to the message where it is, so it must have its frame.
+    layoutIfNeeded()
     announce(.screenChanged, message)
   }
 

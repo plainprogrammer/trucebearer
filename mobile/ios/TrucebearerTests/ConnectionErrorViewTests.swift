@@ -11,9 +11,20 @@ import UIKit
 @MainActor
 final class AnnouncementSpy {
   private(set) var calls: [(notification: UIAccessibility.Notification, argument: Any?)] = []
+  /// The frame of the announced view at the moment of each post.
+  private(set) var frames: [CGRect] = []
+  /// What `probe` answered at the moment of each post.
+  private(set) var probed: [Bool] = []
+  private let probe: @MainActor () -> Bool
+
+  init(probe: @escaping @MainActor () -> Bool = { true }) {
+    self.probe = probe
+  }
 
   func record(_ notification: UIAccessibility.Notification, _ argument: Any?) {
     calls.append((notification, argument))
+    frames.append((argument as? UIView)?.frame ?? .null)
+    probed.append(probe())
   }
 }
 
@@ -155,6 +166,8 @@ struct ConnectionErrorViewTests {
     #expect(spy.calls.count == 1)
     #expect(spy.calls.first?.notification == .screenChanged)
     #expect(spy.calls.first?.argument as AnyObject? === screen.message)
+    // VoiceOver focuses the message where it is, so the screen is laid out before the post.
+    #expect(spy.frames.first.map { $0.width > 0 && $0.height > 0 } == true)
   }
 
   @Test func aScreenReplacingAnotherAnnouncesAgain() throws {
@@ -194,9 +207,12 @@ struct ConnectionErrorViewTests {
   }
 
   @Test func aPageMidPushAnnouncesAfterTheTransition() async throws {
-    let spy = AnnouncementSpy()
     let (window, navigation, page) = try await navigation()
     defer { window.isHidden = true }
+    // UIKit takes the page being left out of the window when the transition completes, before it
+    // runs the completion handlers, so a post made earlier finds it still there.
+    let root = try #require(navigation.viewControllers.first)
+    let spy = AnnouncementSpy(probe: { root.viewIfLoaded?.window == nil })
 
     navigation.pushViewController(page, animated: true)
     await wait { page.view.window != nil && page.transitionCoordinator != nil }
@@ -208,6 +224,7 @@ struct ConnectionErrorViewTests {
 
     await wait { !spy.calls.isEmpty }
     #expect(spy.calls.count == 1)
+    #expect(spy.probed == [true], "The post was made before the transition had completed.")
   }
 
   @Test func aScreenRemovedBeforeItsPostIsDueAnnouncesNothing() async throws {
