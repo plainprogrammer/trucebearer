@@ -1,0 +1,157 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import XCTest
+
+/// A complete rules document that opens `/page` as a sheet. `/games/new`, which the bundled
+/// rules open as a sheet, is not one in it, so a test can tell the served rules from the
+/// bundled ones by either page.
+let servedSheetsSecondPage = #"""
+  {
+    "settings": {},
+    "rules": [
+      {
+        "patterns": [".*"],
+        "properties": { "context": "default", "pull_to_refresh_enabled": true }
+      },
+      {
+        "patterns": ["^/$"],
+        "properties": { "presentation": "replace_root" }
+      },
+      {
+        "patterns": ["^/page/?(\\?.*)?$"],
+        "properties": { "context": "modal", "pull_to_refresh_enabled": false }
+      }
+    ]
+  }
+  """#
+
+extension XCTestCase {
+  /// Starts a fixture server that this test stops on teardown.
+  func startServer(startTitle: String = "Fixture start") throws -> FixtureServer {
+    let server = try FixtureServer(startTitle: startTitle)
+    addTeardownBlock { server.stop() }
+    return server
+  }
+
+  @MainActor
+  func launch(on origin: String) -> XCUIApplication {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ServerOrigin", origin]
+    app.launch()
+    return app
+  }
+
+  /// Waits for the start page the app launched on, opens the Server screen from it, and
+  /// returns its field.
+  @MainActor
+  func openServerScreen(_ app: XCUIApplication, from server: FixtureServer) -> XCUIElement {
+    waitForFirstScreen(app.navigationBars["Fixture start"], in: app, server: server)
+    app.buttons["server-button"].tap()
+    let field = app.textFields["server-field"]
+    XCTAssertTrue(field.waitForExistence(timeout: 5))
+    return field
+  }
+
+  /// Empties the field with its clear button, then types the text.
+  @MainActor
+  func replaceText(in field: XCUIElement, with text: String) {
+    field.tap()
+    field.buttons["Clear text"].tap()
+    field.typeText(text)
+  }
+
+  /// How many times the app has asked the server for its navigation rules. The responder logs
+  /// the request once, when it answers or stalls it.
+  func rulesRequests(in server: FixtureServer) -> Int {
+    server.log.filter {
+      $0.contains("GET /native/path-configuration/v1.json HTTP/1.1 -> ")
+    }.count
+  }
+
+  /// Waits until the server has seen the rules request this many times.
+  func waitForRulesRequest(
+    number: Int, on server: FixtureServer, timeout: TimeInterval = 20,
+    file: StaticString = #filePath, line: UInt = #line
+  ) {
+    let end = Date().addingTimeInterval(timeout)
+    while rulesRequests(in: server) < number {
+      if Date() >= end {
+        XCTFail(
+          "The rules request number \(number) never reached \(server.origin). Its log:\n"
+            + server.log.map { "  \($0)" }.joined(separator: "\n"),
+          file: file, line: line)
+        return
+      }
+      Thread.sleep(forTimeInterval: 0.2)
+    }
+  }
+
+  /// Drags the sheet by its bar to the bottom of the screen, the way a person dismisses it,
+  /// and waits until it is gone, so a later tap never lands under a moving sheet.
+  @MainActor
+  func dismissSheet(_ sheet: XCUIElement, in app: XCUIApplication) {
+    let grip = sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+    let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98))
+    grip.press(forDuration: 0.1, thenDragTo: bottom)
+    XCTAssertTrue(sheet.waitForNonExistence(timeout: 15))
+  }
+
+  /// Taps "Second page" on the start page until it opens as a sheet, which only happens once
+  /// the served rules have been applied. Rules that land after the first tap leave that page
+  /// pushed, so a pushed page goes Back and the tap is tried again until the deadline.
+  ///
+  /// A page is called pushed only when its Back button shows, never because the button is
+  /// missing, since a page that is still being pushed has none yet. A sheet is two bars on
+  /// screen and no Back button, seen twice a second apart, so a page still sliding in is not
+  /// taken for one.
+  @MainActor
+  func waitForSecondPageToBeASheet(
+    in app: XCUIApplication, server: FixtureServer, deadline: TimeInterval = 20,
+    file: StaticString = #filePath, line: UInt = #line
+  ) {
+    waitForFirstScreen(
+      app.navigationBars["Fixture start"], in: app, server: server, file: file, line: line)
+    let second = app.navigationBars["Second page"]
+    let start = app.navigationBars["Fixture start"]
+    let back = second.buttons["BackButton"]
+    let end = Date().addingTimeInterval(deadline)
+
+    while true {
+      XCTAssertTrue(
+        app.buttons["server-button"].waitForExistence(timeout: 15), file: file, line: line)
+      app.links["Second page"].tap()
+
+      var outcome = ""
+      let settle = Date().addingTimeInterval(firstScreenTimeout)
+      while outcome.isEmpty && Date() < settle {
+        if back.exists {
+          outcome = "pushed"
+        } else if second.exists && start.exists {
+          Thread.sleep(forTimeInterval: 1)
+          if !back.exists && second.exists && start.exists { outcome = "sheet" }
+        } else {
+          Thread.sleep(forTimeInterval: 0.25)
+        }
+      }
+
+      switch outcome {
+      case "sheet":
+        return
+      case "pushed":
+        if Date() >= end {
+          XCTFail(
+            "\"Second page\" still pushed after \(Int(deadline)) s: the served rules never applied.",
+            file: file, line: line)
+          return
+        }
+        back.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 15), file: file, line: line)
+      default:
+        XCTFail("\"Second page\" neither pushed nor opened as a sheet.", file: file, line: line)
+        return
+      }
+    }
+  }
+}
