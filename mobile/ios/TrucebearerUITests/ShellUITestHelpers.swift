@@ -142,7 +142,9 @@ extension XCTestCase {
       case "pushed":
         if Date() >= end {
           XCTFail(
-            "\"Second page\" still pushed after \(Int(deadline)) s: the served rules never applied.",
+            "\"Second page\" still pushed after \(Int(deadline)) s: the served rules never applied."
+              + " The fixture server's log:\n"
+              + server.log.map { "  \($0)" }.joined(separator: "\n"),
             file: file, line: line)
           return
         }
