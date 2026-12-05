@@ -7,7 +7,8 @@ module DeployConfig
   PATH = Rails.root.join("config/deploy.yml")
   VARIABLES = %w[ TRUCEBEARER_HOST TRUCEBEARER_CABLE_ORIGINS TRUCEBEARER_MODIFICATIONS TRUCEBEARER_MODIFIED_ON
                   TRUCEBEARER_OPERATOR_CONTACT TRUCEBEARER_SOURCE_URL TRUCEBEARER_SMTP_ADDRESS TRUCEBEARER_MAIL_FROM
-                  TRUCEBEARER_SMTP_PORT TRUCEBEARER_SMTP_USERNAME TRUCEBEARER_PASSKEY_ORIGIN TRUCEBEARER_SMTP_PASSWORD ].freeze
+                  TRUCEBEARER_SMTP_PORT TRUCEBEARER_SMTP_USERNAME TRUCEBEARER_PASSKEY_ORIGIN TRUCEBEARER_IOS_APP_ID
+                  TRUCEBEARER_SMTP_PASSWORD ].freeze
 
   # Renders deploy.yml with the variables it reads set to exactly `env` (the others unset), and puts the real values back.
   # Only those are touched, because other threads of the suite read the rest of ENV.
