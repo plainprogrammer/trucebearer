@@ -12,6 +12,7 @@ Until the first release the list below is everything the app does, written as th
 ### Changed
 
 - The self-hosting notes point at a private `deploy/` folder (#240). `README.md` and the comment in `config/deploy.yml` no longer suggest leaving your server's address as an uncommitted edit: to keep a deployment, copy the config into a root `deploy/` folder, which the repository ignores, and run Kamal from there (`docs/self-hosting.md` in the repository root). A checkout set up that way is clean, so `bin/release` runs from `main` without a second worktree. No setting changes, and deploying from `web/` works as before.
+- Signing in with the typed code or the emailed link, and signing out, no longer reload the page (#229). The three forms are sent through Turbo, so inside a native shell the page each leads to arrives as a normal visit: the right title, a sheet where the navigation rules make it one, and the stack reset at the start page. The host page stays live after a sign-in as before: when one of the three forms is redirected, the page ends its cable socket and the next page that subscribes opens a new one with the new cookie (`docs/behavior/live-updates.md`, "The host-flag stream"). Signing in with a passkey still reloads the page. Nothing changes on screen in a browser, and with JavaScript off the forms work as before.
 
 ### Fixed
 
