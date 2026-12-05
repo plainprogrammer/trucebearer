@@ -107,6 +107,19 @@ struct ServerAddressTests {
         == "https://play.example.org:8443/native/path-configuration/v1.json")
   }
 
+  @Test func accountURLIsTheOriginFollowedByAccount() throws {
+    let expected = [
+      ("play.trucebearer.app", "https://play.trucebearer.app/account"),
+      ("play.example.org", "https://play.example.org/account"),
+      ("http://localhost:3000", "http://localhost:3000/account"),
+      ("play.example.org:8443", "https://play.example.org:8443/account"),
+    ]
+    for (input, accountURL) in expected {
+      let address = try ServerAddress(userInput: input)
+      #expect(address.accountURL.absoluteString == accountURL)
+    }
+  }
+
   @Test func httpOriginKeepsItsSchemeInDisplayText() throws {
     let address = try ServerAddress(userInput: "http://localhost:3000")
     #expect(address.displayText == "http://localhost:3000")

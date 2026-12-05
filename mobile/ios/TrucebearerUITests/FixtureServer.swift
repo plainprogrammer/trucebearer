@@ -31,6 +31,12 @@ final class FixtureServer: Sendable {
     set { responder.rules = newValue }
   }
 
+  /// Whether `/account` redirects to `/sign-in` (`FixtureResponder`).
+  var signedOut: Bool {
+    get { responder.signedOut }
+    set { responder.signedOut = newValue }
+  }
+
   /// What the server has seen so far (`FixtureResponder.log`).
   var log: [String] { responder.log }
 

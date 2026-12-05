@@ -14,7 +14,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     return true
   }
 
-  /// Gives every navigation bar the web header's colors, so the bar and the header beneath it
+  /// Gives every navigation bar the web app's brand colors, so the bar and the web app's pages
   /// read as one surface (mobile/README.md, "Icon and colors").
   private func styleNavigationBars() {
     let text = UIColor(named: "BarText")!

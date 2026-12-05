@@ -12,6 +12,7 @@ The plan for the Android shell, which is not built yet. The work is Issue #214, 
 - **Minimum version.** The web app turns away browsers older than its modern-browser floor. On Android the web view is the system's WebView, which updates through the Play Store apart from the Android version, so the minimum Android version will be the library's own minimum, and the manual check will confirm that the emulator's WebView is new enough.
 - **The icon.** Rendered from the three adaptive-icon masters in `assets/brand/masters/` (`android-adaptive-background.svg`, `android-adaptive-foreground.svg` and `android-adaptive-monochrome.svg`). The rendered copies stay under CC BY-SA 4.0, and the root `NOTICE` will list them in a `repo` pull request of their own.
 - **The bar.** The same colors as the iOS bar, Ice behind Iron text, so the bar uses the web app's brand colors (`mobile/README.md`, "Icon and colors"). The app will be light only, as the web app is.
+- **The Account button.** The same button as on iOS: a trailing top-bar action on the start page and every page that pushes, opening `/account`, with no button on a sheet (`navigation.md`, "The Account button").
 
 ## What it shares with the iOS shell
 

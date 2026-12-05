@@ -22,8 +22,10 @@ enum RulesAnswer: Sendable {
 ///
 /// `GET /` is the start page, titled with the start title. `/page` and `/games/new` are the
 /// pages it links to, `/turbo.js` is the Turbo build every page loads, and `/up` answers with
-/// `healthStatus` and no body. `/native/path-configuration/v1.json` answers as `rules` says.
-/// Anything else is a 404.
+/// `healthStatus` and no body. `/account` is the Account page, and `/sign-in` the Sign in page;
+/// while `signedOut` is true, `/account` answers `303 See Other` to `/sign-in` instead, as the
+/// web app does for a visitor who has not signed in. `/native/path-configuration/v1.json` answers
+/// as `rules` says. Anything else is a 404.
 ///
 /// It keeps a log of every connection and request, so a test whose first page never appears
 /// can say whether the app reached the server at all.
@@ -39,6 +41,12 @@ final class FixtureResponder: Sendable {
     set { rulesAnswer.withLock { $0 = newValue } }
   }
 
+  /// Whether `/account` redirects to `/sign-in` instead of answering with the Account page.
+  var signedOut: Bool {
+    get { signedOutFlag.withLock { $0 } }
+    set { signedOutFlag.withLock { $0 = newValue } }
+  }
+
   /// One line per event, each stamped with the seconds since the responder was made.
   var log: [String] { events.withLock { $0 } }
 
@@ -48,6 +56,7 @@ final class FixtureResponder: Sendable {
   /// Connections whose request was accepted and never answered. A connection stays alive only
   /// while something refers to it, so a stalled one is kept here until `cancelStalled()`.
   private let stalled = OSAllocatedUnfairLock<[NWConnection]>(initialState: [])
+  private let signedOutFlag = OSAllocatedUnfairLock(initialState: false)
   private let events = OSAllocatedUnfairLock<[String]>(initialState: [])
   private let started = Date()
   private let routes: [String: Route]
@@ -66,6 +75,8 @@ final class FixtureResponder: Sendable {
       "/": Route(type: html, body: Data(index.utf8)),
       "/page": Route(type: html, body: Data(try Self.fixture("page.html").utf8)),
       "/games/new": Route(type: html, body: Data(try Self.fixture("games-new.html").utf8)),
+      "/account": Route(type: html, body: Data(try Self.fixture("account.html").utf8)),
+      "/sign-in": Route(type: html, body: Data(try Self.fixture("sign-in.html").utf8)),
       "/turbo.js": Route(
         type: "text/javascript; charset=utf-8", body: Data(try Self.fixture("turbo.js").utf8)),
     ]
@@ -130,6 +141,8 @@ final class FixtureResponder: Sendable {
       response = Self.response(status: healthStatus)
     } else if path == Self.rulesPath {
       response = rulesResponse()
+    } else if path == "/account" && signedOut {
+      response = Self.response(status: 303, location: "/sign-in")
     } else if let route = routes[path] {
       response = Self.response(status: 200, type: route.type, body: route.body)
     } else {
@@ -174,11 +187,13 @@ final class FixtureResponder: Sendable {
   }
 
   private static func response(
-    status: Int, type: String = "text/plain; charset=utf-8", body: Data = Data()
+    status: Int, type: String = "text/plain; charset=utf-8", body: Data = Data(),
+    location: String? = nil
   ) -> Data {
     let head =
       "HTTP/1.1 \(status) \(reason(status))\r\n"
       + "Content-Type: \(type)\r\n"
+      + (location.map { "Location: \($0)\r\n" } ?? "")
       + "Content-Length: \(body.count)\r\n"
       + "Cache-Control: no-store\r\n"
       + "Connection: close\r\n\r\n"
@@ -188,6 +203,7 @@ final class FixtureResponder: Sendable {
   private static func reason(_ status: Int) -> String {
     switch status {
     case 200: "OK"
+    case 303: "See Other"
     case 400: "Bad Request"
     case 404: "Not Found"
     case 405: "Method Not Allowed"

@@ -24,7 +24,8 @@ struct ServerChecker: ServerChecking {
     return URLSession(configuration: configuration)
   }()
 
-  private let session: URLSession
+  /// Internal so a test can read the settings the default session carries.
+  let session: URLSession
 
   init(session: URLSession = Self.checkingSession) {
     self.session = session
