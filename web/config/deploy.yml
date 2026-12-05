@@ -152,7 +152,7 @@ builder:
 # Not using Cloudflare? Delete this block and TUNNEL_TOKEN in .kamal/secrets, and point your own proxy at port 80 on the VM.
 accessories:
   cloudflared:
-    image: cloudflare/cloudflared:2026.11.2
+    image: cloudflare/cloudflared:2026.12.0
     roles:
       - web
     cmd: tunnel --no-autoupdate run
