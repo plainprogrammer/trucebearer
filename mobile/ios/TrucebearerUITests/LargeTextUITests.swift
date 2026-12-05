@@ -68,23 +68,19 @@ final class LargeTextUITests: XCTestCase {
   }
 
   /// Whether the element lies inside the window, inside the scroll view when one is given, and
-  /// clear of the keyboard when one is up.
+  /// clear of the keyboard when one is up. The caller reads `window` once, because it does not
+  /// change between drags and each read of a frame is a round trip to the app.
   @MainActor
   private func isInView(
-    _ element: XCUIElement, in app: XCUIApplication, within scroll: XCUIElement? = nil
+    _ element: XCUIElement, in app: XCUIApplication, window: CGRect,
+    within scroll: XCUIElement? = nil
   ) -> Bool {
-    guard element.exists, app.windows.firstMatch.frame.contains(element.frame) else { return false }
-    if let scroll, !scroll.frame.contains(element.frame) { return false }
+    guard element.exists else { return false }
+    let frame = element.frame
+    guard window.contains(frame) else { return false }
+    if let scroll, !scroll.frame.contains(frame) { return false }
     let keyboard = app.keyboards.firstMatch
-    return !(keyboard.exists && element.frame.intersects(keyboard.frame))
-  }
-
-  /// Whether a tap on the element would land on it: it is hittable and in view.
-  @MainActor
-  private func isTappable(
-    _ element: XCUIElement, in app: XCUIApplication, within scroll: XCUIElement? = nil
-  ) -> Bool {
-    element.exists && element.isHittable && isInView(element, in: app, within: scroll)
+    return !(keyboard.exists && frame.intersects(keyboard.frame))
   }
 
   /// Drags the content up (to scroll down) or down. The drag starts in the left margin, where
@@ -127,46 +123,55 @@ final class LargeTextUITests: XCTestCase {
     restingOffset: CGFloat? = nil
   ) {
     let first = anchor ?? scroll.staticTexts.firstMatch
+    let area = scroll.frame
+    var current = first.frame
     guard let restingOffset else {
       for _ in 0..<8 {
-        let before = first.frame
         drag(scroll, in: app, from: 0.2, to: 0.8)
-        if first.frame == before { return }
+        let after = first.frame
+        if after == current { return }
+        current = after
       }
       return
     }
     for _ in 0..<12 {
-      let before = first.frame
-      let scrolled = restingOffset - (before.minY - scroll.frame.minY)
+      let scrolled = restingOffset - (current.minY - area.minY)
       if scrolled <= 4 { return }
-      let height = scroll.frame.height
-      drag(scroll, in: app, from: 0.2, to: 0.2 + min(scrolled, height * 0.5) / height)
-      if first.frame == before { return }
+      drag(scroll, in: app, from: 0.2, to: 0.2 + min(scrolled, area.height * 0.5) / area.height)
+      let after = first.frame
+      if after == current { return }
+      current = after
     }
   }
 
-  /// Scrolls from the top until the element is in view, and tappable unless `hittable` is false,
-  /// so an element above the viewport after a rotation is found as well as one below it.
+  /// Brings the element into view, and tappable unless `hittable` is false. An element that is
+  /// not yet there is looked for from the top, so one above the viewport after a rotation is
+  /// found as well as one below it; `fromTop: false` drags further down from where the content
+  /// is, for the next control below one that was just reached.
   @MainActor
   private func scrollIntoView(
     _ element: XCUIElement, in scroll: XCUIElement, of app: XCUIApplication,
     anchor: XCUIElement? = nil, restingOffset: CGFloat? = nil, hittable: Bool = true,
-    file: StaticString = #filePath, line: UInt = #line
+    fromTop: Bool = true, file: StaticString = #filePath, line: UInt = #line
   ) {
+    let window = app.windows.firstMatch.frame
     func arrived() -> Bool {
-      hittable
-        ? isTappable(element, in: app, within: scroll)
-        : isInView(element, in: app, within: scroll)
+      guard isInView(element, in: app, window: window, within: scroll) else { return false }
+      return !hittable || element.isHittable
     }
-    scrollToTop(scroll, in: app, anchor: anchor, restingOffset: restingOffset)
-    // Stops once a drag moves nothing, so no drag is made at the end of the content, where a sheet
-    // would take it as a pull to dismiss.
-    let probe = anchor ?? scroll.staticTexts.firstMatch
-    func position() -> [CGRect] { [probe.frame, element.exists ? element.frame : .zero] }
-    for _ in 0..<8 where !arrived() {
-      let before = position()
-      dragUp(scroll, in: app)
-      if position() == before { break }
+    if !arrived() {
+      if fromTop { scrollToTop(scroll, in: app, anchor: anchor, restingOffset: restingOffset) }
+      // Stops once a drag moves nothing, so no drag is made at the end of the content, where a
+      // sheet would take it as a pull to dismiss.
+      let probe = anchor ?? scroll.staticTexts.firstMatch
+      func position() -> [CGRect] { [probe.frame, element.exists ? element.frame : .zero] }
+      var last = position()
+      for _ in 0..<8 where !arrived() {
+        dragUp(scroll, in: app)
+        let now = position()
+        if now == last { break }
+        last = now
+      }
     }
     let keyboard = app.keyboards.firstMatch
     XCTAssertTrue(
@@ -174,7 +179,7 @@ final class LargeTextUITests: XCTestCase {
       """
       \(element) cannot be scrolled into view: element \(element.exists ? "\(element.frame)" : "missing"), \
       hittable \(element.exists && element.isHittable), scroll \(scroll.frame), \
-      keyboard \(keyboard.exists ? "\(keyboard.frame)" : "none"), window \(app.windows.firstMatch.frame)
+      keyboard \(keyboard.exists ? "\(keyboard.frame)" : "none"), window \(window)
       """,
       file: file, line: line)
   }
@@ -224,6 +229,8 @@ final class LargeTextUITests: XCTestCase {
     add(screenshot)
   }
 
+  /// Portrait, landscape and back: the message is clear of the bar and the buttons can be reached
+  /// in each, and after the return the buttons still can.
   @MainActor
   func testTheCantReachScreenIsUsableAtTheLargestTextSize() throws {
     let origin = try unreachableOrigin()
@@ -234,35 +241,9 @@ final class LargeTextUITests: XCTestCase {
 
     rotate(to: .landscapeLeft, in: app)
     checkTheCantReachScreen(in: app, origin: origin, named: "landscape")
-  }
-
-  @MainActor
-  func testTheCantReachScreenStaysUsableAfterRotatingBack() throws {
-    let origin = try unreachableOrigin()
-    let app = launchLargeText(origin: origin)
-    waitForFirstScreen(app.staticTexts["Can't reach \(origin)."], in: app, server: nil)
-    checkTheButtons(in: app)
-
-    rotate(to: .landscapeLeft, in: app)
-    checkTheButtons(in: app)
 
     rotate(to: .portrait, in: app)
     checkTheButtons(in: app)
-  }
-
-  @MainActor
-  func testTheServerScreenShowsTheSoftwareKeyboard() throws {
-    let server = try FixtureServer()
-    addTeardownBlock { server.stop() }
-    let app = XCUIApplication()
-    app.launchArguments = ["-ServerOrigin", server.origin]
-    app.launch()
-
-    waitForFirstScreen(app.navigationBars["Fixture start"], in: app, server: server)
-    app.buttons["server-button"].tap()
-    XCTAssertTrue(app.textFields["server-field"].waitForExistence(timeout: 5))
-
-    requireKeyboard(app)
   }
 
   /// Opens the Server screen the way the shared helper does, and checks the keyboard is up.
@@ -291,56 +272,53 @@ final class LargeTextUITests: XCTestCase {
     add(screenshot)
   }
 
-  /// The field, "Use the default" and Save can each be scrolled into view, and the keyboard is
-  /// still up after each scroll.
+  /// The field, "Use the default" and Save are each scrolled into view in turn, the next one by
+  /// dragging further down rather than returning to the top, and the keyboard is still up after
+  /// each. Then the way back up to the field is scrolled once.
   @MainActor
   private func checkTheServerControls(
     in app: XCUIApplication, scroll: XCUIElement, field: XCUIElement, offset: CGFloat,
     named name: String
   ) {
+    scrollToTop(scroll, in: app, anchor: field, restingOffset: offset)
+    let keyboard = app.keyboards.firstMatch
     let controls = [field, app.buttons["server-use-default"], app.buttons["server-save"]]
     for control in controls {
-      scrollIntoView(control, in: scroll, of: app, anchor: field, restingOffset: offset)
+      scrollIntoView(
+        control, in: scroll, of: app, anchor: field, restingOffset: offset, fromTop: false)
       XCTAssertTrue(
-        app.keyboards.firstMatch.exists,
-        "The keyboard went away while scrolling to \(control) in \(name).")
-      attachScreenshot(of: app, named: "Server, \(name), keyboard up, \(control.identifier)")
+        keyboard.exists, "The keyboard went away while scrolling to \(control) in \(name).")
     }
+    attachScreenshot(of: app, named: "Server, \(name), keyboard up, Save in view")
     // Back from the bottom: the way up has to work as well as the way down.
     scrollIntoView(field, in: scroll, of: app, anchor: field, restingOffset: offset)
   }
 
-  /// Saves an address with a path, which the screen turns away, and checks that its message can
-  /// be scrolled into view. Saving disables the field, which puts the keyboard away.
+  /// Saves an address with a path, which the screen turns away, and returns the message that
+  /// says so. Saving disables the field, which puts the keyboard away.
   @MainActor
-  private func checkTheMessage(
-    in app: XCUIApplication, scroll: XCUIElement, field: XCUIElement, offset: CGFloat,
-    named name: String
-  ) {
-    scrollIntoView(field, in: scroll, of: app, anchor: field, restingOffset: offset)
+  private func saveAnAddressWithAPath(
+    in app: XCUIApplication, scroll: XCUIElement, field: XCUIElement, offset: CGFloat
+  ) -> XCUIElement {
     replaceText(in: field, with: "play.example.org/games")
     requireKeyboard(app)
+    let save = app.buttons["server-save"]
     scrollIntoView(
-      app.buttons["server-save"], in: scroll, of: app, anchor: field,
-      restingOffset: offset)
-    app.buttons["server-save"].tap()
+      save, in: scroll, of: app, anchor: field, restingOffset: offset, fromTop: false)
+    save.tap()
 
     let message = app.staticTexts["server-message"]
     XCTAssertTrue(message.waitForExistence(timeout: 10))
     XCTAssertEqual(message.label, "Enter only the host name, with nothing after it.")
-    let deadline = Date().addingTimeInterval(5)
-    while app.keyboards.firstMatch.exists && Date() < deadline {
-      Thread.sleep(forTimeInterval: 0.2)
-    }
-
-    scrollIntoView(
-      message, in: scroll, of: app, anchor: field, restingOffset: offset, hittable: false
-    )
-    attachScreenshot(of: app, named: "Server, \(name), message")
+    _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 5)
+    return message
   }
 
+  /// One launch and one Server screen: the controls can be reached with the keyboard up in
+  /// portrait and in landscape, and the message of a refused address can be reached in landscape
+  /// and, still shown, back in portrait.
   @MainActor
-  func testTheServerScreenIsUsableAtTheLargestTextSizeWithTheKeyboardUp() throws {
+  func testTheServerScreenIsUsableAtTheLargestTextSize() throws {
     let server = try startServer()
     let app = launchLargeText(origin: server.origin)
     let field = openServerScreenWithKeyboard(app, from: server)
@@ -354,20 +332,15 @@ final class LargeTextUITests: XCTestCase {
     requireKeyboard(app)
     checkTheServerControls(
       in: app, scroll: scroll, field: field, offset: offset, named: "landscape")
-  }
 
-  @MainActor
-  func testTheServerScreenShowsItsMessageAtTheLargestTextSize() throws {
-    let server = try startServer()
-    let app = launchLargeText(origin: server.origin)
-    let field = openServerScreenWithKeyboard(app, from: server)
-    let scroll = app.scrollViews["server-scroll"]
-    XCTAssertTrue(scroll.waitForExistence(timeout: 5))
-    let offset = restingOffset(of: field, in: scroll)
+    let message = saveAnAddressWithAPath(in: app, scroll: scroll, field: field, offset: offset)
+    scrollIntoView(
+      message, in: scroll, of: app, anchor: field, restingOffset: offset, hittable: false)
+    attachScreenshot(of: app, named: "Server, landscape, message")
 
-    checkTheMessage(in: app, scroll: scroll, field: field, offset: offset, named: "portrait")
-
-    rotate(to: .landscapeLeft, in: app)
-    checkTheMessage(in: app, scroll: scroll, field: field, offset: offset, named: "landscape")
+    rotate(to: .portrait, in: app)
+    scrollIntoView(
+      message, in: scroll, of: app, anchor: field, restingOffset: offset, hittable: false)
+    attachScreenshot(of: app, named: "Server, portrait, message")
   }
 }
