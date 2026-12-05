@@ -9,11 +9,15 @@ Until the first release the list below is everything the app does, written as th
 
 ### Added
 
-- Native app association (#242). `TRUCEBEARER_IOS_APP_ID` names the one iOS app an instance vouches for; set, the instance serves Apple's association file at `/.well-known/apple-app-site-association` with no session, and unset that address is a 404. A native iOS shell is offered passkeys only on an instance that names its app; any other shell sees one sentence saying passkeys work in the browser on this server, and a new account made in it lands on the home page. Browsers see no change. Documented in `web/README.md`, "Signing in", and `docs/behavior/native-shells.md`.
-
 ### Changed
 
 ### Fixed
+
+## 0.3.0 (2026-12-05)
+
+### Added
+
+- Native app association (#242). `TRUCEBEARER_IOS_APP_ID` names the one iOS app an instance vouches for; set, the instance serves Apple's association file at `/.well-known/apple-app-site-association` with no session, and unset that address is a 404. A native iOS shell is offered passkeys only on an instance that names its app; any other shell sees one sentence saying passkeys work in the browser on this server, and a new account made in it lands on the home page. Browsers see no change. Documented in `web/README.md`, "Signing in", and `docs/behavior/native-shells.md`.
 
 ## 0.2.3 (2026-12-05)
 
