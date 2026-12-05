@@ -1,6 +1,6 @@
 # Repository layout
 
-How this repository is organized, and how work moves between the adjudicator gem, the Rails app and the native shells. Written 24 November 2026, updated 2 December 2026 (the guide, the native shells and the home page).
+How this repository is organized, and how work moves between the adjudicator gem, the Rails app and the native shells. Written 24 November 2026, updated 4 December 2026 (the guide, the native shells, the home page and the private `deploy/` folder).
 
 ## Intent
 
@@ -46,6 +46,7 @@ trucebearer/
 ├── TRADEMARKS.md        how the name and logo may be used
 ├── assets/              original artwork: icons, brand package (logo, wordmark, app icons) (CC BY-SA 4.0)
 ├── docs/                decisions more than one side relies on (CC BY-SA 4.0)
+├── deploy/              a self-hoster's own deployment files: ignored, never tracked here (docs/self-hosting.md)
 ├── .github/
 │   ├── ISSUE_TEMPLATE/  adjudicator request, interface change, web request
 │   ├── pull_request_template.md
