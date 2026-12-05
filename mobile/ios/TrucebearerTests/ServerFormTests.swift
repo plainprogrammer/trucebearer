@@ -28,22 +28,19 @@ final class FakeChecker: ServerChecking, @unchecked Sendable {
 /// Pins Save and its messages (mobile/docs/server.md, "The Server screen").
 @MainActor
 struct ServerFormTests {
-  private let suite = "ServerFormTests-\(UUID().uuidString)"
-  private let defaults: UserDefaults
+  private let defaults = InMemoryDefaults()
   private let store: ServerStore
   private let previous = ServerAddress(stored: "https://old.example.org")!
 
   init() {
-    defaults = UserDefaults(suiteName: suite)!
-    defaults.removePersistentDomain(forName: suite)
     store = ServerStore(defaults: defaults)
     store.save(previous)
   }
 
-  /// What the suite holds on disk. Read from the persistent domain because other suites change
-  /// the process's argument domain, which would shadow the key in `string(forKey:)`.
+  /// What the defaults hold. The in-memory defaults never see the argument domain, so this is
+  /// what the form saved.
   private var savedOrigin: String? {
-    defaults.persistentDomain(forName: suite)?[ServerStore.key] as? String
+    defaults.string(forKey: ServerStore.key)
   }
 
   @Test func theTextsComeFromTheCurrentAndTheDefaultServer() {
