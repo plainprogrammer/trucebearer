@@ -73,7 +73,8 @@ final class ShellCoordinator: @preconcurrency NavigatorDelegate {
           onAccount: { [weak self] in self?.showAccount() },
           onServer: { [weak self] in self?.showServerScreen() }))
     }
-    // A sheet has its own bar and no Back button to leave room for, so it gets no Account button.
+    // A sheet gets no Account button: Account would open inside the sheet and leave the person
+    // in a modal flow (mobile/docs/navigation.md, "The Account button").
     if proposal.context == .modal { return .accept }
     return .acceptCustom(
       ShellPageViewController(url: proposal.url) { [weak self] in self?.showAccount() })
