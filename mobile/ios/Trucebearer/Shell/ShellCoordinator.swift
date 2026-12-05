@@ -59,10 +59,24 @@ final class ShellCoordinator: @preconcurrency NavigatorDelegate {
     root.dismiss(animated: true) { [weak self] in self?.switchServer(to: address) }
   }
 
+  /// Opens the server's account page, which the web app resolves to Account or Sign in
+  /// (mobile/docs/navigation.md, "The Account button").
+  func showAccount() {
+    navigator?.route(store.current.accountURL)
+  }
+
   func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
-    guard proposal.url == store.current.startURL else { return .accept }
+    if proposal.url == store.current.startURL {
+      return .acceptCustom(
+        StartPageViewController(
+          url: proposal.url,
+          onAccount: { [weak self] in self?.showAccount() },
+          onServer: { [weak self] in self?.showServerScreen() }))
+    }
+    // A sheet has its own bar and no Back button to leave room for, so it gets no Account button.
+    if proposal.context == .modal { return .accept }
     return .acceptCustom(
-      StartPageViewController(url: proposal.url) { [weak self] in self?.showServerScreen() })
+      ShellPageViewController(url: proposal.url) { [weak self] in self?.showAccount() })
   }
 
   /// A page that failed with no usable HTTP answer gets the connection error screen, which
