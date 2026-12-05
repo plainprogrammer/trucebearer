@@ -7,9 +7,21 @@ import UIKit
 
 @testable import Trucebearer
 
-/// Pins the layout of the screen shown when the server cannot be reached (mobile/docs/server.md,
-/// "Large text and screen readers").
+/// Records the notifications a screen posts in place of VoiceOver's.
 @MainActor
+final class AnnouncementSpy {
+  private(set) var calls: [(notification: UIAccessibility.Notification, argument: Any?)] = []
+
+  func record(_ notification: UIAccessibility.Notification, _ argument: Any?) {
+    calls.append((notification, argument))
+  }
+}
+
+/// Pins the layout and the announcement of the screen shown when the server cannot be reached
+/// (mobile/docs/server.md, "Large text and screen readers"). Serialized because the tests that
+/// wait for a transition would otherwise let other tests use the same scene in between.
+@MainActor
+@Suite(.serialized)
 struct ConnectionErrorViewTests {
   private let longAddress = "http://[2001:db8:85a3::8a2e:370:7334]:3000"
 
@@ -17,7 +29,8 @@ struct ConnectionErrorViewTests {
   /// hosting view controller's safe-area insets are asymmetric, so a layout that centers on the
   /// frame instead of the safe area fails.
   private func host(
-    size: CGSize, safeArea: UIEdgeInsets, category: UIContentSizeCategory, displayText: String
+    size: CGSize, safeArea: UIEdgeInsets, category: UIContentSizeCategory, displayText: String,
+    announce: @escaping ConnectionErrorView.Announce = { _, _ in }
   ) throws -> (UIWindow, UIViewController, ConnectionErrorView) {
     let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
     let window = UIWindow(frame: CGRect(origin: .zero, size: size))
@@ -28,8 +41,8 @@ struct ConnectionErrorViewTests {
     window.rootViewController = page
     window.isHidden = false
     let screen = ConnectionErrorView(
-      displayText: displayText, onTryAgain: {}, onChangeServer: {})
-    screen.cover(page.view)
+      displayText: displayText, onTryAgain: {}, onChangeServer: {}, announce: announce)
+    screen.cover(page)
     window.layoutIfNeeded()
     return (window, page, screen)
   }
@@ -74,5 +87,139 @@ struct ConnectionErrorViewTests {
     #expect(message.minX >= safe.minX)
     #expect(message.maxX <= safe.maxX)
     #expect(screen.scrollView.contentSize.width == screen.scrollView.bounds.width)
+  }
+
+  // MARK: Announcement
+
+  private func scene() throws -> UIWindowScene {
+    try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+  }
+
+  /// One turn of the main run loop, so UIKit can finish what it queued.
+  private func turn() async {
+    await withCheckedContinuation { continuation in
+      DispatchQueue.main.async { continuation.resume() }
+    }
+  }
+
+  /// Waits, a turn at a time, until the condition holds or five seconds pass.
+  private func wait(until condition: () -> Bool) async {
+    let deadline = Date().addingTimeInterval(5)
+    while !condition() && Date() < deadline {
+      try? await Task.sleep(for: .milliseconds(20))
+    }
+  }
+
+  private func screen(
+    _ spy: AnnouncementSpy, displayText: String = "play.example.org"
+  ) -> ConnectionErrorView {
+    ConnectionErrorView(
+      displayText: displayText, onTryAgain: {}, onChangeServer: {},
+      announce: { spy.record($0, $1) })
+  }
+
+  /// A window whose root is a navigation controller showing a page, and a second page not yet
+  /// pushed.
+  private func navigation() async throws -> (UIWindow, UINavigationController, UIViewController) {
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 375, height: 667))
+    window.windowScene = try scene()
+    let navigation = UINavigationController(rootViewController: UIViewController())
+    window.rootViewController = navigation
+    window.isHidden = false
+    await turn()
+    return (window, navigation, UIViewController())
+  }
+
+  @Test func aSettledPageGetsOneScreenChangedWithTheMessage() throws {
+    let spy = AnnouncementSpy()
+    let (window, _, screen) = try host(
+      size: CGSize(width: 375, height: 667), safeArea: .zero, category: .large,
+      displayText: "play.example.org", announce: { spy.record($0, $1) })
+    defer { window.isHidden = true }
+
+    #expect(screen.message.text == "Can't reach play.example.org.")
+    #expect(spy.calls.count == 1)
+    #expect(spy.calls.first?.notification == .screenChanged)
+    #expect(spy.calls.first?.argument as AnyObject? === screen.message)
+  }
+
+  @Test func aScreenReplacingAnotherAnnouncesAgain() throws {
+    let spy = AnnouncementSpy()
+    let (window, page, first) = try host(
+      size: CGSize(width: 375, height: 667), safeArea: .zero, category: .large,
+      displayText: "play.example.org", announce: { spy.record($0, $1) })
+    defer { window.isHidden = true }
+
+    let second = screen(spy)
+    second.cover(page)
+
+    #expect(spy.calls.count == 2)
+    #expect(spy.calls.last?.argument as AnyObject? === second.message)
+    #expect(!page.view.subviews.contains(first))
+  }
+
+  @Test func thePageContentIsHiddenFromVoiceOver() {
+    // This checks the flag only. What VoiceOver does with it is a manual check.
+    #expect(screen(AnnouncementSpy()).accessibilityViewIsModal)
+  }
+
+  @Test func aPageNotYetInAWindowAnnouncesWhenItGetsOne() throws {
+    let spy = AnnouncementSpy()
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 375, height: 667))
+    window.windowScene = try scene()
+    defer { window.isHidden = true }
+    let page = UIViewController()
+    page.loadViewIfNeeded()
+    screen(spy).cover(page)
+    #expect(spy.calls.isEmpty)
+
+    window.rootViewController = page
+    window.isHidden = false
+
+    #expect(spy.calls.count == 1)
+  }
+
+  @Test func aPageMidPushAnnouncesAfterTheTransition() async throws {
+    let spy = AnnouncementSpy()
+    let (window, navigation, page) = try await navigation()
+    defer { window.isHidden = true }
+
+    navigation.pushViewController(page, animated: true)
+    try #require(page.transitionCoordinator != nil)
+    screen(spy).cover(page)
+    #expect(spy.calls.isEmpty)
+
+    await wait { !spy.calls.isEmpty }
+    #expect(spy.calls.count == 1)
+  }
+
+  @Test func aScreenRemovedBeforeItsPostIsDueAnnouncesNothing() async throws {
+    let spy = AnnouncementSpy()
+    let (window, navigation, page) = try await navigation()
+    defer { window.isHidden = true }
+
+    navigation.pushViewController(page, animated: true)
+    try #require(page.transitionCoordinator != nil)
+    let covering = screen(spy)
+    covering.cover(page)
+    covering.removeFromSuperview()
+
+    await wait { page.transitionCoordinator == nil }
+    await turn()
+    #expect(spy.calls.isEmpty)
+  }
+
+  @Test func aScreenThatLeavesAndReentersTheWindowAnnouncesOnce() throws {
+    let spy = AnnouncementSpy()
+    let (window, page, _) = try host(
+      size: CGSize(width: 375, height: 667), safeArea: .zero, category: .large,
+      displayText: "play.example.org", announce: { spy.record($0, $1) })
+    defer { window.isHidden = true }
+    #expect(spy.calls.count == 1)
+
+    window.rootViewController = UIViewController()
+    window.rootViewController = page
+
+    #expect(spy.calls.count == 1)
   }
 }

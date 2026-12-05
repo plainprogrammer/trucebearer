@@ -8,7 +8,15 @@ import UIKit
 /// try again or to choose another server. The screen scrolls when its content is taller than the
 /// screen, as at the largest text sizes (mobile/docs/server.md, "Large text and screen readers").
 final class ConnectionErrorView: UIView {
+  /// Posts an accessibility notification. It is a parameter so that a test can check the
+  /// notification without VoiceOver; the default posts it to the system.
+  typealias Announce = @MainActor (UIAccessibility.Notification, Any?) -> Void
+
   private let onTryAgain: () -> Void
+  private let announce: Announce
+  /// Weak, so the screen never keeps its page alive.
+  private weak var page: UIViewController?
+  private var hasAnnounced = false
 
   let scrollView = UIScrollView()
   let stack = UIStackView()
@@ -16,11 +24,16 @@ final class ConnectionErrorView: UIView {
 
   init(
     displayText: String, onTryAgain: @escaping () -> Void,
-    onChangeServer: @escaping () -> Void
+    onChangeServer: @escaping () -> Void,
+    announce: @escaping Announce = { UIAccessibility.post(notification: $0, argument: $1) }
   ) {
     self.onTryAgain = onTryAgain
+    self.announce = announce
     super.init(frame: .zero)
     backgroundColor = .systemBackground
+    // VoiceOver skips the page's content, a sibling of this screen, while it is up
+    // (mobile/docs/server.md, "Large text and screen readers").
+    accessibilityViewIsModal = true
 
     message.text = "Can't reach \(displayText)."
     message.font = .preferredFont(forTextStyle: .title3)
@@ -56,8 +69,8 @@ final class ConnectionErrorView: UIView {
     container.addSubview(stack)
 
     let content = scrollView.contentLayoutGuide
-    let frame = scrollView.frameLayoutGuide
-    let matchHeight = container.heightAnchor.constraint(equalTo: frame.heightAnchor)
+    let visible = scrollView.frameLayoutGuide
+    let matchHeight = container.heightAnchor.constraint(equalTo: visible.heightAnchor)
     matchHeight.priority = .defaultLow
     NSLayoutConstraint.activate([
       scrollView.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor),
@@ -69,8 +82,8 @@ final class ConnectionErrorView: UIView {
       container.trailingAnchor.constraint(equalTo: content.trailingAnchor),
       container.topAnchor.constraint(equalTo: content.topAnchor),
       container.bottomAnchor.constraint(equalTo: content.bottomAnchor),
-      container.widthAnchor.constraint(equalTo: frame.widthAnchor),
-      container.heightAnchor.constraint(greaterThanOrEqualTo: frame.heightAnchor),
+      container.widthAnchor.constraint(equalTo: visible.widthAnchor),
+      container.heightAnchor.constraint(greaterThanOrEqualTo: visible.heightAnchor),
       matchHeight,
 
       // Centered when it fits; when it does not, the top limit wins and the stack starts at the
@@ -88,8 +101,10 @@ final class ConnectionErrorView: UIView {
     fatalError("ConnectionErrorView is built in code, never from a storyboard")
   }
 
-  /// Fills the view, the way the library adds its own error view, replacing any earlier one.
-  func cover(_ view: UIView) {
+  /// Fills the page's view, the way the library adds its own error view, replacing any earlier
+  /// one, and tells VoiceOver the screen has replaced the page.
+  func cover(_ page: UIViewController) {
+    let view: UIView = page.view
     Self.remove(from: view)
     view.addSubview(self)
     translatesAutoresizingMaskIntoConstraints = false
@@ -99,6 +114,36 @@ final class ConnectionErrorView: UIView {
       topAnchor.constraint(equalTo: view.topAnchor),
       bottomAnchor.constraint(equalTo: view.bottomAnchor),
     ])
+    self.page = page
+    settleThenAnnounce()
+  }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    if window != nil && !hasAnnounced { settleThenAnnounce() }
+  }
+
+  /// The system posts its own screen change when a transition ends, which would move VoiceOver off
+  /// the message, so a page that is still transitioning is announced after the transition, never
+  /// after a fixed delay.
+  private func settleThenAnnounce() {
+    guard let coordinator = page?.transitionCoordinator else {
+      postIfStillShown()
+      return
+    }
+    let queued = coordinator.animate(alongsideTransition: nil) { [weak self] _ in
+      MainActor.assumeIsolated { self?.postIfStillShown() }
+    }
+    // The completion may never run, as when the transition has already finished.
+    if !queued { postIfStillShown() }
+  }
+
+  /// Announces once. A screen that was removed or replaced says nothing, and one that is not in a
+  /// window yet stays pending until `didMoveToWindow`.
+  private func postIfStillShown() {
+    guard superview != nil, !hasAnnounced, window != nil else { return }
+    hasAnnounced = true
+    announce(.screenChanged, message)
   }
 
   static func remove(from view: UIView) {
