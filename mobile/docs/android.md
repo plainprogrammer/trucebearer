@@ -11,7 +11,7 @@ The plan for the Android shell, which is not built yet. The work is Issue #214, 
 - **License.** MPL-2.0, like the rest of `mobile/`. Every Kotlin file starts with the same three-line MPL-2.0 file notice the Swift files carry, written as `//` comments, and CI checks it.
 - **Minimum version.** The web app turns away browsers older than its modern-browser floor. On Android the web view is the system's WebView, which updates through the Play Store apart from the Android version, so the minimum Android version will be the library's own minimum, and the manual check will confirm that the emulator's WebView is new enough.
 - **The icon.** Rendered from the three adaptive-icon masters in `assets/brand/masters/` (`android-adaptive-background.svg`, `android-adaptive-foreground.svg` and `android-adaptive-monochrome.svg`). The rendered copies stay under CC BY-SA 4.0, and the root `NOTICE` will list them in a `repo` pull request of their own.
-- **The bar.** The same colors as the iOS bar, Ice behind Iron text, so the bar and the web header read as one surface (`mobile/README.md`, "Icon and colors"). The app will be light only, as the web app is.
+- **The bar.** The same colors as the iOS bar, Ice behind Iron text, so the bar matches the web app's pages (`mobile/README.md`, "Icon and colors"). The app will be light only, as the web app is.
 
 ## What it shares with the iOS shell
 
