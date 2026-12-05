@@ -72,6 +72,9 @@ struct ServerAddress: Equatable {
 
   var startURL: URL { url(path: "/") }
 
+  /// The web app resolves this to Account or Sign in (mobile/docs/navigation.md, "The Account button").
+  var accountURL: URL { url(path: "/account") }
+
   var healthURL: URL { url(path: "/up") }
 
   var displayText: String {

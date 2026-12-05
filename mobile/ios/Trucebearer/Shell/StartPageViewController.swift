@@ -5,15 +5,16 @@
 import HotwireNative
 import UIKit
 
-/// The server's start page, with a "Server" bar button that leads to choosing another server.
-/// Only the start page carries the button, so it is never inside a sheet and never competes
-/// with Back; the web header's "Trucebearer" link returns to the start page from anywhere.
-final class StartPageViewController: HotwireWebViewController {
+/// The server's start page. Like every pushed page it carries the "Account" bar button
+/// (mobile/docs/navigation.md, "The Account button"), and it is the only page that also carries
+/// a "Server" button, on the leading side, that leads to choosing another server. Having no
+/// Back button, it has the room, and the server is chosen from here and nowhere else.
+final class StartPageViewController: ShellPageViewController {
   private let onServer: () -> Void
 
-  init(url: URL, onServer: @escaping () -> Void) {
+  init(url: URL, onAccount: @escaping () -> Void, onServer: @escaping () -> Void) {
     self.onServer = onServer
-    super.init(url: url)
+    super.init(url: url, onAccount: onAccount)
   }
 
   @available(*, unavailable)
