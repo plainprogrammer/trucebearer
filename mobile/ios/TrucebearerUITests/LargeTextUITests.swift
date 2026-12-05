@@ -67,59 +67,115 @@ final class LargeTextUITests: XCTestCase {
       file: file, line: line)
   }
 
-  /// Whether a tap on the element would land on it: it is hittable, lies inside the window, and
-  /// is not under the keyboard when one is up.
+  /// Whether the element lies inside the window, inside the scroll view when one is given, and
+  /// clear of the keyboard when one is up.
   @MainActor
-  private func isTappable(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
-    guard element.exists, element.isHittable,
-      app.windows.firstMatch.frame.contains(element.frame)
-    else { return false }
+  private func isInView(
+    _ element: XCUIElement, in app: XCUIApplication, within scroll: XCUIElement? = nil
+  ) -> Bool {
+    guard element.exists, app.windows.firstMatch.frame.contains(element.frame) else { return false }
+    if let scroll, !scroll.frame.contains(element.frame) { return false }
     let keyboard = app.keyboards.firstMatch
-    if keyboard.exists && element.frame.intersects(keyboard.frame) { return false }
-    return true
+    return !(keyboard.exists && element.frame.intersects(keyboard.frame))
+  }
+
+  /// Whether a tap on the element would land on it: it is hittable and in view.
+  @MainActor
+  private func isTappable(
+    _ element: XCUIElement, in app: XCUIApplication, within scroll: XCUIElement? = nil
+  ) -> Bool {
+    element.exists && element.isHittable && isInView(element, in: app, within: scroll)
   }
 
   /// Drags the content up (to scroll down) or down. The drag starts in the left margin, where
-  /// no control sits, stays inside the scroll area so it never starts on the keyboard, and is slow
-  /// with a hold at the end, so there is no momentum and frames are stable when read.
+  /// no control sits (at most 10 points in: in landscape on a small phone the controls begin at
+  /// 20, and a drag that starts on a field or a button does not scroll), and stays inside the scroll area, above the keyboard when one is up: a drag
+  /// that ends over the keyboard dismisses it. It is slow with a hold at the end, so there is no
+  /// momentum and frames are stable when read. `start` and `end` are fractions of that area's
+  /// height.
   @MainActor
-  private func drag(_ scroll: XCUIElement, from start: CGFloat, to end: CGFloat) {
-    scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: start))
-      .press(
-        forDuration: 0.1,
-        thenDragTo: scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: end)),
-        withVelocity: .slow, thenHoldForDuration: 0.3)
+  private func drag(
+    _ scroll: XCUIElement, in app: XCUIApplication, from start: CGFloat, to end: CGFloat
+  ) {
+    let frame = scroll.frame
+    var bottom = frame.maxY
+    let keyboard = app.keyboards.firstMatch
+    if keyboard.exists { bottom = min(bottom, keyboard.frame.minY) }
+    let x = frame.minX + min(frame.width * 0.03, 10)
+    let origin = app.coordinate(withNormalizedOffset: .zero)
+    func point(_ fraction: CGFloat) -> XCUICoordinate {
+      origin.withOffset(CGVector(dx: x, dy: frame.minY + (bottom - frame.minY) * fraction))
+    }
+    point(start).press(
+      forDuration: 0.1, thenDragTo: point(end), withVelocity: .slow, thenHoldForDuration: 0.3)
   }
 
   @MainActor
-  private func dragUp(_ scroll: XCUIElement) { drag(scroll, from: 0.8, to: 0.2) }
+  private func dragUp(_ scroll: XCUIElement, in app: XCUIApplication) {
+    drag(scroll, in: app, from: 0.8, to: 0.2)
+  }
 
+  /// Scrolls to the top. With no `restingOffset`, drags down until the anchor stops moving; the
+  /// anchor is then the first text in the scroll view. A screen shown as a sheet is dismissed by
+  /// a drag down that starts at, or runs past, the top of its content, so it gives the distance
+  /// from the top of the scroll view to the anchor when the content is at the top: each drag
+  /// then covers no more than the distance still to go, and none is made once it is at the top.
   @MainActor
-  private func dragDown(_ scroll: XCUIElement) { drag(scroll, from: 0.2, to: 0.8) }
-
-  /// Scrolls to the top: drags down until the first text in the scroll view stops moving.
-  @MainActor
-  private func scrollToTop(_ scroll: XCUIElement) {
-    let first = scroll.staticTexts.firstMatch
-    for _ in 0..<8 {
+  private func scrollToTop(
+    _ scroll: XCUIElement, in app: XCUIApplication, anchor: XCUIElement? = nil,
+    restingOffset: CGFloat? = nil
+  ) {
+    let first = anchor ?? scroll.staticTexts.firstMatch
+    guard let restingOffset else {
+      for _ in 0..<8 {
+        let before = first.frame
+        drag(scroll, in: app, from: 0.2, to: 0.8)
+        if first.frame == before { return }
+      }
+      return
+    }
+    for _ in 0..<12 {
       let before = first.frame
-      dragDown(scroll)
+      let distance = before.minY - scroll.frame.minY - restingOffset
+      if distance <= 4 { return }
+      let height = scroll.frame.height
+      drag(scroll, in: app, from: 0.2, to: 0.2 + min(distance, height * 0.5) / height)
       if first.frame == before { return }
     }
   }
 
-  /// Scrolls from the top until the element is tappable, so an element above the viewport after a
-  /// rotation is found as well as one below it.
+  /// Scrolls from the top until the element is in view, and tappable unless `hittable` is false,
+  /// so an element above the viewport after a rotation is found as well as one below it.
   @MainActor
   private func scrollIntoView(
     _ element: XCUIElement, in scroll: XCUIElement, of app: XCUIApplication,
+    anchor: XCUIElement? = nil, restingOffset: CGFloat? = nil, hittable: Bool = true,
     file: StaticString = #filePath, line: UInt = #line
   ) {
-    scrollToTop(scroll)
-    for _ in 0..<8 where !isTappable(element, in: app) { dragUp(scroll) }
+    func arrived() -> Bool {
+      hittable
+        ? isTappable(element, in: app, within: scroll)
+        : isInView(element, in: app, within: scroll)
+    }
+    scrollToTop(scroll, in: app, anchor: anchor, restingOffset: restingOffset)
+    // Stops once a drag moves nothing, so no drag is made at the end of the content, where a sheet
+    // would take it as a pull to dismiss.
+    let probe = anchor ?? scroll.staticTexts.firstMatch
+    func position() -> [CGRect] { [probe.frame, element.exists ? element.frame : .zero] }
+    for _ in 0..<8 where !arrived() {
+      let before = position()
+      dragUp(scroll, in: app)
+      if position() == before { break }
+    }
+    let keyboard = app.keyboards.firstMatch
     XCTAssertTrue(
-      isTappable(element, in: app), "\(element) cannot be scrolled into view", file: file,
-      line: line)
+      arrived(),
+      """
+      \(element) cannot be scrolled into view: element \(element.exists ? "\(element.frame)" : "missing"), \
+      hittable \(element.exists && element.isHittable), scroll \(scroll.frame), \
+      keyboard \(keyboard.exists ? "\(keyboard.frame)" : "none"), window \(app.windows.firstMatch.frame)
+      """,
+      file: file, line: line)
   }
 
   /// Both buttons of the "Can't reach" screen can be scrolled into view.
@@ -140,7 +196,7 @@ final class LargeTextUITests: XCTestCase {
   ) {
     let scroll = app.scrollViews["error-screen-scroll"]
     XCTAssertTrue(scroll.waitForExistence(timeout: 5))
-    scrollToTop(scroll)
+    scrollToTop(scroll, in: app)
 
     let message = app.staticTexts["Can't reach \(origin)."]
     let window = app.windows.firstMatch.frame
@@ -199,5 +255,111 @@ final class LargeTextUITests: XCTestCase {
     XCTAssertTrue(app.textFields["server-field"].waitForExistence(timeout: 5))
 
     requireKeyboard(app)
+  }
+
+  /// Starts a fixture server that this test stops on teardown.
+  private func startServer() throws -> FixtureServer {
+    let server = try FixtureServer()
+    addTeardownBlock { server.stop() }
+    return server
+  }
+
+  /// Waits for the start page the app launched on, opens the Server screen from it, and returns
+  /// its field once the keyboard is up.
+  @MainActor
+  private func openServerScreen(_ app: XCUIApplication, from server: FixtureServer) -> XCUIElement {
+    waitForFirstScreen(app.navigationBars["Fixture start"], in: app, server: server)
+    app.buttons["server-button"].tap()
+    let field = app.textFields["server-field"]
+    XCTAssertTrue(field.waitForExistence(timeout: 5))
+    requireKeyboard(app)
+    return field
+  }
+
+  /// How far the field sits below the top of the Server screen's scroll view when the content is
+  /// at the top: the space the screen leaves above its stack.
+  private let serverFieldOffset: CGFloat = 24
+
+  @MainActor
+  private func attachScreenshot(of app: XCUIApplication, named name: String) {
+    let screenshot = XCTAttachment(screenshot: app.screenshot())
+    screenshot.name = name
+    screenshot.lifetime = .keepAlways
+    add(screenshot)
+  }
+
+  /// The field, "Use the default" and Save can each be scrolled into view, and the keyboard is
+  /// still up after each scroll.
+  @MainActor
+  private func checkTheServerControls(
+    in app: XCUIApplication, scroll: XCUIElement, field: XCUIElement, named name: String
+  ) {
+    let controls = [field, app.buttons["server-use-default"], app.buttons["server-save"]]
+    for control in controls {
+      scrollIntoView(control, in: scroll, of: app, anchor: field, restingOffset: serverFieldOffset)
+      XCTAssertTrue(
+        app.keyboards.firstMatch.exists,
+        "The keyboard went away while scrolling to \(control) in \(name).")
+      attachScreenshot(of: app, named: "Server, \(name), keyboard up, \(control.identifier)")
+    }
+  }
+
+  /// Saves an address with a path, which the screen turns away, and checks that its message can
+  /// be scrolled into view. Saving disables the field, which puts the keyboard away.
+  @MainActor
+  private func checkTheMessage(
+    in app: XCUIApplication, scroll: XCUIElement, field: XCUIElement, named name: String
+  ) {
+    scrollIntoView(field, in: scroll, of: app, anchor: field, restingOffset: serverFieldOffset)
+    field.tap()
+    requireKeyboard(app)
+    field.buttons["Clear text"].tap()
+    field.typeText("play.example.org/games")
+    scrollIntoView(
+      app.buttons["server-save"], in: scroll, of: app, anchor: field,
+      restingOffset: serverFieldOffset)
+    app.buttons["server-save"].tap()
+
+    let message = app.staticTexts["server-message"]
+    XCTAssertTrue(message.waitForExistence(timeout: 10))
+    XCTAssertEqual(message.label, "Enter only the host name, with nothing after it.")
+    let deadline = Date().addingTimeInterval(5)
+    while app.keyboards.firstMatch.exists && Date() < deadline {
+      Thread.sleep(forTimeInterval: 0.2)
+    }
+
+    scrollIntoView(
+      message, in: scroll, of: app, anchor: field, restingOffset: serverFieldOffset, hittable: false
+    )
+    attachScreenshot(of: app, named: "Server, \(name), message")
+  }
+
+  @MainActor
+  func testTheServerScreenIsUsableAtTheLargestTextSizeWithTheKeyboardUp() throws {
+    let server = try startServer()
+    let app = launchLargeText(origin: server.origin)
+    let field = openServerScreen(app, from: server)
+    let scroll = app.scrollViews["server-scroll"]
+    XCTAssertTrue(scroll.waitForExistence(timeout: 5))
+
+    checkTheServerControls(in: app, scroll: scroll, field: field, named: "portrait")
+
+    rotate(to: .landscapeLeft, in: app)
+    requireKeyboard(app)
+    checkTheServerControls(in: app, scroll: scroll, field: field, named: "landscape")
+  }
+
+  @MainActor
+  func testTheServerScreenShowsItsMessageAtTheLargestTextSize() throws {
+    let server = try startServer()
+    let app = launchLargeText(origin: server.origin)
+    let field = openServerScreen(app, from: server)
+    let scroll = app.scrollViews["server-scroll"]
+    XCTAssertTrue(scroll.waitForExistence(timeout: 5))
+
+    checkTheMessage(in: app, scroll: scroll, field: field, named: "portrait")
+
+    rotate(to: .landscapeLeft, in: app)
+    checkTheMessage(in: app, scroll: scroll, field: field, named: "landscape")
   }
 }
