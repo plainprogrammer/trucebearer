@@ -47,11 +47,13 @@ final class ServerUITests: XCTestCase {
     return field
   }
 
-  /// Empties the field with its clear button, then types the text.
+  /// Empties the field with its clear button, then types the text. The clear button is the
+  /// field's only button and the system words its label, so it is found by position, not by
+  /// the English "Clear text", and the test passes on a simulator set to another language.
   @MainActor
   private func replaceText(in field: XCUIElement, with text: String) {
     field.tap()
-    field.buttons["Clear text"].tap()
+    field.buttons.firstMatch.tap()
     field.typeText(text)
   }
 

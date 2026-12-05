@@ -112,3 +112,26 @@ struct ServerCheckerTests {
     #expect(requests.first?.timeoutInterval == 10)
   }
 }
+
+/// Pins the session the check runs in (mobile/docs/server.md, "The check", "Fresh, bare and
+/// bounded"): no cache, no cookies, and ten seconds for the whole check.
+struct ServerCheckerSessionTests {
+  private let configuration = ServerChecker().session.configuration
+
+  @Test func theSessionHasNoCacheAndNoCookieStorage() {
+    #expect(configuration.urlCache == nil)
+    #expect(configuration.httpCookieStorage == nil)
+  }
+
+  @Test func theSessionNeverAnswersFromACache() {
+    #expect(configuration.requestCachePolicy == .reloadIgnoringLocalCacheData)
+  }
+
+  @Test func theSessionSendsAndKeepsNoCookies() {
+    #expect(configuration.httpShouldSetCookies == false)
+  }
+
+  @Test func theWholeCheckIsBoundedByTenSeconds() {
+    #expect(configuration.timeoutIntervalForResource == 10)
+  }
+}
