@@ -335,4 +335,80 @@ RSpec.describe "Signing in and out without leaving the document", type: :system 
       end
     end
   end
+
+  describe "pages from before the session change" do
+    it "shows no signed-in page on Back after signing out" do
+      with_viewport(360) do
+        sign_in_browser(host_account)
+        visit "/"
+        expect(page).to have_link("Account") # this start page is drawn signed in, and Turbo keeps a snapshot of it on the visit below
+        mark_document
+        click_link "Account"
+        click_button "Sign out"
+        expect(page).to have_link("Sign in")
+
+        # Straight back to the start page this began on, which was drawn signed in. Signing out cleared its snapshot, so it is fetched
+        # again. The page being left is a start page too, so a mark on its body shows when the restored page has replaced it.
+        execute_script("document.body.setAttribute('data-before-back', ''); history.go(-2)")
+        expect(page).to have_no_css("body[data-before-back]")
+        expect(page).to have_current_path("/")
+        expect(page).to have_link("Sign in to host a game")
+        expect(page).to have_no_link("Account")
+
+        page.go_forward # the account page: fetched again, and it sends a signed-out browser to sign in
+        expect(page).to have_current_path("/sign-in")
+        expect(page).to have_field("Email address")
+        expect(same_document?).to be(true)
+      end
+    end
+
+    it "shows the start page as signed in on Back after signing in by the typed code" do
+      host_account
+      with_viewport(360) do
+        visit "/"
+        expect(page).to have_link("Sign in") # drawn signed out, and kept as a snapshot on the visit below
+        mark_document
+        ask_for_link("host@example.org")
+        type_code
+        expect(page).to have_link("Account")
+
+        # Past "Check your email" and the sign-in page, to the start page this began on. The page being left is a signed-in start page too,
+        # so a mark on its body shows when the restored page has replaced it.
+        execute_script("document.body.setAttribute('data-before-back', ''); history.go(-3)")
+        expect(page).to have_no_css("body[data-before-back]")
+        expect(page).to have_current_path("/")
+        expect(page).to have_link("Account")
+        expect(page).to have_no_link("Sign in")
+        expect(same_document?).to be(true)
+      end
+    end
+  end
+
+  # Adding a passkey needs a relying-party id, so this runs on localhost with a virtual authenticator, and with forgery protection on,
+  # which the test environment otherwise turns off: the page reached after the code must carry the new session's form token.
+  describe "the form token after the session changes", localhost: true do
+    around do |example|
+      original = ActionController::Base.allow_forgery_protection
+      ActionController::Base.allow_forgery_protection = true
+      example.run
+    ensure
+      ActionController::Base.allow_forgery_protection = original
+    end
+
+    it "accepts a passkey added straight after a typed-code sign-in, with no reload" do
+      with_virtual_authenticator do
+        visit "/"
+        mark_document
+        ask_for_link("new@example.org")
+        type_code
+        expect(page).to have_current_path("/account/passkeys/new")
+
+        click_button "Add a passkey on this device"
+        expect(page).to have_current_path("/account")
+        expect(page).to have_content("Added")
+        expect(Passkey.count).to eq(1)
+        expect(same_document?).to be(true)
+      end
+    end
+  end
 end
