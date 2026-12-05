@@ -14,6 +14,7 @@ module NativePages
     "GET /" => :start,
     "GET /up" => :not_a_page, "GET /manifest.json" => :not_a_page, "GET /styleguide" => :not_a_page,
     "GET /native/path-configuration/v1.json" => :not_a_page,
+    "GET /.well-known/apple-app-site-association" => :not_a_page,
     # sheets
     "GET /games/new" => :sheet,
     "GET /games/:public_id/host/close" => :sheet,

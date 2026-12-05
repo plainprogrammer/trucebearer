@@ -128,6 +128,19 @@ RSpec.describe "The Kamal deploy configuration" do
     end
   end
 
+  describe "the native app setting" do
+    it "passes TRUCEBEARER_IOS_APP_ID as a clear value, squished, and never as a secret" do
+      set = DeployConfig.load(deploy_env.merge("TRUCEBEARER_IOS_APP_ID" => "  ABCDE12345.app.trucebearer.ios \n"))
+
+      expect(set.dig("env", "clear", "TRUCEBEARER_IOS_APP_ID")).to eq("ABCDE12345.app.trucebearer.ios")
+      expect(set.dig("env", "secret")).not_to include("TRUCEBEARER_IOS_APP_ID")
+    end
+
+    it "renders an empty string when unset, which the app treats as naming no app" do
+      expect(deploy.dig("env", "clear", "TRUCEBEARER_IOS_APP_ID")).to eq("")
+    end
+  end
+
   describe "storage" do
     it "mounts a named volume at storage/, where Rails keeps its databases" do
       expect(deploy["volumes"]).to include("web_storage:/rails/storage")

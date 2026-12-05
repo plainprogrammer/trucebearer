@@ -1,9 +1,9 @@
-# The settings the sign-in feature reads from the environment. A developer's exported shell must never change
-# mail mode or the passkey origin, so every example starts with all of them unset.
+# The settings the sign-in feature and the native app setting read from the environment. A developer's exported shell must never change
+# mail mode, the passkey origin or the app an instance names, so every example starts with all of them unset.
 module SignInEnv
   VARIABLES = %w[
     TRUCEBEARER_SMTP_ADDRESS TRUCEBEARER_MAIL_FROM TRUCEBEARER_SMTP_PORT TRUCEBEARER_SMTP_USERNAME
-    TRUCEBEARER_SMTP_PASSWORD TRUCEBEARER_PASSKEY_ORIGIN TRUCEBEARER_HOST
+    TRUCEBEARER_SMTP_PASSWORD TRUCEBEARER_PASSKEY_ORIGIN TRUCEBEARER_HOST TRUCEBEARER_IOS_APP_ID
   ].freeze
 
   # Runs the block with exactly these variables set and the others of VARIABLES unset, then puts the real values back.

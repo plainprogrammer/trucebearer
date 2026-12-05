@@ -88,6 +88,9 @@ env:
     TRUCEBEARER_SMTP_PORT: <%= ENV["TRUCEBEARER_SMTP_PORT"].to_s.split.join(" ").to_json %>
     TRUCEBEARER_SMTP_USERNAME: <%= ENV["TRUCEBEARER_SMTP_USERNAME"].to_s.split.join(" ").to_json %>
     TRUCEBEARER_PASSKEY_ORIGIN: <%= ENV["TRUCEBEARER_PASSKEY_ORIGIN"].to_s.split.join(" ").to_json %>
+    # The native app this instance vouches for (docs/behavior/native-shells.md, "The association file"): a team ID and a bundle
+    # identifier, such as ABCDE12345.app.trucebearer.ios. Optional, and not a secret; unset means no app is named.
+    TRUCEBEARER_IOS_APP_ID: <%= ENV["TRUCEBEARER_IOS_APP_ID"].to_s.split.join(" ").to_json %>
 
     # Set number of processes dedicated to Solid Queue (default: 1)
     # JOB_CONCURRENCY: 3

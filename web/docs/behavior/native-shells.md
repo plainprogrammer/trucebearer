@@ -1,6 +1,6 @@
 # The native shells
 
-What the app serves to a native shell: the navigation rules that say which pages push and which open as sheets. A shell is a thin wrapper around the app's own pages (`docs/architecture.md`, "The boundary between the app and the native shells"), so this document is the one thing the app offers it beyond pages. A shell never needs it.
+What the app serves to a native shell: the navigation rules that say which pages push and which open as sheets. A shell is a thin wrapper around the app's own pages (`docs/architecture.md`, "The boundary between the app and the native shells"), so this document is the one thing the app offers it beyond pages, with the association file and the passkey offer below. A shell never needs the rules.
 
 ## The address
 
@@ -45,11 +45,32 @@ The response is `Cache-Control: public, max-age=300` with a weak `ETag` made fro
 
 ## An instance without it
 
-An instance whose release has no such route answers its ordinary 404. A fetch that fails, is not 200, or returns a body that is not this document is, to a shell, the same as no served copy: the shell keeps the rules it already has. What those are, a bundled copy or one the library kept, is the shell's own business, and the app asks nothing of it: no shell version, no user agent, no header. The shell works against any instance at any release, so nothing the app serves here is required.
+An instance whose release has no such route answers its ordinary 404. A fetch that fails, is not 200, or returns a body that is not this document is, to a shell, the same as no served copy: the shell keeps the rules it already has. What those are, a bundled copy or one the library kept, is the shell's own business, and the app asks nothing of it: no shell version, no header. The shell works against any instance at any release, so nothing the app serves here is required. Besides the layout's header, the app reads a shell's user agent for the passkey offer ("Passkeys in a shell").
+
+## The association file
+
+`GET /.well-known/apple-app-site-association` answers the association file for the one iOS app the instance names, to any client, with no session. An instance names its app in `TRUCEBEARER_IOS_APP_ID` (not a secret, optional): a team ID and a bundle identifier, such as `ABCDE12345.app.trucebearer.ios`. A value in any other form stops the app at start, as a malformed `TRUCEBEARER_PASSKEY_ORIGIN` does. The decision behind it is in `docs/architecture.md`, "The boundary between the app and the native shells", "Association with an instance".
+
+- **The shape** is Apple's: `webcredentials.apps` holds the app, and `applinks.details` holds one entry whose `appIDs` holds the app and whose `components` is `[{ "/": "*" }]`, so the app opens every page of the instance and no list of pages exists to keep in step. Nothing else is in the file. It is served as `application/json`, because Apple's documentation names no type and that is the one every client reads.
+- **Apple's rules for the address** are that it is the literal `/.well-known/apple-app-site-association` over HTTPS with a valid certificate, with no redirect and no file extension. The route has no format suffix, a trailing slash and every other `/.well-known/` path answer 404, and production exempts only the health check from the https redirect and the host check, so Apple's fetch reaches the file on the instance's own host.
+- **The same bytes for every client.** The controller does not inherit `ApplicationController`, so it turns no browser away and reads and sets no cookie. A signed-in account, a seat cookie, a forged cookie, an old browser and no user agent get the same body. HEAD answers like GET without a body; every other method is 404.
+- **Caching** is as for the rules: `Cache-Control: public, max-age=300`, a weak `ETag` and 304 on a match, with no `fresh_when` for the same reason. Apple's servers fetch the file when an app is installed and about weekly afterwards, so a change to the setting reaches phones within about a week.
+- **With the setting unset, empty or only whitespace** the address is an ordinary 404, with the page an unknown path gets, and nothing else about the instance changes.
+- **The route is classified as not a page and as showing nothing** in `spec/support/native_pages.rb` and `spec/support/secrecy_routes.rb`.
+
+## Passkeys in a shell
+
+A web view hands passkeys only to an app its site is associated with, so a shell is offered passkeys only on an instance that names an app for its platform. A request is a shell's when its user agent carries Hotwire Native's marker (`hotwire_native_app?`); it is an iOS shell when it also carries `Hotwire Native iOS`. A browser, and a request with no user agent, is always offered passkeys and sees no change.
+
+- **One rule for three pages.** An iOS shell is offered passkeys exactly when `TRUCEBEARER_IOS_APP_ID` is set. Every other shell (Android, a marker with no platform, the older `Turbo Native iOS` alone) is never offered them, because no other platform has a setting yet; the Android shell's setting and file are settled when it is built (`docs/architecture.md`, "The boundary between the app and the native shells").
+- **What a shell not offered passkeys sees** is one sentence, "Passkeys work in your browser on this server, not in this app.", in place of the passkey control. On the sign-in page it follows the introduction and comes before the email form. On the add-a-passkey page it replaces the control and the line about browsers that cannot make a passkey, the page keeps its heading and "Not now", and no introduction promises a passkey here. On the account page it replaces the "Add a passkey" link in the Passkeys section, and the passkeys the account already has stay listed with their "Remove" links, because removing one is a plain form and works in a shell.
+- **Signing in still works.** The emailed link and the typed code sign in as in a browser. A new account made in a shell that is not offered passkeys lands on the home page, not on the add-a-passkey page; where passkeys are offered it lands there as a browser does. A stored return path wins in both cases.
+- **The passkey endpoints do not change.** The app hides the offer and never blocks a ceremony, so a client that posts to them behaves as a browser does.
+- **A shell's pages equal a browser's** apart from the header and the home row (`docs/design-system.md`, "Stylesheet rules", the frame inside a native shell), and, on an instance that names no app for the shell's platform, this sentence.
 
 ## Keeping the rules in step with the routes
 
-Served rules are worth having only if they cannot drift from the routes they name. `spec/support/native_pages.rb` writes down every GET route of the app and says what the native shell makes of it: a sheet, a push, the start page, or not a page at all (the health check, the manifest, this document, the style guide). The framework's routes and the cable mount are not pages. The checks run on the real routes in `spec/requests/native_rules_routes_spec.rb`:
+Served rules are worth having only if they cannot drift from the routes they name. `spec/support/native_pages.rb` writes down every GET route of the app and says what the native shell makes of it: a sheet, a push, the start page, or not a page at all (the health check, the manifest, this document, the association file, the style guide). The framework's routes and the cable mount are not pages. The checks run on the real routes in `spec/requests/native_rules_routes_spec.rb`:
 
 - **A new GET route fails the suite until it is classified.** The message names the route and says where to classify it. A page that is a single form or a confirmation is a sheet, and then it also needs a pattern in the rules file; otherwise the table is edited and nothing else changes.
 - **A renamed or removed route fails the suite.** The table names no route that does not exist, and every pattern, and every alternative in a group such as `(reveal|reopen|draw)`, must match the path of at least one real route, and a sheet rule's pattern the path of a sheet.

@@ -43,8 +43,8 @@ RSpec.describe "The served navigation rules and the app's routes" do
       expect(pages.map(&:key).grep(%r{\AGET /rails/|historical_location})).to be_empty
     end
 
-    it "calls this document's route, the health check, the manifest and the style guide not pages, and the root the start page" do
-      %w[/native/path-configuration/v1.json /up /manifest.json /styleguide].each { |path| expect(NativePages::PAGES["GET #{path}"]).to eq(:not_a_page), path }
+    it "calls this document's route, the association file, the health check, the manifest and the style guide not pages, and the root the start page" do
+      %w[/native/path-configuration/v1.json /.well-known/apple-app-site-association /up /manifest.json /styleguide].each { |path| expect(NativePages::PAGES["GET #{path}"]).to eq(:not_a_page), path }
       expect(NativePages::PAGES["GET /"]).to eq(:start)
     end
 
