@@ -8,7 +8,7 @@ Your server's address, the way your secrets are wired up and your deploy scripts
 
 This repository ignores a root folder named `deploy/`, whole. Nothing inside it is tracked here. Make it a git repository of your own, keep it private, and your deployment has a history and a backup while your checkout of Trucebearer stays clean.
 
-A clean checkout matters for more than tidiness: `web/bin/release` refuses to run when any tracked file has an uncommitted change, and `git pull` never meets a conflict in a file you edited for your own server.
+A clean checkout matters for more than tidiness: `web/bin/release` refuses to run when the checkout has any uncommitted change or untracked file, and `git pull` never meets a conflict in a file you edited for your own server.
 
 ## Layout
 
@@ -57,11 +57,11 @@ Then make three edits:
    RAILS_MASTER_KEY=$(cat ../../web/config/master.key)
    ```
 
-3. **Write `.env`** with the variables listed under "Self-hosting on a home lab" in `web/README.md`, one `export NAME=value` to a line. Write `.env.example` with the same names and no values, and commit that one.
+3. **Write `.env`** with the variables listed under "Self-hosting on a home lab" in `web/README.md`, one `export NAME=value` to a line. The file is read by the shell, so put single quotes around a value with a space or a `<` in it: `export TRUCEBEARER_MAIL_FROM='Trucebearer <play@example.org>'`. Write `.env.example` with the same names and no values, and commit that one.
 
 ## Running Kamal from it
 
-Kamal reads its configuration from `config/deploy.yml` and its secrets from `.kamal/secrets` in the folder it is run from. So run it from `deploy/web/`, with the app's own gems, and with your values exported. A small wrapper does all three. Save it as `deploy/bin/kamal` and make it executable (`chmod +x deploy/bin/kamal`):
+Kamal reads its configuration from `config/deploy.yml` and its secrets from `.kamal/secrets` in the folder it is run from. So run it from `deploy/web/`, with the app's own gems, and with your values exported. A small wrapper does all three. Back in the root of your checkout, save it as `deploy/bin/kamal` and make it executable (`chmod +x deploy/bin/kamal`):
 
 ```sh
 #!/bin/sh
@@ -75,7 +75,7 @@ cd "$here/web"
 exec bundle exec kamal "$@"
 ```
 
-It works from any folder:
+It finds its own files, so it works from any folder. From the root of your checkout:
 
 ```sh
 deploy/bin/kamal config --version=0.2.1                # checks the files render; contacts nothing
@@ -84,13 +84,15 @@ deploy/bin/kamal deploy --skip-push --version=0.2.1    # every later deploy
 deploy/bin/kamal logs
 ```
 
+**The registry login is a token that can only read packages.** Kamal logs in to the registry on your server and stores that login there, so `KAMAL_REGISTRY_PASSWORD` is a token with the `read:packages` scope and nothing more, never one that can write to your repositories.
+
 **Always pass `--skip-push` and `--version=X.Y.Z` to `setup` and `deploy`.** `--skip-push` stops Kamal building an image. Without `--version`, Kamal names the image after the current git commit, and inside `deploy/` that is a commit of your private repository, which is the name of no published image.
 
 The wrapper uses the Kamal that `web/Gemfile.lock` pins, so your deploys and the app's own configuration specs agree on the version. It only works at `deploy/` inside a checkout of this repository.
 
 ## Keeping your copy in step
 
-Your `deploy.yml` is a copy, so it does not change when the example does. A release can add a setting, such as a new variable the app reads. After pulling a release, compare the two files and bring across what is new:
+Your `deploy.yml` is a copy, so it does not change when the example does. A release can add a setting, such as a new variable the app reads. After pulling a release, compare the two files from the root of your checkout and bring across what is new:
 
 ```sh
 diff web/config/deploy.yml deploy/web/config/deploy.yml
@@ -107,7 +109,7 @@ Your server's address and your host name are not secrets, and committing them to
 ## The other sides
 
 - **The home page.** `site/README.md`, "Hosting", says what a host needs: build the site and publish `site/_site/`. A script that does it for your host belongs in `deploy/`.
-- **The guide.** The page is `guide/index.html`, and it plays the clips in `guide/video/` by relative path. Publish those two together. The clips are in Git LFS, so the machine that publishes them needs `git lfs install`.
+- **The guide.** The page is `guide/index.html`, and it plays the clips in `guide/video/` by relative path. Publish those two together. The clips are in Git LFS, so the machine that publishes them needs `git lfs install`, and `git lfs pull` if the checkout was cloned before that.
 
 ## License
 
