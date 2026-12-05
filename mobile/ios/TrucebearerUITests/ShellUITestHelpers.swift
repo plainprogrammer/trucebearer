@@ -90,11 +90,35 @@ extension XCTestCase {
     }
   }
 
-  /// Drags the sheet by its bar to the bottom of the screen, the way a person dismisses it,
-  /// and waits until it is gone, so a later tap never lands under a moving sheet. A drag that
-  /// did not register on a loaded machine is repeated, up to three times.
+  /// Closes the sheet with its Close control and waits until the sheet is gone, so a later tap
+  /// never lands under a moving sheet. Every test that dismisses a sheet uses this and never
+  /// drags: the control is found by identifier, never by the system's word for it.
   @MainActor
   func dismissSheet(
+    _ sheet: XCUIElement, in app: XCUIApplication,
+    file: StaticString = #filePath, line: UInt = #line
+  ) {
+    let close = sheet.buttons["sheet-close-button"]
+    guard close.waitForExistence(timeout: 5) else {
+      XCTFail("The sheet \(sheet) has no Close control.", file: file, line: line)
+      return
+    }
+    close.tap()
+    XCTAssertTrue(
+      sheet.waitForNonExistence(timeout: firstScreenTimeout),
+      "The sheet \(sheet) was still there after its Close control was tapped.",
+      file: file, line: line)
+  }
+
+  /// Drags the sheet by its bar to the bottom of the screen, the way a person dismisses it,
+  /// and waits until it is gone.
+  ///
+  /// A drag synthesized by the test runner can end before the sheet's pan recognizer has begun,
+  /// which leaves the sheet exactly where it was, so repeating it is safe. This is the only
+  /// test helper that exercises the gesture, so it keeps the retry; every other dismissal taps
+  /// the Close control (`dismissSheet`).
+  @MainActor
+  func swipeSheetDown(
     _ sheet: XCUIElement, in app: XCUIApplication,
     file: StaticString = #filePath, line: UInt = #line
   ) {

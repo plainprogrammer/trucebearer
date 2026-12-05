@@ -24,6 +24,8 @@ final class ServedRulesUITests: XCTestCase {
     waitForRulesRequest(number: 1, on: server)
     waitForSecondPageToBeASheet(in: app, server: server)
     XCTAssertTrue(start.exists)
+    // A sheet a served rule opens has the Close control too.
+    XCTAssertTrue(app.navigationBars["Second page"].buttons["sheet-close-button"].exists)
     dismissSheet(app.navigationBars["Second page"], in: app)
 
     app.links["New game"].tap()
