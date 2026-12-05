@@ -50,6 +50,29 @@ RSpec.describe "The iOS association file", type: :request do
       end
     end
 
+    it "reads no account and no session to answer" do
+      named do
+        queries = []
+        callback = ->(*, payload) { queries << payload[:sql] unless %w[SCHEMA TRANSACTION].include?(payload[:name]) }
+        ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { get address }
+
+        expect(response).to have_http_status(:ok)
+        expect(queries).to eq([])
+      end
+    end
+
+    it "derives nothing in the body from the request's host" do
+      named do
+        get address
+        own = response.body
+        get address, headers: { "Host" => "evil.example" }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to eq(own)
+        expect(response.body).not_to include("evil.example")
+      end
+    end
+
     it "caches for five minutes, with a weak tag, and answers a matching tag with 304" do
       named do
         get address

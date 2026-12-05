@@ -23,6 +23,14 @@ RSpec.describe "The production configuration" do
     expect(live_lines).to match(/^\s*config\.hosts = \[ allowed_host \] if allowed_host\s*$/)
   end
 
+  # Apple's servers fetch the association file for the instance's own host, so it needs no exemption: the host list is the one host
+  # and the health check is the only path that skips the check.
+  it "restricts hosts to TRUCEBEARER_HOST alone and exempts no path from the host check but the health check" do
+    expect(live_lines.scan(/^\s*config\.hosts\s*=.*$/).map(&:strip)).to eq([ "config.hosts = [ allowed_host ] if allowed_host" ])
+    expect(live_lines.scan(/host_authorization\s*=.*$/).size).to eq(1)
+    expect(live_lines).not_to match(/well-known|apple-app-site-association/)
+  end
+
   it "skips the host check for the health check, which kamal-proxy sends straight to the container" do
     expect(live_lines).to match(%r{^\s*config\.host_authorization = \{ exclude: ->\(request\) \{ request\.path == "/up" \} \}\s*$})
   end

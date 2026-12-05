@@ -9,6 +9,12 @@ RSpec.describe "The passkey offer in a native shell", type: :request do
   def native(agent) = { "User-Agent" => agent }
   def page(session = self) = Nokogiri::HTML5(session.response.body)
   def sentences(doc) = doc.at_css("main").text.scan(sentence).size
+  def passkeys_section(doc) = doc.at_css("section[aria-labelledby=passkeys-heading]")
+  # The sentence belongs to the Passkeys section of the account page and nowhere else in main.
+  def expect_sentence_only_in_passkeys_section(doc)
+    expect(passkeys_section(doc).text.scan(sentence).size).to eq(1)
+    expect(sentences(doc)).to eq(1)
+  end
   # A passkey control: the passkey controller's element, or the address of a passkey ceremony.
   def control?(doc) = doc.css("[data-controller~=passkey], [data-passkey-target]").any? || doc.to_html.match?(%r{/sign-in/passkey|/account/passkeys(?:/options)?"})
   # The sign-in page as a signed-out client sees it, and the add and account pages as the signed-in account sees them.
@@ -51,6 +57,21 @@ RSpec.describe "The passkey offer in a native shell", type: :request do
       end
     end
 
+    it "keeps the sentence after the intro and before the error and the form when the sign-in page is shown again with an error" do
+      unnamed do
+        post "/sign-in/email", params: { email: "not an address" }, headers: native(NativeAgents::IOS)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(sentences(page)).to eq(1)
+        body = response.body
+        alert = body.index('role="alert"')
+        expect(alert).to be_present
+        expect(body.index("we email you a link.")).to be < body.index(sentence)
+        expect(body.index(sentence)).to be < alert
+        expect(body.index(sentence)).to be < body.index('action="/sign-in/email"')
+      end
+    end
+
     it "sees the sentence and Not now on the add page, and no control and no claim that a passkey can be made" do
       unnamed do
         doc = pages_for(NativeAgents::IOS)[:add]
@@ -75,7 +96,7 @@ RSpec.describe "The passkey offer in a native shell", type: :request do
 
         expect(doc.css("a[href^='/account/passkeys/'][href$='/remove']").size).to eq(2)
         expect(doc.css("a[href='/account/passkeys/new']")).to be_empty
-        expect(sentences(doc)).to eq(1)
+        expect_sentence_only_in_passkeys_section(doc)
       end
     end
 
@@ -85,7 +106,7 @@ RSpec.describe "The passkey offer in a native shell", type: :request do
 
         expect(doc.text).to include("No passkey yet. You can always sign in with an emailed link.")
         expect(doc.css("a[href='/account/passkeys/new']")).to be_empty
-        expect(sentences(doc)).to eq(1)
+        expect_sentence_only_in_passkeys_section(doc)
       end
     end
 
@@ -188,6 +209,29 @@ RSpec.describe "The passkey offer in a native shell", type: :request do
         expect(member.response).to have_http_status(:ok), agent
         expect(member.response.parsed_body["challenge"]).to be_present, agent
       end
+    end
+  end
+
+  # The offer is a page matter only: the ceremonies themselves must work for a shell that is not offered them, as for a browser.
+  it "lets a shell on an instance that names no app sign in and register with a passkey, as a browser does" do
+    unnamed do
+      member, = sign_in_session(account)
+      register_passkey(member)
+      outcomes = [ NativeAgents::IOS, NativeAgents::CHROME ].map do |agent|
+        phone = open_session
+        _options, assertion = sign_in_assertion(phone)
+        phone.post "/sign-in/passkey", params: { credential: assertion }, as: :json, headers: native(agent)
+        signed_in = [ phone.response.status, phone.response.parsed_body ]
+
+        _options, attestation = passkey_attestation(member)
+        member.post "/account/passkeys", params: { credential: attestation }, as: :json, headers: native(agent)
+        [ signed_in, [ member.response.status, member.response.parsed_body.keys ] ]
+      end
+
+      expect(outcomes.first).to eq(outcomes.last)
+      expect(outcomes.first.first).to eq([ 200, { "redirect" => "/" } ])
+      expect(outcomes.first.last.first).to be_between(200, 299)
+      expect(account.passkeys.count).to eq(3)
     end
   end
 end
