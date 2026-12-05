@@ -257,21 +257,12 @@ final class LargeTextUITests: XCTestCase {
     requireKeyboard(app)
   }
 
-  /// Starts a fixture server that this test stops on teardown.
-  private func startServer() throws -> FixtureServer {
-    let server = try FixtureServer()
-    addTeardownBlock { server.stop() }
-    return server
-  }
-
-  /// Waits for the start page the app launched on, opens the Server screen from it, and returns
-  /// its field once the keyboard is up.
+  /// Opens the Server screen the way the shared helper does, and checks the keyboard is up.
   @MainActor
-  private func openServerScreen(_ app: XCUIApplication, from server: FixtureServer) -> XCUIElement {
-    waitForFirstScreen(app.navigationBars["Fixture start"], in: app, server: server)
-    app.buttons["server-button"].tap()
-    let field = app.textFields["server-field"]
-    XCTAssertTrue(field.waitForExistence(timeout: 5))
+  private func openServerScreenWithKeyboard(
+    _ app: XCUIApplication, from server: FixtureServer
+  ) -> XCUIElement {
+    let field = openServerScreen(app, from: server)
     requireKeyboard(app)
     return field
   }
@@ -311,10 +302,8 @@ final class LargeTextUITests: XCTestCase {
     in app: XCUIApplication, scroll: XCUIElement, field: XCUIElement, named name: String
   ) {
     scrollIntoView(field, in: scroll, of: app, anchor: field, restingOffset: serverFieldOffset)
-    field.tap()
+    replaceText(in: field, with: "play.example.org/games")
     requireKeyboard(app)
-    field.buttons["Clear text"].tap()
-    field.typeText("play.example.org/games")
     scrollIntoView(
       app.buttons["server-save"], in: scroll, of: app, anchor: field,
       restingOffset: serverFieldOffset)
@@ -338,7 +327,7 @@ final class LargeTextUITests: XCTestCase {
   func testTheServerScreenIsUsableAtTheLargestTextSizeWithTheKeyboardUp() throws {
     let server = try startServer()
     let app = launchLargeText(origin: server.origin)
-    let field = openServerScreen(app, from: server)
+    let field = openServerScreenWithKeyboard(app, from: server)
     let scroll = app.scrollViews["server-scroll"]
     XCTAssertTrue(scroll.waitForExistence(timeout: 5))
 
@@ -353,7 +342,7 @@ final class LargeTextUITests: XCTestCase {
   func testTheServerScreenShowsItsMessageAtTheLargestTextSize() throws {
     let server = try startServer()
     let app = launchLargeText(origin: server.origin)
-    let field = openServerScreen(app, from: server)
+    let field = openServerScreenWithKeyboard(app, from: server)
     let scroll = app.scrollViews["server-scroll"]
     XCTAssertTrue(scroll.waitForExistence(timeout: 5))
 
