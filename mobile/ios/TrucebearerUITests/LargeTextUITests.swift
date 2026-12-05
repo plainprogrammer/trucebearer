@@ -89,10 +89,10 @@ final class LargeTextUITests: XCTestCase {
 
   /// Drags the content up (to scroll down) or down. The drag starts in the left margin, where
   /// no control sits (at most 10 points in: in landscape on a small phone the controls begin at
-  /// 20, and a drag that starts on a field or a button does not scroll), and stays inside the scroll area, above the keyboard when one is up: a drag
-  /// that ends over the keyboard dismisses it. It is slow with a hold at the end, so there is no
-  /// momentum and frames are stable when read. `start` and `end` are fractions of that area's
-  /// height.
+  /// 20, and a drag that starts on a field or a button does not scroll). It stays inside the
+  /// scroll area, above the keyboard when one is up, because a drag that ends over the keyboard
+  /// dismisses it. It is slow with a hold at the end, so there is no momentum and frames are
+  /// stable when read. `start` and `end` are fractions of that area's height.
   @MainActor
   private func drag(
     _ scroll: XCUIElement, in app: XCUIApplication, from start: CGFloat, to end: CGFloat
@@ -119,7 +119,8 @@ final class LargeTextUITests: XCTestCase {
   /// anchor is then the first text in the scroll view. A screen shown as a sheet is dismissed by
   /// a drag down that starts at, or runs past, the top of its content, so it gives the distance
   /// from the top of the scroll view to the anchor when the content is at the top: each drag
-  /// then covers no more than the distance still to go, and none is made once it is at the top.
+  /// then covers no more than the distance scrolled so far, and none is made once the anchor is
+  /// back at that distance.
   @MainActor
   private func scrollToTop(
     _ scroll: XCUIElement, in app: XCUIApplication, anchor: XCUIElement? = nil,
@@ -136,10 +137,10 @@ final class LargeTextUITests: XCTestCase {
     }
     for _ in 0..<12 {
       let before = first.frame
-      let distance = before.minY - scroll.frame.minY - restingOffset
-      if distance <= 4 { return }
+      let scrolled = restingOffset - (before.minY - scroll.frame.minY)
+      if scrolled <= 4 { return }
       let height = scroll.frame.height
-      drag(scroll, in: app, from: 0.2, to: 0.2 + min(distance, height * 0.5) / height)
+      drag(scroll, in: app, from: 0.2, to: 0.2 + min(scrolled, height * 0.5) / height)
       if first.frame == before { return }
     }
   }
@@ -268,7 +269,8 @@ final class LargeTextUITests: XCTestCase {
   }
 
   /// How far the field sits below the top of the Server screen's scroll view when the content is
-  /// at the top: the space the screen leaves above its stack.
+  /// at the top: the space the screen leaves above its stack (`ServerViewController.layOut`, the
+  /// stack's top constant).
   private let serverFieldOffset: CGFloat = 24
 
   @MainActor
@@ -293,6 +295,8 @@ final class LargeTextUITests: XCTestCase {
         "The keyboard went away while scrolling to \(control) in \(name).")
       attachScreenshot(of: app, named: "Server, \(name), keyboard up, \(control.identifier)")
     }
+    // Back from the bottom: the way up has to work as well as the way down.
+    scrollIntoView(field, in: scroll, of: app, anchor: field, restingOffset: serverFieldOffset)
   }
 
   /// Saves an address with a path, which the screen turns away, and checks that its message can
