@@ -28,7 +28,7 @@ struct ServedRulesFetcher: ServedRulesFetching {
   }()
 
   /// The most bytes a rules document may hold. A real document is a few kilobytes, so a larger
-  /// body is not one, and refusing it keeps a server from filling the phone's memory.
+  /// body is not one, and refusing it keeps the library from parsing it on the main thread.
   private static let sizeCap = 512 * 1024
 
   private let session: URLSession
