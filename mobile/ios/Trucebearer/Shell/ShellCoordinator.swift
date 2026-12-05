@@ -8,7 +8,8 @@ import UIKit
 /// Owns the window's navigator: builds one for the current server, and a fresh one whenever
 /// the server changes, so no page or history from one server survives into another. A start
 /// also loads the navigation rules for the server it builds the navigator for, so the rules
-/// that server serves never apply to another.
+/// that server serves never apply to another. It also picks the controller for each page: the
+/// start page, a page in a sheet (with a Close item) and a pushed page (with an Account button).
 @MainActor
 final class ShellCoordinator: @preconcurrency NavigatorDelegate {
   private let window: UIWindow
@@ -72,6 +73,12 @@ final class ShellCoordinator: @preconcurrency NavigatorDelegate {
     navigator?.route(store.current.accountURL)
   }
 
+  /// Dismisses the sheet over the window, whatever step of it is showing. The navigator's root
+  /// presents the sheet, so dismissing from it closes the whole sheet, the same as a swipe.
+  func closeSheet() {
+    navigator?.rootViewController.dismiss(animated: true)
+  }
+
   func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
     if proposal.url == store.current.startURL {
       return .acceptCustom(
@@ -80,9 +87,13 @@ final class ShellCoordinator: @preconcurrency NavigatorDelegate {
           onAccount: { [weak self] in self?.showAccount() },
           onServer: { [weak self] in self?.showServerScreen() }))
     }
-    // A sheet gets no Account button: Account would open inside the sheet and leave the person
-    // in a modal flow (mobile/docs/navigation.md, "The Account button").
-    if proposal.context == .modal { return .accept }
+    // A sheet gets Close instead of Account: Account would open inside the sheet and leave the
+    // person in a modal flow (mobile/docs/navigation.md, "The Account button"), and a sheet
+    // needs a way out that does not depend on a swipe (mobile/docs/navigation.md, "Sheets").
+    if proposal.context == .modal {
+      return .acceptCustom(
+        ShellSheetViewController(url: proposal.url) { [weak self] in self?.closeSheet() })
+    }
     return .acceptCustom(
       ShellPageViewController(url: proposal.url) { [weak self] in self?.showAccount() })
   }

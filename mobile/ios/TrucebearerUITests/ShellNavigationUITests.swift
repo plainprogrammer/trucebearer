@@ -210,4 +210,26 @@ final class ShellNavigationUITests: XCTestCase {
     // The start bar beneath the sheet keeps its button, so the check is on the sheet's own bar.
     XCTAssertFalse(sheet.buttons["account-button"].exists)
   }
+
+  /// Every page of a sheet carries the Close control, the first one and a step the sheet pushes
+  /// inside itself. A step also has the sheet's Back, on the leading side. The control is found
+  /// by identifier, never by the system's word for it.
+  @MainActor
+  func testEverySheetShowsACloseControl() throws {
+    let app = try launchAgainstFixture().app
+
+    app.links["New game"].tap()
+
+    let sheet = app.navigationBars["New game"]
+    XCTAssertTrue(sheet.waitForExistence(timeout: 15))
+    XCTAssertTrue(sheet.buttons["sheet-close-button"].exists)
+    XCTAssertFalse(sheet.buttons["BackButton"].exists)
+
+    app.links["Next step"].tap()
+
+    // The step keeps the title of the page, so the bar is found again by the same name once the
+    // push has settled, and its Back button shows.
+    XCTAssertTrue(sheet.buttons["BackButton"].waitForExistence(timeout: 15))
+    XCTAssertTrue(sheet.buttons["sheet-close-button"].exists)
+  }
 }
