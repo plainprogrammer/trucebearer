@@ -1,0 +1,41 @@
+{
+  "settings": {},
+  "rules": [
+    {
+      "patterns": [
+        ".*"
+      ],
+      "properties": {
+        "context": "default",
+        "pull_to_refresh_enabled": true
+      }
+    },
+    {
+      "patterns": [
+        "^/$"
+      ],
+      "properties": {
+        "presentation": "replace_root"
+      }
+    },
+    {
+      "patterns": [
+        "^/games/new/?(\\?.*)?$",
+        "^/games/[^/]+/host/close/?(\\?.*)?$",
+        "^/games/[^/]+/host/phases/[^/]+/(reveal|reopen|draw)/?(\\?.*)?$",
+        "^/games/[^/]+/host/seats/[^/]+/phases/[^/]+/step-in/?(\\?.*)?$",
+        "^/games/[^/]+/host/seats/[^/]+/reissue/?(\\?.*)?$",
+        "^/games/[^/]+/phases/[^/]+/orders/[^/?]+/?(\\?.*)?$",
+        "^/games/[^/]+/host/seats/[^/]+/phases/[^/]+/orders/[^/?]+/?(\\?.*)?$",
+        "^/games/[^/]+/host/phases/[^/]+/position/units/new/?(\\?.*)?$",
+        "^/account/passkeys/new/?(\\?.*)?$",
+        "^/account/passkeys/[^/]+/remove/?(\\?.*)?$",
+        "^/account/seats/[^/]+/release/?(\\?.*)?$"
+      ],
+      "properties": {
+        "context": "modal",
+        "pull_to_refresh_enabled": false
+      }
+    }
+  ]
+}
