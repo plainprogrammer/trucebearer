@@ -33,6 +33,8 @@ When a sheet's page redirects, the library has dismissed the sheet, and the dest
 
 The destination counts as Sign in when its origin is the current server's and its path is exactly `/sign-in`, ignoring any query string. The web app's later steps (`/sign-in/check` and the rest) never arrive as a redirect out of a sheet, so they are not listed.
 
+**The shell does not rely on this path.** `docs/architecture.md`, "What a shell relies on from the app", lists three things the app keeps stable, and a sign-in path is not one of them. `/sign-in` is the second web path the shell names in code, beside `/account` (`ServerAddress.accountURL`), and both sit in `ServerAddress`: a new `signInURL` is the one place the sign-in path is written. If a web release moves Sign in elsewhere, the redirect's destination no longer matches, the shell falls back to the library's replace, which is the behavior before this change, and nothing breaks. `navigation.md` says so.
+
 ### How narrow it is
 
 The shell changes the outcome for one case only: a warm sheet redirected to `/sign-in`. Everything else out of a sheet is the library's behavior, unchanged:
@@ -81,9 +83,9 @@ Unit tests (`ios/TrucebearerTests/`, Swift Testing), for the decision function:
 
 UI tests (`ios/TrucebearerUITests/`, `ShellNavigationUITests`), against the fixture server, which gets one change: while `signedOut` is true, `/games/new` answers `303 See Other` to `/sign-in`, as `/account` does. The test changes the fixture's state in the server it controls, so no launch argument is needed.
 
-- **Warm push.** Signed in, open "New game", wait until its page has loaded (its "Create" button shows, so the sheet's web view is warm and the test does not silently take the cold path), close the sheet, sign the fixture out and tap "New game" again. Sign in shows pushed, with Back and the Account button and no Close. The start page's request count then reads 1; Back lands on the start page with its "Server" button, and the count reads 2 once it has loaded fresh (the page was flagged when the sheet opened). Written first, it fails today: no Back.
+- **Warm push.** (Written first; it must fail on the current code because Sign in has no Back, and the pull request says so.) Signed in, open "New game", wait until its page has loaded (its "Create" button shows, so the sheet's web view is warm and the test does not silently take the cold path), close the sheet, sign the fixture out and tap "New game" again. Sign in shows pushed, with Back and the Account button and no Close. The start page's request count then reads 1; Back lands on the start page with its "Server" button, and the count reads 2 once it has loaded fresh (the page was flagged when the sheet opened). Written first, it fails today: no Back.
 - **Account on the pushed Sign in.** On the pushed Sign in page, the Account button leaves one Sign in page (the library pops to it), and Back from there reaches the start page.
-- **Cold.** Launched signed out, the first tap shows Sign in inside the sheet, with Close, no Back and no Account button.
+- **Cold, then warm.** Launched signed out, the first tap shows Sign in inside the sheet, with Close, no Back and no Account button. Closed, the second tap pushes Sign in with Back, as in README step 7.
 - **False-positive guard.** After a sheet was opened and closed by hand (the Close control in one test run, the swipe in another), a signed-out Account tap still replaces: one Sign in page, Back to the start page.
 - Unchanged and still passing: `testSignedOutAccountRedirectReplacesInsteadOfPushing`, `testTappingAccountOnSignInStaysOnOnePage`, `testBackAfterASheetFinishedElsewhereShowsTheCurrentStartPage`.
 
