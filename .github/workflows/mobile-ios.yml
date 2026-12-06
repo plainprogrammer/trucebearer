@@ -1,37 +1,143 @@
 name: Mobile iOS
 
-# Not triggered by a change to this file: the script it calls lives in mobile/,
-# so the job runs once that folder holds it.
+# A change to this file runs it too, as the web workflow does for its own file, so a pull
+# request that edits the jobs proves them. The script the jobs call lives in mobile/.
 on:
   pull_request:
     paths:
       - "mobile/**"
+      - ".github/workflows/mobile-ios.yml"
   push:
     branches: [main]
     paths:
       - "mobile/**"
+      - ".github/workflows/mobile-ios.yml"
 
 permissions:
   contents: read
 
+# The steps live on the mobile side, in mobile/ios/bin/ci (mobile/README.md, "Checking"): the
+# license notices, the formatting check, one build for testing, the unit tests, and one UI-test
+# suite at a time. No signing, no secrets. Every macOS job uses the Xcode 27 image, which the
+# project is written with (Xcode 27.2), and switches to 27.2 because the image's default is an
+# earlier 27 release.
 jobs:
-  ios:
-    name: iOS shell
-    # The Xcode 27 image. The project is written with Xcode 27.2.
+  build:
+    name: Build and unit tests
     runs-on: xcode-27
-    # The UI tests run one at a time in this job and take up to 25 minutes on a slow runner. Lower this when they run in parallel jobs (#264).
-    timeout-minutes: 45
+    # The single job took about 22 minutes, 16 of them UI tests, which leaves about 6 for the
+    # checks, one build for testing and the unit tests. 20 minutes is about three times that, for a
+    # slow runner or a slow package download.
+    timeout-minutes: 20
+    outputs:
+      # The UI-test suites as a JSON array, for the matrix below.
+      suites: ${{ steps.suites.outputs.suites }}
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # The image's default Xcode is an earlier 27 release.
       - name: Select Xcode 27.2
         run: sudo xcode-select --switch /Applications/Xcode_27.2.app
 
-      # The steps live on the mobile side: the license notices, the formatting
-      # check, and the unit and UI tests in a simulator. No signing, no secrets.
-      - name: Check and test the iOS shell
-        run: mobile/ios/bin/ci
+      # bin/ci reads the list from the UI tests' source, so a new suite is listed with no change
+      # here. It prints one name per line; a suite name is a Swift identifier, so it needs no
+      # JSON escaping.
+      - name: List the UI-test suites
+        id: suites
+        # bash with pipefail, so a failure of bin/ci shows here and not as an empty list.
+        shell: bash
+        run: |
+          suites=$(mobile/ios/bin/ci ui-suites | sed 's/.*/"&"/' | paste -sd, -)
+          echo "suites=[$suites]" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Check, build and run the unit tests
+        run: mobile/ios/bin/ci build
+
+      # A shard needs only Build/Products. Packed as one tar so the symlinks and file modes inside
+      # the .app bundles survive: the artifact upload keeps no file permissions and is not relied
+      # on for symlinks. The tar is gzipped already, so the upload skips its own compression.
+      - name: Pack the test build
+        run: tar -C mobile/ios/DerivedData -czf test-build.tar.gz Build/Products
+
+      - name: Upload the test build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-test-build
+          path: test-build.tar.gz
+          compression-level: 0
+          # A week, so "Re-run failed jobs" still finds the build when a shard is re-run later.
+          retention-days: 7
+          # A re-run of every job uploads the name again.
+          overwrite: true
+          if-no-files-found: error
+
+  ui:
+    name: UI tests (${{ matrix.suite }})
+    needs: build
+    runs-on: xcode-27
+    # A shard's tests take 4 to 11 minutes, but a fresh runner's first simulator start took
+    # between 1.5 and 10 minutes in the first runs, and the slowest shard needed 15.5 minutes
+    # in all. 25 minutes leaves room for a slow start, and every shard gets the same limit so a
+    # new suite needs no choice.
+    timeout-minutes: 25
+    strategy:
+      # Let every suite finish, so one failure doesn't hide another.
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.build.outputs.suites) }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode 27.2
+        run: sudo xcode-select --switch /Applications/Xcode_27.2.app
+
+      - name: Download the test build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ios-test-build
+
+      - name: Unpack the test build
+        run: |
+          mkdir -p mobile/ios/DerivedData
+          tar -C mobile/ios/DerivedData -xzf test-build.tar.gz
+
+      # A fresh runner starts the simulator for the first time here, and that start is slow and
+      # varies a lot. Doing it in its own step puts its time in the log and lets the tests begin
+      # on a simulator that is up. The device is the one bin/ci tests on, by default. A failure
+      # here only skips the warm-up: xcodebuild boots the simulator itself.
+      - name: Start the simulator
+        continue-on-error: true
+        run: time xcrun simctl bootstatus "iPhone 17" -b
+
+      - name: Run the UI-test suite
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: mobile/ios/bin/ci ui-suite "$SUITE"
+
+  # The check that stands for the whole workflow, to require in branch protection should the
+  # repository ever turn it on. It keeps this name however many suites there are, and fails unless
+  # the build and every shard passed: a shard that failed, was cancelled, or never ran because the
+  # build failed all fail it. `if: always()` is what makes it run in those cases; without it the
+  # job would be skipped, and a skipped required check counts as passing. The workflow is
+  # path-filtered, so a pull request that touches neither mobile/ nor this file never gets the
+  # check: move the filter into the workflow before requiring it.
+  result:
+    name: iOS shell
+    needs: [build, ui]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require the build and every UI-test suite to have passed
+        env:
+          BUILD: ${{ needs.build.result }}
+          UI: ${{ needs.ui.result }}
+        run: |
+          echo "Build and unit tests: $BUILD"
+          echo "UI tests: $UI"
+          [ "$BUILD" = success ] && [ "$UI" = success ]
