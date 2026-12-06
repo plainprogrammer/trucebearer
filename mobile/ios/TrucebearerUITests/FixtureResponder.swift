@@ -25,8 +25,8 @@ enum RulesAnswer: Sendable {
 /// one. `/page` and `/games/new` are the pages it links to, `/game` is the page a form's
 /// `POST /games` answers `303 See Other` to, `/turbo.js` is the Turbo build every page loads, and
 /// `/up` answers with `healthStatus` and no body. `/account` is the Account page, and `/sign-in`
-/// the Sign in page; while `signedOut` is true, `/account` answers `303 See Other` to `/sign-in`
-/// instead, as the web app does for a visitor who has not signed in.
+/// the Sign in page; while `signedOut` is true, `/account` and `/games/new` answer
+/// `303 See Other` to `/sign-in` instead, as the web app does for a visitor who has not signed in.
 /// `/native/path-configuration/v1.json` answers as `rules` says. Anything else is a 404.
 ///
 /// It keeps a log of every connection and request, so a test whose first page never appears
@@ -169,7 +169,7 @@ final class FixtureResponder: Sendable {
       response = Self.response(status: healthStatus)
     } else if path == Self.rulesPath {
       response = rulesResponse()
-    } else if path == "/account" && signedOut {
+    } else if (path == "/account" || path == "/games/new") && signedOut {
       response = Self.response(status: 303, location: "/sign-in")
     } else if path == "/" {
       let loads = events.withLock { $0.filter { $0.contains("GET / HTTP/1.1 -> ") }.count } + 1
