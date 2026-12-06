@@ -11,6 +11,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Changed
 
+- No Account or Sign in row on the home page inside the native app (#252). A request with Hotwire Native's user agent no longer gets the "Account" or "Sign in" button below "Join a game", since the native bar carries one Account button on the start page and on every pushed page. A browser is unchanged: its header keeps the link.
+
 ### Fixed
 
 ## 0.3.1 (2026-12-05)
