@@ -1,7 +1,7 @@
 require "rails_helper"
 
-# A native shell's pages at phone width: no header, nothing sideways, the home page's three buttons a full tap high and inside the
-# column, the native row on a line of its own, and the action area still at the bottom of a tall viewport (docs/design-system.md, "Stylesheet rules", the frame inside a native shell).
+# A native shell's pages at phone width: no header, nothing sideways, the home page's two buttons a full tap high and inside the
+# column, and the action area still at the bottom of a tall viewport (docs/design-system.md, "Stylesheet rules", the frame inside a native shell).
 RSpec.describe "Pages inside a native shell", type: :system do
   around { |example| with_passphrase { example.run } }
 
@@ -9,7 +9,7 @@ RSpec.describe "Pages inside a native shell", type: :system do
   def tolerance = 0.5
 
   [ 360, 390 ].each do |width|
-    it "has no header, no sideways scroll and three tap-sized buttons, the new one on its own line on the home page at #{width} pixels" do
+    it "has no header, no sideways scroll and two tap-sized buttons on the home page at #{width} pixels" do
       with_viewport(width, 800) do
         with_user_agent(NativeAgents::ANDROID) do
           visit "/"
@@ -21,14 +21,13 @@ RSpec.describe "Pages inside a native shell", type: :system do
 
           boxes = evaluate_script("Array.from(document.querySelectorAll('main a.button')).map((a) => { const r = a.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, width: r.width, height: r.height }; })")
           column = evaluate_script("(() => { const r = document.querySelector('main > .stack').getBoundingClientRect(); return { left: r.left, right: r.right }; })()")
-          expect(boxes.size).to eq(3)
+          expect(boxes.size).to eq(2)
           boxes.each do |box|
             expect(box["height"]).to be >= 44 - tolerance
             expect(box["width"]).to be >= 44 - tolerance
             expect(box["left"]).to be >= column["left"] - tolerance
             expect(box["right"]).to be <= column["right"] + tolerance
           end
-          expect(boxes.last["top"]).to be > boxes[1]["top"] + boxes[1]["height"] - tolerance # the row is on a line of its own, under the buttons
 
           # Only main's own top padding sits above the first content: no empty band where the header was.
           gap = evaluate_script("document.querySelector('main h1').getBoundingClientRect().top - document.querySelector('main').getBoundingClientRect().top")
