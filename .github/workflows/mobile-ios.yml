@@ -26,7 +26,7 @@ jobs:
     name: Build and unit tests
     runs-on: xcode-27
     # The single job took about 22 minutes, 16 of them UI tests, which leaves about 6 for the
-    # checks, one build for testing and the unit tests. 20 minutes is three times that, for a
+    # checks, one build for testing and the unit tests. 20 minutes is about three times that, for a
     # slow runner or a slow package download.
     timeout-minutes: 20
     outputs:
@@ -46,6 +46,8 @@ jobs:
       # JSON escaping.
       - name: List the UI-test suites
         id: suites
+        # bash with pipefail, so a failure of bin/ci shows here and not as an empty list.
+        shell: bash
         run: |
           suites=$(mobile/ios/bin/ci ui-suites | sed 's/.*/"&"/' | paste -sd, -)
           echo "suites=[$suites]" | tee -a "$GITHUB_OUTPUT"
@@ -54,8 +56,8 @@ jobs:
         run: mobile/ios/bin/ci build
 
       # A shard needs only Build/Products. Packed as one tar so the symlinks and file modes inside
-      # the .app bundles survive: the artifact upload keeps no file permissions. The tar is
-      # gzipped already, so the upload skips its own compression.
+      # the .app bundles survive: the artifact upload keeps no file permissions and is not relied
+      # on for symlinks. The tar is gzipped already, so the upload skips its own compression.
       - name: Pack the test build
         run: tar -C mobile/ios/DerivedData -czf test-build.tar.gz Build/Products
 
@@ -65,7 +67,10 @@ jobs:
           name: ios-test-build
           path: test-build.tar.gz
           compression-level: 0
-          retention-days: 1
+          # A week, so "Re-run failed jobs" still finds the build when a shard is re-run later.
+          retention-days: 7
+          # A re-run of every job uploads the name again.
+          overwrite: true
           if-no-files-found: error
 
   ui:
@@ -74,7 +79,8 @@ jobs:
     runs-on: xcode-27
     # The slowest suite, ShellNavigationUITests, has 17 of the 30 UI tests, which ran one at a
     # time in about 16 minutes: roughly 9 minutes here, with the simulator's start. 20 minutes is
-    # twice that, and every shard gets the same limit so a new suite needs no choice.
+    # twice that, and every shard gets the same limit so a new suite needs no choice. The first run's times replace
+    # these estimates.
     timeout-minutes: 20
     strategy:
       # Let every suite finish, so one failure doesn't hide another.
@@ -105,11 +111,13 @@ jobs:
           SUITE: ${{ matrix.suite }}
         run: mobile/ios/bin/ci ui-suite "$SUITE"
 
-  # The one check to require in branch protection, should the repository ever turn it on. It
-  # keeps this name however many suites there are, and fails unless the build and every shard
-  # passed: a shard that failed, was cancelled, or never ran because the build failed all fail it.
-  # `if: always()` is what makes it run in those cases; without it the job would be skipped, and
-  # a skipped required check counts as passing.
+  # The check that stands for the whole workflow, to require in branch protection should the
+  # repository ever turn it on. It keeps this name however many suites there are, and fails unless
+  # the build and every shard passed: a shard that failed, was cancelled, or never ran because the
+  # build failed all fail it. `if: always()` is what makes it run in those cases; without it the
+  # job would be skipped, and a skipped required check counts as passing. The workflow is
+  # path-filtered, so a pull request that touches neither mobile/ nor this file never gets the
+  # check: move the filter into the workflow before requiring it.
   result:
     name: iOS shell
     needs: [build, ui]
