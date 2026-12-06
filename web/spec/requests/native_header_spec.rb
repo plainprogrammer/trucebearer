@@ -1,8 +1,8 @@
 require "rails_helper"
 
-# A native shell's page has no header of its own: the native bar already shows the title and Back, and the home page then carries
-# the one link to sign in or to the account (docs/design-system.md, "Stylesheet rules", the frame inside a native shell). A browser's
-# page does not change.
+# A native shell's page has no header of its own: the native bar already shows the title and Back and carries the one button to
+# sign in or to the account (docs/design-system.md, "Stylesheet rules", the frame inside a native shell). A browser's page does
+# not change.
 RSpec.describe "The native header", type: :request do
   around { |example| with_passphrase { example.run } }
 
@@ -69,38 +69,44 @@ RSpec.describe "The native header", type: :request do
     expect(shell.css("body > header")).to be_empty
   end
 
-  describe "the home page row" do
-    it "adds Sign in after Join a game for a signed-out shell, and leaves the lost-seat note last" do
+  describe "the home page" do
+    # The native bar carries the one Account button, so the page adds no Account or Sign in row of its own
+    # (docs/behavior/access.md, "Accounts and signing in", where sign-in is reached).
+    it "has only the two buttons for a signed-out shell, and leaves the lost-seat note last" do
       get "/", headers: native(NativeAgents::IOS)
 
       expect(buttons).to eq([
         [ "Sign in to host a game", "/sign-in", "button" ],
-        [ "Join a game", "/join", "button button--secondary" ],
-        [ "Sign in", "/sign-in", "button button--secondary" ]
+        [ "Join a game", "/join", "button button--secondary" ]
       ])
-      get "/", headers: native(NativeAgents::CHROME)
-      plain_last = page.css("main > .stack > :last-child").last.to_html
-      get "/", headers: native(NativeAgents::IOS)
-      expect(page.css("main > .stack > :last-child").last.to_html).to eq(plain_last)
+      expect(page.css("main a[href='/account']")).to be_empty
+      expect(page.css("main > .stack > :last-child").last.text).to include("Lost your seat?")
     end
 
-    it "adds Account for a signed-in shell" do
+    it "has only the two buttons for a signed-in shell" do
       shell, = sign_in_session(make_account)
       shell.get "/", headers: native(NativeAgents::IOS)
+      doc = Nokogiri::HTML5(shell.response.body)
 
-      expect(buttons(Nokogiri::HTML5(shell.response.body))).to eq([
+      expect(buttons(doc)).to eq([
         [ "Create a game", "/games/new", "button" ],
-        [ "Join a game", "/join", "button button--secondary" ],
-        [ "Account", "/account", "button button--secondary" ]
+        [ "Join a game", "/join", "button button--secondary" ]
       ])
+      expect(doc.css("main a[href='/account']")).to be_empty
     end
 
-    it "gives a browser only the first two buttons" do
+    it "gives a browser the same two buttons, and its header keeps the link" do
       get "/", headers: native(NativeAgents::CHROME)
       expect(buttons.map(&:first)).to eq([ "Sign in to host a game", "Join a game" ])
+      expect(page.css("body > header a.app-header__link").map { |a| [ a.text.strip, a["href"] ] }).to eq([ [ "Sign in", "/sign-in" ] ])
+
+      member, = sign_in_session(make_account)
+      member.get "/", headers: native(NativeAgents::CHROME)
+      link = Nokogiri::HTML5(member.response.body).css("body > header a.app-header__link")
+      expect(link.map { |a| [ a.text.strip, a["href"] ] }).to eq([ [ "Account", "/account" ] ])
     end
 
-    it "is on no other page" do
+    it "has no Account or Sign in link on the join and about pages for a shell" do
       %w[/join /about].each do |path|
         get path, headers: native(NativeAgents::IOS)
         expect(page.css("main a[href='/account'], main a.button--secondary[href='/sign-in']")).to be_empty, path
@@ -108,39 +114,36 @@ RSpec.describe "The native header", type: :request do
     end
   end
 
-  describe "native equals browser, minus the header and the home row, on an instance that names the app" do
+  describe "native equals browser, minus the header, on an instance that names the app" do
     # Where an instance names no app, a shell is shown one sentence in place of each passkey control (passkey_offer_in_shell_spec).
     around { |example| with_env({ "TRUCEBEARER_IOS_APP_ID" => "ABCDE12345.app.trucebearer.ios" }) { example.run } }
 
-    # The home row is removed on the home page only: the seat page's callout has its own "Your account" button, which must stay.
-    def strip(html, path)
+    def strip(html)
       doc = Nokogiri::HTML5(html)
       doc.css("body > header.app-header").each(&:remove)
-      row = "main > .stack > div > a.button--secondary"
-      doc.css("#{row}[href='/account'], #{row}[href='/sign-in']").each { |link| link.parent.remove } if path == "/"
       doc.to_html.gsub(/\s+/, " ")
     end
 
     paths = %w[/ /join /sign-in /about /styleguide]
 
-    it "differs only by the header element and the row, signed out" do
+    it "differs only by the header element, signed out" do
       paths.each do |path|
         get path, headers: native(NativeAgents::CHROME)
         plain = response.body
         get path, headers: native(NativeAgents::IOS)
 
-        expect(strip(response.body, path)).to eq(strip(plain, path)), path
+        expect(strip(response.body)).to eq(strip(plain)), path
       end
     end
 
-    it "differs only by the header and the row, signed in and on the game pages" do
+    it "differs only by the header, signed in and on the game pages" do
       member, = sign_in_session(make_account)
       %w[/ /account].each do |path|
         member.get path, headers: native(NativeAgents::CHROME)
         plain = member.response.body
         member.get path, headers: native(NativeAgents::IOS)
 
-        expect(strip(member.response.body, path)).to eq(strip(plain, path)), path
+        expect(strip(member.response.body)).to eq(strip(plain)), path
       end
 
       created = create_game
@@ -150,7 +153,7 @@ RSpec.describe "The native header", type: :request do
         plain = host.response.body
         host.get path, headers: native(NativeAgents::IOS)
 
-        expect(strip(host.response.body, path)).to eq(strip(plain, path)), path
+        expect(strip(host.response.body)).to eq(strip(plain)), path
       end
     end
 
