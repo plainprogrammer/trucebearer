@@ -44,11 +44,15 @@ RSpec.describe "Returning to Account after signing in", type: :request do
     phone.get "/account", params: { return_to: "//evil.example/", next: "/games/abcdefghijkl" }
 
     expect(redirect_path(phone)).to eq("/sign-in")
-    expect(phone.cookies["sign_in_return"]).to be_present
-    phone.post "/sign-in/link", params: { token: "junk" } # a failed sign-in leaves the cookie
-    other = open_session.tap { |session| session.cookies["sign_in_return"] = phone.cookies["sign_in_return"] }
-    sign_in_by_link(other, make_account.email)
-    expect(redirect_path(other)).to eq("/account")
+    expect(decrypted_cookie_value(phone, "sign_in_return")).to eq("/account")
+  end
+
+  it "leaves the stored /account in place after a failed sign-in" do
+    phone = visit_account_signed_out
+    phone.post "/sign-in/link", params: { token: "junk" }
+
+    expect(phone.response).to have_http_status(:unprocessable_content)
+    expect(decrypted_cookie_value(phone, "sign_in_return")).to eq("/account")
   end
 
   it "lands on /account after the emailed link, and takes the path once" do
@@ -59,10 +63,7 @@ RSpec.describe "Returning to Account after signing in", type: :request do
     expect(phone.response).to have_http_status(:see_other)
     expect(redirect_path(phone)).to eq("/account")
     expect(return_deleted?(phone)).to be(true)
-
-    phone.delete "/session"
-    sign_in_by_link(phone, account.email)
-    expect(redirect_path(phone)).to eq("/")
+    expect(decrypted_cookie_value(phone, "sign_in_return")).to be_nil
   end
 
   it "lands on /account after a typed code" do
@@ -119,6 +120,30 @@ RSpec.describe "Returning to Account after signing in", type: :request do
 
       expect(redirect_path(phone)).to eq("/sign-in"), path
       expect(phone.cookies["sign_in_return"]).to be_blank, path
+    end
+  end
+
+  it "stores no return for a JSON request, which gets its 401" do
+    phone = open_session
+    phone.get "/account", headers: { "Accept" => "application/json" }
+
+    expect(phone.response).to have_http_status(:unauthorized)
+    expect(phone.cookies["sign_in_return"]).to be_blank
+  end
+
+  it "applies to a native shell too: a new account made in a shell not offered passkeys lands on /account" do
+    with_env({}) do # an instance that names no app, so the shell is not offered passkeys
+      shell = { "User-Agent" => NativeAgents::IOS }
+      phone = open_session
+      phone.get "/account", headers: shell
+      expect(redirect_path(phone)).to eq("/sign-in")
+
+      _row, token, _code = SignInLink.issue!("shell-new@example.org")
+      phone.get "/sign-in/link", params: { token: token }, headers: shell
+      phone.post "/sign-in/link", params: { token: token }, headers: shell
+
+      expect(Account.exists?(email: "shell-new@example.org")).to be(true)
+      expect(redirect_path(phone)).to eq("/account")
     end
   end
 

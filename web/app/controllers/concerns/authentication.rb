@@ -63,7 +63,8 @@ module Authentication
   # just now "Add a passkey" where passkeys are offered, otherwise the home page.
   def landing_path(account_made) = take_return || (account_made && passkeys_offered? ? new_account_passkey_path : root_path)
 
-  # A page sends a signed-out browser to sign in, with no return address (so no open redirect); a JSON route says so in JSON.
+  # A page sends a signed-out browser to sign in, with no return address (so no open redirect) unless the page stored its own fixed one first
+  # (AccountsController); a JSON route says so in JSON.
   def require_account
     return if signed_in?
     return render(json: { error: "signed_out" }, status: :unauthorized) if request.format.json?

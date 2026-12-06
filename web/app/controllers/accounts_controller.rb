@@ -20,8 +20,8 @@ class AccountsController < ApplicationController
   private
 
   # A signed-out visit comes back here after signing in (docs/behavior/access.md, "Accounts and signing in"). The path is this page's own,
-  # never read from the request.
-  def remember_account_return = (store_return(account_path) unless signed_in?)
+  # never read from the request. A JSON request gets its 401 and no cookie.
+  def remember_account_return = (store_return(account_path) unless signed_in? || request.format.json?)
 
   def load_page
     @passkeys = Current.account.passkeys.order(:created_at, :id)
