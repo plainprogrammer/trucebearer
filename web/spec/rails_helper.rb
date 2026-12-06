@@ -30,6 +30,7 @@ require_relative "support/sign_in_ui"
 require_relative "support/host_account"
 require_relative "support/sign_in_browser"
 require_relative "support/cable_streams"
+require_relative "support/qr_code_cache"
 
 # Requires supporting ruby files with custom matchers and macros, etc, in
 # spec/support/ and its subdirectories. Files matching `spec/**/*_spec.rb` are

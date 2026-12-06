@@ -44,6 +44,31 @@ RSpec.describe QrHelper, type: :helper do
     expect(Rails.logger).to have_received(:error).with(/QR code could not be made/)
   end
 
+  # The suite makes each distinct code once (spec/support/qr_code_cache.rb): the sweep of the secrecy spec renders the same
+  # join link and the same style guide codes thousands of times, and a code is a pure function of its text and level.
+  describe "the suite's cache of made codes" do
+    it "makes the same code once for the same text and level, and another for other text or level" do
+      first = RQRCode::QRCode.new(url, level: :m)
+
+      expect(RQRCode::QRCode.new(url, level: :m)).to equal(first)
+      expect(RQRCode::QRCode.new(url, level: :h)).not_to equal(first)
+      expect(RQRCode::QRCode.new("#{url}x", level: :m)).not_to equal(first)
+    end
+
+    it "draws what an uncached gem draws" do
+      cached = RQRCode::QRCode.new(url, level: :m).as_svg(offset: 4, use_path: true)
+      uncached = QrCodeCache.without { RQRCode::QRCode.new(url, level: :m).as_svg(offset: 4, use_path: true) }
+
+      expect(cached).to eq(uncached)
+    end
+
+    it "caches nothing when the gem refuses, so every try refuses again" do
+      too_long = "x" * 5000
+
+      2.times { expect { RQRCode::QRCode.new(too_long, level: :m) }.to raise_error(RQRCodeCore::QRCodeRunTimeError) }
+    end
+  end
+
   describe "#qr_card" do
     it "holds the code, the caption and the link as text" do
       html = Nokogiri::HTML5.fragment(helper.qr_card(url, label: label, caption: "Caption"))
