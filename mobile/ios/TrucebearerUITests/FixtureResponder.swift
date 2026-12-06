@@ -20,12 +20,14 @@ enum RulesAnswer: Sendable {
 
 /// Answers one HTTP/1.1 request per connection from the pages in `Fixtures/`, then closes it.
 ///
-/// `GET /` is the start page, titled with the start title. `/page` and `/games/new` are the
-/// pages it links to, `/turbo.js` is the Turbo build every page loads, and `/up` answers with
-/// `healthStatus` and no body. `/account` is the Account page, and `/sign-in` the Sign in page;
-/// while `signedOut` is true, `/account` answers `303 See Other` to `/sign-in` instead, as the
-/// web app does for a visitor who has not signed in. `/native/path-configuration/v1.json` answers
-/// as `rules` says. Anything else is a 404.
+/// `GET /` is the start page, titled with the start title; it also says how many times the
+/// responder has answered `GET /`, itself included, so a test can tell a fresh copy from a stale
+/// one. `/page` and `/games/new` are the pages it links to, `/game` is the page a form's
+/// `POST /games` answers `303 See Other` to, `/turbo.js` is the Turbo build every page loads, and
+/// `/up` answers with `healthStatus` and no body. `/account` is the Account page, and `/sign-in`
+/// the Sign in page; while `signedOut` is true, `/account` answers `303 See Other` to `/sign-in`
+/// instead, as the web app does for a visitor who has not signed in.
+/// `/native/path-configuration/v1.json` answers as `rules` says. Anything else is a 404.
 ///
 /// It keeps a log of every connection and request, so a test whose first page never appears
 /// can say whether the app reached the server at all.
@@ -60,6 +62,8 @@ final class FixtureResponder: Sendable {
   private let events = OSAllocatedUnfairLock<[String]>(initialState: [])
   private let started = Date()
   private let routes: [String: Route]
+  /// The start page with `{{loads}}` still in it, filled in on each `GET /`.
+  private let indexTemplate: String
 
   private struct Route: Sendable {
     let type: String
@@ -69,12 +73,12 @@ final class FixtureResponder: Sendable {
   init(startTitle: String, queue: DispatchQueue) throws {
     self.queue = queue
     let html = "text/html; charset=utf-8"
-    let index = try Self.fixture("index.html")
+    indexTemplate = try Self.fixture("index.html")
       .replacingOccurrences(of: "{{title}}", with: startTitle)
     routes = [
-      "/": Route(type: html, body: Data(index.utf8)),
       "/page": Route(type: html, body: Data(try Self.fixture("page.html").utf8)),
       "/games/new": Route(type: html, body: Data(try Self.fixture("games-new.html").utf8)),
+      "/game": Route(type: html, body: Data(try Self.fixture("game.html").utf8)),
       "/account": Route(type: html, body: Data(try Self.fixture("account.html").utf8)),
       "/sign-in": Route(type: html, body: Data(try Self.fixture("sign-in.html").utf8)),
       "/turbo.js": Route(
@@ -99,14 +103,25 @@ final class FixtureResponder: Sendable {
     return text
   }
 
-  /// Reads until the end of the request head. The fixtures take no request bodies.
+  /// Reads until the end of the request head and then the body its `Content-Length` announces, so
+  /// a POST's body is read before the answer and the connection is not reset.
   private func receive(on connection: NWConnection, buffered: Data) {
     connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) {
       content, _, isComplete, error in
       var data = buffered
       if let content { data.append(content) }
-      if data.range(of: Data("\r\n\r\n".utf8)) != nil {
-        self.respond(to: data, on: connection)
+      if let headEnd = data.range(of: Data("\r\n\r\n".utf8)) {
+        let head = String(decoding: data[..<headEnd.lowerBound], as: UTF8.self)
+        if data.count - headEnd.upperBound >= Self.contentLength(inHead: head) {
+          self.respond(to: data, on: connection)
+        } else if isComplete || error != nil {
+          self.record(
+            "connection closed before a full request body (\(error.map { "\($0)" } ?? "no error"))"
+          )
+          connection.cancel()
+        } else {
+          self.receive(on: connection, buffered: data)
+        }
       } else if isComplete || error != nil || data.count > 65536 {
         self.record(
           "connection closed before a full request (\(error.map { "\($0)" } ?? "no error"))")
@@ -115,6 +130,17 @@ final class FixtureResponder: Sendable {
         self.receive(on: connection, buffered: data)
       }
     }
+  }
+
+  /// The `Content-Length` header of a request head, 0 when it has none.
+  private static func contentLength(inHead head: String) -> Int {
+    for line in head.split(separator: "\r\n").dropFirst() {
+      let field = line.split(separator: ":", maxSplits: 1)
+      if field.count == 2, field[0].lowercased() == "content-length" {
+        return Int(field[1].trimmingCharacters(in: .whitespaces)) ?? 0
+      }
+    }
+    return 0
   }
 
   private func respond(to request: Data, on connection: NWConnection) {
@@ -135,6 +161,8 @@ final class FixtureResponder: Sendable {
     }
     if parts.count != 3 {
       response = Self.response(status: 400)
+    } else if parts[0] == "POST" && path == "/games" {
+      response = Self.response(status: 303, location: "/game")
     } else if parts[0] != "GET" {
       response = Self.response(status: 405)
     } else if path == "/up" {
@@ -143,6 +171,11 @@ final class FixtureResponder: Sendable {
       response = rulesResponse()
     } else if path == "/account" && signedOut {
       response = Self.response(status: 303, location: "/sign-in")
+    } else if path == "/" {
+      let loads = events.withLock { $0.filter { $0.contains("GET / HTTP/1.1 -> ") }.count } + 1
+      response = Self.response(
+        status: 200, type: "text/html; charset=utf-8",
+        body: Data(indexTemplate.replacingOccurrences(of: "{{loads}}", with: "\(loads)").utf8))
     } else if let route = routes[path] {
       response = Self.response(status: 200, type: route.type, body: route.body)
     } else {

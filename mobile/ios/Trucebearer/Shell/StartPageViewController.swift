@@ -12,9 +12,12 @@ import UIKit
 final class StartPageViewController: ShellPageViewController {
   private let onServer: () -> Void
 
-  init(url: URL, onAccount: @escaping () -> Void, onServer: @escaping () -> Void) {
+  init(
+    url: URL, onAccount: @escaping () -> Void, onServer: @escaping () -> Void,
+    onFreshReturn: @escaping () -> Void
+  ) {
     self.onServer = onServer
-    super.init(url: url, onAccount: onAccount)
+    super.init(url: url, onAccount: onAccount, onFreshReturn: onFreshReturn)
   }
 
   @available(*, unavailable)

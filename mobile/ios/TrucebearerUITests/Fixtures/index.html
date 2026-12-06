@@ -5,10 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{title}}</title>
     <script type="module" src="/turbo.js"></script>
+    <script>
+      // Turbo stores the page being left as a snapshot when the next page's visit renders. On a
+      // real page that render is late enough to come after the shell's own cache clear for the
+      // visit. A page busy at the start of the visit puts the fixture in the same order.
+      document.addEventListener("turbo:visit", (event) => {
+        if (event.detail.url.endsWith("/game")) {
+          const end = Date.now() + 400
+          while (Date.now() < end) {}
+        }
+      })
+    </script>
   </head>
   <body>
     <h1>{{title}}</h1>
     <p><a href="/page">Second page</a></p>
     <p><a href="/games/new">New game</a></p>
+    <p>Start loads: {{loads}}</p>
   </body>
 </html>
