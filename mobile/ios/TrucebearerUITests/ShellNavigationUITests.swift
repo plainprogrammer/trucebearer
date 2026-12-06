@@ -49,6 +49,36 @@ final class ShellNavigationUITests: XCTestCase {
       file: file, line: line)
   }
 
+  /// How a warm-up sheet is closed.
+  private enum Close { case control, swipe }
+
+  /// Opens "New game" and closes it again, so the sheet's web view has loaded a page and the next
+  /// sheet loads through Turbo instead of a cold boot. The "New game" bar is waited for because
+  /// the title is set when the cold boot finishes; the "Create" button alone is in the HTML
+  /// before that.
+  @MainActor
+  private func warmTheSheet(_ app: XCUIApplication, closing close: Close) {
+    app.links["New game"].tap()
+    let sheet = app.navigationBars["New game"]
+    XCTAssertTrue(sheet.waitForExistence(timeout: 15))
+    XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 15))
+    switch close {
+    case .control: dismissSheet(sheet, in: app)
+    case .swipe: swipeSheetDown(sheet, in: app)
+    }
+  }
+
+  /// The "Sign in" bar, once it has a Back button. A Sign in bar with Close and no Back is the
+  /// sheet that is still sliding away, so tests wait for Back, never for a request count.
+  @MainActor
+  private func waitForPushedSignIn(_ app: XCUIApplication) -> XCUIElement {
+    let signIn = app.navigationBars["Sign in"]
+    XCTAssertTrue(
+      signIn.buttons["BackButton"].waitForExistence(timeout: 15),
+      "Sign in has no Back button: the start page beneath was replaced, or Sign in is in a sheet")
+    return signIn
+  }
+
   @MainActor
   func testLaunchShowsTheStartPage() throws {
     let app = try launchAgainstFixture().app
@@ -94,7 +124,8 @@ final class ShellNavigationUITests: XCTestCase {
     XCTAssertTrue(app.buttons["server-button"].isHittable)
   }
 
-  /// The one test that dismisses a sheet by swiping it down, so the gesture stays covered.
+  /// One of the two tests that dismiss a sheet by swiping it down, so the gesture stays covered;
+  /// the other is `testASignedOutAccountTapAfterASwipedSheetStillReplaces`.
   @MainActor
   func testASheetCanBeSwipedDown() throws {
     let app = try launchAgainstFixture().app
@@ -211,6 +242,121 @@ final class ShellNavigationUITests: XCTestCase {
     signIn.buttons["BackButton"].tap()
 
     XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: 15))
+  }
+
+  /// A sheet whose web view has loaded a page follows a redirect through Turbo, and the library
+  /// would replace the page beneath. The shell pushes Sign in instead, so Back returns to it.
+  @MainActor
+  func testAWarmSheetThatRedirectsToSignInPushesIt() throws {
+    let (app, server) = try launchAgainstFixture()
+    warmTheSheet(app, closing: .control)
+    server.signedOut = true
+
+    app.links["New game"].tap()
+
+    let signIn = waitForPushedSignIn(app)
+    XCTAssertTrue(signIn.buttons["account-button"].exists)
+    XCTAssertFalse(signIn.buttons["sheet-close-button"].exists)
+    XCTAssertEqual(startPageLoads(server), 1)
+    signIn.buttons["BackButton"].tap()
+
+    // The start page was flagged when the sheet opened, so Back loads it fresh.
+    XCTAssertTrue(app.staticTexts["Start loads: 2"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.navigationBars["Fixture start"].buttons["server-button"].isHittable)
+    XCTAssertEqual(startPageLoads(server), 2, "the log: \(server.log)")
+  }
+
+  /// On the pushed Sign in, the Account button's redirect matches the page it is on, so the
+  /// library pops back to that one page.
+  @MainActor
+  func testAccountOnAPushedSignInLeavesOneSignInPage() throws {
+    let (app, server) = try launchAgainstFixture()
+    warmTheSheet(app, closing: .control)
+    server.signedOut = true
+    app.links["New game"].tap()
+    let signIn = waitForPushedSignIn(app)
+
+    signIn.buttons["account-button"].tap()
+
+    // The sheet's fetch, the push's fetch and the Account redirect make three requests.
+    waitForRequests(to: "/sign-in", count: 3, server: server)
+    XCTAssertTrue(signIn.buttons["BackButton"].waitForExistence(timeout: 15))
+    signIn.buttons["BackButton"].tap()
+    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: 15))
+  }
+
+  /// The first sheet loads cold: the web view follows the redirect inside the sheet. Once closed,
+  /// the next tap is warm and pushes (README, manual check, step 7).
+  @MainActor
+  func testTheFirstSheetShowsSignInInsideItAndASecondTapPushesIt() throws {
+    let (app, _) = try launchAgainstFixture(signedOut: true)
+
+    app.links["New game"].tap()
+
+    let signInSheet = app.navigationBars["Sign in"]
+    XCTAssertTrue(signInSheet.waitForExistence(timeout: 15))
+    XCTAssertTrue(signInSheet.buttons["sheet-close-button"].waitForExistence(timeout: 15))
+    XCTAssertFalse(signInSheet.buttons["BackButton"].exists)
+    XCTAssertFalse(signInSheet.buttons["account-button"].exists)
+    dismissSheet(signInSheet, in: app)
+
+    app.links["New game"].tap()
+
+    let signIn = waitForPushedSignIn(app)
+    signIn.buttons["BackButton"].tap()
+    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.buttons["server-button"].isHittable)
+  }
+
+  /// A sheet closed by hand leaves the shell's record of it set until the next proposal. The
+  /// Account button's own redirect is preceded by its proposal, so it still replaces: one Sign in
+  /// page, one Back to the start page.
+  @MainActor
+  func testASignedOutAccountTapAfterAClosedSheetStillReplaces() throws {
+    let (app, server) = try launchAgainstFixture()
+    warmTheSheet(app, closing: .control)
+    server.signedOut = true
+
+    app.navigationBars["Fixture start"].buttons["account-button"].tap()
+
+    let signIn = waitForPushedSignIn(app)
+    signIn.buttons["BackButton"].tap()
+    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.buttons["server-button"].isHittable)
+  }
+
+  /// The same, with the sheet swiped away, which no code in the shell sees.
+  @MainActor
+  func testASignedOutAccountTapAfterASwipedSheetStillReplaces() throws {
+    let (app, server) = try launchAgainstFixture()
+    warmTheSheet(app, closing: .swipe)
+    server.signedOut = true
+
+    app.navigationBars["Fixture start"].buttons["account-button"].tap()
+
+    let signIn = waitForPushedSignIn(app)
+    signIn.buttons["BackButton"].tap()
+    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.buttons["server-button"].isHittable)
+  }
+
+  /// The page a warm sheet redirects away from need not be the start page: Back returns to
+  /// whichever page the sheet opened over.
+  @MainActor
+  func testAWarmSheetOverAPushedPageReturnsToThatPage() throws {
+    let (app, server) = try launchAgainstFixture()
+    warmTheSheet(app, closing: .control)
+    app.links["Second page"].tap()
+    let second = app.navigationBars["Second page"]
+    XCTAssertTrue(second.waitForExistence(timeout: 15))
+    server.signedOut = true
+
+    app.links["New game"].tap()
+
+    let signIn = waitForPushedSignIn(app)
+    signIn.buttons["BackButton"].tap()
+    XCTAssertTrue(second.waitForExistence(timeout: 15))
+    XCTAssertTrue(second.buttons["BackButton"].exists)
   }
 
   /// A guard, not a driver of the button: it passes before the button exists and must keep
