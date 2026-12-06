@@ -8,8 +8,8 @@ import XCTest
 /// button.
 final class ShellNavigationUITests: XCTestCase {
   /// Starts a fixture server for this test, launches the app pointed at it, and waits for the
-  /// start page. With `signedOut`, the server sends `/account` to `/sign-in`, as the web app
-  /// does for a visitor who has not signed in.
+  /// start page. With `signedOut`, the server sends `/account` and `/games/new` to `/sign-in`, as
+  /// the web app does for a visitor who has not signed in.
   @MainActor
   private func launchAgainstFixture(signedOut: Bool = false, arguments: [String] = []) throws -> (
     app: XCUIApplication, server: FixtureServer
