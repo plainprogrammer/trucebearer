@@ -14,10 +14,13 @@ module QrCodeCache
     ENABLED.make_true
   end
 
-  def new(data, **options)
+  # The gem's own signature is a string and any further arguments, so the key is both, and the string is a frozen copy: a
+  # caller that changed its string afterwards could not move the entry.
+  def new(data, *args, **options)
     return super unless ENABLED.true?
 
-    CODES.compute_if_absent([ data, options ]) { super }
+    key = [ (data.is_a?(String) ? data.dup.freeze : data), args, options ]
+    CODES.compute_if_absent(key) { super }
   end
 end
 

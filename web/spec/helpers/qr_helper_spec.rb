@@ -56,10 +56,11 @@ RSpec.describe QrHelper, type: :helper do
     end
 
     it "draws what an uncached gem draws" do
-      cached = RQRCode::QRCode.new(url, level: :m).as_svg(offset: 4, use_path: true)
-      uncached = QrCodeCache.without { RQRCode::QRCode.new(url, level: :m).as_svg(offset: 4, use_path: true) }
+      cached_code = RQRCode::QRCode.new(url, level: :m)
+      uncached_code = QrCodeCache.without { RQRCode::QRCode.new(url, level: :m) }
 
-      expect(cached).to eq(uncached)
+      expect(uncached_code).not_to equal(cached_code) # the switch really makes the gem work again
+      expect(cached_code.as_svg(offset: 4, use_path: true)).to eq(uncached_code.as_svg(offset: 4, use_path: true))
     end
 
     it "caches nothing when the gem refuses, so every try refuses again" do

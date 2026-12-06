@@ -30,6 +30,8 @@ require_relative "support/sign_in_ui"
 require_relative "support/host_account"
 require_relative "support/sign_in_browser"
 require_relative "support/cable_streams"
+
+# Each distinct QR code is made once for the whole suite.
 require_relative "support/qr_code_cache"
 
 # Requires supporting ruby files with custom matchers and macros, etc, in
