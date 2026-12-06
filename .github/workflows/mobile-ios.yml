@@ -77,11 +77,11 @@ jobs:
     name: UI tests (${{ matrix.suite }})
     needs: build
     runs-on: xcode-27
-    # The slowest suite, ShellNavigationUITests, has 17 of the 30 UI tests, which ran one at a
-    # time in about 16 minutes: roughly 9 minutes here, with the simulator's start. 20 minutes is
-    # twice that, and every shard gets the same limit so a new suite needs no choice. The first run's times replace
-    # these estimates.
-    timeout-minutes: 20
+    # A shard's tests take 4 to 11 minutes, but a fresh runner's first simulator start took
+    # between 1.5 and 10 minutes in the first runs, and the slowest shard needed 15.5 minutes
+    # in all. 25 minutes leaves room for a slow start, and every shard gets the same limit so a
+    # new suite needs no choice.
+    timeout-minutes: 25
     strategy:
       # Let every suite finish, so one failure doesn't hide another.
       fail-fast: false
@@ -105,6 +105,14 @@ jobs:
         run: |
           mkdir -p mobile/ios/DerivedData
           tar -C mobile/ios/DerivedData -xzf test-build.tar.gz
+
+      # A fresh runner starts the simulator for the first time here, and that start is slow and
+      # varies a lot. Doing it in its own step puts its time in the log and lets the tests begin
+      # on a simulator that is up. The device is the one bin/ci tests on, by default. A failure
+      # here only skips the warm-up: xcodebuild boots the simulator itself.
+      - name: Start the simulator
+        continue-on-error: true
+        run: time xcrun simctl bootstatus "iPhone 17" -b
 
       - name: Run the UI-test suite
         env:
