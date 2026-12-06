@@ -22,10 +22,25 @@ permissions:
 
 jobs:
   rspec:
-    # A distinct display name: the gem job's check is already called "rspec".
-    name: Web specs
+    # Two halves that run at once, each on its own runner with its own SQLite
+    # test database and its own Chrome. System specs (headless Chrome) are
+    # about half the wall-clock time, so they get one runner and everything
+    # else gets the other. "Everything else" excludes spec/system rather than
+    # listing folders, so a new spec folder is never left out.
+    name: Web specs (${{ matrix.name }})
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      # Let the other half finish when one fails, so a run shows every failure.
+      fail-fast: false
+      matrix:
+        include:
+          - name: system
+            rspec-args: spec/system
+            timeout: 10
+          - name: everything else
+            rspec-args: --exclude-pattern spec/system/**/*_spec.rb
+            timeout: 10
     defaults:
       run:
         working-directory: web
@@ -51,5 +66,30 @@ jobs:
           bundler-cache: true
           working-directory: web
 
+      # Split the arguments with read, not the shell's word splitting, so the
+      # ** in the exclude pattern reaches RSpec as it is and is never expanded
+      # as a file glob.
       - name: Run the specs
-        run: bundle exec rspec
+        env:
+          RSPEC_ARGS: ${{ matrix.rspec-args }}
+        run: |
+          read -r -a args <<< "$RSPEC_ARGS"
+          bundle exec rspec "${args[@]}"
+
+  # One check for both halves. It keeps the name "Web specs" that the single job
+  # had, and it fails when either half failed, was cancelled or was skipped, so
+  # it is the one check to require in branch protection. always() makes it run
+  # (and report the failure) even when a half has failed.
+  web-specs:
+    name: Web specs
+    needs: rspec
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require both halves to have passed
+        env:
+          RESULT: ${{ needs.rspec.result }}
+        run: |
+          echo "The spec jobs finished as: $RESULT"
+          test "$RESULT" = "success"
