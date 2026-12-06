@@ -15,6 +15,16 @@ RSpec.describe "Order secrecy", type: :request do
 
   around { |example| with_passphrase { example.run } }
 
+  # The sweep makes thousands of requests, and the log lines of each (about a seventh of the time a sweep takes) are read by no
+  # example here: what a response carries is compared, not what the log says. Warnings and errors still reach the log.
+  around do |example|
+    level = Rails.logger.level
+    Rails.logger.level = Logger::WARN
+    example.run
+  ensure
+    Rails.logger.level = level
+  end
+
   describe "the route table" do
     it "classifies every route the app answers, and names the one that is not" do
       keys = Rails.application.routes.routes.map { |route| SecrecyRoutes.key_for(route) }.uniq
