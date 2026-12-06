@@ -32,7 +32,19 @@ From the repository root:
 mobile/ios/bin/ci
 ```
 
-It checks that every Swift file starts with the MPL-2.0 notice, checks the formatting with `swift format lint --strict`, and runs the unit and UI tests on an iPhone 17 simulator. Set `IOS_DESTINATION` to use another simulator. CI runs the same script on every pull request that touches `mobile/`. The Server screen's large-text tests need the Simulator's software keyboard, so turn off I/O > Keyboard > Connect Hardware Keyboard.
+It checks that every Swift file starts with the MPL-2.0 notice, checks the formatting with `swift format lint --strict`, checks the UI-test suite list (below), and runs the unit and UI tests on an iPhone 17 simulator. Set `IOS_DESTINATION` to use another simulator. CI runs the same script on every pull request that touches `mobile/`. The Server screen's large-text tests need the Simulator's software keyboard, so turn off I/O > Keyboard > Connect Hardware Keyboard.
+
+The script can also build once and run the UI tests one suite at a time against that build, which is how CI splits them across parallel jobs:
+
+```sh
+mobile/ios/bin/ci build                         # the checks, one build for testing, and the unit tests
+mobile/ios/bin/ci ui-suites                     # the UI-test suites, one name per line
+mobile/ios/bin/ci ui-suite ServedRulesUITests   # one suite, against that build
+```
+
+The build goes to `mobile/ios/DerivedData/`, which Git ignores; set `IOS_DERIVED_DATA` to put it elsewhere. A job that runs a suite on another machine needs only that folder's `Build/Products`. Each `ui-suite` run ends, like a full run, by removing the app from the simulator.
+
+The suite list is read from the UI tests' source: a suite is a class declared on a line of its own as `final class <Name>: XCTestCase {` in `ios/TrucebearerUITests/`, so a new suite gets its own CI job with no other change. The check fails on any other line that names `XCTestCase`, apart from the helpers' `extension XCTestCase {`, and on any other class whose name ends in `Tests`, so a suite written another way cannot be left out of every job. The list is not read from the built bundle because `xcodebuild -enumerate-tests` starts a simulator and takes a minute or two.
 
 ### The manual check
 
