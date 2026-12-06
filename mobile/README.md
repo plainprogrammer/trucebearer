@@ -32,7 +32,7 @@ From the repository root:
 mobile/ios/bin/ci
 ```
 
-It checks that every Swift file starts with the MPL-2.0 notice, checks the formatting with `swift format lint --strict`, and runs the unit and UI tests on an iPhone 17 simulator. Set `IOS_DESTINATION` to use another simulator. CI runs the same script on every pull request that touches `mobile/`.
+It checks that every Swift file starts with the MPL-2.0 notice, checks the formatting with `swift format lint --strict`, and runs the unit and UI tests on an iPhone 17 simulator. Set `IOS_DESTINATION` to use another simulator. CI runs the same script on every pull request that touches `mobile/`. The Server screen's large-text tests need the Simulator's software keyboard, so turn off I/O > Keyboard > Connect Hardware Keyboard.
 
 ### The manual check
 
@@ -56,6 +56,7 @@ The tests run against small fixture pages, not the real web app, so before a pul
 14. Change server and back: tap "Server", tap "Use the default", tap Save. The hosted start page loads. Then tap "Server", enter `http://localhost:3000`, tap Save. The local start page loads and you are still signed in, and the server's terminal shows one more `Started GET` line for `/native/path-configuration/v1.json`.
 15. Stop the web server (Control-C in its terminal) and pull down to reload. The "Can't reach http://localhost:3000." screen covers the page. Start the server again and tap "Try again"; the page loads.
 16. Point the app, through the Server screen, at an instance that answers 404 for `/native/path-configuration/v1.json` (check with `curl -i`). The Server screen saves only an address whose `/up` answers 200, so use an older web release, from before the rules route, or any server that answers 200 for `/up` and 404 for the rules address. The app behaves as it did against the local server, because the bundled rules are in force: "Create a game" opens as a sheet and the other pages push, as in steps 6 and 12, and no error shows anywhere.
+17. Large text: in the simulator's Settings, set Accessibility > Display & Text Size > Larger Text to the largest accessibility size. Open the Server screen and, with the keyboard up and then down, in portrait and landscape, check that every control and the message can be reached by scrolling. Make the server unreachable as in step 15 and check the "Can't reach" screen the same way (`docs/server.md`, "Large text and screen readers").
 
 #### On an iPhone, against the hosted instance
 
@@ -64,6 +65,7 @@ The tests run against small fixture pages, not the real web app, so before a pul
 3. At step 4, also tap the emailed link on the phone. It opens the phone's browser, not the app, because the app has no associated domains; the typed code is the way to sign in inside the app. **Record** what happens.
 4. At step 5, **record** what the passkey does on a real device, as exactly as you can: the prompt, any error, and whether a passkey saved in the phone's browser for the hosted instance is offered. If adding one works, sign out and sign in with it.
 5. Change server and back: point the phone at a server on your own network: with the phone on the same Wi-Fi as your Mac, run `bin/rails server -b 0.0.0.0`, find the Mac's address with `ipconfig getifaddr en0`, and enter `http://<that address>:3000` (the number, not a `.local` name: the web app in development accepts any IP address as its host but refuses a `.local` name, so `/up` would not answer and Save would say no server answered). Allow the local-network prompt the first time, then tap "Server", "Use the default" and Save to return.
+6. VoiceOver on the "Can't reach" screen, on the smallest iPhone you have: turn on VoiceOver and make the server unreachable with Airplane Mode, once before launching the app and once before tapping a link in a loaded page. Check that VoiceOver moves to the message, that the page's content is not reachable, and that Back and "Server" still are. **Record** what it does.
 
 #### Recording what you found
 

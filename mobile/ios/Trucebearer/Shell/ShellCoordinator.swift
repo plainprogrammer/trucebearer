@@ -103,6 +103,6 @@ final class ShellCoordinator: @preconcurrency NavigatorDelegate {
       displayText: store.current.displayText,
       onTryAgain: { retryHandler?() },
       onChangeServer: { [weak self] in self?.showServerScreen() }
-    ).cover(page.view)
+    ).cover(page)
   }
 }

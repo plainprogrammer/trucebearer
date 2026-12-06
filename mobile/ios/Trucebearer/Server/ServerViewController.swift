@@ -89,6 +89,7 @@ final class ServerViewController: UIViewController {
 
     let scroll = UIScrollView()
     scroll.keyboardDismissMode = .interactive
+    scroll.accessibilityIdentifier = "server-scroll"
     scroll.translatesAutoresizingMaskIntoConstraints = false
     scroll.addSubview(stack)
     view.addSubview(scroll)

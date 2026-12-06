@@ -10,6 +10,10 @@ All notable changes to the Trucebearer native shells are recorded here. The shel
 - The iOS shell (#213). An iPhone app, built with Hotwire Native, that opens `https://play.trucebearer.app`. Pages push and go back, and single forms and confirmations open as sheets, by the rules in `path-configuration.json`. Its Server screen points it at another server once that server answers, and a screen offers that when the server cannot be reached. It has the Trucebearer icon in its default, dark and tinted appearances, and its bar takes the web app's brand colors. `ios/bin/ci` checks the license notices and the formatting and runs the unit and UI tests in a simulator.
 - The iOS shell asks the server it is pointed at for its navigation rules (#222), at launch and on each server switch, and uses them in place of the bundled ones. A server that does not serve them, or whose answer is not a rules document, leaves the bundled `path-configuration.json` in force. No served copy is stored.
 
+### Fixed
+
+- The "Can't reach" screen and the Server screen (#230) work at the largest accessibility text size on a small phone, in portrait and landscape, and VoiceOver is told when the "Can't reach" screen appears.
+
 ### Changed
 
 - The UI test that a server's served rules do not follow the person to another server (#265) is shorter. It no longer opens a sheet on the first server, with its drag-dismiss, and it checks only the page that tells the two rule sets apart (New game: a push under the served rules, a sheet under the bundled ones). It was red on `main` on a loaded CI runner, where the wait after the server switch took two minutes in one green run and timed out in the red ones; the shorter test lowers that exposure and does not remove it. "Second page" turning back from a sheet to a push after a switch is checked by the unit tests of the rules loader instead. The app is unchanged.

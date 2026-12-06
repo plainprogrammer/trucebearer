@@ -18,6 +18,7 @@ The plan for the Android shell, which is not built yet. The work is Issue #214, 
 
 - **The navigation rules.** The same `mobile/path-configuration.json`, bundled into the app from its place in `mobile/`, never copied. Everything in `navigation.md` applies unchanged. Links to another host open in a Custom Tab, the Android library's default.
 - **The server.** Everything in `server.md` applies unchanged: the default, the address rules and their messages, the `ServerOrigin` preference (kept in the app's shared preferences), the check of `/up`, the Server screen with the same copy, reached from the same two places, and the "Can't reach" screen with the same copy. A connection failure gets the "Can't reach" screen; an HTTP error status keeps the library's own error view.
+- **Large text and screen readers.** Both screens scroll and nothing is clipped at the largest font scale, in portrait and landscape (`server.md`, "Large text and screen readers"). TalkBack announces the "Can't reach" screen when it appears, through a window state change or a live region, and the page's content behind it is hidden from TalkBack.
 - **Plain `http` only on the local network.** Android blocks clear-text traffic unless the app's network security configuration allows it. The shell will allow it only for the local-network hosts `server.md` lists, never for every host. The configuration names hosts rather than address ranges, so how it covers those ranges is the first thing the Android pull request settles, and it says how in this document.
 - **Reaching a development server.** The emulator reaches the computer it runs on at `10.0.2.2`, which is in 10.0.0.0/8, so `http://10.0.2.2:3000` is a local-network address under `server.md`'s rules and points the emulator at `bin/rails server`.
 
@@ -29,6 +30,7 @@ Test first, as on iOS, with the platform's own frameworks: JUnit for unit tests 
 
 - **Unit tests.** The same address table as the iOS tests (every accepted input with its stored origin, and every refused input with its reason), the same table of paths checked against the bundled `path-configuration.json`, the store's handling of a missing or damaged preference, the check's handling of a 200, another status, a redirect and a failure, and the Server screen's messages.
 - **UI tests.** A few, against small fixture pages served from inside the test runner over `http://127.0.0.1`, so CI needs no Rails server: launch shows the start page with its "Server" button; a link pushes and Back returns; a sheet page opens as a sheet and is dismissed; an unreachable server shows "Can't reach" with "Change server"; changing the server loads the new start page; a server that does not answer is not saved.
+- **Large font scale.** An instrumented test sets the largest font scale and checks that both screens scroll and every control can be reached, in portrait and landscape.
 - **No test-only code in the app.** Tests point the app at the fixture server the way the iOS tests do, through something the app reads at launch anyway, such as an extra on the launch intent read where the preference is read.
 
 ## Local environment
