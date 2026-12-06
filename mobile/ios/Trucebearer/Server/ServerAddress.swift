@@ -75,6 +75,12 @@ struct ServerAddress: Equatable {
   /// The web app resolves this to Account or Sign in (mobile/docs/navigation.md, "The Account button").
   var accountURL: URL { url(path: "/account") }
 
+  /// The page the web app sends a signed-out visitor to. The shell names the path to recognise a
+  /// sheet's redirect to it (`SheetRedirect`), and does not rely on it: if a web release moves
+  /// Sign in, the redirect no longer matches and the library's own handling applies
+  /// (mobile/docs/navigation.md, "Sheets").
+  var signInURL: URL { url(path: "/sign-in") }
+
   var healthURL: URL { url(path: "/up") }
 
   var pathConfigurationURL: URL { url(path: "/native/path-configuration/v1.json") }

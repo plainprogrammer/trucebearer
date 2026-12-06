@@ -120,6 +120,19 @@ struct ServerAddressTests {
     }
   }
 
+  @Test func signInURLIsTheOriginFollowedBySignIn() throws {
+    let expected = [
+      ("play.trucebearer.app", "https://play.trucebearer.app/sign-in"),
+      ("play.example.org", "https://play.example.org/sign-in"),
+      ("http://localhost:3000", "http://localhost:3000/sign-in"),
+      ("play.example.org:8443", "https://play.example.org:8443/sign-in"),
+    ]
+    for (input, signInURL) in expected {
+      let address = try ServerAddress(userInput: input)
+      #expect(address.signInURL.absoluteString == signInURL)
+    }
+  }
+
   @Test func httpOriginKeepsItsSchemeInDisplayText() throws {
     let address = try ServerAddress(userInput: "http://localhost:3000")
     #expect(address.displayText == "http://localhost:3000")
