@@ -1,31 +1,130 @@
 #!/bin/sh
 # Checks and tests the iOS shell: the license notices, the formatting, and the
 # unit and UI tests in a simulator. CI runs this script; so can you.
+#
+#   bin/ci                 every check and every test, in one xcodebuild run
+#   bin/ci build           every check, one build for testing, and the unit tests against it
+#   bin/ci ui-suites       the UI-test suites, one name per line
+#   bin/ci ui-suite NAME   one UI-test suite against the build that bin/ci build made
+#
+# The build lives in DerivedData/ (IOS_DERIVED_DATA to put it elsewhere), so CI builds once and
+# runs each suite in its own job. The suite list is read from the UI tests' source, so a new
+# suite is listed without editing anything. mobile/README.md, "Checking".
 set -eu
 
 cd "$(dirname "$0")/.."
 
-echo "== License notices"
-notice='// This Source Code Form is subject to the terms of the Mozilla Public
+destination="${IOS_DESTINATION:-platform=iOS Simulator,name=iPhone 17}"
+derived_data="${IOS_DERIVED_DATA:-DerivedData}"
+
+usage() {
+  sed -n '5,8p' "$0" | sed 's/^# *//' >&2
+  exit 64
+}
+
+# The Swift files the checks read: every one under ios/ except the build's, which holds sources
+# the packages generate.
+swift_files() {
+  find . -path "./${derived_data#./}" -prune -o -path ./DerivedData -prune -o -name '*.swift' -print
+}
+
+checks() {
+  echo "== License notices"
+  notice='// This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.'
-missing=$(
-  find . -name '*.swift' -not -path './DerivedData/*' | while IFS= read -r file; do
-    [ "$(head -n 3 "$file")" = "$notice" ] || echo "$file"
-  done
-)
-if [ -n "$missing" ]; then
-  echo "These Swift files do not start with the MPL notice:"
-  echo "$missing"
-  exit 1
-fi
+  missing=$(
+    swift_files | while IFS= read -r file; do
+      [ "$(head -n 3 "$file")" = "$notice" ] || echo "$file"
+    done
+  )
+  if [ -n "$missing" ]; then
+    echo "These Swift files do not start with the MPL notice:"
+    echo "$missing"
+    exit 1
+  fi
 
-echo "== Formatting"
-swift format lint --strict --recursive .
+  echo "== Formatting"
+  swift_files | tr '\n' '\0' | xargs -0 swift format lint --strict
 
-echo "== Tests"
-xcodebuild test \
-  -project Trucebearer.xcodeproj \
-  -scheme Trucebearer \
-  -destination "${IOS_DESTINATION:-platform=iOS Simulator,name=iPhone 17}" \
-  CODE_SIGNING_ALLOWED=NO
+  echo "== UI-test suite list"
+  check_ui_suites
+}
+
+# Runs xcodebuild on the scheme, so the build and the tests read the scheme's Test action: its
+# launch arguments and the script that removes the app afterwards (mobile/AGENTS.md, "Testing").
+scheme() {
+  xcodebuild "$@" \
+    -project Trucebearer.xcodeproj \
+    -scheme Trucebearer \
+    -destination "$destination" \
+    CODE_SIGNING_ALLOWED=NO
+}
+
+# A UI-test suite is a line of the form `final class <Name>: XCTestCase {` in
+# TrucebearerUITests/. The suite list is read from those lines, because asking xcodebuild for the
+# built bundle's tests starts a simulator and takes a minute or two.
+suite_line='^final class \([A-Za-z_][A-Za-z0-9_]*\): XCTestCase {$'
+
+ui_suites() {
+  cat TrucebearerUITests/*.swift | sed -n "s/$suite_line/\1/p" | sort
+}
+
+# Fails on a test class the list would miss: any other line that names XCTestCase, apart from
+# the helpers' `extension XCTestCase {`, and any other class whose name ends in Tests. A suite is
+# final, so no class can inherit from one and hide from the list.
+check_ui_suites() {
+  stray=$(
+    grep -n -e 'XCTestCase' -e 'class [A-Za-z0-9_]*Tests\b' TrucebearerUITests/*.swift |
+      grep -v -e ':extension XCTestCase {$' |
+      grep -v ":${suite_line#^}" || true
+  )
+  if [ -n "$stray" ]; then
+    echo "bin/ci lists only UI-test suites written as \`final class <Name>: XCTestCase {\` at the"
+    echo "start of a line, and would not run these:"
+    echo "$stray"
+    exit 1
+  fi
+  if [ -z "$(ui_suites)" ]; then
+    echo "No UI-test suites found in TrucebearerUITests/."
+    exit 1
+  fi
+}
+
+case "${1:-}" in
+  "")
+    [ $# -eq 0 ] || usage
+    checks
+    echo "== Tests"
+    scheme test
+    ;;
+  build)
+    [ $# -eq 1 ] || usage
+    checks
+    echo "== Build for testing"
+    scheme build-for-testing -derivedDataPath "$derived_data"
+    echo "== Unit tests"
+    scheme test-without-building -derivedDataPath "$derived_data" -only-testing:TrucebearerTests
+    ;;
+  ui-suites)
+    [ $# -eq 1 ] || usage
+    check_ui_suites >&2
+    ui_suites
+    ;;
+  ui-suite)
+    [ $# -eq 2 ] || usage
+    if ! ui_suites | grep -qxF "$2"; then
+      echo "No UI-test suite named $2. bin/ci ui-suites lists them." >&2
+      exit 1
+    fi
+    if [ ! -d "$derived_data/Build/Products" ]; then
+      echo "No build in $derived_data. Run bin/ci build first." >&2
+      exit 1
+    fi
+    echo "== UI tests: $2"
+    scheme test-without-building -derivedDataPath "$derived_data" -only-testing:"TrucebearerUITests/$2"
+    ;;
+  *)
+    usage
+    ;;
+esac
