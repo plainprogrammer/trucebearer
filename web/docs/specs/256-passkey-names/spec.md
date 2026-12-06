@@ -1,22 +1,18 @@
 # Spec: Let a person name and rename their passkeys (#256)
 
-Status: draft for Gate A. One product call is pending (section 1).
+Status: approved at Gate A (the maintainer chose naming on the account page only).
 
 A passkey today gets a fixed label when it is added, "Added 30 Nov 2026" (`docs/behavior/access.md`, "Passkeys"). The account page lists it with the last use. With two passkeys added on one day the rows read alike, and removal (`access.md`, "A lost passkey is recovered by email") is the moment a person most needs to tell them apart. This feature lets the account's owner name each passkey and rename it later.
 
 ## The behavior
 
-### 1. Where naming happens — PENDING (product call)
+### 1. Where naming happens — settled: a rename on the account page only
 
 A passkey is renamed on the account page. Each row in the Passkeys list gets a "Rename" link beside "Remove". It opens a page with one text field, the current label in it, "Save name" and "Back". Saving redirects to the account page (status 303). The page is a plain form, so it works with no JavaScript and inside a native shell.
 
-The open question is whether a person can also give a name while adding. Options:
+"Add a passkey" is not touched: the browser's ceremony runs on one tap, as it does now, and the person lands on the account page, where the new row sits with its "Rename" link. Reasons: the add page is also where a brand-new account is sent (`access.md`, "Accounts and signing in"), and a naming field there asks a new person a question before they have a passkey; the ceremony's JSON endpoints and the Stimulus controller stay as they are, so the one-step rule and every registration spec hold unchanged; and a person usually knows a good name only after the passkey exists ("the one that synced to my iPad").
 
-- **A. The account page only (recommended).** "Add a passkey" is not touched: the browser's ceremony runs on one tap, as it does now, and the person lands on the account page, where the new row sits with its "Rename" link. Reasons: the add page is also where a brand-new account is sent (`access.md`, "Accounts and signing in"), and a naming field there asks a new person a question before they have a passkey; the ceremony's JSON endpoints and the Stimulus controller stay as they are, so the one-step rule and every registration spec hold unchanged; and a person usually knows a good name only after the passkey exists ("the one that synced to my iPad").
-- **B. Both, naming before the ceremony.** An optional "Name (optional)" field on the add page, posted with the ceremony's last request and cleaned and limited as below. Cost: a change to `passkey_controller.js` and to `PasskeysController#create`, a field a new account sees, and more states (the name is kept if the ceremony is refused, cut if too long, dropped if the browser cannot make a passkey).
-- **C. Both, naming just after it succeeds.** The ceremony's success answer sends the person to the new passkey's rename page (`{"redirect":"/account/passkeys/<id>/rename"}` instead of `/account`), with "Back" leading on to the account page, so naming is a second, skippable step. Cost: it changes the response that "What must not change" pins and the one-step feel of adding (a person who does not want to name has an extra tap), and a new account sent to the add page meets a second sheet.
-
-The rest of this spec holds under all three options; B or C would add one request-spec group and one system-spec step to the tests, and C would change the redirect named in the registration specs.
+Considered and not chosen: a name field on the add page (more states: kept if the ceremony is refused, cut if too long, dropped if the browser cannot make one, and a field a new account sees), and sending the person to the new passkey's rename page right after adding (changes the ceremony's redirect and adds a tap for everyone who does not want to name). Either is additive and could follow later without changing anything below.
 
 ### 2. The default label — settled: it stays "Added <date>"
 
@@ -70,7 +66,7 @@ Both pages send `Cache-Control: no-store` (the controller's `no_store`) and the 
 
 ## What must not change
 
-- Adding a passkey is one step; `Passkey.register!`, the ceremony endpoints, their responses (`{"redirect":"/account"}` and the generic 422 refusal), the cap of 10, and the add page are as they are (under option A).
+- Adding a passkey is one step; `Passkey.register!`, the ceremony endpoints, their responses (`{"redirect":"/account"}` and the generic 422 refusal), the cap of 10, and the add page are as they are.
 - A new passkey's label is "Added <date>" in the table's zone.
 - Removal still shows a confirmation, deletes only on DELETE, and ends the account's other sessions; its confirmation names the passkey by its current label.
 - The display-name form and the cleaning steps and limit in `CleanName` are not changed (they stay in one place); only the comments that list its users gain the passkey.
