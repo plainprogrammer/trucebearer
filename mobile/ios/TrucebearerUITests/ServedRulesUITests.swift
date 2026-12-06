@@ -31,15 +31,21 @@ final class ServedRulesUITests: XCTestCase {
       settledPresentation(of: app.navigationBars["New game"], over: start), .pushed)
   }
 
+  /// The rules one server serves never follow the person to another server. "New game" is a
+  /// push under the served document and a sheet under the bundled rules, so it tells the two
+  /// apart without opening a sheet on the first server, which keeps the work before the switch,
+  /// on a loaded runner the slowest part of the suite, to a push. "Second page" as a sheet under
+  /// the served rules is proven by `testAServedDocumentChangesAPagesPresentation`, its reset
+  /// to a push after a switch by `NavigationRulesLoadTests.aFailedFetchAfterAGoodOneEndsOnTheBundledRules`,
+  /// and both pages' bundled presentations by the relaunch tests.
   @MainActor
-  func testASheetFromAServingServerIsAPushOnAServerThatAnswers404() throws {
+  func testServedRulesDoNotFollowThePersonToAServerThatAnswers404() throws {
     let first = try startServer()
     first.rules = .document(servedSheetsSecondPage)
     let second = try startServer(startTitle: "Other start")
     let app = launch(on: first.origin)
 
-    waitForSecondPageToBeASheet(in: app, server: first)
-    dismissSheet(app.navigationBars["Second page"], in: app)
+    waitForNewGameToBePushed(in: app, server: first)
 
     let field = openServerScreen(app, from: first)
     replaceText(in: field, with: second.origin)
@@ -48,7 +54,8 @@ final class ServedRulesUITests: XCTestCase {
     waitForFirstScreen(other, in: app, server: second)
     waitForRulesRequest(number: 1, on: second)
 
-    assertBundledPresentations(in: app, start: other)
+    app.links["New game"].tap()
+    XCTAssertEqual(settledPresentation(of: app.navigationBars["New game"], over: other), .sheet)
   }
 
   @MainActor
@@ -89,6 +96,47 @@ final class ServedRulesUITests: XCTestCase {
 
     // A stalled request stays out until the fixture stops, so the app ends first.
     app.terminate()
+  }
+
+  /// Taps "New game" on the start page until it is pushed, which only happens once the served
+  /// rules have been applied. Rules that land after the first tap leave it a sheet, so that
+  /// sheet is dismissed and the tap is tried again until the deadline. Ends on the start page.
+  @MainActor
+  private func waitForNewGameToBePushed(
+    in app: XCUIApplication, server: FixtureServer, deadline: TimeInterval = 20,
+    file: StaticString = #filePath, line: UInt = #line
+  ) {
+    let start = app.navigationBars["Fixture start"]
+    let newGame = app.navigationBars["New game"]
+    waitForFirstScreen(start, in: app, server: server, file: file, line: line)
+    waitForRulesRequest(number: 1, on: server, file: file, line: line)
+    let end = Date().addingTimeInterval(deadline)
+
+    while true {
+      XCTAssertTrue(
+        app.buttons["server-button"].waitForExistence(timeout: 15), file: file, line: line)
+      app.links["New game"].tap()
+      switch settledPresentation(of: newGame, over: start) {
+      case .pushed:
+        newGame.buttons["BackButton"].tap()
+        XCTAssertTrue(
+          start.waitForExistence(timeout: firstScreenTimeout), file: file, line: line)
+        return
+      case .sheet:
+        if Date() >= end {
+          XCTFail(
+            "\"New game\" still a sheet after \(Int(deadline)) s: the served rules never applied."
+              + " The fixture server's log:\n"
+              + server.log.map { "  \($0)" }.joined(separator: "\n"),
+            file: file, line: line)
+          return
+        }
+        dismissSheet(newGame, in: app, file: file, line: line)
+      case .neither:
+        XCTFail("\"New game\" neither pushed nor opened as a sheet.", file: file, line: line)
+        return
+      }
+    }
   }
 
   /// Under the bundled rules "Second page" is pushed and "New game" is a sheet. Starts and
