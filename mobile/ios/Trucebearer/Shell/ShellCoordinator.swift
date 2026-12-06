@@ -17,6 +17,13 @@ final class ShellCoordinator: @preconcurrency NavigatorDelegate {
   private let checker: ServerChecking
   private let rules: NavigationRules
   private var navigator: Navigator?
+  /// Whether a sheet opened and no other proposal has been handled since. A redirect out of a
+  /// sheet is the next proposal after the sheet's own, and a redirect in the main stack is always
+  /// preceded by the proposal that began its visit, so the flag marks the first kind. A sheet
+  /// closed by hand leaves it set until the next proposal, which clears it. Two visits that
+  /// start with no proposal, a Back restore and a refresh of the page showing, can leave it set
+  /// when their redirect arrives (mobile/docs/navigation.md, "Sheets").
+  private var sheetOpenedSinceLastProposal = false
 
   init(window: UIWindow, store: ServerStore, checker: ServerChecking, rules: NavigationRules) {
     self.window = window
@@ -30,6 +37,7 @@ final class ShellCoordinator: @preconcurrency NavigatorDelegate {
   /// the first page (mobile/docs/navigation.md, "The rules file").
   func start() {
     rules.load(for: store.current)
+    sheetOpenedSinceLastProposal = false
     let navigator = Navigator(
       configuration: .init(name: "main", startLocation: store.current.startURL),
       delegate: self
@@ -80,6 +88,18 @@ final class ShellCoordinator: @preconcurrency NavigatorDelegate {
   }
 
   func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
+    let sheetOpened = sheetOpenedSinceLastProposal
+    sheetOpenedSinceLastProposal = false
+    // The library replaces the page beneath a sheet when the sheet's page redirects to Sign in,
+    // which leaves Sign in with no Back. Reject that proposal and route the same page as an
+    // advance, which pushes (mobile/docs/navigation.md, "Sheets"). The new proposal carries no
+    // redirect response, so it passes this check unchanged.
+    if SheetRedirect.pushesSignIn(
+      proposal, sheetOpened: sheetOpened, signIn: store.current.signInURL)
+    {
+      navigator.route(proposal.url, options: VisitOptions(action: .advance))
+      return .reject
+    }
     if proposal.url == store.current.startURL {
       return .acceptCustom(
         StartPageViewController(
@@ -94,6 +114,7 @@ final class ShellCoordinator: @preconcurrency NavigatorDelegate {
     if proposal.context == .modal {
       SheetBeneath.flag(
         for: proposal.context, onTopOf: navigator.rootViewController.topViewController)
+      sheetOpenedSinceLastProposal = true
       return .acceptCustom(
         ShellSheetViewController(url: proposal.url) { [weak self] in self?.closeSheet() })
     }
