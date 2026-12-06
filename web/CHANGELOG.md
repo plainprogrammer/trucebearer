@@ -11,7 +11,7 @@ Until the first release the list below is everything the app does, written as th
 
 ### Changed
 
-- Signing in from a signed-out visit to Account (#253) lands on Account. A signed-out `GET /account` still redirects to `/sign-in`, but now stores `/account` as the one fixed return path (never taken from the request), so the emailed link, the typed code and a passkey all end on Account, in a browser and in a native shell alike. A new account that started there lands on Account instead of the passkey offer. Documented in `docs/behavior/access.md`.
+- Signing in from a signed-out visit to Account (#253) lands on Account. A signed-out `GET /account` still redirects to `/sign-in`, but now stores `/account` as the one fixed return path (never taken from the request), so the emailed link, the typed code and a passkey all end on Account, in a browser and in a native shell alike. A new account that started there lands on Account instead of the passkey offer. A return path an earlier page stored (a seat or host claim) is kept, not replaced. Documented in `docs/behavior/access.md`.
 
 ### Fixed
 

@@ -95,13 +95,27 @@ RSpec.describe "Returning to Account after signing in", type: :request do
     expect(redirect_path(phone)).to eq("/account")
   end
 
-  it "replaces a return path an earlier page stored: the latest signed-out visit wins" do
-    phone = open_session
-    phone.cookies["sign_in_return"] = encrypted_cookie_value("sign_in_return", game_path)
-    phone.get "/account"
-    sign_in_by_link(phone, make_account.email)
+  it "keeps a return path an earlier page stored, so a stray Account tap does not break a claim" do
+    [ game_path, "/games/abcdefghijkl/host-link?token=#{'a' * 32}" ].each do |stored|
+      phone = open_session
+      phone.cookies["sign_in_return"] = encrypted_cookie_value("sign_in_return", stored)
+      phone.get "/account"
 
-    expect(redirect_path(phone)).to eq("/account")
+      expect(redirect_path(phone)).to eq("/sign-in"), stored
+      expect(cookie_line(phone.response, "sign_in_return")).to be_nil, stored
+      sign_in_by_link(phone, make_account(email: "keep#{rand(10**6)}@example.org").email)
+      expect(phone.response.location).to end_with(stored), stored
+    end
+  end
+
+  it "stores /account over a cookie that holds no valid target" do
+    [ "//evil.example/", "/games/abcdefghijkl/host", "not-a-cookie" ].each do |junk|
+      phone = open_session
+      phone.cookies["sign_in_return"] = junk == "not-a-cookie" ? junk : encrypted_cookie_value("sign_in_return", junk)
+      phone.get "/account"
+
+      expect(decrypted_cookie_value(phone, "sign_in_return")).to eq("/account"), junk
+    end
   end
 
   it "does not touch a stored return path when the visit is signed in" do

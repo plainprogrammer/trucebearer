@@ -20,6 +20,9 @@ module SignInReturn
                                          secure: !!(Rails.configuration.force_ssl || Rails.env.production?) }
   end
 
+  # Whether the cookie already holds a path that still matches a target; reads it, deletes nothing.
+  def return_stored? = SignInReturn.return_path?(cookies.encrypted[RETURN_COOKIE])
+
   # Reads and deletes the cookie, whatever it held; the path only if it still matches a target.
   def take_return
     path = cookies.encrypted[RETURN_COOKIE]
