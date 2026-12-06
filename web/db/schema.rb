@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_190000) do
   create_table "accounts", force: :cascade do |t|
     t.string "email", null: false
     t.string "name"
@@ -86,6 +86,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_170000) do
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_passkeys_on_account_id"
     t.index ["external_id"], name: "index_passkeys_on_external_id", unique: true
+    t.check_constraint "length(label) BETWEEN 1 AND 40", name: "passkeys_label_is_1_to_40"
   end
 
   create_table "phases", force: :cascade do |t|

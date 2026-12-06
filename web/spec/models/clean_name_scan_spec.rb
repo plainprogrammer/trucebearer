@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# The cleaning rules live in one file, so the two kinds of name can never drift.
+# The cleaning rules live in one file, so the kinds of name can never drift.
 RSpec.describe "Where a name is cleaned" do
   root = Rails.root
   rules = /\\p\{Cf\}|\\u115F|\\u3164|\\uFFA0|\\u2800|\\u200C/
@@ -12,8 +12,9 @@ RSpec.describe "Where a name is cleaned" do
     expect(holders).to eq([ "app/models/clean_name.rb" ])
   end
 
-  it "has Game and Account call it, and neither define a cleaning of its own" do
+  it "has Game, Account and Passkey call it, and none define a cleaning of its own" do
     expect(File.read(root.join("app/models/game.rb"))).to include("CleanName.call")
     expect(File.read(root.join("app/models/account.rb"))).to include("CleanName.call")
+    expect(File.read(root.join("app/models/passkey.rb"))).to include("CleanName.call")
   end
 end

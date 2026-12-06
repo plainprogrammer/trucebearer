@@ -1,4 +1,5 @@
-# The one place a name a person types is cleaned: a game's and an account's (docs/behavior/games-and-joining.md, "The game name"). Control and format characters
+# The one place a name a person types is cleaned: a game's, an account's and a passkey's label (docs/behavior/games-and-joining.md, "The game name";
+# docs/behavior/access.md, "Accounts and signing in"). Control and format characters
 # (which include the bidirectional ones and the invisible spaces) go, every run of whitespace becomes one space, and a result with
 # nothing visible in it, or a value that is not text, is no name (nil). The limit of 40 characters is checked after cleaning, by the
 # model that holds the name, and by a database check.
