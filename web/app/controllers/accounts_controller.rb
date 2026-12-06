@@ -1,6 +1,7 @@
 # The account page: the email, the name, the passkeys, sign-out. Signed-in only.
 class AccountsController < ApplicationController
   before_action :no_store
+  before_action :remember_account_return, only: :show # before require_account, which redirects
   before_action :require_account
 
   def show
@@ -17,6 +18,10 @@ class AccountsController < ApplicationController
   end
 
   private
+
+  # A signed-out visit comes back here after signing in (docs/behavior/access.md, "Accounts and signing in"). The path is this page's own,
+  # never read from the request.
+  def remember_account_return = (store_return(account_path) unless signed_in?)
 
   def load_page
     @passkeys = Current.account.passkeys.order(:created_at, :id)

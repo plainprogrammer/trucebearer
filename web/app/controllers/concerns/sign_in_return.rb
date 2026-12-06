@@ -5,7 +5,8 @@ module SignInReturn
   RETURN_COOKIE = :sign_in_return
   TARGETS = {
     claim: %r{\A/games/[A-Za-z0-9]{12}/host-link(?:\?token=[A-Za-z0-9_-]{1,64})?\z},
-    game: %r{\A/games/[A-Za-z0-9]{12}\z}
+    game: %r{\A/games/[A-Za-z0-9]{12}\z},
+    account: %r{\A/account\z}
   }.freeze
 
   def self.return_path?(path) = path.is_a?(String) && TARGETS.each_value.any? { |pattern| pattern.match?(path) }
