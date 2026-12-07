@@ -5,7 +5,8 @@ module SignInReturn
   RETURN_COOKIE = :sign_in_return
   TARGETS = {
     claim: %r{\A/games/[A-Za-z0-9]{12}/host-link(?:\?token=[A-Za-z0-9_-]{1,64})?\z},
-    game: %r{\A/games/[A-Za-z0-9]{12}\z}
+    game: %r{\A/games/[A-Za-z0-9]{12}\z},
+    account: %r{\A/account\z}
   }.freeze
 
   def self.return_path?(path) = path.is_a?(String) && TARGETS.each_value.any? { |pattern| pattern.match?(path) }
@@ -18,6 +19,9 @@ module SignInReturn
     cookies.encrypted[RETURN_COOKIE] = { value: path, expires: 30.minutes.from_now, httponly: true, same_site: :lax,
                                          secure: !!(Rails.configuration.force_ssl || Rails.env.production?) }
   end
+
+  # Whether the cookie already holds a path that still matches a target; reads it, deletes nothing.
+  def return_stored? = SignInReturn.return_path?(cookies.encrypted[RETURN_COOKIE])
 
   # Reads and deletes the cookie, whatever it held; the path only if it still matches a target.
   def take_return

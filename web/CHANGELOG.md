@@ -12,6 +12,7 @@ Until the first release the list below is everything the app does, written as th
 ### Changed
 
 - No Account or Sign in row on the home page inside the native app (#252). A request with Hotwire Native's user agent no longer gets the "Account" or "Sign in" button below "Join a game", since the native bar carries one Account button on the start page and on every pushed page. A browser is unchanged: its header keeps the link.
+- Signing in from a signed-out visit to Account (#253) lands on Account. A signed-out `GET /account` still redirects to `/sign-in`, but now stores `/account` as the one fixed return path (never taken from the request), so the emailed link, the typed code and a passkey all end on Account, in a browser and in a native shell alike. A new account that started there lands on Account instead of the passkey offer. A return path an earlier page stored (a seat or host claim) is kept, not replaced. Documented in `docs/behavior/access.md`.
 
 ### Fixed
 
