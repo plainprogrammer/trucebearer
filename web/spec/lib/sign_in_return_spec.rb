@@ -27,6 +27,13 @@ RSpec.describe SignInReturn do
       end
     end
 
+    it "accepts /account, and only that whole path" do
+      expect(described_class.return_path?("/account")).to be(true)
+      [ "/account/", "/account?x=1", "/account\n", "/account/passkeys/new", "/accounts", "//account", "/account#x" ].each do |path|
+        expect(described_class.return_path?(path)).to be(false), path.inspect
+      end
+    end
+
     it "refuses everything else, whole" do
       [ "//evil.example/", "https://evil.example/", "/", "", "/games/zzzzzzzzzzzz/host", "/games/#{id}/", "/games/#{id}?x=1",
         "/games/#{id}/host-link?x=1", "/games/#{id}/host-link?token=", "/games/#{id}/host-link?token=#{'a' * 65}",
@@ -37,7 +44,7 @@ RSpec.describe SignInReturn do
       end
     end
 
-    it "accepts the path of a third target registered in a spec, and still the first two" do
+    it "accepts the path of a further target registered in a spec, and still the real ones" do
       stub_const("SignInReturn::TARGETS", SignInReturn::TARGETS.merge(other: %r{\A/other\z}))
 
       expect(described_class.return_path?("/other")).to be(true)
@@ -71,7 +78,7 @@ RSpec.describe SignInReturn do
       expect(host.cookies.encrypted).to be_empty
     end
 
-    it "stores the path of a registered third target, and refuses it again once the registration is gone" do
+    it "stores the path of a further registered target, and refuses it again once the registration is gone" do
       stub_const("SignInReturn::TARGETS", SignInReturn::TARGETS.merge(other: %r{\A/other\z}))
       host.store_return("/other")
       expect(host.cookies.encrypted[:sign_in_return][:value]).to eq("/other")

@@ -1,7 +1,7 @@
 require "rails_helper"
 
-# Pull request media for the native-header change: the same pages as a browser sees them and as the native shell sees them, and the
-# home page's sign-in and account button. Tagged media: true, so it runs only with MEDIA=1
+# Pull request media for the native-header change: the same pages as a browser sees them and as the native shell sees them.
+# Tagged media: true, so it runs only with MEDIA=1
 # (bin/pr-media --only spec/system/native_header_media_spec.rb <number>); a normal run and CI skip it.
 RSpec.describe "Pull request media: the native shell's pages", type: :system, media: true do
   around { |example| with_passphrase { example.run } }

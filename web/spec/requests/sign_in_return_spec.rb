@@ -1,7 +1,7 @@
 require "rails_helper"
 
-# What a sign-in does with the return cookie (docs/behavior/access.md, "Accounts and signing in"). Nothing stores the cookie yet, so
-# each example crafts it the way the app would write it.
+# What a sign-in does with the return cookie (docs/behavior/access.md, "Accounts and signing in"). Each example crafts the cookie
+# the way the app would write it, so no page's own storing is involved.
 RSpec.describe "Returning after sign-in", type: :request do
   include ActiveSupport::Testing::TimeHelpers
 
