@@ -3,6 +3,7 @@ require "rails_helper"
 # Naming and renaming a passkey: the owner's own word for it (docs/behavior/access.md, "Accounts and signing in").
 RSpec.describe "Renaming a passkey", type: :request do
   include ActiveSupport::Testing::TimeHelpers
+  include_context "with the default table zone"
 
   let(:account) { make_account }
   let(:browser) { sign_in_session(account).first }
@@ -94,7 +95,7 @@ RSpec.describe "Renaming a passkey", type: :request do
       _other_session, other_row, = sign_in_session(account)
       passkey.update!(sign_count: 7, last_used_at: Time.utc(2026, 12, 1))
       before = passkey.reload.attributes.except("label", "updated_at")
-      sessions = Session.order(:id).pluck(:id, :last_seen_at)
+      session_ids = Session.order(:id).pluck(:id)
 
       browser.patch "/account/passkeys/#{passkey.id}", params: { name: "Work laptop", account_id: 0, external_id: "x", sign_count: 99, label: "Other" }
 
@@ -102,7 +103,7 @@ RSpec.describe "Renaming a passkey", type: :request do
       expect(passkey.label).to eq("Work laptop")
       expect(sibling.reload.label).to eq("Keys")
       expect(Session.exists?(other_row.id)).to be(true)
-      expect(Session.order(:id).pluck(:id)).to eq(sessions.map(&:first))
+      expect(Session.order(:id).pluck(:id)).to eq(session_ids)
     end
   end
 
@@ -155,7 +156,7 @@ RSpec.describe "Renaming a passkey", type: :request do
   end
 
   describe "where the name shows" do
-    it "is in no title, heading, header or app log line of the pages around it" do
+    it "is in no title, heading or header, and no app log line, of the pages around it" do
       passkey.update!(label: "Work laptop")
       lines = []
       allow(Rails.logger).to receive(:info) { |*args, &block| lines << (args.first || block&.call).to_s }
@@ -164,7 +165,7 @@ RSpec.describe "Renaming a passkey", type: :request do
       [ "/account/passkeys/#{passkey.id}/rename", "/account", "/", "/account/passkeys/#{passkey.id}/remove" ].each do |path|
         browser.get path
         expect(page.at_css("title").text).not_to include("Work laptop"), path
-        expect(page.css("h1").map(&:text).join).not_to include("Work laptop"), path
+        expect(page.css("h1, h2").map(&:text).join).not_to include("Work laptop"), path
         expect(page.css("header").map(&:text).join).not_to include("Work laptop"), path
       end
       expect(lines.grep(/Work laptop/)).to be_empty

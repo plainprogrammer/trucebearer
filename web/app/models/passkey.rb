@@ -81,7 +81,7 @@ class Passkey < ApplicationRecord
 
   # Whether the label is anything but the default. It compares with the computed default, never with the look of the text, so a typed
   # "Added ..." date cannot pass for the real one.
-  def named? = label != default_label
+  def named? = created_at.present? && label != default_label
 
   def self.refuse(error)
     Rails.logger.info("Passkey ceremony refused: #{error.class}")

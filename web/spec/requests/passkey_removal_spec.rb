@@ -3,6 +3,7 @@ require "rails_helper"
 # Listing and removing passkeys: the lost-phone path.
 RSpec.describe "Removing a passkey", type: :request do
   include ActiveSupport::Testing::TimeHelpers
+  include_context "with the default table zone"
 
   let(:account) { make_account }
   let(:browser) { sign_in_session(account).first }

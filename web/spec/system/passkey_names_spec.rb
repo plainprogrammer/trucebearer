@@ -41,6 +41,7 @@ RSpec.describe "Passkey names at phone width", type: :system do
         })
       JS
       expect(sizes.map { |size| size["name"] }).to include("Rename", "Remove")
+      # 0.5 pixel of tolerance for sub-pixel rounding, as the other screen specs allow.
       small = sizes.select { |size| size["width"] < 43.5 || size["height"] < 43.5 }
       expect(small).to be_empty
     end

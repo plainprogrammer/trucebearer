@@ -11,15 +11,9 @@ RSpec.describe Passkey, "label" do
     account.passkeys.create!(external_id: "id-#{SecureRandom.hex(4)}", public_key: "key", **attributes)
   end
 
-  around do |example|
-    original = ENV["TRUCEBEARER_TIME_ZONE"]
-    example.run
-  ensure
-    ENV["TRUCEBEARER_TIME_ZONE"] = original
-  end
+  include_context "with the default table zone"
 
   it "gives a passkey made without a label 'Added <date>' for its created_at in the table's zone" do
-    ENV["TRUCEBEARER_TIME_ZONE"] = nil
     travel_to(Time.utc(2026, 11, 30, 12)) do
       passkey = make
 
@@ -92,8 +86,11 @@ RSpec.describe Passkey, "label" do
     end
   end
 
+  it "is not named before it is saved" do
+    expect(account.passkeys.build(external_id: "new", public_key: "key").named?).to be(false)
+  end
+
   it "says when it was added, as a day in the table's zone" do
-    ENV["TRUCEBEARER_TIME_ZONE"] = nil
     travel_to(Time.utc(2026, 11, 30, 12)) { expect(make.added_text).to eq("30 Nov 2026") }
   end
 end

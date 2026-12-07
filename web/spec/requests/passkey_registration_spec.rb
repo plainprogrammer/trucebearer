@@ -3,6 +3,7 @@ require "rails_helper"
 # Adding a passkey to a signed-in account. The fake authenticator is the gem's own, so real verification runs.
 RSpec.describe "Adding a passkey", type: :request do
   include ActiveSupport::Testing::TimeHelpers
+  include_context "with the default table zone"
 
   let(:account) { make_account }
   let(:browser) { sign_in_session(account).first }

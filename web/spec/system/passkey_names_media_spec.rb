@@ -4,6 +4,7 @@ require "rails_helper"
 # Tagged media: true, so it runs only with MEDIA=1 (bin/pr-media).
 RSpec.describe "Pull request media: naming passkeys", type: :system, media: true do
   include ActiveSupport::Testing::TimeHelpers
+  include_context "with the default table zone"
 
   let(:account) { make_account }
 
