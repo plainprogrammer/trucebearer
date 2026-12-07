@@ -38,6 +38,8 @@ module SecrecyRoutes
     "POST /account/passkeys" => { shows: :none, revealed: :none, why: "JSON: verifies a passkey attestation and stores the passkey for the signed-in account" },
     "GET /account/passkeys/:id/remove" => { shows: :none, revealed: :none, sweep: ->(_c) { "/account/passkeys/1/remove" }, why: "a confirmation page for the signed-in account's own passkey; anything else is a 404 or a redirect to sign in" },
     "DELETE /account/passkeys/:id" => { shows: :none, revealed: :none, why: "removes the signed-in account's own passkey and ends its other sessions" },
+    "GET /account/passkeys/:id/rename" => { shows: :none, revealed: :none, sweep: ->(_c) { "/account/passkeys/1/rename" }, why: "the rename form for the signed-in account's own passkey; anything else is a 404 or a redirect to sign in" },
+    "PATCH /account/passkeys/:id" => { shows: :none, revealed: :none, why: "sets the label of the signed-in account's own passkey, or restores the default; ends no session" },
     "GET /sign-in/link" => { shows: :none, revealed: :none, sweep: ->(_c) { "/sign-in/link?token=sweep" }, why: "a page that names the address of a sign-in link and changes nothing; an unknown token is the same page for everyone" },
     "POST /sign-in/link" => { shows: :none, revealed: :none, why: "spends a sign-in link: makes the account if there is none and starts the session" },
     "GET /games/new" => { shows: :none, revealed: :none, sweep: ->(_c) { "/games/new" }, why: "a form" },
