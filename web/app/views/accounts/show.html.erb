@@ -23,7 +23,9 @@
       <% @passkeys.each do |passkey| %>
         <div class="stack">
           <p><%= passkey.label %>.
+            <%= "Added #{passkey.added_text}." if passkey.named? %>
             <%= passkey.last_used_at ? "Last used #{passkey.last_used_at.in_time_zone(table_zone).strftime('%-d %b %Y')}" : "Not used yet" %>.</p>
+          <%= link_to "Rename", rename_account_passkey_path(passkey), class: "button button--secondary", "aria-label": "Rename the passkey: #{passkey.label}" %>
           <%= link_to "Remove", remove_account_passkey_path(passkey), class: "button button--secondary", "aria-label": "Remove the passkey: #{passkey.label}" %>
         </div>
       <% end %>

@@ -2,6 +2,8 @@ require "rails_helper"
 
 # Naming and renaming a passkey: the owner's own word for it (docs/behavior/access.md, "Accounts and signing in").
 RSpec.describe "Renaming a passkey", type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+
   let(:account) { make_account }
   let(:browser) { sign_in_session(account).first }
   let!(:passkey) { register_passkey(browser) }
@@ -101,6 +103,40 @@ RSpec.describe "Renaming a passkey", type: :request do
       expect(sibling.reload.label).to eq("Keys")
       expect(Session.exists?(other_row.id)).to be(true)
       expect(Session.order(:id).pluck(:id)).to eq(sessions.map(&:first))
+    end
+  end
+
+  describe "the list row" do
+    def row_text(session = browser)
+      session.get "/account"
+      page(session).at_css("section[aria-labelledby=passkeys-heading] .stack p").text.squish
+    end
+
+    it "shows a named passkey's name, the day it was added and its last use" do
+      travel_to(Time.utc(2026, 11, 30, 12)) { passkey.update!(created_at: Time.current, label: "Work laptop", last_used_at: Time.utc(2026, 12, 2, 12)) }
+
+      expect(row_text).to eq("Work laptop. Added 30 Nov 2026. Last used 2 Dec 2026.")
+    end
+
+    it "says 'Not used yet' for a named passkey that was never used" do
+      travel_to(Time.utc(2026, 11, 30, 12)) { passkey.update!(created_at: Time.current, label: "Work laptop", last_used_at: nil) }
+
+      expect(row_text).to eq("Work laptop. Added 30 Nov 2026. Not used yet.")
+    end
+
+    it "shows an unnamed passkey as before, with no second 'Added'" do
+      travel_to(Time.utc(2026, 11, 30, 12)) { passkey.update!(created_at: Time.current, label: nil, last_used_at: nil) }
+
+      expect(row_text).to eq("Added 30 Nov 2026. Not used yet.")
+    end
+
+    it "has a Rename and a Remove link, each named for the passkey" do
+      passkey.update!(label: "Work laptop")
+      browser.get "/account"
+      links = page.css("section[aria-labelledby=passkeys-heading] a").to_h { |link| [ link["aria-label"], link["href"] ] }
+
+      expect(links["Rename the passkey: Work laptop"]).to eq("/account/passkeys/#{passkey.id}/rename")
+      expect(links["Remove the passkey: Work laptop"]).to eq("/account/passkeys/#{passkey.id}/remove")
     end
   end
 

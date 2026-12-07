@@ -24,6 +24,16 @@ RSpec.describe "Adding a passkey", type: :request do
     expect(browser.response.body).to include("Added 30 Nov 2026").and include("Not used yet")
   end
 
+  it "allows a second passkey the same day, both labelled with the day and neither named" do
+    travel_to Time.utc(2026, 11, 30, 12) do
+      register_passkey(browser)
+      register_passkey(browser)
+    end
+
+    expect(account.passkeys.map(&:label)).to eq([ "Added 30 Nov 2026" ] * 2)
+    expect(account.passkeys.map(&:named?)).to eq([ false, false ])
+  end
+
   it "asks for a discoverable credential with user verification, no attestation, the account's own handle and the existing ones excluded" do
     existing = register_passkey(browser)
     browser.post "/account/passkeys/options", as: :json
