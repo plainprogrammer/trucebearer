@@ -32,6 +32,17 @@ extension XCTestCase {
   func startServer(startTitle: String = "Fixture start") throws -> FixtureServer {
     let server = try FixtureServer(startTitle: startTitle)
     addTeardownBlock { server.stop() }
+    // Teardown blocks run last-in first-out, so this one reads the log before the server stops.
+    // A failure the test runner raises itself, such as a UI query that times out, carries no
+    // message of ours, so the log is printed for it here.
+    // Teardown runs on the test's own thread, after the test has ended, so reading it is safe.
+    nonisolated(unsafe) let test = self
+    addTeardownBlock {
+      guard (test.testRun?.totalFailureCount ?? 0) > 0 else { return }
+      print(
+        "The fixture server at \(server.origin) saw:\n"
+          + server.log.map { "  \($0)" }.joined(separator: "\n"))
+    }
     return server
   }
 

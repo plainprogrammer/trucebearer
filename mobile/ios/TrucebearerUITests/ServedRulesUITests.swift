@@ -36,12 +36,11 @@ final class ServedRulesUITests: XCTestCase {
   /// The rules one server serves never follow the person to another server. "New game" is a
   /// push under the served document and a sheet under the bundled rules, and "Second page" the
   /// other way round. The first server is checked with "New game" and the second with "Second
-  /// page", so both are pushes: a push reuses the web view the start page is already in, where a
-  /// sheet starts a web view of its own. On CI the first sheet after a server switch took about
-  /// 30 s to load, and a query made while it loaded was the one that never answered, in three of
-  /// the failures this test had. A sheet's presentation under the served rules is proven by
-  /// `testAServedDocumentChangesAPagesPresentation`, its reset to a push after a switch by
-  /// `NavigationRulesLoadTests.aFailedFetchAfterAGoodOneEndsOnTheBundledRules`, and both pages'
+  /// page", so both are pushes and the test opens no sheet, whose page loads in a web view of
+  /// its own, after the switch. That the whole bundled table is back after a failed fetch,
+  /// "New game" as a sheet included, is checked by
+  /// `NavigationRulesLoadTests.aFailedFetchAfterAGoodOneEndsOnTheBundledRules`, a sheet under
+  /// the served rules by `testAServedDocumentChangesAPagesPresentation`, and both pages'
   /// bundled presentations by the relaunch tests.
   @MainActor
   func testServedRulesDoNotFollowThePersonToAServerThatAnswers404() throws {
