@@ -41,7 +41,10 @@ RSpec.describe "Adding a passkey", type: :request do
     options = json(browser)
 
     expect(options["user"]["id"]).to eq(account.webauthn_id)
-    expect(options["user"]["id"]).not_to include("ann")
+    handle = options["user"]["id"]
+    expect(Base64.urlsafe_decode64(handle).bytesize).to eq(32) # random bytes, not text built from the person
+    expect(handle).not_to eq(Base64.urlsafe_encode64(account.email, padding: false))
+    expect(options["user"]["name"]).to eq(account.email) # only the display fields carry the person; the handle is none of them
     expect(options["authenticatorSelection"]).to include("residentKey" => "required", "userVerification" => "required")
     expect(options["attestation"]).to eq("none")
     expect(options["rp"]["id"]).to eq("www.example.com")
