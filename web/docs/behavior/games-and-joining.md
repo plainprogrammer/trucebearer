@@ -17,7 +17,7 @@ Who may do what in a game is in `access.md`; what a stranger is shown, and the l
 A host may name a game at creation: "Friday group", "Dad's table". The name is the table's own word for the game, so people with more than one game on the go can tell them apart.
 
 - **One nullable column.** A blank name is none. The model cleans the attribute whenever it is assigned and the database checks that a stored name is 1 to 40 characters long, so no path stores an empty or over-long name. A game made without a name shows when it started instead.
-- **Cleaning** (`CleanName`, the one place the steps live; an account's own name uses it too), in order:
+- **Cleaning** (`CleanName`, the one place the steps live; an account's own name and a passkey's label use it too), in order:
   1. A value that is not a string (an array or hash from a hand-made request) is no name.
   2. Every control or format character is removed, except whitespace and the joiners U+200C and U+200D, which emoji sequences and several scripts need. This takes out the bidirectional marks that could make a name read in an order the host did not type, and invisible spaces.
   3. Every run of whitespace, and of five blank-looking filler characters (U+115F, U+1160, U+3164, U+FFA0, U+2800), becomes one space, and leading and trailing space goes, so a name is always one line.

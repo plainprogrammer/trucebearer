@@ -3,5 +3,5 @@
 
 <%= render layout: "shared/confirm", locals: { title: "Remove this passkey", confirm_label: "Remove it", danger: true, confirm_method: :delete,
       confirm_path: account_passkey_path(@passkey), cancel_path: account_path } do %>
-  <p><%= @passkey.label %>. After this the passkey no longer signs anyone in. Every other device signed in to your account is signed out. You can still sign in with an emailed link, and add a new passkey.</p>
+  <p><%= @passkey.label %>. <%= "Added #{@passkey.added_text}. " if @passkey.named? %>After this the passkey no longer signs anyone in. Every other device signed in to your account is signed out. You can still sign in with an emailed link, and add a new passkey.</p>
 <% end %>

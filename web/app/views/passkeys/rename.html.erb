@@ -1,0 +1,18 @@
+<% content_for :title, "Rename a passkey" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<div class="stack">
+  <h1>Rename this passkey</h1>
+  <%= form_with url: account_passkey_path(@passkey), method: :patch, class: "stack" do %>
+    <div class="field">
+      <label class="field__label" for="passkey-name">Name</label>
+      <%= text_field_tag :name, @name, id: "passkey-name", class: "control", maxlength: CleanName::LIMIT, autocomplete: "off", "aria-describedby": "passkey-name-hint" %>
+      <span class="field__hint" id="passkey-name-hint">Up to <%= CleanName::LIMIT %> characters. Only you see it. Leave it empty to go back to "Added <%= @passkey.added_text %>".</span>
+    </div>
+    <% if @name_error %>
+      <p role="alert"><%= @name_error %></p>
+    <% end %>
+    <button type="submit" class="button">Save name</button>
+  <% end %>
+  <%= link_to "Back", account_path, class: "button button--secondary" %>
+</div>

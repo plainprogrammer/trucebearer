@@ -97,6 +97,17 @@ RSpec.describe "Forgery protection of the sign-in feature", type: :request do
   describe "the passkey routes" do
     def csrf_header(browser, path) = { "X-CSRF-Token" => token_for(browser, path) }
 
+    it "refuses the rename without a token, and accepts it with one" do
+      browser, = sign_in_session(account)
+      passkey = account.passkeys.create!(external_id: "x", public_key: "y", label: "Added")
+      refused_without_token(browser, :patch, "/account/passkeys/#{passkey.id}", params: { name: "x" })
+      expect(passkey.reload.label).to eq("Added")
+
+      browser.patch "/account/passkeys/#{passkey.id}", params: { name: "Work laptop" }, headers: csrf_header(browser, "/account")
+      expect(redirect_path(browser)).to eq("/account")
+      expect(passkey.reload.label).to eq("Work laptop")
+    end
+
     it "refuses the two JSON routes of signing in without a token, and accepts them with one" do
       browser = open_session
       refused_without_token(browser, :post, "/sign-in/passkey/options", as: :json)

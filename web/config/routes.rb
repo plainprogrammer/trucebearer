@@ -107,6 +107,8 @@ Rails.application.routes.draw do
     post "passkeys/options", to: "passkeys#options", as: :account_passkey_options, defaults: { format: :json }
     post "passkeys", to: "passkeys#create", as: :account_passkeys, defaults: { format: :json }
     get "passkeys/:id/remove", to: "passkeys#remove", as: :remove_account_passkey, constraints: { id: /\d+/ }
+    get "passkeys/:id/rename", to: "passkeys#rename", as: :rename_account_passkey, constraints: { id: /\d+/ }
+    patch "passkeys/:id", to: "passkeys#update", constraints: { id: /\d+/ }
     delete "passkeys/:id", to: "passkeys#destroy", as: :account_passkey, constraints: { id: /\d+/ }
     # Releasing a claimed seat: a seat is named by its game's public id, which is unique for an account.
     get "seats/:public_id/release", to: "seat_releases#show", as: :release_account_seat, constraints: { public_id: %r{[^/]+} }

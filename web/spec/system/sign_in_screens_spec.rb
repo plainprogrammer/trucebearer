@@ -94,7 +94,7 @@ RSpec.describe "The sign-in pages on a phone", type: :system do
 
   it "fits the account page with a passkey and a name, the add page and the removal page" do
     account = make_account_in_browser
-    account.passkeys.create!(external_id: "x", public_key: "y", label: "Added 30 Nov 2026", last_used_at: Time.utc(2026, 12, 1))
+    account.passkeys.create!(external_id: "x", public_key: "y", last_used_at: Time.utc(2026, 12, 1))
     with_viewport(360, 1100) do
       visit "/account"
       fill_in "Your name (optional)", with: "W" * 40

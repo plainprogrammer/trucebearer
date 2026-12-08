@@ -9,6 +9,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Added
 
+- A person can name a passkey and rename it later from the account page (#256). A passkey with no name is still "Added <date>"; a named one also shows the day it was added, and the removal confirmation names the passkey. A shell that is not offered passkeys can rename the ones it lists.
+
 ### Changed
 
 - No Account or Sign in row on the home page inside the native app (#252). A request with Hotwire Native's user agent no longer gets the "Account" or "Sign in" button below "Join a game", since the native bar carries one Account button on the start page and on every pushed page. A browser is unchanged: its header keeps the link.

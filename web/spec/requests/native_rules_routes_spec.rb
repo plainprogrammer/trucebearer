@@ -49,7 +49,7 @@ RSpec.describe "The served navigation rules and the app's routes" do
     end
 
     it "marks the sheets the shell's rules name, and no more" do
-      expect(NativePages::PAGES.select { |_key, kind| kind == :sheet }.size).to eq(13)
+      expect(NativePages::PAGES.select { |_key, kind| kind == :sheet }.size).to eq(14)
     end
   end
 

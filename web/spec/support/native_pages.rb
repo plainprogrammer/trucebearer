@@ -28,6 +28,7 @@ module NativePages
     "GET /games/:public_id/host/phases/:number/position/units/new" => :sheet,
     "GET /account/passkeys/new" => :sheet,
     "GET /account/passkeys/:id/remove" => :sheet,
+    "GET /account/passkeys/:id/rename" => :sheet,
     "GET /account/seats/:public_id/release" => :sheet,
     # pushes
     "GET /about" => :push, "GET /join" => :push, "GET /join/:code" => :push, "GET /sign-in" => :push, "GET /sign-in/check" => :push,
