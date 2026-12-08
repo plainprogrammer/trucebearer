@@ -237,6 +237,8 @@ final class SignInRedirectUITests: XCTestCase {
       "Sign in was not pushed. The log: \(server.log)")
     submitSignInForms(app)
 
+    // The sheet's earlier content also had a "Create" button; the start bar and Close beneath
+    // are what show this is the sheet over the start page.
     XCTAssertTrue(
       app.buttons["Create"].waitForExistence(timeout: 15),
       "The Create a game form never showed. The log: \(server.log)")
@@ -298,7 +300,8 @@ final class SignInRedirectUITests: XCTestCase {
     XCTAssertTrue(start.waitForExistence(timeout: 15))
     XCTAssertFalse(start.buttons["BackButton"].exists)
     // The launch's load, the form's redirect and the start page's own reset: what the unchanged
-    // app makes. The rule leaves this destination alone, so it must not add a load.
+    // app makes. This guards the outcome (no Back, no extra load); the unit tests pin that the
+    // rule itself leaves the start page alone.
     let expected = 3
     waitForRequests(to: "/", count: expected, server: server)
     Thread.sleep(forTimeInterval: 1)

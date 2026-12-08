@@ -53,7 +53,7 @@ enum SheetRedirect {
       let topPage = top,
       isSignInPage(topPage, signIn: signIn),
       !isSignInPage(proposal.url, signIn: signIn),
-      !isSamePage(proposal.url, as: start)
+      proposal.url != start
     else { return .unchanged }
 
     if proposal.context == .modal { return .resetToStart }

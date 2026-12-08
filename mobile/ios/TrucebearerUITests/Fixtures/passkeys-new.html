@@ -8,16 +8,14 @@
     <script type="module" src="/turbo.js"></script>
     <script>
       // The real page registers a passkey and then visits Account with the replace action.
-      document.addEventListener("DOMContentLoaded", () => {
-        document.getElementById("add").addEventListener("click", () => {
-          Turbo.visit("/account", { action: "replace" })
-        })
-      })
+      function addPasskey() {
+        Turbo.visit("/account", { action: "replace" })
+      }
     </script>
   </head>
   <body>
     <h1>Add a passkey</h1>
-    <p><button type="button" id="add">Add a passkey</button></p>
+    <p><button type="button" onclick="addPasskey()">Add a passkey</button></p>
     <p><a href="/">Not now</a></p>
   </body>
 </html>
