@@ -25,7 +25,13 @@ extension XCTestCase {
     _ element: XCUIElement, in app: XCUIApplication, server: FixtureServer?,
     file: StaticString = #filePath, line: UInt = #line
   ) {
-    if element.waitForExistence(timeout: firstScreenTimeout) { return }
+    let started = Date()
+    if element.waitForExistence(timeout: firstScreenTimeout) {
+      print(
+        "FIRST SCREEN after \(String(format: "%.1f", Date().timeIntervalSince(started))) s: \(element)"
+      )
+      return
+    }
 
     let summary = describeFirstScreenFailure(of: element, in: app, server: server)
     print(summary)

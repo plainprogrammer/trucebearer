@@ -18,7 +18,12 @@ final class LargeTextUITests: XCTestCase {
   private func requireKeyboard(
     _ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
   ) {
-    if app.keyboards.firstMatch.waitForExistence(timeout: 30) { return }
+    let started = Date()
+    if app.keyboards.firstMatch.waitForExistence(timeout: 30) {
+      print("KEYBOARD after \(String(format: "%.1f", Date().timeIntervalSince(started))) s")
+      return
+    }
+    print("NO KEYBOARD after 30 s. The app's element tree:\n\(app.debugDescription)")
     XCTFail(
       "No software keyboard. In the Simulator, turn off I/O > Keyboard > Connect Hardware Keyboard.",
       file: file, line: line)
