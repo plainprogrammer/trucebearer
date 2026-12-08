@@ -23,8 +23,8 @@ RSpec.describe "Root page", type: :request do
     get "/"
 
     body = Nokogiri::HTML5(response.body)
-    expect(body.at_css("main a.button[href='/sign-in']").text).to eq("Sign in to host a game")
-    expect(body.at_css("main a.button[href='/games/new']")).to be_nil
+    expect(body.at_css("main a.button[href='/games/new']").text).to eq("Sign in to host a game")
+    expect(body.at_css("main a.button[href='/sign-in']")).to be_nil
     expect(body.at_css("main a.button.button--secondary[href='/join']").text).to eq("Join a game")
   end
 end

@@ -49,8 +49,8 @@ RSpec.describe "Your games", type: :request do
 
     body = Nokogiri::HTML5(response.body)
     expect(body.at_css(".empty-state")).to be_nil
-    expect(body.at_css("main a.button[href='/sign-in']").text).to eq("Sign in to host a game")
-    expect(body.at_css("main a.button[href='/games/new']")).to be_nil
+    expect(body.at_css("main a.button[href='/games/new']").text).to eq("Sign in to host a game")
+    expect(body.at_css("main a.button[href='/sign-in']")).to be_nil
     expect(body.css("main a.button").map(&:text)).to eq([ "Sign in to host a game", "Join a game" ])
     expect(body.at_css("main a.button.button--secondary[href='/join']").text).to eq("Join a game")
     expect(body.text).to include("Lost your seat? Ask the host for a new QR code.")

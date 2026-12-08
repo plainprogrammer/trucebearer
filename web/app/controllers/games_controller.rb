@@ -1,5 +1,6 @@
 class GamesController < ApplicationController
   rate_limit to: 10, within: 5.minutes, scope: :games_create, by: -> { client_key }, with: -> { too_many_tries }, only: :create
+  before_action(only: :new) { remember_return(new_game_path) } # before require_account, which redirects
   before_action :require_account, only: %i[new create] # after the rate limit, so a 429 comes first
 
   def new; end

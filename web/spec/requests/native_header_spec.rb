@@ -76,7 +76,7 @@ RSpec.describe "The native header", type: :request do
       get "/", headers: native(NativeAgents::IOS)
 
       expect(buttons).to eq([
-        [ "Sign in to host a game", "/sign-in", "button" ],
+        [ "Sign in to host a game", "/games/new", "button" ],
         [ "Join a game", "/join", "button button--secondary" ]
       ])
       expect(page.css("main a[href='/account']")).to be_empty
