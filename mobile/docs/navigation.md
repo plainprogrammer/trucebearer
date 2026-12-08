@@ -91,6 +91,7 @@ These pages are sheets (`:game` is a game's public id, and the other `:` names a
 | Adding a unit in the position editor (host) | `/games/:game/host/phases/:number/position/units/new` |
 | Adding a passkey | `/account/passkeys/new` |
 | Removing a passkey | `/account/passkeys/:id/remove` |
+| Renaming a passkey | `/account/passkeys/:id/rename` |
 | Releasing a claimed seat | `/account/seats/:game/release` |
 
 Every other page pushes. In particular the game page, the host page, the history, the orders list, the results pages, the position editor and its other screens, the seat QR page, the host and seat link pages, the join pages, the account page, the About page and sign-in all push: each is a page a person reads or moves on from, not a single form they return from.
