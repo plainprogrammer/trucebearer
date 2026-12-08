@@ -91,15 +91,32 @@ check_ui_suites() {
   fi
 }
 
-# Says what the machine is doing, every 30 seconds, while a suite runs: the load average and the
-# five processes using the most CPU. A runner that is slow to launch the app shows who is using it.
+# Says what the machine is doing: the load, the processes by state, memory, and the processes
+# using the most CPU and the most memory, with the path each runs from (a simulator's run from
+# CoreSimulator/). A runner that is slow to launch the app shows who is using it.
+# Formats `ps -o pcpu=,rss=,comm=` as %CPU, MB, the program's name, and "sim" for a program that
+# runs from a simulator runtime.
+show_processes() {
+  awk '{
+    path = substr($0, index($0, $3)); name = path; sub(/.*\//, "", name)
+    printf "%6s %6d  %s%s\n", $1, $2 / 1024, name, (path ~ /CoreSimulator/ ? "  (sim)" : "")
+  }'
+}
+
+busy() {
+  echo "== load $(date +%T) $(uptime | sed 's/.*load averages*: //')"
+  echo "== states: $(ps -axo state= | cut -c1 | sort | uniq -c | tr '\n' ' ')"
+  vm_stat | sed -n '1,4p;7p;16,17p'
+  echo "== most CPU (%CPU, MB, process)"
+  ps -axo pcpu=,rss=,comm= -r | head -12 | show_processes
+  echo "== most memory (%CPU, MB, process)"
+  ps -axo pcpu=,rss=,comm= -m | head -8 | show_processes
+  echo "== processes: $(ps -axo comm= | wc -l | tr -d ' ') in all," \
+    "$(ps -axo comm= | grep -c CoreSimulator/) from a simulator"
+}
+
 watch_load() {
-  while sleep 30; do
-    echo "== load $(date +%T) $(uptime | sed 's/.*load averages*: //')"
-    echo "== states: $(ps -axo state= | cut -c1 | sort | uniq -c | tr '\n' ' ')"
-    vm_stat | sed -n '1,4p;7p;16,17p'
-    top -l 2 -s 2 -n 5 -o cpu -stats command,cpu | awk '/^COMMAND/ { n++ } n == 2'
-  done
+  while sleep 30; do busy; done
 }
 
 case "${1:-}" in
@@ -111,7 +128,8 @@ case "${1:-}" in
     ;;
   build)
     [ $# -eq 1 ] || usage
-    echo "== Runner at start: $(uptime)"
+    echo "== Runner at start"
+    busy
     checks
     echo "== Build for testing"
     scheme build-for-testing -derivedDataPath "$derived_data"
@@ -137,6 +155,8 @@ case "${1:-}" in
     echo "== Runner: $(sysctl -n hw.ncpu) CPUs, $(($(sysctl -n hw.memsize) / 1073741824)) GB," \
       "swap $(sysctl -n vm.swapusage)"
     xcrun simctl list devices booted
+    busy
+    mdutil -a -s 2>&1 | head -6
     if [ -n "${CI:-}" ]; then
       watch_load &
       watcher=$!
