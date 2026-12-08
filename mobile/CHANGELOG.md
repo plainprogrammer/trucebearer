@@ -22,6 +22,7 @@ All notable changes to the Trucebearer native shells are recorded here. The shel
 
 ### Fixed
 
+- The passkey rename page (#285) opens as a sheet in the bundled rules, as it does in the web app's served rules. A shell on its bundled rules, because it has not been served newer ones, would have pushed it. The bundled `path-configuration.json` now carries the same pattern as the served rules, so `/account/passkeys/:id/remove` and `/account/passkeys/:id/rename` are both sheets.
 - Sign in keeps a way back when a sheet sends a signed-out person to it (#258). Tapping "Create a game" a second time, once the sheet had loaded a page, replaced the start page with Sign in, which had no Back and no "Server" button. Sign in is now pushed over the page the sheet opened from, so Back returns to it. The first tap, where the sheet itself shows Sign in, is unchanged, and so is every other redirect.
 - The "Can't reach" screen and the Server screen (#230) work at the largest accessibility text size on a small phone, in portrait and landscape, and VoiceOver is told when the "Can't reach" screen appears.
 - The page a sheet was opened from no longer comes back stale (#233). After a form in a sheet finishes on another page, as creating a game does, Back shows the start page with the new game in it, without pulling down. The page loads fresh once, the next time Back reaches it after a push.
