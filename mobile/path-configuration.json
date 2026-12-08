@@ -29,7 +29,7 @@
         "^/games/[^/]+/host/seats/[^/]+/phases/[^/]+/orders/[^/?]+/?(\\?.*)?$",
         "^/games/[^/]+/host/phases/[^/]+/position/units/new/?(\\?.*)?$",
         "^/account/passkeys/new/?(\\?.*)?$",
-        "^/account/passkeys/[^/]+/remove/?(\\?.*)?$",
+        "^/account/passkeys/[^/]+/(remove|rename)/?(\\?.*)?$",
         "^/account/seats/[^/]+/release/?(\\?.*)?$"
       ],
       "properties": {
