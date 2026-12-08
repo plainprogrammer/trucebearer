@@ -45,7 +45,7 @@ Reading the library (Hotwire Native iOS 1.3.1) explains both shapes:
 
 **Why the cold-sheet route works.** When Sign in was shown inside the sheet, "Check your email" is pushed over the start page, so the library's pop of Check reveals the start page, whose restore asks the server and shows the page with no redirect. Observed: the sheet appears over the start page, which shows the signed-in state. No sign-in page is on the stack, so nothing needs removing.
 
-**An older quirk, seen again.** A sheet opened after a sheet that showed Sign in keeps the bar title "Sign in" while its content is the Create a game form (cold route, and the warm route after the fix). The title is not this change's and is left for its own Issue.
+**An older quirk, seen again.** A sheet opened after a sheet that showed Sign in keeps the bar title "Sign in" while its content is the Create a game form (cold route, and the warm route after the fix). The title is not this change's and is out of scope here (Issue #293).
 
 ## Behavior
 
@@ -120,7 +120,7 @@ The function lives in `SheetRedirect`, beside `pushesSignIn`, takes the proposal
 - Signing in with a passkey is not a form: the page's script ends it with a full page load inside the Sign in screen (`location.replace`). No proposal is made, so the rule cannot act, and the landing page loads in the Sign in screen, which stays on the stack under it. It cannot be walked on the simulator today (the association work, Issue #243), and it is not changed here.
 - The emailed link's confirmation form is covered by the rule (it is a form on a `/sign-in/link` page) but cannot be reached from the shell until the app opens links (Issue #243); it is not observed.
 - A form on a page other than a sign-in page that redirects to a sheet with a page beneath it that restores into a redirect is not covered. The sign-in flow is the only such flow in the app's routes and the sheet table, though the web app's forms were not audited one by one.
-- The Create a game sheet that follows a Sign in sheet keeps the bar title "Sign in" (above).
+- The Create a game sheet that follows a Sign in sheet keeps the bar title "Sign in" (above); out of scope, Issue #293.
 
 ## Tests
 
