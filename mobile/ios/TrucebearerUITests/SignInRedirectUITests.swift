@@ -29,10 +29,11 @@ final class SignInRedirectUITests: XCTestCase {
   @MainActor
   private func submitEmail(_ app: XCUIApplication) {
     let button = app.webViews.buttons["Email me a link"].firstMatch
-    XCTAssertTrue(button.waitForExistence(timeout: 15), "The Sign in form never showed.")
+    XCTAssertTrue(
+      button.waitForExistence(timeout: firstScreenTimeout), "The Sign in form never showed.")
     button.tap()
     XCTAssertTrue(
-      app.navigationBars["Check your email"].waitForExistence(timeout: 15),
+      app.navigationBars["Check your email"].waitForExistence(timeout: firstScreenTimeout),
       "\"Check your email\" never showed.")
   }
 
@@ -40,7 +41,8 @@ final class SignInRedirectUITests: XCTestCase {
   @MainActor
   private func submitCode(_ app: XCUIApplication) {
     let button = app.webViews.buttons["Check code"].firstMatch
-    XCTAssertTrue(button.waitForExistence(timeout: 15), "The code form never showed.")
+    XCTAssertTrue(
+      button.waitForExistence(timeout: firstScreenTimeout), "The code form never showed.")
     button.tap()
   }
 
@@ -67,7 +69,7 @@ final class SignInRedirectUITests: XCTestCase {
     let check = app.navigationBars["Check your email"]
     XCTAssertTrue(check.buttons["BackButton"].exists)
     check.buttons["BackButton"].tap()
-    XCTAssertTrue(app.navigationBars["Sign in"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.navigationBars["Sign in"].waitForExistence(timeout: firstScreenTimeout))
   }
 
   // MARK: The offer to add a passkey (a sheet destination)
@@ -95,7 +97,7 @@ final class SignInRedirectUITests: XCTestCase {
     // The start page's load is the reset's: the positive signal that comes before any negative.
     waitForRequests(to: "/", count: 2, server: server)
     XCTAssertTrue(
-      app.staticTexts["Add a passkey"].waitForExistence(timeout: 15),
+      app.staticTexts["Add a passkey"].waitForExistence(timeout: firstScreenTimeout),
       "The offer never showed. The log: \(server.log)")
     return baseline
   }
@@ -122,7 +124,7 @@ final class SignInRedirectUITests: XCTestCase {
     dismissSheet(sheetBar(app), in: app)
 
     let start = app.navigationBars["Fixture start"]
-    XCTAssertTrue(start.waitForExistence(timeout: 15))
+    XCTAssertTrue(start.waitForExistence(timeout: firstScreenTimeout))
     XCTAssertTrue(start.buttons["server-button"].isHittable)
     XCTAssertFalse(start.buttons["BackButton"].exists)
   }
@@ -135,8 +137,8 @@ final class SignInRedirectUITests: XCTestCase {
     app.links["Not now"].tap()
 
     let start = app.navigationBars["Fixture start"]
-    XCTAssertTrue(start.waitForExistence(timeout: 15))
-    XCTAssertTrue(sheetBar(app).waitForNonExistence(timeout: 15))
+    XCTAssertTrue(start.waitForExistence(timeout: firstScreenTimeout))
+    XCTAssertTrue(sheetBar(app).waitForNonExistence(timeout: firstScreenTimeout))
     XCTAssertTrue(start.buttons["server-button"].isHittable)
     XCTAssertFalse(start.buttons["BackButton"].exists)
   }
@@ -149,14 +151,14 @@ final class SignInRedirectUITests: XCTestCase {
     app.buttons["Add a passkey"].tap()
 
     let account = app.navigationBars["Account"]
-    XCTAssertTrue(account.waitForExistence(timeout: 15))
+    XCTAssertTrue(account.waitForExistence(timeout: firstScreenTimeout))
     XCTAssertTrue(account.buttons["BackButton"].exists)
     XCTAssertTrue(account.buttons["account-button"].exists)
-    XCTAssertTrue(sheetBar(app).waitForNonExistence(timeout: 15))
+    XCTAssertTrue(sheetBar(app).waitForNonExistence(timeout: firstScreenTimeout))
     let loads = startPageLoads(server)
     account.buttons["BackButton"].tap()
 
-    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: firstScreenTimeout))
     waitForRequests(to: "/", count: loads + 1, server: server)
   }
 
@@ -185,7 +187,7 @@ final class SignInRedirectUITests: XCTestCase {
     _ app: XCUIApplication, _ server: FixtureServer, baseline: (signIn: Int, check: Int)
   ) {
     let account = app.navigationBars["Account"]
-    XCTAssertTrue(account.waitForExistence(timeout: 15), "\(server.log)")
+    XCTAssertTrue(account.waitForExistence(timeout: firstScreenTimeout), "\(server.log)")
     XCTAssertTrue(account.buttons["account-button"].exists)
     // The Back button is named for the page beneath: the start page, not "Check your email".
     XCTAssertEqual(account.buttons["BackButton"].label, "Fixture start")
@@ -199,7 +201,7 @@ final class SignInRedirectUITests: XCTestCase {
     account.buttons["BackButton"].tap()
 
     let start = app.navigationBars["Fixture start"]
-    XCTAssertTrue(start.waitForExistence(timeout: 15))
+    XCTAssertTrue(start.waitForExistence(timeout: firstScreenTimeout))
     waitForRequests(to: "/", count: loads + 1, server: server)
     XCTAssertTrue(start.buttons["server-button"].isHittable)
     XCTAssertFalse(start.buttons["BackButton"].exists)
@@ -225,22 +227,22 @@ final class SignInRedirectUITests: XCTestCase {
 
     // Warm the sheet's web view, so signing in is a redirect Turbo follows.
     app.links["New game"].tap()
-    XCTAssertTrue(app.navigationBars["New game"].waitForExistence(timeout: 15))
-    XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.navigationBars["New game"].waitForExistence(timeout: firstScreenTimeout))
+    XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: firstScreenTimeout))
     dismissSheet(sheetBar(app), in: app)
     server.signedOut = true
 
     app.links["New game"].tap()
     let signIn = app.navigationBars["Sign in"]
     XCTAssertTrue(
-      signIn.buttons["BackButton"].waitForExistence(timeout: 15),
+      signIn.buttons["BackButton"].waitForExistence(timeout: firstScreenTimeout),
       "Sign in was not pushed. The log: \(server.log)")
     submitSignInForms(app)
 
     // The sheet's earlier content also had a "Create" button; the start bar and Close beneath
     // are what show this is the sheet over the start page.
     XCTAssertTrue(
-      app.buttons["Create"].waitForExistence(timeout: 15),
+      app.buttons["Create"].waitForExistence(timeout: firstScreenTimeout),
       "The Create a game form never showed. The log: \(server.log)")
     let sheet = sheetBar(app)
     XCTAssertTrue(sheet.exists)
@@ -259,7 +261,7 @@ final class SignInRedirectUITests: XCTestCase {
     let (app, server) = try launchAgainstFixture(codeLandsOn: "/account")
 
     app.links["New game"].tap()
-    XCTAssertTrue(sheetBar(app).waitForExistence(timeout: 15))
+    XCTAssertTrue(sheetBar(app).waitForExistence(timeout: firstScreenTimeout))
     submitEmail(app)
     let baseline = (
       signIn: requestCount(to: "/sign-in", in: server),
@@ -275,11 +277,11 @@ final class SignInRedirectUITests: XCTestCase {
     let (app, server) = try launchAgainstFixture(codeLandsOn: "/games/new")
 
     app.links["New game"].tap()
-    XCTAssertTrue(sheetBar(app).waitForExistence(timeout: 15))
+    XCTAssertTrue(sheetBar(app).waitForExistence(timeout: firstScreenTimeout))
     submitSignInForms(app)
 
     XCTAssertTrue(
-      app.buttons["Create"].waitForExistence(timeout: 15), "The log: \(server.log)")
+      app.buttons["Create"].waitForExistence(timeout: firstScreenTimeout), "The log: \(server.log)")
     let sheet = sheetBar(app)
     XCTAssertTrue(sheet.exists)
     dismissSheet(sheet, in: app)
@@ -297,7 +299,7 @@ final class SignInRedirectUITests: XCTestCase {
     signInThroughTheLink(app)
 
     let start = app.navigationBars["Fixture start"]
-    XCTAssertTrue(start.waitForExistence(timeout: 15))
+    XCTAssertTrue(start.waitForExistence(timeout: firstScreenTimeout))
     XCTAssertFalse(start.buttons["BackButton"].exists)
     // The launch's load, the form's redirect and the start page's own reset: what the unchanged
     // app makes. This guards the outcome (no Back, no extra load); the unit tests pin that the

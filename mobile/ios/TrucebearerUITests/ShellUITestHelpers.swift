@@ -114,7 +114,7 @@ extension XCTestCase {
     to path: String, count: Int, server: FixtureServer,
     file: StaticString = #filePath, line: UInt = #line
   ) {
-    let deadline = Date().addingTimeInterval(15)
+    let deadline = Date().addingTimeInterval(firstScreenTimeout)
     func seen() -> Int { server.log.filter { $0.contains("GET \(path) HTTP/1.1") }.count }
     while seen() < count && Date() < deadline {
       RunLoop.current.run(until: Date().addingTimeInterval(0.1))
