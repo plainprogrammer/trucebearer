@@ -37,6 +37,12 @@ final class FixtureServer: Sendable {
     set { responder.signedOut = newValue }
   }
 
+  /// Where `POST /sign-in/code` redirects (`FixtureResponder`).
+  var codeLandsOn: String {
+    get { responder.codeLandsOn }
+    set { responder.codeLandsOn = newValue }
+  }
+
   /// What the server has seen so far (`FixtureResponder.log`).
   var log: [String] { responder.log }
 

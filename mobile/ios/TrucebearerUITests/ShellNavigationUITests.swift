@@ -26,29 +26,6 @@ final class ShellNavigationUITests: XCTestCase {
     return (app, server)
   }
 
-  /// How many times the server has been asked for the start page. The arrow is the answer's
-  /// mark in the log, so the line that says an answer failed to send is not counted.
-  private func startPageLoads(_ server: FixtureServer) -> Int {
-    server.log.filter { $0.contains("GET / HTTP/1.1 -> ") }.count
-  }
-
-  /// Waits until the server has logged `count` requests for `path`, so a test that follows a
-  /// redirect or a replace does not tap before the page has been fetched.
-  @MainActor
-  private func waitForRequests(
-    to path: String, count: Int, server: FixtureServer,
-    file: StaticString = #filePath, line: UInt = #line
-  ) {
-    let deadline = Date().addingTimeInterval(15)
-    func seen() -> Int { server.log.filter { $0.contains("GET \(path) HTTP/1.1") }.count }
-    while seen() < count && Date() < deadline {
-      RunLoop.current.run(until: Date().addingTimeInterval(0.1))
-    }
-    XCTAssertGreaterThanOrEqual(
-      seen(), count, "the server never logged \(count) requests for \(path): \(server.log)",
-      file: file, line: line)
-  }
-
   /// How a warm-up sheet is closed.
   private enum Close { case control, swipe }
 
