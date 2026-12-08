@@ -34,6 +34,13 @@ RSpec.describe SignInReturn do
       end
     end
 
+    it "accepts /games/new, and only that whole path" do
+      expect(described_class.return_path?("/games/new")).to be(true)
+      [ "/games/new/", "/games/new?x=1", "/games/new\n", "/games/new/host-link", "//games/new", "/games/new#x", "/games/news" ].each do |path|
+        expect(described_class.return_path?(path)).to be(false), path.inspect
+      end
+    end
+
     it "refuses everything else, whole" do
       [ "//evil.example/", "https://evil.example/", "/", "", "/games/zzzzzzzzzzzz/host", "/games/#{id}/", "/games/#{id}?x=1",
         "/games/#{id}/host-link?x=1", "/games/#{id}/host-link?token=", "/games/#{id}/host-link?token=#{'a' * 65}",

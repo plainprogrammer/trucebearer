@@ -64,11 +64,16 @@ module Authentication
   def landing_path(account_made) = take_return || (account_made && passkeys_offered? ? new_account_passkey_path : root_path)
 
   # A page sends a signed-out browser to sign in, with no return address (so no open redirect) unless the page stored its own fixed one first
-  # (AccountsController); a JSON route says so in JSON.
+  # with remember_return; a JSON route says so in JSON.
   def require_account
     return if signed_in?
     return render(json: { error: "signed_out" }, status: :unauthorized) if request.format.json?
 
     redirect_to sign_in_path, status: :see_other
   end
+
+  # The before_action of a page a signed-out person came to on purpose: stores the page's own fixed path (never one read from the request)
+  # so signing in comes back to it (docs/behavior/access.md, "Accounts and signing in"). Run it before require_account, which redirects. A
+  # JSON request gets its 401 and no cookie, and a path an earlier page stored stays: a claim page promised the person a way back.
+  def remember_return(path) = (store_return(path) unless signed_in? || request.format.json? || return_stored?)
 end

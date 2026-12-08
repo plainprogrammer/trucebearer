@@ -26,7 +26,7 @@
   <% if signed_in? && @games.empty? && @claimable.empty? %>
     <p class="empty-state">You have no games yet. Create one, or join one with a code.</p>
   <% end %>
-  <%= signed_in? ? link_to("Create a game", new_game_path, class: "button") : link_to("Sign in to host a game", sign_in_path, class: "button") %>
+  <%= signed_in? ? link_to("Create a game", new_game_path, class: "button") : link_to("Sign in to host a game", new_game_path, class: "button") %>
   <%= link_to "Join a game", join_path, class: "button button--secondary" %>
   <%= render "shared/lost_seat" %>
 </div>
