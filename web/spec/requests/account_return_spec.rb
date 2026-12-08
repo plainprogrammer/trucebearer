@@ -96,7 +96,7 @@ RSpec.describe "Returning to Account after signing in", type: :request do
   end
 
   it "keeps a return path an earlier page stored, so a stray Account tap does not break a claim" do
-    [ game_path, "/games/abcdefghijkl/host-link?token=#{'a' * 32}" ].each do |stored|
+    [ game_path, "/games/abcdefghijkl/host-link?token=#{'a' * 32}", "/games/new" ].each do |stored|
       phone = open_session
       phone.cookies["sign_in_return"] = encrypted_cookie_value("sign_in_return", stored)
       phone.get "/account"
@@ -128,7 +128,7 @@ RSpec.describe "Returning to Account after signing in", type: :request do
   end
 
   it "stores no return for the other signed-in-only pages" do
-    [ "/account/passkeys/new", "/account/passkeys/1/remove", "/account/seats/abcdefghijkl/release" ].each do |path|
+    [ "/account/passkeys/new", "/account/passkeys/1/remove", "/account/passkeys/1/rename", "/account/seats/abcdefghijkl/release" ].each do |path|
       phone = open_session
       phone.get path
 

@@ -1,11 +1,12 @@
 require "rails_helper"
 
-# The whole walk of a signed-out visit to Create a game: sign in, and land on it (docs/behavior/access.md, "Accounts and signing in").
-RSpec.describe "Signing in from a signed-out visit to Create a game", type: :system do
+# The whole walk from "Sign in to host a game": sign in, and land on Create a game (docs/behavior/access.md, "Accounts and signing in").
+RSpec.describe "Signing in from the home page's host button", type: :system do
   it "lands on Create a game after the emailed link, and the next sign-in lands on the home page" do
     account = make_account
     ActionMailer::Base.deliveries.clear
-    visit "/games/new"
+    visit "/"
+    click_link "Sign in to host a game"
     expect(page).to have_current_path("/sign-in")
 
     fill_in "Email address", with: account.email

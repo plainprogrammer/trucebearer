@@ -1,14 +1,16 @@
 require "rails_helper"
 
-# Pull request media for the return to Create a game: a signed-out visit to it, Sign in, and Create a game again. Tagged media: true,
+# Pull request media for the return to Create a game: the signed-out host button, Sign in, and Create a game. Tagged media: true,
 # so it runs only with MEDIA=1 (bin/pr-media --only spec/system/new_game_return_media_spec.rb <number>); a normal run and CI skip it.
 RSpec.describe "Pull request media: returning to Create a game after signing in", type: :system, media: true do
-  it "captures a signed-out visit to Create a game, signing in by code, and landing on Create a game" do
+  it "captures the signed-out host button, signing in by code, and landing on Create a game" do
     account = make_account(email: "ann@example.org")
     ActionMailer::Base.deliveries.clear
 
     with_viewport(360, 640) do
-      visit "/games/new"
+      visit "/"
+      media.frame("new-game-return")
+      click_link "Sign in to host a game"
       expect(page).to have_current_path("/sign-in")
       media.screenshot("sign-in-from-new-game")
       media.frame("new-game-return")
