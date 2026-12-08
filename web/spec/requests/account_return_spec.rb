@@ -127,8 +127,8 @@ RSpec.describe "Returning to Account after signing in", type: :request do
     expect(cookie_line(phone.response, "sign_in_return")).to be_nil
   end
 
-  it "stores no return for other signed-in-only pages" do
-    [ "/account/passkeys/new", "/games/new" ].each do |path|
+  it "stores no return for the other signed-in-only pages" do
+    [ "/account/passkeys/new", "/account/passkeys/1/remove", "/account/seats/abcdefghijkl/release" ].each do |path|
       phone = open_session
       phone.get path
 
