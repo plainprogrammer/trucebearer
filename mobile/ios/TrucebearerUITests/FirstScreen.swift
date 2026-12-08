@@ -8,12 +8,24 @@ import os
 
 /// How long the first screen after launch, or after a server switch, may take to appear.
 ///
-/// On a developer's Mac the first fixture page appears 1 to 2 seconds after the app goes
-/// idle, and a failed first load in under 5. On the shared CI runner the first fixture page
-/// took about 12 to 22 seconds to appear. 45 seconds leaves room for that while still failing
-/// well before the job's own limit. Later waits in a test keep their shorter timeouts,
+/// On a developer's Mac the first fixture page appears 1 to 2 seconds after the app goes idle. The
+/// hosted macOS runner has 3 CPUs and 7 GB, and a simulator's own services leave it with a load
+/// average of 350 to 760 and almost no free memory. The first screen took 5 to 30 s there in 41
+/// logged waits of one run, and 43 s at the most in 124 earlier ones, while four waits that ended
+/// at the old 45 s limit show the page still being served (the page at 25 to 32 s, its script at
+/// 44 s). 120 s is about three times the slowest pass, and a screen that is really missing still
+/// fails well before the job's own limit. Later waits in a test keep shorter timeouts (below),
 /// because by then the web view is warm.
-let firstScreenTimeout: TimeInterval = 45
+let firstScreenTimeout: TimeInterval = 120
+
+/// How long a page or a sheet may take to show after a tap. A snapshot of the screen alone takes
+/// 1 to 5 s on the runner, so the 15 s these waits had was a few polls, and a sheet missed it.
+let pageTimeout: TimeInterval = 45
+
+/// How long a control already on its way may take to show or to go: the Server screen's field
+/// after its button is tapped, or a sheet's bar once it has been closed. Five seconds was a
+/// single poll on the runner.
+let controlTimeout: TimeInterval = 20
 
 extension XCTestCase {
   /// Waits for the first screen after launch or after a server switch, which rebuilds the

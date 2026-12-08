@@ -14,7 +14,7 @@ final class ShellAccountUITests: XCTestCase {
     to path: String, count: Int, server: FixtureServer,
     file: StaticString = #filePath, line: UInt = #line
   ) {
-    let deadline = Date().addingTimeInterval(15)
+    let deadline = Date().addingTimeInterval(pageTimeout)
     func seen() -> Int { server.log.filter { $0.contains("GET \(path) HTTP/1.1") }.count }
     while seen() < count && Date() < deadline {
       RunLoop.current.run(until: Date().addingTimeInterval(0.1))
@@ -35,8 +35,8 @@ final class ShellAccountUITests: XCTestCase {
   private func warmTheSheet(_ app: XCUIApplication, closing close: Close) {
     app.links["New game"].tap()
     let sheet = app.navigationBars["New game"]
-    XCTAssertTrue(sheet.waitForExistence(timeout: 15))
-    XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 15))
+    XCTAssertTrue(sheet.waitForExistence(timeout: pageTimeout))
+    XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: pageTimeout))
     switch close {
     case .control: dismissSheet(sheet, in: app)
     case .swipe: swipeSheetDown(sheet, in: app)
@@ -49,7 +49,7 @@ final class ShellAccountUITests: XCTestCase {
   private func waitForPushedSignIn(_ app: XCUIApplication) -> XCUIElement {
     let signIn = app.navigationBars["Sign in"]
     XCTAssertTrue(
-      signIn.buttons["BackButton"].waitForExistence(timeout: 15),
+      signIn.buttons["BackButton"].waitForExistence(timeout: pageTimeout),
       "Sign in has no Back button: the start page beneath was replaced, or Sign in is in a sheet")
     return signIn
   }
@@ -76,11 +76,11 @@ final class ShellAccountUITests: XCTestCase {
 
     waitForRequests(to: "/account", count: 1, server: server)
     let account = app.navigationBars["Account"]
-    XCTAssertTrue(account.waitForExistence(timeout: 15))
+    XCTAssertTrue(account.waitForExistence(timeout: pageTimeout))
     account.buttons["BackButton"].tap()
 
-    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: 15))
-    XCTAssertTrue(app.buttons["server-button"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: pageTimeout))
+    XCTAssertTrue(app.buttons["server-button"].waitForExistence(timeout: controlTimeout))
   }
 
   @MainActor
@@ -90,17 +90,17 @@ final class ShellAccountUITests: XCTestCase {
     app.links["Second page"].tap()
 
     let second = app.navigationBars["Second page"]
-    XCTAssertTrue(second.waitForExistence(timeout: 15))
+    XCTAssertTrue(second.waitForExistence(timeout: pageTimeout))
     XCTAssertTrue(second.buttons["account-button"].exists)
 
     second.buttons["account-button"].tap()
 
     waitForRequests(to: "/account", count: 1, server: server)
     let account = app.navigationBars["Account"]
-    XCTAssertTrue(account.waitForExistence(timeout: 15))
+    XCTAssertTrue(account.waitForExistence(timeout: pageTimeout))
     account.buttons["BackButton"].tap()
 
-    XCTAssertTrue(app.navigationBars["Second page"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.navigationBars["Second page"].waitForExistence(timeout: pageTimeout))
   }
 
   @MainActor
@@ -110,16 +110,16 @@ final class ShellAccountUITests: XCTestCase {
     app.navigationBars["Fixture start"].buttons["account-button"].tap()
     waitForRequests(to: "/account", count: 1, server: server)
     let account = app.navigationBars["Account"]
-    XCTAssertTrue(account.waitForExistence(timeout: 15))
+    XCTAssertTrue(account.waitForExistence(timeout: pageTimeout))
 
     account.buttons["account-button"].tap()
 
     waitForRequests(to: "/account", count: 2, server: server)
-    XCTAssertTrue(account.waitForExistence(timeout: 15))
+    XCTAssertTrue(account.waitForExistence(timeout: pageTimeout))
     account.buttons["BackButton"].tap()
 
     // One Back from Account reaches the start page, so no second Account page was stacked.
-    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: pageTimeout))
   }
 
   @MainActor
@@ -130,11 +130,11 @@ final class ShellAccountUITests: XCTestCase {
 
     waitForRequests(to: "/sign-in", count: 1, server: server)
     let signIn = app.navigationBars["Sign in"]
-    XCTAssertTrue(signIn.waitForExistence(timeout: 15))
+    XCTAssertTrue(signIn.waitForExistence(timeout: pageTimeout))
     signIn.buttons["BackButton"].tap()
 
     // The redirect replaced the Account visit, so Back skips it and lands on the start page.
-    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: pageTimeout))
     XCTAssertTrue(app.buttons["server-button"].isHittable)
   }
 
@@ -145,16 +145,16 @@ final class ShellAccountUITests: XCTestCase {
     app.navigationBars["Fixture start"].buttons["account-button"].tap()
     waitForRequests(to: "/sign-in", count: 1, server: server)
     let signIn = app.navigationBars["Sign in"]
-    XCTAssertTrue(signIn.waitForExistence(timeout: 15))
+    XCTAssertTrue(signIn.waitForExistence(timeout: pageTimeout))
 
     signIn.buttons["account-button"].tap()
 
     // The second /sign-in request shows the redirect was followed.
     waitForRequests(to: "/sign-in", count: 2, server: server)
-    XCTAssertTrue(signIn.waitForExistence(timeout: 15))
+    XCTAssertTrue(signIn.waitForExistence(timeout: pageTimeout))
     signIn.buttons["BackButton"].tap()
 
-    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: pageTimeout))
   }
 
   /// A sheet whose web view has loaded a page follows a redirect through Turbo, and the library
@@ -174,7 +174,7 @@ final class ShellAccountUITests: XCTestCase {
     signIn.buttons["BackButton"].tap()
 
     // The start page was flagged when the sheet opened, so Back loads it fresh.
-    XCTAssertTrue(app.staticTexts["Start loads: 2"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.staticTexts["Start loads: 2"].waitForExistence(timeout: pageTimeout))
     XCTAssertTrue(app.navigationBars["Fixture start"].buttons["server-button"].isHittable)
     XCTAssertEqual(startPageLoads(server), 2, "the log: \(server.log)")
   }
@@ -193,9 +193,9 @@ final class ShellAccountUITests: XCTestCase {
 
     // The sheet's fetch, the push's fetch and the Account redirect make three requests.
     waitForRequests(to: "/sign-in", count: 3, server: server)
-    XCTAssertTrue(signIn.buttons["BackButton"].waitForExistence(timeout: 15))
+    XCTAssertTrue(signIn.buttons["BackButton"].waitForExistence(timeout: pageTimeout))
     signIn.buttons["BackButton"].tap()
-    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: pageTimeout))
   }
 
   /// The first sheet loads cold: the web view follows the redirect inside the sheet. Once closed,
@@ -207,8 +207,8 @@ final class ShellAccountUITests: XCTestCase {
     app.links["New game"].tap()
 
     let signInSheet = app.navigationBars["Sign in"]
-    XCTAssertTrue(signInSheet.waitForExistence(timeout: 15))
-    XCTAssertTrue(signInSheet.buttons["sheet-close-button"].waitForExistence(timeout: 15))
+    XCTAssertTrue(signInSheet.waitForExistence(timeout: pageTimeout))
+    XCTAssertTrue(signInSheet.buttons["sheet-close-button"].waitForExistence(timeout: pageTimeout))
     XCTAssertFalse(signInSheet.buttons["BackButton"].exists)
     XCTAssertFalse(signInSheet.buttons["account-button"].exists)
     dismissSheet(signInSheet, in: app)
@@ -217,7 +217,7 @@ final class ShellAccountUITests: XCTestCase {
 
     let signIn = waitForPushedSignIn(app)
     signIn.buttons["BackButton"].tap()
-    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: pageTimeout))
     XCTAssertTrue(app.buttons["server-button"].isHittable)
   }
 
@@ -234,7 +234,7 @@ final class ShellAccountUITests: XCTestCase {
 
     let signIn = waitForPushedSignIn(app)
     signIn.buttons["BackButton"].tap()
-    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: pageTimeout))
     XCTAssertTrue(app.buttons["server-button"].isHittable)
   }
 
@@ -249,7 +249,7 @@ final class ShellAccountUITests: XCTestCase {
 
     let signIn = waitForPushedSignIn(app)
     signIn.buttons["BackButton"].tap()
-    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.navigationBars["Fixture start"].waitForExistence(timeout: pageTimeout))
     XCTAssertTrue(app.buttons["server-button"].isHittable)
   }
 
@@ -261,14 +261,14 @@ final class ShellAccountUITests: XCTestCase {
     warmTheSheet(app, closing: .control)
     app.links["Second page"].tap()
     let second = app.navigationBars["Second page"]
-    XCTAssertTrue(second.waitForExistence(timeout: 15))
+    XCTAssertTrue(second.waitForExistence(timeout: pageTimeout))
     server.signedOut = true
 
     app.links["New game"].tap()
 
     let signIn = waitForPushedSignIn(app)
     signIn.buttons["BackButton"].tap()
-    XCTAssertTrue(second.waitForExistence(timeout: 15))
+    XCTAssertTrue(second.waitForExistence(timeout: pageTimeout))
     XCTAssertTrue(second.buttons["BackButton"].exists)
   }
 
@@ -283,7 +283,7 @@ final class ShellAccountUITests: XCTestCase {
     app.links["New game"].tap()
 
     let sheet = app.navigationBars["New game"]
-    XCTAssertTrue(sheet.waitForExistence(timeout: 15))
+    XCTAssertTrue(sheet.waitForExistence(timeout: pageTimeout))
     // The start bar beneath the sheet keeps its button, so the check is on the sheet's own bar.
     XCTAssertFalse(sheet.buttons["account-button"].exists)
   }
