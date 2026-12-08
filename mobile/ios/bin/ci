@@ -91,6 +91,15 @@ check_ui_suites() {
   fi
 }
 
+# Says what the machine is doing, every 30 seconds, while a suite runs: the load average and the
+# five processes using the most CPU. A runner that is slow to launch the app shows who is using it.
+watch_load() {
+  while sleep 30; do
+    echo "== load $(date +%T) $(uptime | sed 's/.*load averages*: //')"
+    top -l 2 -s 2 -n 5 -o cpu -stats command,cpu | awk '/^COMMAND/ { n++ } n == 2'
+  done
+}
+
 case "${1:-}" in
   "")
     [ $# -eq 0 ] || usage
@@ -122,6 +131,14 @@ case "${1:-}" in
       exit 1
     fi
     echo "== UI tests: $2"
+    echo "== Runner: $(sysctl -n hw.ncpu) CPUs, $(($(sysctl -n hw.memsize) / 1073741824)) GB," \
+      "swap $(sysctl -n vm.swapusage)"
+    xcrun simctl list devices booted
+    if [ -n "${CI:-}" ]; then
+      watch_load &
+      watcher=$!
+      trap 'kill $watcher 2>/dev/null || true' EXIT
+    fi
     scheme test-without-building -derivedDataPath "$derived_data" -only-testing:"TrucebearerUITests/$2"
     ;;
   *)
