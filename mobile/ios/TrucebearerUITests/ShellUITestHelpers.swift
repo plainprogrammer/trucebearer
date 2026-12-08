@@ -217,3 +217,30 @@ extension XCTestCase {
     }
   }
 }
+
+extension XCTestCase {
+  /// Starts a fixture server for this test, launches the app pointed at it, and waits for the
+  /// start page. With `signedOut`, the server sends `/account` and `/games/new` to `/sign-in`, as
+  /// the web app does for a visitor who has not signed in.
+  @MainActor
+  func launchAgainstFixture(signedOut: Bool = false, arguments: [String] = []) throws -> (
+    app: XCUIApplication, server: FixtureServer
+  ) {
+    continueAfterFailure = false
+    let server = try FixtureServer()
+    server.signedOut = signedOut
+    addTeardownBlock { server.stop() }
+
+    let app = XCUIApplication()
+    app.launchArguments = ["-ServerOrigin", server.origin] + arguments
+    app.launch()
+    waitForFirstScreen(app.navigationBars["Fixture start"], in: app, server: server)
+    return (app, server)
+  }
+
+  /// How many times the server has been asked for the start page. The arrow is the answer's
+  /// mark in the log, so the line that says an answer failed to send is not counted.
+  func startPageLoads(_ server: FixtureServer) -> Int {
+    server.log.filter { $0.contains("GET / HTTP/1.1 -> ") }.count
+  }
+}
