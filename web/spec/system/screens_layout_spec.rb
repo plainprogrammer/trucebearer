@@ -44,7 +44,7 @@ RSpec.describe "Screens of creating and joining a game", type: :system do
 
       with_viewport(width) do
         # Signed out, in a fresh session: each visit must reach the screen it names.
-        check_screen("/", width) { expect(page).to have_link("Sign in to host a game", href: "/sign-in") }
+        check_screen("/", width) { expect(page).to have_link("Sign in to host a game", href: "/games/new") }
         check_screen("/join", width) { expect(page).to have_field("Game code") }
         check_screen("/join/#{code}", width) { expect(page).to have_css("button.power-tile") }
         check_screen("/join/ZZZZZZ", width) { expect(page).to have_text(JoinsController::NOT_OPEN) }

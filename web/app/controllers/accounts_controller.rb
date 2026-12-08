@@ -1,7 +1,7 @@
 # The account page: the email, the name, the passkeys, sign-out. Signed-in only.
 class AccountsController < ApplicationController
   before_action :no_store
-  before_action :remember_account_return, only: :show # before require_account, which redirects
+  before_action(only: :show) { remember_return(account_path) } # before require_account, which redirects
   before_action :require_account
 
   def show
@@ -18,11 +18,6 @@ class AccountsController < ApplicationController
   end
 
   private
-
-  # A signed-out visit comes back here after signing in (docs/behavior/access.md, "Accounts and signing in"). The path is this page's own,
-  # never read from the request. A JSON request gets its 401 and no cookie, and a path an earlier page stored stays: a claim page promised
-  # the person a way back, and the Account button of a shell is on every page.
-  def remember_account_return = (store_return(account_path) unless signed_in? || request.format.json? || return_stored?)
 
   def load_page
     @passkeys = Current.account.passkeys.order(:created_at, :id)

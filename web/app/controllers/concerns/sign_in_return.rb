@@ -6,7 +6,8 @@ module SignInReturn
   TARGETS = {
     claim: %r{\A/games/[A-Za-z0-9]{12}/host-link(?:\?token=[A-Za-z0-9_-]{1,64})?\z},
     game: %r{\A/games/[A-Za-z0-9]{12}\z},
-    account: %r{\A/account\z}
+    account: %r{\A/account\z},
+    new_game: %r{\A/games/new\z}
   }.freeze
 
   def self.return_path?(path) = path.is_a?(String) && TARGETS.each_value.any? { |pattern| pattern.match?(path) }
