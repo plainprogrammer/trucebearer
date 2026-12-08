@@ -183,8 +183,13 @@ case "${1:-}" in
       "swap $(sysctl -n vm.swapusage)"
     xcrun simctl list devices booted
     if [ -n "${CI:-}" ]; then
-      # Spotlight's indexing of a fresh runner takes a share of the CPUs too.
-      sudo -n mdutil -a -i off >/dev/null 2>&1 || true
+      # Spotlight's indexing of a fresh runner takes a share of the CPUs too. Turning it off is
+      # slow on a loaded runner, so it does not hold the tests back.
+      (
+        sudo -n mdutil -a -i off >/dev/null 2>&1 || true
+        echo "== $(date +%T) Spotlight indexing is off"
+      ) &
+      echo "== $(date +%T) Stopping simulator services"
       quiet_simulator
       busy
       watch_load &
