@@ -96,6 +96,8 @@ check_ui_suites() {
 watch_load() {
   while sleep 30; do
     echo "== load $(date +%T) $(uptime | sed 's/.*load averages*: //')"
+    echo "== states: $(ps -axo state= | cut -c1 | sort | uniq -c | tr '\n' ' ')"
+    vm_stat | sed -n '1,4p;7p;16,17p'
     top -l 2 -s 2 -n 5 -o cpu -stats command,cpu | awk '/^COMMAND/ { n++ } n == 2'
   done
 }
@@ -109,6 +111,7 @@ case "${1:-}" in
     ;;
   build)
     [ $# -eq 1 ] || usage
+    echo "== Runner at start: $(uptime)"
     checks
     echo "== Build for testing"
     scheme build-for-testing -derivedDataPath "$derived_data"
