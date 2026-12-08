@@ -48,6 +48,7 @@ struct NavigationRulesTests {
         "\(game)/host/phases/3/position/units/new",
         "/account/passkeys/new",
         "/account/passkeys/7/remove",
+        "/account/passkeys/7/rename",
         "/account/seats/abc123/release",
       ], .modal)
     + rows(
