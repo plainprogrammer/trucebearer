@@ -2,6 +2,9 @@ require "rails_helper"
 
 # Listing and removing passkeys: the lost-phone path.
 RSpec.describe "Removing a passkey", type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+  include_context "with the default table zone"
+
   let(:account) { make_account }
   let(:browser) { sign_in_session(account).first }
   let!(:passkey) { register_passkey(browser) }
@@ -15,6 +18,20 @@ RSpec.describe "Removing a passkey", type: :request do
     expect(confirm_page.at_css(".confirm form[action='/account/passkeys/#{passkey.id}']")).to be_present
     expect(browser.response.body).to include("signed out")
     expect(Passkey.exists?(passkey.id)).to be(true)
+  end
+
+  it "names a named passkey and the day it was added in the confirmation" do
+    travel_to(Time.utc(2026, 11, 30, 12)) { passkey.update!(created_at: Time.current, label: "Work laptop") }
+    browser.get "/account/passkeys/#{passkey.id}/remove"
+
+    expect(confirm_page.at_css(".confirm__body p").text.squish).to start_with("Work laptop. Added 30 Nov 2026. After this the passkey no longer signs anyone in.")
+  end
+
+  it "reads as before for an unnamed passkey: its label, then the consequences, with no second 'Added'" do
+    travel_to(Time.utc(2026, 11, 30, 12)) { passkey.update!(created_at: Time.current, label: nil) }
+    browser.get "/account/passkeys/#{passkey.id}/remove"
+
+    expect(confirm_page.at_css(".confirm__body p").text.squish).to start_with("Added 30 Nov 2026. After this the passkey no longer signs anyone in.")
   end
 
   it "removes the passkey, ends every other session of the account and keeps the current one" do

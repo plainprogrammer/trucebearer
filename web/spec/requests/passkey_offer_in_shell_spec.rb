@@ -100,6 +100,29 @@ RSpec.describe "The passkey offer in a native shell", type: :request do
       end
     end
 
+    it "lists, renames and removes an existing passkey, as a plain form, with no passkey control" do
+      unnamed do
+        member, = sign_in_session(account)
+        passkey = register_passkey(member)
+        [ NativeAgents::IOS, NativeAgents::ANDROID ].each do |agent|
+          member.get "/account", headers: native(agent)
+          doc = page(member)
+          expect(doc.css("a[href='/account/passkeys/#{passkey.id}/rename']").map(&:text)).to eq([ "Rename" ])
+          expect(doc.css("a[href='/account/passkeys/#{passkey.id}/remove']").map(&:text)).to eq([ "Remove" ])
+          expect(doc.css("a[href='/account/passkeys/new']")).to be_empty
+          expect_sentence_only_in_passkeys_section(doc)
+
+          member.get "/account/passkeys/#{passkey.id}/rename", headers: native(agent)
+          expect(member.response).to have_http_status(:ok)
+          expect(control?(page(member))).to be(false)
+        end
+
+        member.patch "/account/passkeys/#{passkey.id}", params: { name: "Work laptop" }, headers: native(NativeAgents::IOS)
+        expect(redirect_path(member)).to eq("/account")
+        expect(passkey.reload.label).to eq("Work laptop")
+      end
+    end
+
     it "keeps the no-passkey line and shows the sentence once when the account has none" do
       unnamed do
         doc = pages_for(NativeAgents::IOS)[:account]

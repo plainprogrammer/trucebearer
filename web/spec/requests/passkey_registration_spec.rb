@@ -3,6 +3,7 @@ require "rails_helper"
 # Adding a passkey to a signed-in account. The fake authenticator is the gem's own, so real verification runs.
 RSpec.describe "Adding a passkey", type: :request do
   include ActiveSupport::Testing::TimeHelpers
+  include_context "with the default table zone"
 
   let(:account) { make_account }
   let(:browser) { sign_in_session(account).first }
@@ -24,13 +25,26 @@ RSpec.describe "Adding a passkey", type: :request do
     expect(browser.response.body).to include("Added 30 Nov 2026").and include("Not used yet")
   end
 
+  it "allows a second passkey the same day, both labelled with the day and neither named" do
+    travel_to Time.utc(2026, 11, 30, 12) do
+      register_passkey(browser)
+      register_passkey(browser)
+    end
+
+    expect(account.passkeys.map(&:label)).to eq([ "Added 30 Nov 2026" ] * 2)
+    expect(account.passkeys.map(&:named?)).to eq([ false, false ])
+  end
+
   it "asks for a discoverable credential with user verification, no attestation, the account's own handle and the existing ones excluded" do
     existing = register_passkey(browser)
     browser.post "/account/passkeys/options", as: :json
     options = json(browser)
 
     expect(options["user"]["id"]).to eq(account.webauthn_id)
-    expect(options["user"]["id"]).not_to include("ann")
+    handle = options["user"]["id"]
+    expect(Base64.urlsafe_decode64(handle).bytesize).to eq(32) # random bytes, not text built from the person
+    expect(handle).not_to eq(Base64.urlsafe_encode64(account.email, padding: false))
+    expect(options["user"]["name"]).to eq(account.email) # only the display fields carry the person; the handle is none of them
     expect(options["authenticatorSelection"]).to include("residentKey" => "required", "userVerification" => "required")
     expect(options["attestation"]).to eq("none")
     expect(options["rp"]["id"]).to eq("www.example.com")

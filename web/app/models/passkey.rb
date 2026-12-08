@@ -2,7 +2,15 @@
 # party object, which holds no global state, so nothing is shared between threads. Anything a hand-made request can make the gem or
 # the encoding raise becomes nil, so it is a refusal and never a 500.
 class Passkey < ApplicationRecord
+  LABEL_LIMIT = CleanName::LIMIT # characters, counted after cleaning; the passkeys_label_is_1_to_40 check says the same
+
   belongs_to :account
+
+  # A label is cleaned as a game's and an account's name are (docs/behavior/games-and-joining.md, "The game name"). No label, or one with
+  # nothing visible in it, is the default.
+  normalizes :label, with: ->(value) { CleanName.call(value) }
+  validates :label, length: { maximum: LABEL_LIMIT }
+  before_validation :fill_label
 
   # A hand-made credential must at least have the shape the browser's toJSON() gives, before the gem sees it.
   def self.credential_shape?(credential)
@@ -29,7 +37,7 @@ class Passkey < ApplicationRecord
     transaction do
       next unless account.can_add_passkey?
 
-      account.passkeys.create!(external_id: credential.id, public_key: credential.public_key, sign_count: credential.sign_count, label: new_label)
+      account.passkeys.create!(external_id: credential.id, public_key: credential.public_key, sign_count: credential.sign_count)
     end
   rescue ActiveRecord::RecordNotUnique
     nil
@@ -62,14 +70,30 @@ class Passkey < ApplicationRecord
     refuse(error)
   end
 
-  def self.new_label
-    zone = ApplicationController.helpers.table_zone
-    "Added #{Time.current.in_time_zone(zone).strftime('%-d %b %Y')}"
-  end
+  # A day as the table reads it, "30 Nov 2026", in the zone the instance names.
+  def self.day_text(time) = time.in_time_zone(ApplicationController.helpers.table_zone).strftime("%-d %b %Y")
+
+  def self.default_label(time) = "Added #{day_text(time)}"
+
+  def added_text = self.class.day_text(created_at)
+
+  def default_label = self.class.default_label(created_at)
+
+  # Whether the label is anything but the default. It compares with the computed default, never with the look of the text, so a typed
+  # "Added ..." date cannot pass for the real one.
+  def named? = created_at.present? && label != default_label
 
   def self.refuse(error)
     Rails.logger.info("Passkey ceremony refused: #{error.class}")
     nil
   end
   private_class_method :refuse
+
+  private
+
+  # The time is pinned here so the label's day and created_at can never fall on different sides of midnight.
+  def fill_label
+    self.created_at ||= Time.current
+    self.label = default_label if label.nil?
+  end
 end

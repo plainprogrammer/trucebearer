@@ -71,7 +71,7 @@ RSpec.describe "The account name", type: :request do
   end
 
   it "draws the account views with none of the markup-trusting helpers" do
-    %w[app/views/accounts/show.html.erb app/views/passkeys/new.html.erb app/views/passkeys/remove.html.erb].each do |path|
+    %w[app/views/accounts/show.html.erb app/views/passkeys/new.html.erb app/views/passkeys/remove.html.erb app/views/passkeys/rename.html.erb].each do |path|
       source = File.read(Rails.root.join(path)).gsub(/<%#.*?%>/m, "")
       expect(source).not_to match(/\b(?:raw|html_safe|sanitize|simple_format|safe_join)\b|<%==/), path
     end
