@@ -115,6 +115,31 @@ busy() {
     "$(ps -axo comm= | grep -c CoreSimulator/) from a simulator"
 }
 
+# Services of a booted simulator that nothing in the UI tests uses: the widgets, Siri, Health,
+# Home, the accounts and iCloud, push, contacts, calendars, reminders, wallet, photos analysis,
+# family, game center and the like. On a hosted runner (3 CPUs, 7 GB) the simulator's roughly
+# 200 processes keep the load average in the hundreds, and the log daemons alone take about a
+# quarter of a CPU. Stopping a service removes it from the simulator's launchd until the simulator
+# is shut down. A name that is not there is skipped.
+quiet_services="chronod homed healthd bird cloudd biomed biomesyncd peopled nanoregistryd
+  nanoprefsyncd.2 wcd carkitd StatusKitAgent liveactivitiesd remindd siri.context.service
+  siriactionsd siriknowledged siriinferenced assistantd sirittsd corespeechd generativeexperiencesd
+  WebBookmarks.webbookmarksd routined familynotification familycircled photoanalysisd
+  mediaanalysisd financed gamed GameController.gamecontrollerd passd linkd calaccessd contactsd
+  amsaccountsd amsondevicestoraged appleaccountd accountsd cdpd parsecd searchd spotlightknowledged
+  mobiletimerd donotdisturbd navd geod ids_simd identityservicesd rapportd apsd sharingd
+  telephonyutilities.callservicesd triald modelcatalogd replicatord idcredd coreidvd syncdefaultsd
+  sleepd revisiond managedassetsd askpermissiond ManagedSettingsAgent dmd"
+
+quiet_simulator() {
+  stopped=0
+  for name in $quiet_services; do
+    xcrun simctl spawn booted launchctl bootout "system/com.apple.$name" >/dev/null 2>&1 &&
+      stopped=$((stopped + 1))
+  done
+  echo "== Stopped $stopped of $(echo "$quiet_services" | wc -w | tr -d ' ') simulator services"
+}
+
 watch_load() {
   while sleep 30; do busy; done
 }
@@ -158,6 +183,10 @@ case "${1:-}" in
     busy
     mdutil -a -s 2>&1 | head -6
     if [ -n "${CI:-}" ]; then
+      # Spotlight's indexing of a fresh runner takes a share of the CPUs too.
+      sudo -n mdutil -a -i off >/dev/null 2>&1 || true
+      quiet_simulator
+      busy
       watch_load &
       watcher=$!
       trap 'kill $watcher 2>/dev/null || true' EXIT
