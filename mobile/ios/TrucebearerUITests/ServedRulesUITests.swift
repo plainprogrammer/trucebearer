@@ -34,12 +34,14 @@ final class ServedRulesUITests: XCTestCase {
   }
 
   /// The rules one server serves never follow the person to another server. "New game" is a
-  /// push under the served document and a sheet under the bundled rules, so it tells the two
-  /// apart without opening a sheet on the first server, which keeps the work before the switch,
-  /// on a loaded runner the slowest part of the suite, to a push. "Second page" as a sheet under
-  /// the served rules is proven by `testAServedDocumentChangesAPagesPresentation`, its reset
-  /// to a push after a switch by `NavigationRulesLoadTests.aFailedFetchAfterAGoodOneEndsOnTheBundledRules`,
-  /// and both pages' bundled presentations by the relaunch tests.
+  /// push under the served document and a sheet under the bundled rules, and "Second page" the
+  /// other way round. The first server is checked with "New game" and the second with "Second
+  /// page", so both are pushes and the test opens no sheet, whose page loads in a web view of
+  /// its own, after the switch. That the whole bundled table is back after a failed fetch,
+  /// "New game" as a sheet included, is checked by
+  /// `NavigationRulesLoadTests.aFailedFetchAfterAGoodOneEndsOnTheBundledRules`, a sheet under
+  /// the served rules by `testAServedDocumentChangesAPagesPresentation`, and both pages'
+  /// bundled presentations by the relaunch tests.
   @MainActor
   func testServedRulesDoNotFollowThePersonToAServerThatAnswers404() throws {
     let first = try startServer()
@@ -56,8 +58,11 @@ final class ServedRulesUITests: XCTestCase {
     waitForFirstScreen(other, in: app, server: second)
     waitForRulesRequest(number: 1, on: second)
 
-    app.links["New game"].tap()
-    XCTAssertEqual(settledPresentation(of: app.navigationBars["New game"], over: other), .sheet)
+    app.links["Second page"].tap()
+    XCTAssertEqual(
+      settledPresentation(of: app.navigationBars["Second page"], over: other), .pushed,
+      "\"Second page\" is a sheet, so the first server's rules were still in force. The second"
+        + " fixture server's log:\n" + second.log.map { "  \($0)" }.joined(separator: "\n"))
   }
 
   @MainActor
