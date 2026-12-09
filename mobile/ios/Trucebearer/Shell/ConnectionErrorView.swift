@@ -159,6 +159,16 @@ final class ConnectionErrorView: UIView {
     }
   }
 
+  /// Removes every screen over `view` because the page under it has loaded, which the person did
+  /// nothing to cause, and tells VoiceOver the screen changed so it does not keep a focus on
+  /// controls that are gone. A screen that never announced itself has nothing to take back.
+  static func clear(from view: UIView) {
+    for screen in view.subviews.compactMap({ $0 as? ConnectionErrorView }) {
+      screen.removeFromSuperview()
+      if screen.hasAnnounced { screen.announce(.screenChanged, nil) }
+    }
+  }
+
   private func tryAgain() {
     removeFromSuperview()
     onTryAgain()
