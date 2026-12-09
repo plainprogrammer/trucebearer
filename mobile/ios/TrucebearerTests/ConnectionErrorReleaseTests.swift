@@ -237,4 +237,22 @@ struct ConnectionErrorReleaseTests {
     try #require(tryAgainButton(in: covering)).sendActions(for: .primaryActionTriggered)
     #expect(spy.reloads == 1)
   }
+
+  @Test func theLibrarysOwnErrorViewReplacesTheScreen() throws {
+    let window = try makeWindow()
+    defer { window.isHidden = true }
+    let coordinator = coordinator(in: window)
+    let navigation = HotwireNavigationController(rootViewController: UIViewController())
+    window.rootViewController = navigation
+    let page = makePage()
+    navigation.pushViewController(page, animated: false)
+    fail(page, with: coordinator)
+    #expect(screen(on: page) != nil)
+
+    // The server answered this time, so the screen that hides the page from VoiceOver goes.
+    coordinator.visitableDidFailRequest(
+      page, error: .http(try #require(HTTPError(statusCode: 500))), retryHandler: nil)
+
+    #expect(screen(on: page) == nil)
+  }
 }
