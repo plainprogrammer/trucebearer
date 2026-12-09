@@ -91,36 +91,11 @@ check_ui_suites() {
   fi
 }
 
-# Formats `ps -o pcpu=,rss=,comm=` as %CPU, MB, the program's name, and "sim" for a program that
-# runs from a simulator runtime.
-show_processes() {
-  awk '{
-    path = substr($0, index($0, $3)); name = path; sub(/.*\//, "", name)
-    printf "%6s %6d  %s%s\n", $1, $2 / 1024, name, (path ~ /CoreSimulator/ ? "  (sim)" : "")
-  }'
-}
-
-# Says what the machine is doing: the load, the processes by state, memory, and the processes
-# using the most CPU and the most memory. A runner that is slow to launch the app shows who is
-# using it.
-busy() {
-  echo "== load $(date +%T) $(uptime | sed 's/.*load averages*: //')"
-  echo "== states: $(ps -axo state= | cut -c1 | sort | uniq -c | tr '\n' ' ')"
-  vm_stat | sed -n '1,4p;7p;16,17p'
-  echo "== most CPU (%CPU, MB, process)"
-  ps -axo pcpu=,rss=,comm= -r 2>/dev/null | head -12 | show_processes
-  echo "== most memory (%CPU, MB, process)"
-  ps -axo pcpu=,rss=,comm= -m 2>/dev/null | head -8 | show_processes
-  echo "== processes: $(ps -axo comm= | wc -l | tr -d ' ') in all," \
-    "$(ps -axo comm= | grep -c CoreSimulator/) from a simulator"
-}
-
 # Services of a booted simulator that nothing in the UI tests uses: the widgets, Siri, Health,
 # Home, the accounts and iCloud, push, contacts, calendars, reminders, wallet, photos analysis,
 # family, game center and the like. On a hosted runner (3 CPUs, 7 GB) the simulator's roughly
-# 200 processes keep the load average in the hundreds, and the log daemons alone take about a
-# quarter of a CPU. Stopping a service removes it from the simulator's launchd until the simulator
-# is shut down. A name that is not there is skipped.
+# 200 processes keep the load average in the hundreds. Stopping a service removes it from the
+# simulator's launchd until the simulator is shut down. A name that is not there is skipped.
 quiet_services="chronod homed healthd bird cloudd biomed biomesyncd peopled nanoregistryd
   nanoprefsyncd.2 wcd carkitd StatusKitAgent liveactivitiesd remindd siri.context.service
   siriactionsd siriknowledged siriinferenced assistantd sirittsd corespeechd generativeexperiencesd
@@ -175,17 +150,21 @@ case "${1:-}" in
     echo "== UI tests: $2"
     echo "== Runner: $(sysctl -n hw.ncpu) CPUs, $(($(sysctl -n hw.memsize) / 1073741824)) GB," \
       "swap $(sysctl -n vm.swapusage)"
-    xcrun simctl list devices booted
     if [ -n "${CI:-}" ]; then
-      # Spotlight's indexing of a fresh runner takes a share of the CPUs too. Turning it off is
-      # slow on a loaded runner, so it does not hold the tests back.
+      # Both take minutes on a loaded runner, and xcodebuild spends its first minutes starting,
+      # so they run beside it and the tests begin whenever xcodebuild is ready. The run ends by
+      # saying how loaded the machine was.
       (
-        sudo -n mdutil -a -i off >/dev/null 2>&1 || true
-        echo "== $(date +%T) Spotlight indexing is off"
+        echo "== $(date +%T) Stopping simulator services and Spotlight's indexing"
+        if sudo -n mdutil -a -i off >/dev/null 2>&1; then
+          echo "== $(date +%T) Spotlight indexing is off"
+        else
+          echo "== $(date +%T) Spotlight indexing could not be turned off"
+        fi
+        quiet_simulator
       ) &
-      echo "== $(date +%T) Stopping simulator services"
-      quiet_simulator
-      busy
+      quieting=$!
+      trap 'kill $quieting 2>/dev/null || true; echo "== load at the end: $(uptime)"' EXIT
     fi
     scheme test-without-building -derivedDataPath "$derived_data" -only-testing:"TrucebearerUITests/$2"
     ;;

@@ -116,7 +116,7 @@ extension XCTestCase {
     }
     close.tap()
     XCTAssertTrue(
-      sheet.waitForNonExistence(timeout: firstScreenTimeout),
+      sheet.waitForNonExistence(timeout: pageTimeout),
       "The sheet \(sheet) was still there after its Close control was tapped.",
       file: file, line: line)
   }
@@ -139,7 +139,7 @@ extension XCTestCase {
       let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98))
       grip.press(forDuration: 0.1, thenDragTo: bottom)
       if sheet.waitForNonExistence(
-        timeout: attempt == attempts ? firstScreenTimeout : controlTimeout)
+        timeout: attempt == attempts ? pageTimeout : controlTimeout)
       {
         return
       }
@@ -162,7 +162,7 @@ extension XCTestCase {
   /// the timeout.
   @MainActor
   func settledPresentation(
-    of page: XCUIElement, over start: XCUIElement, timeout: TimeInterval = firstScreenTimeout
+    of page: XCUIElement, over start: XCUIElement, timeout: TimeInterval = pageTimeout
   ) -> PagePresentation {
     let back = page.buttons["BackButton"]
     let end = Date().addingTimeInterval(timeout)
