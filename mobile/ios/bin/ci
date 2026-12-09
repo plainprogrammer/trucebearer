@@ -152,6 +152,7 @@ show_accessibility_trace() {
 finish_ci_run() {
   [ -z "$ax_stream" ] || kill "$ax_stream" 2>/dev/null || true
   show_accessibility_trace
+  [ -z "$ax_log" ] || rm -f "$ax_log"
   echo "== load at the end: $(uptime)"
 }
 
@@ -162,7 +163,7 @@ finish_ci_run() {
 # started never qualifies, and neither does any other error. bin/ci checks this against a saved
 # log of the real failure and one of an ordinary failing test (check_rerun_detection).
 ended_before_any_test() {
-  grep -q 'XCTDaemonErrorDomain Code=18' "$1" && ! grep -q "^Test Case '" "$1"
+  grep -q 'XCTDaemonErrorDomain Code=18' "$1" && ! grep -qE "^Test [Cc]ase '|^Test Suite '.*' started" "$1"
 }
 
 check_rerun_detection() {
@@ -182,6 +183,13 @@ check_rerun_detection() {
     echo "A log in which a test started would be run again."
     exit 1
   fi
+  # And the error is needed: a start-up that ends some other way is not run again.
+  grep -v 'XCTDaemonErrorDomain Code=18' bin/fixtures/runner-failed-to-start.log >"$mixed"
+  if ended_before_any_test "$mixed"; then
+    echo "A log without the start-up error (XCTDaemonErrorDomain 18) would be run again."
+    exit 1
+  fi
+  rm -f "$mixed"
 }
 
 # Runs one UI-test suite. If the runner failed to start before any test did, it runs the suite
@@ -193,11 +201,17 @@ run_ui_suite() {
   status_file=$(mktemp)
   attempt=1
   while :; do
+    : >"$status_file"
     { scheme test-without-building -derivedDataPath "$derived_data" \
       -only-testing:"TrucebearerUITests/$1" && echo 0 >"$status_file" || echo $? >"$status_file"; } \
       2>&1 | tee "$output"
     status=$(cat "$status_file")
-    [ "$status" -ne 0 ] || return 0
+    # Only a status of exactly 0 passes. An empty or unreadable status counts as a failure.
+    if [ "$status" = 0 ]; then
+      rm -f "$output" "$status_file"
+      return 0
+    fi
+    case "$status" in "" | *[!0-9]*) status=1 ;; esac
     if [ "$attempt" -eq 1 ] && ended_before_any_test "$output"; then
       message="The UI-test runner failed to start for $1 (XCTDaemonErrorDomain 18) and no test ran, so the suite runs once more."
       echo "== $(date +%T) $message"
@@ -206,6 +220,7 @@ run_ui_suite() {
       attempt=2
       continue
     fi
+    rm -f "$output" "$status_file"
     return "$status"
   done
 }
