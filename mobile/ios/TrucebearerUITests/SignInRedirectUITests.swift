@@ -74,8 +74,8 @@ final class SignInRedirectUITests: XCTestCase {
 
   // MARK: The offer to add a passkey (a sheet destination)
 
-  /// The bar of the sheet on top, found by its Close control and never by its title, which can
-  /// still read "Sign in" after a sheet that showed Sign in.
+  /// The bar of the sheet on top, found by its Close control, so a test that checks the bar's
+  /// title can say what it reads when it is wrong.
   @MainActor
   private func sheetBar(_ app: XCUIApplication) -> XCUIElement {
     app.navigationBars.containing(.button, identifier: "sheet-close-button").firstMatch
@@ -288,6 +288,55 @@ final class SignInRedirectUITests: XCTestCase {
     let start = app.navigationBars["Fixture start"]
     XCTAssertTrue(start.buttons["server-button"].isHittable)
     XCTAssertFalse(start.buttons["BackButton"].exists)
+  }
+
+  // MARK: A sheet's bar title
+
+  /// The bar of the sheet on top, found by its Close control, with the title it shows.
+  @MainActor
+  private func sheetTitle(_ app: XCUIApplication) -> String {
+    sheetBar(app).identifier
+  }
+
+  @MainActor
+  func testAColdSheetsTitleFollowsTheFormAfterSigningIn() throws {
+    let (app, server) = try launchSignInFixture(codeLandsOn: "/games/new")
+
+    app.links["New game"].tap()
+    XCTAssertTrue(sheetBar(app).waitForExistence(timeout: pageTimeout))
+    XCTAssertEqual(sheetTitle(app), "Sign in")
+    submitSignInForms(app)
+
+    XCTAssertTrue(
+      app.buttons["Create"].waitForExistence(timeout: pageTimeout), "The log: \(server.log)")
+    XCTAssertTrue(
+      app.navigationBars["New game"].waitForExistence(timeout: pageTimeout),
+      "The sheet's bar reads \"\(sheetTitle(app))\". The log: \(server.log)")
+    XCTAssertEqual(sheetTitle(app), "New game")
+  }
+
+  @MainActor
+  func testAWarmSheetsTitleFollowsTheFormAfterSigningIn() throws {
+    let (app, server) = try launchSignInFixture(signedOut: false, codeLandsOn: "/games/new")
+
+    app.links["New game"].tap()
+    XCTAssertTrue(app.navigationBars["New game"].waitForExistence(timeout: pageTimeout))
+    XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: pageTimeout))
+    dismissSheet(sheetBar(app), in: app)
+    server.signedOut = true
+
+    app.links["New game"].tap()
+    XCTAssertTrue(
+      app.navigationBars["Sign in"].buttons["BackButton"].waitForExistence(timeout: pageTimeout),
+      "Sign in was not pushed. The log: \(server.log)")
+    submitSignInForms(app)
+
+    XCTAssertTrue(
+      app.buttons["Create"].waitForExistence(timeout: pageTimeout), "The log: \(server.log)")
+    XCTAssertTrue(
+      app.navigationBars["New game"].waitForExistence(timeout: pageTimeout),
+      "The sheet's bar reads \"\(sheetTitle(app))\". The log: \(server.log)")
+    XCTAssertEqual(sheetTitle(app), "New game")
   }
 
   // MARK: The start page
