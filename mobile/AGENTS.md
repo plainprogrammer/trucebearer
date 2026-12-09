@@ -32,7 +32,7 @@ Everything here is MPL-2.0 (`LICENSE`), except the app icon images, which stay C
 - The app holds no test-only code. Tests change what the app does only through launch arguments.
 - No bridge components.
 - The user agent is Hotwire Native's default, which marks a request as coming from a shell (`docs/architecture.md`, "The boundary between the app and the native shells").
-- No associated domains, so a scanned join QR code or an emailed sign-in link opens the phone's browser, not the app. Whether the shells get them, with passkeys, is Issue #217.
+- No associated domains, so a scanned join QR code or an emailed sign-in link opens the phone's browser, not the app. The decision is that the shell declares `play.trucebearer.app` and no other domain (`docs/architecture.md`, "The boundary between the app and the native shells", "Association with an instance"); Issue #243 adds it.
 - Every `.swift` file starts with these three lines, the MPL-2.0 file notice:
 
   ```swift
