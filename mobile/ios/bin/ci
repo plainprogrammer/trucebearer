@@ -163,7 +163,7 @@ finish_ci_run() {
 # started never qualifies, and neither does any other error. bin/ci checks this against a saved
 # log of the real failure and one of an ordinary failing test (check_rerun_detection).
 ended_before_any_test() {
-  grep -q 'XCTDaemonErrorDomain Code=18' "$1" && ! grep -qE "^Test [Cc]ase '|^Test Suite '.*' started" "$1"
+  grep -q 'XCTDaemonErrorDomain Code=18' "$1" && ! grep -qE "^Test [Cc]ase '|^Test [Ss]uite '.*' started" "$1"
 }
 
 check_rerun_detection() {
