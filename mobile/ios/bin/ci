@@ -91,6 +91,32 @@ check_ui_suites() {
   fi
 }
 
+# Services of a booted simulator that nothing in the UI tests uses: the widgets, Siri, Health,
+# Home, the accounts and iCloud, push, contacts, calendars, reminders, wallet, photos analysis,
+# family, game center and the like. On a hosted runner (3 CPUs, 7 GB) the simulator's roughly
+# 200 processes keep the load average in the hundreds. Stopping a service removes it from the
+# simulator's launchd until the simulator is shut down. A name that is not there is skipped.
+quiet_services="chronod homed healthd bird cloudd biomed biomesyncd peopled nanoregistryd
+  nanoprefsyncd.2 wcd carkitd StatusKitAgent liveactivitiesd remindd siri.context.service
+  siriactionsd siriknowledged siriinferenced assistantd sirittsd corespeechd generativeexperiencesd
+  WebBookmarks.webbookmarksd routined familynotification familycircled photoanalysisd
+  mediaanalysisd financed gamed GameController.gamecontrollerd passd linkd calaccessd contactsd
+  amsaccountsd amsondevicestoraged appleaccountd accountsd cdpd parsecd searchd spotlightknowledged
+  mobiletimerd donotdisturbd navd geod ids_simd identityservicesd rapportd apsd sharingd
+  telephonyutilities.callservicesd triald modelcatalogd replicatord idcredd coreidvd syncdefaultsd
+  sleepd revisiond managedassetsd askpermissiond ManagedSettingsAgent dmd"
+
+# Each service is stopped by its own `simctl spawn`, which takes seconds on a loaded runner, so
+# they run sixteen at a time.
+quiet_simulator() {
+  before=$(xcrun simctl spawn booted launchctl list | wc -l)
+  echo "$quiet_services" | tr -s ' \n' '\n\n' | grep . |
+    xargs -P 16 -I{} sh -c 'xcrun simctl spawn booted launchctl bootout system/com.apple.{} >/dev/null 2>&1 || true'
+  after=$(xcrun simctl spawn booted launchctl list | wc -l)
+  echo "== $(date +%T) Stopped $((before - after)) of $(echo "$quiet_services" | wc -w | tr -d ' ')" \
+    "simulator services"
+}
+
 case "${1:-}" in
   "")
     [ $# -eq 0 ] || usage
@@ -122,6 +148,16 @@ case "${1:-}" in
       exit 1
     fi
     echo "== UI tests: $2"
+    echo "== Runner: $(sysctl -n hw.ncpu) CPUs, $(($(sysctl -n hw.memsize) / 1073741824)) GB," \
+      "swap $(sysctl -n vm.swapusage)"
+    if [ -n "${CI:-}" ]; then
+      # Before the tests, not beside them: stopping the services takes minutes on a loaded runner,
+      # and the first test then waits through it. The run ends by saying how loaded the machine
+      # was.
+      echo "== $(date +%T) Stopping simulator services"
+      quiet_simulator
+      trap 'echo "== load at the end: $(uptime)"' EXIT
+    fi
     scheme test-without-building -derivedDataPath "$derived_data" -only-testing:"TrucebearerUITests/$2"
     ;;
   *)

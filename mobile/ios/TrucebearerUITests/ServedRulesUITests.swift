@@ -121,7 +121,7 @@ final class ServedRulesUITests: XCTestCase {
 
     while true {
       XCTAssertTrue(
-        app.buttons["server-button"].waitForExistence(timeout: 15), file: file, line: line)
+        app.buttons["server-button"].waitForExistence(timeout: pageTimeout), file: file, line: line)
       app.links["New game"].tap()
       switch settledPresentation(of: newGame, over: start) {
       case .pushed:
