@@ -296,12 +296,20 @@ struct ConnectionErrorViewTests {
     }
   }
 
-  @Test func aPageThatRendersWithNoScreenSaysNothing() throws {
+  @Test func aPageThatRendersLeavesAnotherPagesScreenAlone() throws {
     let spy = AnnouncementSpy()
+    let (window, _, other) = try host(
+      size: CGSize(width: 375, height: 667), safeArea: .zero, category: .large,
+      displayText: "play.example.org", announce: { spy.record($0, $1) })
+    defer { window.isHidden = true }
+    #expect(spy.calls.count == 1)
+
     for page in pagesTheShellShows() {
       page.loadViewIfNeeded()
       page.visitableDidRender()
     }
-    #expect(spy.calls.isEmpty)
+
+    #expect(spy.calls.count == 1)
+    #expect(other.superview != nil)
   }
 }

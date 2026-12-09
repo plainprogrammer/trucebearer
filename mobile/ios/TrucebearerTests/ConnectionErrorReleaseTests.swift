@@ -37,7 +37,7 @@ private final class ReloadSpy: VisitableDelegate {
 /// it, and that "Try again" still reloads (mobile/docs/server.md, "The 'Can't reach' screen").
 /// Serialized, because each test builds navigation and web views on the app's scene.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(2)))
+@Suite(.serialized, .timeLimit(.minutes(5)))
 struct ConnectionErrorReleaseTests {
   private let unreachable = ServerAddress(stored: "http://127.0.0.1:59999")!
   private let other = ServerAddress(stored: "http://127.0.0.1:59998")!
@@ -61,7 +61,8 @@ struct ConnectionErrorReleaseTests {
 
   /// Waits until `condition` holds, a run-loop turn at a time.
   private func wait(_ what: String, until condition: () -> Bool) async throws {
-    let deadline = Date().addingTimeInterval(10)
+    // A web view booting against a refused port is slow on a cold simulator.
+    let deadline = Date().addingTimeInterval(45)
     while !condition() {
       try #require(Date() < deadline, "Timed out waiting for \(what)")
       try await Task.sleep(for: .milliseconds(50))
@@ -254,5 +255,6 @@ struct ConnectionErrorReleaseTests {
       page, error: .http(try #require(HTTPError(statusCode: 500))), retryHandler: nil)
 
     #expect(screen(on: page) == nil)
+    #expect(!page.children.isEmpty, "The library's view is shown in its place")
   }
 }
