@@ -50,42 +50,45 @@ struct ShellSheetViewControllerTests {
 
   // MARK: The bar title follows the page (mobile/docs/navigation.md, "Sheets")
 
-  /// Loads a page into the web view and waits until the web view reports its title, which is the
-  /// moment the library's own copy at render time can already have read a stale one.
-  private func load(_ title: String?, into webView: WKWebView) async throws {
-    webView.loadHTMLString("<html><head><title>\(title ?? "")</title></head></html>", baseURL: nil)
-    try await wait { (webView.title ?? "") == (title ?? "") && !webView.isLoading }
+  /// A web view whose title the test sets and announces the way WebKit does, so no page has to
+  /// load: starting a web view's process can take minutes on a loaded machine.
+  private final class TitledWebView: WKWebView {
+    private var reported: String?
+    override var title: String? { reported }
+
+    func report(_ title: String?) {
+      willChangeValue(forKey: "title")
+      reported = title
+      didChangeValue(forKey: "title")
+    }
   }
 
-  private func wait(_ condition: () -> Bool) async throws {
-    let deadline = Date().addingTimeInterval(10)
-    while !condition() && Date() < deadline { try await Task.sleep(for: .milliseconds(20)) }
-    try #require(condition(), "the condition never held")
-  }
-
-  @Test func theBarFollowsTheWebViewsTitleOnceItsTitleCatchesUp() async throws {
+  /// A sheet with its view loaded and `webView` installed in it, as the library does when a
+  /// visit makes the sheet's page the one showing.
+  private func activeSheet(showing webView: WKWebView) -> ShellSheetViewController {
     let sheet = ShellSheetViewController(url: url, onClose: {})
     sheet.loadViewIfNeeded()
-    let webView = WKWebView()
-    sheet.visitableDidActivateWebView(webView)
-
-    try await load("Sign in", into: webView)
-    try await wait { sheet.navigationItem.title == "Sign in" }
-
-    // The web view's title changes after the visit that rendered it, as it does when a Turbo
-    // visit swaps the page: the bar follows.
-    try await load("New game", into: webView)
-    try await wait { sheet.navigationItem.title == "New game" }
-  }
-
-  @Test func theBarCorrectsTheLibrarysStaleCopyAtRender() async throws {
-    let webView = WKWebView()
-    try await load("Sign in", into: webView)
-    let sheet = ShellSheetViewController(url: url, onClose: {})
-    sheet.loadViewIfNeeded()
-    // The library installs the web view in the sheet's view and then tells the sheet.
     sheet.visitableView.activateWebView(webView, forVisitable: sheet)
     sheet.visitableDidActivateWebView(webView)
+    return sheet
+  }
+
+  @Test func theBarFollowsTheWebViewsTitle() {
+    let webView = TitledWebView()
+    let sheet = activeSheet(showing: webView)
+
+    webView.report("Sign in")
+    #expect(sheet.navigationItem.title == "Sign in")
+
+    // The page changes inside the sheet, as after a redirect or a form: the bar follows.
+    webView.report("Create a game")
+    #expect(sheet.navigationItem.title == "Create a game")
+  }
+
+  @Test func theBarCorrectsTheLibrarysStaleCopyAtRender() {
+    let webView = TitledWebView()
+    webView.report("Sign in")
+    let sheet = activeSheet(showing: webView)
 
     // A visit renders while the web view still reports the title of the page it showed
     // before: the library copies that title to the bar.
@@ -93,35 +96,30 @@ struct ShellSheetViewControllerTests {
     #expect(sheet.navigationItem.title == "Sign in")
 
     // The web view then reports the rendered page's title, and the bar follows.
-    try await load("New game", into: webView)
-    try await wait { sheet.navigationItem.title == "New game" }
+    webView.report("Create a game")
+    #expect(sheet.navigationItem.title == "Create a game")
   }
 
-  @Test func anEmptyTitleLeavesTheLastOneOnTheBar() async throws {
-    let sheet = ShellSheetViewController(url: url, onClose: {})
-    sheet.loadViewIfNeeded()
-    let webView = WKWebView()
-    sheet.visitableDidActivateWebView(webView)
-    try await load("New game", into: webView)
-    try await wait { sheet.navigationItem.title == "New game" }
+  @Test func anEmptyTitleLeavesTheLastOneOnTheBar() {
+    let webView = TitledWebView()
+    let sheet = activeSheet(showing: webView)
+    webView.report("Create a game")
 
-    try await load(nil, into: webView)
-
-    #expect(sheet.navigationItem.title == "New game")
+    webView.report("")
+    #expect(sheet.navigationItem.title == "Create a game")
+    webView.report(nil)
+    #expect(sheet.navigationItem.title == "Create a game")
   }
 
-  @Test func aDeactivatedSheetStopsFollowingTheWebView() async throws {
-    let sheet = ShellSheetViewController(url: url, onClose: {})
-    sheet.loadViewIfNeeded()
-    let webView = WKWebView()
-    sheet.visitableDidActivateWebView(webView)
-    try await load("New game", into: webView)
-    try await wait { sheet.navigationItem.title == "New game" }
+  @Test func aDeactivatedSheetStopsFollowingTheWebView() {
+    let webView = TitledWebView()
+    let sheet = activeSheet(showing: webView)
+    webView.report("Create a game")
 
     sheet.visitableDidDeactivateWebView()
     // The web view now belongs to another sheet, which shows another page.
-    try await load("Account", into: webView)
+    webView.report("Account")
 
-    #expect(sheet.navigationItem.title == "New game")
+    #expect(sheet.navigationItem.title == "Create a game")
   }
 }
