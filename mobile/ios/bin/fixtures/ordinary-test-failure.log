@@ -1,0 +1,19 @@
+2026-12-05 23:27:57.277876+0000 TrucebearerUITests-Runner[41153:101504] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-05 23:29:23.640.
+Test Suite 'TrucebearerUITests.xctest' started at 2026-12-05 23:29:23.644.
+Test Suite 'ServedRulesUITests' started at 2026-12-05 23:29:23.644.
+Test Case '-[TrucebearerUITests.ServedRulesUITests testA404EndsOnTheBundledRulesAlsoOnRelaunch]' started.
+/Users/runner/work/trucebearer/trucebearer/mobile/ios/TrucebearerUITests/ServedRulesUITests.swift:84: error: -[TrucebearerUITests.ServedRulesUITests testA404EndsOnTheBundledRulesAlsoOnRelaunch] : failed - "Second page" still pushed after 20 s: the served rules never applied. The fixture server's log:
+  5.99s listener ready
+  57.64s connection accepted
+  59.94s connection accepted
+  61.10s GET /native/path-configuration/v1.json HTTP/1.1 -> 200
+  70.63s GET / HTTP/1.1 -> 200
+  90.26s connection accepted
+  90.29s GET /turbo.js HTTP/1.1 -> 200
+  131.55s connection accepted
+  131.77s GET /page HTTP/1.1 -> 200
+    t =   137.20s Tear Down
+Test Case '-[TrucebearerUITests.ServedRulesUITests testA404EndsOnTheBundledRulesAlsoOnRelaunch]' failed (147.981 seconds).
+Test Case '-[TrucebearerUITests.ServedRulesUITests testANonJSONBodyEndsOnTheBundledRulesAlsoOnRelaunch]' started.

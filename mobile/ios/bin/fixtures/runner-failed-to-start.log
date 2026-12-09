@@ -1,0 +1,19 @@
+2026-12-09 03:10:05.747220+0000 TrucebearerUITests-Runner[10594:34904] [Default] Failed to initialize for UI testing: Error Domain=XCTDaemonErrorDomain Code=18 "Timed out waiting for AX loaded notification" UserInfo={NSLocalizedDescription=Timed out waiting for AX loaded notification}
+
+
+*** If you believe this error represents a bug, please attach the result bundle at /Users/runner/work/trucebearer/trucebearer/mobile/ios/DerivedData/Logs/Test/Test-Trucebearer-2026.12.09_03-05-57-+0000.xcresult
+
+2026-12-09 03:10:59.992 xcodebuild[7710:26602] [MT] IDETestOperationsObserverDebug: 301.467 elapsed -- Testing started completed.
+2026-12-09 03:10:59.993 xcodebuild[7710:26602] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-09 03:10:59.993 xcodebuild[7710:26602] [MT] IDETestOperationsObserverDebug: 301.467 sec, +301.467 sec -- end
+Testing failed:
+
+	TrucebearerUITests-Runner (10594) encountered an error (The test runner failed to initialize for UI testing. (Underlying Error: Timed out waiting for AX loaded notification))
+Test session results, code coverage, and logs:
+
+	/Users/runner/work/trucebearer/trucebearer/mobile/ios/DerivedData/Logs/Test/Test-Trucebearer-2026.12.09_03-05-57-+0000.xcresult
+** TEST EXECUTE FAILED **
+
+
+Testing started
+== load at the end:  3:11  up 16 mins, 1 user, load averages: 225.21 352.99 238.73
