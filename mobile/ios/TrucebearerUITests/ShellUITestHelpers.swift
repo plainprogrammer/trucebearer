@@ -101,6 +101,34 @@ extension XCTestCase {
     }
   }
 
+  /// How many times the server has been asked for the start page. The arrow is the answer's
+  /// mark in the log, so the line that says an answer failed to send is not counted.
+  func startPageLoads(_ server: FixtureServer) -> Int {
+    server.log.filter { $0.contains("GET / HTTP/1.1 -> ") }.count
+  }
+
+  /// Waits until the server has logged `count` requests for `path`, so a test that follows a
+  /// redirect or a replace does not tap before the page has been fetched.
+  @MainActor
+  func waitForRequests(
+    to path: String, count: Int, server: FixtureServer,
+    file: StaticString = #filePath, line: UInt = #line
+  ) {
+    let deadline = Date().addingTimeInterval(pageTimeout)
+    func seen() -> Int { server.log.filter { $0.contains("GET \(path) HTTP/1.1") }.count }
+    while seen() < count && Date() < deadline {
+      RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+    }
+    XCTAssertGreaterThanOrEqual(
+      seen(), count, "the server never logged \(count) requests for \(path): \(server.log)",
+      file: file, line: line)
+  }
+
+  /// How many times the server has answered `GET path`, whatever the status.
+  func requestCount(to path: String, in server: FixtureServer) -> Int {
+    server.log.filter { $0.contains("GET \(path) HTTP/1.1 -> ") }.count
+  }
+
   /// Closes the sheet with its Close control and waits until the sheet is gone, so a later tap
   /// never lands under a moving sheet. Every test that dismisses a sheet uses this and never
   /// drags: the control is found by identifier, never by the system's word for it.
@@ -238,11 +266,5 @@ extension XCTestCase {
     app.launch()
     waitForFirstScreen(app.navigationBars["Fixture start"], in: app, server: server)
     return (app, server)
-  }
-
-  /// How many times the server has been asked for the start page. The arrow is the answer's
-  /// mark in the log, so the line that says an answer failed to send is not counted.
-  func startPageLoads(_ server: FixtureServer) -> Int {
-    server.log.filter { $0.contains("GET / HTTP/1.1 -> ") }.count
   }
 }

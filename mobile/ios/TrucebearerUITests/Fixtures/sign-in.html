@@ -4,9 +4,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Sign in</title>
+    <meta name="turbo-cache-control" content="no-cache">
     <script type="module" src="/turbo.js"></script>
   </head>
   <body>
     <h1>Sign in</h1>
+    <form action="/sign-in/email" method="post">
+      <input type="hidden" name="email" value="player@example.com">
+      <button type="submit">Email me a link</button>
+    </form>
   </body>
 </html>

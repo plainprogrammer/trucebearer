@@ -7,23 +7,6 @@ import XCTest
 /// The shell against the fixture server: the Account button, and Sign in as a pushed page or a
 /// sheet.
 final class ShellAccountUITests: XCTestCase {
-  /// Waits until the server has logged `count` requests for `path`, so a test that follows a
-  /// redirect or a replace does not tap before the page has been fetched.
-  @MainActor
-  private func waitForRequests(
-    to path: String, count: Int, server: FixtureServer,
-    file: StaticString = #filePath, line: UInt = #line
-  ) {
-    let deadline = Date().addingTimeInterval(pageTimeout)
-    func seen() -> Int { server.log.filter { $0.contains("GET \(path) HTTP/1.1") }.count }
-    while seen() < count && Date() < deadline {
-      RunLoop.current.run(until: Date().addingTimeInterval(0.1))
-    }
-    XCTAssertGreaterThanOrEqual(
-      seen(), count, "the server never logged \(count) requests for \(path): \(server.log)",
-      file: file, line: line)
-  }
-
   /// How a warm-up sheet is closed.
   private enum Close { case control, swipe }
 

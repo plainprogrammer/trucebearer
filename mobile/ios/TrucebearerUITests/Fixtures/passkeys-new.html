@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Add a passkey</title>
+    <meta name="turbo-cache-control" content="no-cache">
+    <script type="module" src="/turbo.js"></script>
+    <script>
+      // The real page registers a passkey and then visits Account with the replace action.
+      function addPasskey() {
+        Turbo.visit("/account", { action: "replace" })
+      }
+    </script>
+  </head>
+  <body>
+    <h1>Add a passkey</h1>
+    <p><button type="button" onclick="addPasskey()">Add a passkey</button></p>
+    <p><a href="/">Not now</a></p>
+  </body>
+</html>

@@ -27,6 +27,10 @@ enum RulesAnswer: Sendable {
 /// `/up` answers with `healthStatus` and no body. `/account` is the Account page, and `/sign-in`
 /// the Sign in page; while `signedOut` is true, `/account` and `/games/new` answer
 /// `303 See Other` to `/sign-in` instead, as the web app does for a visitor who has not signed in.
+/// `/sign-in/check` is "Check your email". `POST /sign-in/email` answers `303 See Other` to it, and
+/// `POST /sign-in/code` answers `303 See Other` to `codeLandsOn`, clears `signedOut` and from then
+/// on `/sign-in` answers `303 See Other` to `/account`, as the web app does for a signed-in visitor.
+/// `/account/passkeys/new` is the offer to add a passkey.
 /// `/native/path-configuration/v1.json` answers as `rules` says. Anything else is a 404.
 ///
 /// It keeps a log of every connection and request, so a test whose first page never appears
@@ -49,6 +53,12 @@ final class FixtureResponder: Sendable {
     set { signedOutFlag.withLock { $0 = newValue } }
   }
 
+  /// Where `POST /sign-in/code` redirects: the page the web app lands the person on.
+  var codeLandsOn: String {
+    get { landsOn.withLock { $0 } }
+    set { landsOn.withLock { $0 = newValue } }
+  }
+
   /// One line per event, each stamped with the seconds since the responder was made.
   var log: [String] { events.withLock { $0 } }
 
@@ -59,6 +69,10 @@ final class FixtureResponder: Sendable {
   /// while something refers to it, so a stalled one is kept here until `cancelStalled()`.
   private let stalled = OSAllocatedUnfairLock<[NWConnection]>(initialState: [])
   private let signedOutFlag = OSAllocatedUnfairLock(initialState: false)
+  private let landsOn = OSAllocatedUnfairLock(initialState: "/account/passkeys/new")
+  /// Set by `POST /sign-in/code`; separate from `signedOut`, which a test that never signs in
+  /// leaves false, so `/sign-in` would otherwise redirect in every test.
+  private let signedInByCode = OSAllocatedUnfairLock(initialState: false)
   private let events = OSAllocatedUnfairLock<[String]>(initialState: [])
   private let started = Date()
   private let routes: [String: Route]
@@ -81,6 +95,10 @@ final class FixtureResponder: Sendable {
       "/game": Route(type: html, body: Data(try Self.fixture("game.html").utf8)),
       "/account": Route(type: html, body: Data(try Self.fixture("account.html").utf8)),
       "/sign-in": Route(type: html, body: Data(try Self.fixture("sign-in.html").utf8)),
+      "/sign-in/check": Route(
+        type: html, body: Data(try Self.fixture("sign-in-check.html").utf8)),
+      "/account/passkeys/new": Route(
+        type: html, body: Data(try Self.fixture("passkeys-new.html").utf8)),
       "/turbo.js": Route(
         type: "text/javascript; charset=utf-8", body: Data(try Self.fixture("turbo.js").utf8)),
     ]
@@ -163,6 +181,12 @@ final class FixtureResponder: Sendable {
       response = Self.response(status: 400)
     } else if parts[0] == "POST" && path == "/games" {
       response = Self.response(status: 303, location: "/game")
+    } else if parts[0] == "POST" && path == "/sign-in/email" {
+      response = Self.response(status: 303, location: "/sign-in/check")
+    } else if parts[0] == "POST" && path == "/sign-in/code" {
+      signedOut = false
+      signedInByCode.withLock { $0 = true }
+      response = Self.response(status: 303, location: codeLandsOn)
     } else if parts[0] != "GET" {
       response = Self.response(status: 405)
     } else if path == "/up" {
@@ -171,6 +195,8 @@ final class FixtureResponder: Sendable {
       response = rulesResponse()
     } else if (path == "/account" || path == "/games/new") && signedOut {
       response = Self.response(status: 303, location: "/sign-in")
+    } else if path == "/sign-in" && signedInByCode.withLock({ $0 }) {
+      response = Self.response(status: 303, location: "/account")
     } else if path == "/" {
       let loads = events.withLock { $0.filter { $0.contains("GET / HTTP/1.1 -> ") }.count } + 1
       response = Self.response(

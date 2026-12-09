@@ -100,6 +100,34 @@ final class ShellCoordinator: @preconcurrency NavigatorDelegate {
       navigator.route(proposal.url, options: VisitOptions(action: .advance))
       return .reject
     }
+    // A form on a sign-in page that redirects elsewhere leaves no sign-in page on the stack
+    // (mobile/docs/navigation.md, "Sheets"). What the library has done by now decides how: for a
+    // sheet it has popped the form's page and revealed Sign in, so the stack is reset to the start
+    // page, the one visit the library offers that ends on it; for a page that pushes it has
+    // popped nothing, so the sign-in pages beneath the top are dropped (the top stays on screen,
+    // so nothing is shown or restored) and the destination is routed again as a replace, which
+    // the rule leaves alone because only a form's redirect, proposed with `advance`, matches it.
+    let root = navigator.rootViewController
+    let pages = root.viewControllers.map { controller in
+      (controller as? Visitable).map {
+        StackPage(initial: $0.initialVisitableURL, current: $0.currentVisitableURL)
+      }
+    }
+    switch SheetRedirect.signInReset(
+      proposal, sheetPresented: root.presentedViewController != nil, stack: pages,
+      signIn: store.current.signInURL, start: store.current.startURL)
+    {
+    case .unchanged:
+      break
+    case .resetToStart:
+      navigator.clearAll(animated: false)
+    case .replaceTop(let keeping):
+      let controllers = root.viewControllers
+      root.setViewControllers(keeping.map { controllers[$0] }, animated: false)
+      navigator.route(
+        proposal.url, options: VisitOptions(action: .replace, response: proposal.options.response))
+      return .reject
+    }
     if proposal.url == store.current.startURL {
       return .acceptCustom(
         StartPageViewController(
