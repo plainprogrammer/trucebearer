@@ -98,12 +98,6 @@ jobs:
           cat "$RUNNER_TEMP/web.log"
           exit 1
 
-      - name: TEMPORARY stop the web app to prove a red run
-        working-directory: web
-        run: |
-          kill "$(cat tmp/pids/server.pid)"
-          sleep 3
-
       # A fresh runner starts the simulator for the first time here, which is slow and varies a
       # lot; a failure only skips the warm-up, as in mobile-ios.yml.
       - name: Start the simulator
