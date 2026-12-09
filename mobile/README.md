@@ -40,15 +40,33 @@ The script can also build once and run the UI tests one suite at a time against 
 mobile/ios/bin/ci build                         # the checks, one build for testing, and the unit tests
 mobile/ios/bin/ci ui-suites                     # the UI-test suites, one name per line
 mobile/ios/bin/ci ui-suite ServedRulesUITests   # one suite, against that build
+mobile/ios/bin/ci real-web                      # the real-web suite, against a web app that is running
 ```
 
 The build goes to `mobile/ios/DerivedData/`, which Git ignores; set `IOS_DERIVED_DATA` to put it elsewhere. A job that runs a suite on another machine needs only that folder's `Build/Products`. Each `ui-suite` run ends, like a full run, by removing the app from the simulator. When the `CI` environment variable is set, as it is on GitHub's runners, a `ui-suite` run also stops about 65 of the simulator's own background services (widgets, Siri, accounts, push, Health and the like, listed in `quiet_services` in the script) before the tests start, and ends by printing the machine's load. A hosted runner has 3 CPUs and 7 GB, and the simulator's roughly 200 processes otherwise keep its load average in the hundreds, which made the first screen, a keyboard and a job's total time slow and uneven. Without `CI`, the script stops nothing and changes nothing on your Mac.
 
 The suite list is read from the UI tests' source: a suite is a class declared on a line of its own as `final class <Name>: XCTestCase {` in `ios/TrucebearerUITests/`, so a new suite gets its own CI job with no other change. The check fails on any other line that names `XCTestCase`, apart from the helpers' `extension XCTestCase {`, and on any other class whose name ends in `Tests`, so a suite written another way cannot be left out of every job. The list is not read from the built bundle because `xcodebuild -enumerate-tests` starts a simulator and takes a minute or two.
 
+#### The real-web suite
+
+`RealWebUITests` is the one UI-test suite that meets the real web app. The others run against fixture pages, so a web release that renames a page, draws its header inside a shell or moves a page out of the served sheet rules passes them all and is wrong on a phone. The suite walks four screens of the real app on an empty database, signed out: the start page (its bar, its two buttons, and no header of the web app's own), "Join a game" pushing and Back returning, the first sheet of a launch showing Sign in with Close and no Back, and the Account button pushing Sign in up to "Check your email". It never signs in, creates a game or joins one. A screen is added when a mismatch between the two sides reaches a phone, not to catch every possible drift.
+
+To run it on a Mac, start the web app and run the script. `bin/setup --skip-server` prepares the database once:
+
+```sh
+cd web && bin/setup --skip-server && bin/rails server     # in one terminal
+mobile/ios/bin/ci real-web                                # in another, from the repository root
+```
+
+The suite reads the web app's origin from `TRUCEBEARER_WEB_ORIGIN`, which the script defaults to `http://127.0.0.1:3000` and passes to the test runner as `TEST_RUNNER_TRUCEBEARER_WEB_ORIGIN`, the prefix `xcodebuild` removes; each test launches the app with `-ServerOrigin <origin>`, as every UI test does, so the app holds no code for it. The script runs the checks, asks the web app for `/up` before it builds so that a missing server fails in a second, builds, runs the suite, and fails unless every test passed and none was skipped, read from the result bundle (`ios/DerivedData/Logs/real-web.xcresult`).
+
+- **Left out of every other run.** `bin/ci ui-suites` does not list `RealWebUITests`, so no pull request job runs it. The suite skips itself when the variable is not set, so a plain `bin/ci` and Xcode need no Rails server. A new real-web test goes into this class; any other suite is listed and gets a job of its own as usual.
+- **What it cannot tell.** The served rules and the bundled ones give the same presentations today, so the tests cannot say which the shell used. The scheduled run's last step reads the web server's log for a request for `/native/path-configuration/v1.json`; the test runner never asks for it, so that request is the shell's.
+- **The scheduled run.** `.github/workflows/mobile-real-web.yml` runs it every day on a hosted macOS runner, against the web app in the same checkout of `main`, booted in development with an empty database. A red run is the report: it blocks no pull request, is never a required check, and keeps the web server's log and the result bundle for 7 days. It checks the shell and the web app of one commit against each other; an older web release is the manual check's step 16.
+
 ### The manual check
 
-The tests run against small fixture pages, not the real web app, so before a pull request that changes how the shell behaves, walk the real screens by hand: first in the simulator against a local `web/` server, then on an iPhone against the hosted instance. Write down what you see at each step marked **Record**, and anything that does not match `docs/navigation.md` or `docs/server.md`.
+The fixture tests run against small fixture pages and the real-web suite walks only four screens, so before a pull request that changes how the shell behaves, walk the real screens by hand: first in the simulator against a local `web/` server, then on an iPhone against the hosted instance. Write down what you see at each step marked **Record**, and anything that does not match `docs/navigation.md` or `docs/server.md`.
 
 #### In the simulator, against a local server
 
