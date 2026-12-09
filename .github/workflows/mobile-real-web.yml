@@ -59,12 +59,21 @@ jobs:
         id: ruby
         run: echo "version=$(tr -d '[:space:]' < .ruby-version)" >> "$GITHUB_OUTPUT"
 
-      - name: Set up Ruby and install gems
+      - name: Set up Ruby
         uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
           ruby-version: ${{ steps.ruby.outputs.version }}
-          bundler-cache: true
-          working-directory: web
+
+      # web/Gemfile.lock lists one macOS platform, and the runner's Ruby reports another
+      # (arm64-darwin-24 when this was written), so a frozen install, which bundler-cache makes,
+      # fails with "your bundle only supports platforms". The runner adds its own platform to the
+      # lockfile in its checkout, as early-warning.yml unfreezes its own; nothing is committed, and
+      # web/ is not changed.
+      - name: Install the gems for the runner's platform
+        working-directory: web
+        run: |
+          bundle lock --add-platform "$(ruby -e 'puts Gem::Platform.local')"
+          bundle install --jobs 3
 
       # An empty SQLite database in web/storage/, which is all the walk needs: it goes through
       # the screens a signed-out visitor sees.
