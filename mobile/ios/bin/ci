@@ -117,6 +117,37 @@ quiet_simulator() {
     "simulator services"
 }
 
+# The first thing a UI-test run does, before any test, is have the simulator's testmanagerd turn
+# accessibility on and wait 65 seconds for SpringBoard to say it has loaded; past that the run
+# ends with "Timed out waiting for AX loaded notification" (XCTDaemonErrorDomain 18), and no
+# test has started. This watches the simulator's log for that exchange, so that a run says how
+# long accessibility took to load, and a run that fails there shows what the simulator was doing.
+ax_log=""
+ax_stream=""
+
+trace_accessibility() {
+  ax_log=$(mktemp)
+  xcrun simctl spawn booted log stream --style compact \
+    --predicate 'category == "AXLoading" OR (subsystem == "com.apple.dt.xctest" AND process == "testmanagerd")' \
+    >"$ax_log" 2>&1 &
+  ax_stream=$!
+}
+
+# What the run ends with, on CI: how long accessibility took, all of the accessibility log when it
+# never finished loading, and the load.
+finish_ci_run() {
+  [ -z "$ax_stream" ] || kill "$ax_stream" 2>/dev/null || true
+  if [ -s "$ax_log" ]; then
+    echo "== Accessibility, from the simulator's log:"
+    grep -E 'Received request to load Accessibility|Waiting [0-9.]+s for AX|Received kAXAccessibilityLoaded|Finished loading AX|Timed out' "$ax_log" || true
+    if ! grep -q 'Finished loading AX' "$ax_log"; then
+      echo "== Accessibility never finished loading. All of the log:"
+      cat "$ax_log"
+    fi
+  fi
+  echo "== load at the end: $(uptime)"
+}
+
 case "${1:-}" in
   "")
     [ $# -eq 0 ] || usage
@@ -156,7 +187,8 @@ case "${1:-}" in
       # was.
       echo "== $(date +%T) Stopping simulator services"
       quiet_simulator
-      trap 'echo "== load at the end: $(uptime)"' EXIT
+      trace_accessibility
+      trap finish_ci_run EXIT
     fi
     scheme test-without-building -derivedDataPath "$derived_data" -only-testing:"TrucebearerUITests/$2"
     ;;
