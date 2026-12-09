@@ -6,10 +6,12 @@
 #   bin/ci build           every check, one build for testing, and the unit tests against it
 #   bin/ci ui-suites       the UI-test suites, one name per line
 #   bin/ci ui-suite NAME   one UI-test suite against the build that bin/ci build made
+#   bin/ci real-web        the real-web UI tests, against a web app that is already running
 #
 # The build lives in DerivedData/ (IOS_DERIVED_DATA to put it elsewhere), so CI builds once and
 # runs each suite in its own job. The suite list is read from the UI tests' source, so a new
-# suite is listed without editing anything. mobile/README.md, "Checking".
+# suite is listed without editing anything, except RealWebUITests, which the list leaves out: it
+# needs a running web app and runs only through real-web. mobile/README.md, "Checking".
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -18,7 +20,7 @@ destination="${IOS_DESTINATION:-platform=iOS Simulator,name=iPhone 17}"
 derived_data="${IOS_DERIVED_DATA:-DerivedData}"
 
 usage() {
-  sed -n '5,8p' "$0" | sed 's/^# *//' >&2
+  sed -n '5,9p' "$0" | sed 's/^# *//' >&2
   exit 64
 }
 
@@ -68,8 +70,38 @@ scheme() {
 # built bundle's tests starts a simulator and takes a minute or two.
 suite_line='^final class \([A-Za-z_][A-Za-z0-9_]*\): XCTestCase {$'
 
+# The one suite that meets the real web app. It needs a web app that is already running, so the
+# list leaves it out and no pull request job runs it; `real-web` does.
+real_web_suite=RealWebUITests
+
 ui_suites() {
-  cat TrucebearerUITests/*.swift | sed -n "s/$suite_line/\1/p" | sort
+  cat TrucebearerUITests/*.swift | sed -n "s/$suite_line/\1/p" | grep -vx "$real_web_suite" | sort
+}
+
+# Fails unless the real-web suite is declared in the form the checks read, so a rename cannot
+# leave `real-web` running no tests.
+check_real_web_suite() {
+  if ! cat TrucebearerUITests/*.swift | grep -qx "final class $real_web_suite: XCTestCase {"; then
+    echo "No UI-test suite named $real_web_suite in TrucebearerUITests/."
+    exit 1
+  fi
+}
+
+# Fails unless a real-web run passed every test it has and none failed or skipped. A skipped test
+# counts as no run: the suite skips itself when TRUCEBEARER_WEB_ORIGIN does not reach it, and a
+# name that matches nothing runs no tests at all.
+check_real_web_result() {
+  bundle=$1
+  expected=$2
+  summary=$(xcrun xcresulttool get test-results summary --path "$bundle")
+  passed=$(printf '%s\n' "$summary" | plutil -extract passedTests raw -o - -)
+  failed=$(printf '%s\n' "$summary" | plutil -extract failedTests raw -o - -)
+  skipped=$(printf '%s\n' "$summary" | plutil -extract skippedTests raw -o - -)
+  if [ "$passed" != "$expected" ] || [ "$failed" != 0 ] || [ "$skipped" != 0 ]; then
+    echo "real-web: expected $expected passed, 0 failed, 0 skipped; got $passed, $failed, $skipped"
+    exit 1
+  fi
+  echo "== real-web: $passed of $expected tests passed"
 }
 
 # Fails on a test class the list would miss: any other line that names XCTestCase, apart from
@@ -268,6 +300,38 @@ case "${1:-}" in
       trap finish_ci_run EXIT
     fi
     run_ui_suite "$2"
+    ;;
+  real-web)
+    [ $# -eq 1 ] || usage
+    checks
+    check_real_web_suite
+    origin="${TRUCEBEARER_WEB_ORIGIN:-http://127.0.0.1:3000}"
+    origin="${origin%/}"
+    # Before the build, which takes minutes: a web app that is not running is the likely mistake.
+    if ! curl -fsS --max-time 5 "$origin/up" >/dev/null 2>&1; then
+      echo "No web app answers at $origin/up. Start one: cd web && bin/rails server" \
+        "(mobile/README.md, \"Checking\")." >&2
+      exit 1
+    fi
+    # xcodebuild hands a TEST_RUNNER_ variable to the test runner without the prefix.
+    export TEST_RUNNER_TRUCEBEARER_WEB_ORIGIN="$origin"
+    result="$derived_data/Logs/real-web.xcresult"
+    expected=$(grep -c '^  func test' TrucebearerUITests/RealWebUITests.swift || true)
+    if [ "${expected:-0}" -eq 0 ]; then
+      echo "No tests (lines starting \"  func test\") in TrucebearerUITests/RealWebUITests.swift."
+      exit 1
+    fi
+    mkdir -p "$derived_data/Logs"
+    rm -rf "$result"
+    echo "== Real-web UI tests against $origin"
+    if [ -n "${CI:-}" ]; then
+      echo "== $(date +%T) Stopping simulator services"
+      quiet_simulator
+      trap 'echo "== load at the end: $(uptime)"' EXIT
+    fi
+    scheme test -derivedDataPath "$derived_data" -resultBundlePath "$result" \
+      -only-testing:"TrucebearerUITests/$real_web_suite"
+    check_real_web_result "$result" "$expected"
     ;;
   *)
     usage

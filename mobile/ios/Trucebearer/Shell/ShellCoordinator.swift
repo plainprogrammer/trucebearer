@@ -161,18 +161,24 @@ final class ShellCoordinator: @preconcurrency NavigatorDelegate {
   /// A page that failed with no usable HTTP answer gets the connection error screen, which
   /// offers another server (mobile/docs/server.md, the "Can't reach" screen). An HTTP error
   /// status, or Turbo not loading, means the server answered, so the library's own error view
-  /// stays.
+  /// stays, and it replaces a screen still over the page, whose modal flag would hide it from
+  /// VoiceOver.
+  ///
+  /// The screen does not keep the library's retry handler, which holds the page, because the
+  /// screen is a subview of the page and the two would keep each other alive after the person
+  /// left. "Try again" asks the page, which it holds weakly, to reload through its session.
   func visitableDidFailRequest(
     _ visitable: Visitable, error: HotwireNativeError, retryHandler: RetryBlock?
   ) {
     let page = visitable.visitableViewController
     guard case .web = error else {
+      ConnectionErrorView.remove(from: page.view)
       page.presentError(error, retryHandler: retryHandler)
       return
     }
     ConnectionErrorView(
       displayText: store.current.displayText,
-      onTryAgain: { retryHandler?() },
+      onTryAgain: { [weak visitable] in visitable?.reloadVisitable() },
       onChangeServer: { [weak self] in self?.showServerScreen() }
     ).cover(page)
   }

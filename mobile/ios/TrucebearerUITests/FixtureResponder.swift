@@ -33,6 +33,9 @@ enum RulesAnswer: Sendable {
 /// `/account/passkeys/new` is the offer to add a passkey.
 /// `/native/path-configuration/v1.json` answers as `rules` says. Anything else is a 404.
 ///
+/// While `droppedPath` is set, a `GET` for that path is accepted and its connection closed with no
+/// answer, which is how a page looks to the app when the server cannot be reached.
+///
 /// It keeps a log of every connection and request, so a test whose first page never appears
 /// can say whether the app reached the server at all.
 final class FixtureResponder: Sendable {
@@ -59,6 +62,12 @@ final class FixtureResponder: Sendable {
     set { landsOn.withLock { $0 = newValue } }
   }
 
+  /// A path whose `GET` is dropped, with no answer, until a test clears it.
+  var droppedPath: String? {
+    get { dropped.withLock { $0 } }
+    set { dropped.withLock { $0 = newValue } }
+  }
+
   /// One line per event, each stamped with the seconds since the responder was made.
   var log: [String] { events.withLock { $0 } }
 
@@ -70,6 +79,7 @@ final class FixtureResponder: Sendable {
   private let stalled = OSAllocatedUnfairLock<[NWConnection]>(initialState: [])
   private let signedOutFlag = OSAllocatedUnfairLock(initialState: false)
   private let landsOn = OSAllocatedUnfairLock(initialState: "/account/passkeys/new")
+  private let dropped = OSAllocatedUnfairLock<String?>(initialState: nil)
   /// Set by `POST /sign-in/code`; separate from `signedOut`, which a test that never signs in
   /// leaves false, so `/sign-in` would otherwise redirect in every test.
   private let signedInByCode = OSAllocatedUnfairLock(initialState: false)
@@ -168,6 +178,12 @@ final class FixtureResponder: Sendable {
     let parts = requestLine.split(separator: " ")
     let target = parts.count == 3 ? String(parts[1]) : ""
     let path = String(target.split(separator: "?", maxSplits: 1).first ?? "")
+
+    if parts.count == 3, parts[0] == "GET", path == droppedPath {
+      record("\(requestLine) -> dropped")
+      connection.cancel()
+      return
+    }
 
     let response: Data
     if parts.count == 3, parts[0] == "GET", path == Self.rulesPath,
