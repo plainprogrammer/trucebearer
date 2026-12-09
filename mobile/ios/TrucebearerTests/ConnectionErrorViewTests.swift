@@ -288,7 +288,8 @@ struct ConnectionErrorViewTests {
 
       let name = "\(type(of: page))"
       #expect(!page.view.subviews.contains { $0 is ConnectionErrorView }, "\(name) kept its screen")
-      #expect(!page.view.subviews.contains { $0.accessibilityViewIsModal }, "\(name) is still hidden")
+      #expect(
+        !page.view.subviews.contains { $0.accessibilityViewIsModal }, "\(name) is still hidden")
       #expect(spy.calls.count == 2, "\(name) did not tell VoiceOver")
       #expect(spy.calls.last?.notification == .screenChanged)
       #expect(spy.calls.last.map { $0.argument == nil } == true)

@@ -43,6 +43,12 @@ final class FixtureServer: Sendable {
     set { responder.codeLandsOn = newValue }
   }
 
+  /// A path whose `GET` the server drops with no answer (`FixtureResponder`).
+  var droppedPath: String? {
+    get { responder.droppedPath }
+    set { responder.droppedPath = newValue }
+  }
+
   /// What the server has seen so far (`FixtureResponder.log`).
   var log: [String] { responder.log }
 
