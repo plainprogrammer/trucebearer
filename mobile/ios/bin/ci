@@ -107,11 +107,11 @@ quiet_services="chronod homed healthd bird cloudd biomed biomesyncd peopled nano
   sleepd revisiond managedassetsd askpermissiond ManagedSettingsAgent dmd"
 
 # Each service is stopped by its own `simctl spawn`, which takes seconds on a loaded runner, so
-# they run eight at a time.
+# they run sixteen at a time.
 quiet_simulator() {
   before=$(xcrun simctl spawn booted launchctl list | wc -l)
   echo "$quiet_services" | tr -s ' \n' '\n\n' | grep . |
-    xargs -P 8 -I{} sh -c 'xcrun simctl spawn booted launchctl bootout system/com.apple.{} >/dev/null 2>&1 || true'
+    xargs -P 16 -I{} sh -c 'xcrun simctl spawn booted launchctl bootout system/com.apple.{} >/dev/null 2>&1 || true'
   after=$(xcrun simctl spawn booted launchctl list | wc -l)
   echo "== $(date +%T) Stopped $((before - after)) of $(echo "$quiet_services" | wc -w | tr -d ' ')" \
     "simulator services"
@@ -151,20 +151,12 @@ case "${1:-}" in
     echo "== Runner: $(sysctl -n hw.ncpu) CPUs, $(($(sysctl -n hw.memsize) / 1073741824)) GB," \
       "swap $(sysctl -n vm.swapusage)"
     if [ -n "${CI:-}" ]; then
-      # Both take minutes on a loaded runner, and xcodebuild spends its first minutes starting,
-      # so they run beside it and the tests begin whenever xcodebuild is ready. The run ends by
-      # saying how loaded the machine was.
-      (
-        echo "== $(date +%T) Stopping simulator services and Spotlight's indexing"
-        if sudo -n mdutil -a -i off >/dev/null 2>&1; then
-          echo "== $(date +%T) Spotlight indexing is off"
-        else
-          echo "== $(date +%T) Spotlight indexing could not be turned off"
-        fi
-        quiet_simulator
-      ) &
-      quieting=$!
-      trap 'kill $quieting 2>/dev/null || true; echo "== load at the end: $(uptime)"' EXIT
+      # Before the tests, not beside them: stopping the services takes minutes on a loaded runner,
+      # and the first test then waits through it. The run ends by saying how loaded the machine
+      # was.
+      echo "== $(date +%T) Stopping simulator services"
+      quiet_simulator
+      trap 'echo "== load at the end: $(uptime)"' EXIT
     fi
     scheme test-without-building -derivedDataPath "$derived_data" -only-testing:"TrucebearerUITests/$2"
     ;;
