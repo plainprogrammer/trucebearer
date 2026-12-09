@@ -12,8 +12,8 @@ name: Mobile iOS against the real web app
 # bundle are kept for a run that did not pass. It needs no signing and no secret.
 #
 # Development, not production: it needs no secret key, it is what mobile/README.md and
-# web/README.md use, and it logs each sign-in link and code instead of mailing it, so the walk
-# needs no mail server.
+# web/README.md use, and it writes each sign-in link and code to its log, so the walk
+# needs no working mail server.
 on:
   schedule:
     # An off-peak minute, as GitHub advises.
@@ -26,10 +26,12 @@ on:
 permissions:
   contents: read
 
-# One run at a time, and one that is running is never cancelled for a newer one.
+# Runs are grouped by branch or pull request, so a pull request's run never queues behind, or
+# replaces, the scheduled run. A newer push to a pull request replaces its older run; a
+# scheduled or manual run that is running is never cancelled.
 concurrency:
-  group: mobile-real-web
-  cancel-in-progress: false
+  group: mobile-real-web-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   real-web:
@@ -65,7 +67,7 @@ jobs:
           ruby-version: ${{ steps.ruby.outputs.version }}
 
       # web/Gemfile.lock lists one macOS platform, and the runner's Ruby reports another
-      # (arm64-darwin-24 when this was written), so a frozen install, which bundler-cache makes,
+      # (arm64-darwin-24 on the current image), so a frozen install, which bundler-cache makes,
       # fails with "your bundle only supports platforms". The runner adds its own platform to the
       # lockfile in its checkout, as early-warning.yml unfreezes its own; nothing is committed, and
       # web/ is not changed.
@@ -88,7 +90,7 @@ jobs:
         run: |
           nohup bin/rails server -b 127.0.0.1 -p 3000 > "$RUNNER_TEMP/web.log" 2>&1 &
           for _ in $(seq 1 60); do
-            if curl -fsS "$TRUCEBEARER_WEB_ORIGIN/up" > /dev/null 2>&1; then
+            if curl -fsS --max-time 5 "$TRUCEBEARER_WEB_ORIGIN/up" > /dev/null 2>&1; then
               echo "The web app answers at $TRUCEBEARER_WEB_ORIGIN"
               exit 0
             fi
