@@ -83,6 +83,8 @@ struct ShellSheetViewControllerTests {
     try await load("Sign in", into: webView)
     let sheet = ShellSheetViewController(url: url, onClose: {})
     sheet.loadViewIfNeeded()
+    // The library installs the web view in the sheet's view and then tells the sheet.
+    sheet.visitableView.activateWebView(webView, forVisitable: sheet)
     sheet.visitableDidActivateWebView(webView)
 
     // A visit renders while the web view still reports the title of the page it showed
