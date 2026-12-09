@@ -31,7 +31,7 @@ import UIKit
 ///   flag.
 /// - An interactive Back that the person cancels also starts the appearance, and so spends the
 ///   flag. The cancelled transition sets it again, so the Back that completes still loads fresh.
-class ShellPageViewController: HotwireWebViewController {
+class ShellPageViewController: ShellWebViewController {
   private let onAccount: () -> Void
   private let onFreshReturn: () -> Void
   private var wasCoveredByPush = false

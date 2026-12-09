@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import HotwireNative
 import Testing
 import UIKit
 
@@ -258,5 +259,57 @@ struct ConnectionErrorViewTests {
     window.rootViewController = page
 
     #expect(spy.calls.count == 1)
+  }
+
+  // MARK: A reload that succeeds
+
+  /// The three kinds of page the shell shows.
+  private func pagesTheShellShows() -> [HotwireWebViewController] {
+    let url = URL(string: "http://127.0.0.1:59999/page")!
+    return [
+      ShellPageViewController(url: url, onAccount: {}, onFreshReturn: {}),
+      StartPageViewController(url: url, onAccount: {}, onServer: {}, onFreshReturn: {}),
+      ShellSheetViewController(url: url, onClose: {}),
+    ]
+  }
+
+  @Test func aPageThatRendersLosesItsScreenAndVoiceOverIsToldSo() throws {
+    for page in pagesTheShellShows() {
+      let spy = AnnouncementSpy()
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 375, height: 667))
+      window.windowScene = try scene()
+      defer { window.isHidden = true }
+      window.rootViewController = page
+      window.isHidden = false
+      screen(spy).cover(page)
+      #expect(spy.calls.count == 1)
+
+      page.visitableDidRender()
+
+      let name = "\(type(of: page))"
+      #expect(!page.view.subviews.contains { $0 is ConnectionErrorView }, "\(name) kept its screen")
+      #expect(
+        !page.view.subviews.contains { $0.accessibilityViewIsModal }, "\(name) is still hidden")
+      #expect(spy.calls.count == 2, "\(name) did not tell VoiceOver")
+      #expect(spy.calls.last?.notification == .screenChanged)
+      #expect(spy.calls.last.map { $0.argument == nil } == true)
+    }
+  }
+
+  @Test func aPageThatRendersLeavesAnotherPagesScreenAlone() throws {
+    let spy = AnnouncementSpy()
+    let (window, _, other) = try host(
+      size: CGSize(width: 375, height: 667), safeArea: .zero, category: .large,
+      displayText: "play.example.org", announce: { spy.record($0, $1) })
+    defer { window.isHidden = true }
+    #expect(spy.calls.count == 1)
+
+    for page in pagesTheShellShows() {
+      page.loadViewIfNeeded()
+      page.visitableDidRender()
+    }
+
+    #expect(spy.calls.count == 1)
+    #expect(other.superview != nil)
   }
 }

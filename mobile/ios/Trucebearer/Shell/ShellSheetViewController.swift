@@ -13,7 +13,7 @@ import UIKit
 /// wrong word for a form a person may abandon, and its item carries no identifier a test could
 /// find. Close is the system's item, so its label, its translation and its size are the
 /// system's, and the shell sets none of them.
-final class ShellSheetViewController: HotwireWebViewController {
+final class ShellSheetViewController: ShellWebViewController {
   private let onClose: () -> Void
 
   init(url: URL, onClose: @escaping () -> Void) {
