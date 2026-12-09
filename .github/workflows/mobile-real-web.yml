@@ -1,0 +1,136 @@
+name: Mobile iOS against the real web app
+
+# A scheduled check that the iOS shell and the web app still agree. The shell's own UI tests run
+# against fixture pages (mobile-ios.yml), so a web release that changes what the shell relies on
+# passes both suites. This job boots web/ on the runner, in development, and runs the one suite
+# that meets it, RealWebUITests, through mobile/ios/bin/ci real-web (mobile/README.md,
+# "Checking").
+#
+# It never blocks a merge and must never be a required check: it runs daily and by hand, and on a
+# pull request only when that pull request edits this file, as the other workflows do, so a
+# change to the jobs proves them. A red run is the report; the web server's log and the result
+# bundle are kept for a run that did not pass. It needs no signing and no secret.
+#
+# Development, not production: it needs no secret key, it is what mobile/README.md and
+# web/README.md use, and it writes each sign-in link and code to its log, so the walk
+# needs no working mail server.
+on:
+  schedule:
+    # An off-peak minute, as GitHub advises.
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/mobile-real-web.yml"
+
+permissions:
+  contents: read
+
+# Runs are grouped by branch or pull request, so a pull request's run never queues behind, or
+# replaces, the scheduled run. A newer push to a pull request replaces its older run; a
+# scheduled or manual run that is running is never cancelled.
+concurrency:
+  group: mobile-real-web-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  real-web:
+    name: Real web app
+    # A fork's copy of the schedule does nothing.
+    if: github.repository == 'plainprogrammer/trucebearer'
+    runs-on: xcode-27
+    # The build takes about 6 minutes, the gems a few more, and a UI job adds 8 to 9 of simulator
+    # and xcodebuild start-up and wrap-up (mobile-ios.yml). The limit leaves room for a slow
+    # runner or a slow package download.
+    timeout-minutes: 60
+    env:
+      # Where the web app listens, and where bin/ci real-web looks for it.
+      TRUCEBEARER_WEB_ORIGIN: http://127.0.0.1:3000
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode 27.2
+        run: sudo xcode-select --switch /Applications/Xcode_27.2.app
+
+      # setup-ruby has no input for a version file outside its working directory, so read the
+      # root .ruby-version here, as web.yml does.
+      - name: Read the Ruby version from the root .ruby-version
+        id: ruby
+        run: echo "version=$(tr -d '[:space:]' < .ruby-version)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          ruby-version: ${{ steps.ruby.outputs.version }}
+
+      # web/Gemfile.lock lists one macOS platform, and the runner's Ruby reports another
+      # (arm64-darwin-24 on the current image), so a frozen install, which bundler-cache makes,
+      # fails with "your bundle only supports platforms". The runner adds its own platform to the
+      # lockfile in its checkout, as early-warning.yml unfreezes its own; nothing is committed, and
+      # web/ is not changed.
+      - name: Install the gems for the runner's platform
+        working-directory: web
+        run: |
+          bundle lock --add-platform "$(ruby -e 'puts Gem::Platform.local')"
+          bundle install --jobs 3
+
+      # An empty SQLite database in web/storage/, which is all the walk needs: it goes through
+      # the screens a signed-out visitor sees.
+      - name: Prepare the database
+        working-directory: web
+        run: bin/rails db:prepare
+
+      # Puma in the background, its output in a file the run keeps when it fails. It listens on
+      # the loopback address, which the simulator shares with the runner.
+      - name: Start the web app
+        working-directory: web
+        run: |
+          nohup bin/rails server -b 127.0.0.1 -p 3000 > "$RUNNER_TEMP/web.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            if curl -fsS --max-time 5 "$TRUCEBEARER_WEB_ORIGIN/up" > /dev/null 2>&1; then
+              echo "The web app answers at $TRUCEBEARER_WEB_ORIGIN"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "The web app did not answer within two minutes. Its log:"
+          cat "$RUNNER_TEMP/web.log"
+          exit 1
+
+      # A fresh runner starts the simulator for the first time here, which is slow and varies a
+      # lot; a failure only skips the warm-up, as in mobile-ios.yml.
+      - name: Start the simulator
+        continue-on-error: true
+        run: time xcrun simctl bootstatus "iPhone 17" -b
+
+      - name: Run the real-web UI tests
+        run: mobile/ios/bin/ci real-web
+
+      # The suite cannot tell the served rules from the bundled ones, because both give the same
+      # presentations. The test runner never asks for this address, so a request for it in the
+      # log is the app's: a shell that stopped fetching the rules ends the run red.
+      - name: Check that the app asked for the served rules
+        run: |
+          if ! grep -q 'Started GET "/native/path-configuration/v1.json"' "$RUNNER_TEMP/web.log"; then
+            echo "The web app's log shows no request for the navigation rules: the shell did not fetch them."
+            exit 1
+          fi
+
+      # What a run that did not pass recorded. The result bundle holds the screenshots and the
+      # app's element trees, and is absent when bin/ci stopped before the tests. The web log
+      # holds the sign-in links and codes the walk asked for, which is harmless on a server that
+      # is gone when the run ends.
+      - name: Upload the web log and the result bundle of a run that did not pass
+        if: ${{ !success() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: real-web-failure
+          # The path input does not expand $RUNNER_TEMP, so the runner's context is used.
+          path: |
+            ${{ runner.temp }}/web.log
+            mobile/ios/DerivedData/Logs/real-web.xcresult
+          retention-days: 7
+          if-no-files-found: ignore
