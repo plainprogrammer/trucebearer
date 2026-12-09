@@ -84,7 +84,7 @@ The tests run against small fixture pages, not the real web app, so before a pul
 #### Recording what you found
 
 - Anything that differs from `docs/navigation.md` or `docs/server.md` is corrected there, as a present-tense rule, in the pull request that finds it.
-- What a passkey and the typed code do on a real iPhone go in `docs/server.md`, "Signing in inside a shell", in place of its "Not yet known" sentence, and as a comment on Issue #217, which decides passkeys and app links in the shells.
+- What a passkey and the typed code do on a real iPhone go in `docs/server.md`, "Signing in inside a shell", in place of its "Not yet known" sentence, and as a comment on Issue #244, which checks passkeys on a phone.
 - A page that pushes but should be a sheet, or the other way round, is fixed in the bundled `path-configuration.json` with its row in `NavigationRulesTests`, in a `mobile` pull request, and in the web app's served rules, which the web side owns (a "Web request" Issue).
 - Anything the web app would need to change becomes an Issue with the "Web request" template. Anything else wrong in the shell becomes a `mobile` Issue.
 
