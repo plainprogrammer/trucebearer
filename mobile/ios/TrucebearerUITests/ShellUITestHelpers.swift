@@ -61,7 +61,7 @@ extension XCTestCase {
     waitForFirstScreen(app.navigationBars["Fixture start"], in: app, server: server)
     app.buttons["server-button"].tap()
     let field = app.textFields["server-field"]
-    XCTAssertTrue(field.waitForExistence(timeout: 5))
+    XCTAssertTrue(field.waitForExistence(timeout: controlTimeout))
     return field
   }
 
@@ -114,7 +114,7 @@ extension XCTestCase {
     to path: String, count: Int, server: FixtureServer,
     file: StaticString = #filePath, line: UInt = #line
   ) {
-    let deadline = Date().addingTimeInterval(firstScreenTimeout)
+    let deadline = Date().addingTimeInterval(pageTimeout)
     func seen() -> Int { server.log.filter { $0.contains("GET \(path) HTTP/1.1") }.count }
     while seen() < count && Date() < deadline {
       RunLoop.current.run(until: Date().addingTimeInterval(0.1))
@@ -138,13 +138,13 @@ extension XCTestCase {
     file: StaticString = #filePath, line: UInt = #line
   ) {
     let close = sheet.buttons["sheet-close-button"]
-    guard close.waitForExistence(timeout: 5) else {
+    guard close.waitForExistence(timeout: controlTimeout) else {
       XCTFail("The sheet \(sheet) has no Close control.", file: file, line: line)
       return
     }
     close.tap()
     XCTAssertTrue(
-      sheet.waitForNonExistence(timeout: firstScreenTimeout),
+      sheet.waitForNonExistence(timeout: pageTimeout),
       "The sheet \(sheet) was still there after its Close control was tapped.",
       file: file, line: line)
   }
@@ -166,7 +166,9 @@ extension XCTestCase {
       let grip = sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
       let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98))
       grip.press(forDuration: 0.1, thenDragTo: bottom)
-      if sheet.waitForNonExistence(timeout: attempt == attempts ? firstScreenTimeout : 5) {
+      if sheet.waitForNonExistence(
+        timeout: attempt == attempts ? pageTimeout : controlTimeout)
+      {
         return
       }
     }
@@ -188,7 +190,7 @@ extension XCTestCase {
   /// the timeout.
   @MainActor
   func settledPresentation(
-    of page: XCUIElement, over start: XCUIElement, timeout: TimeInterval = firstScreenTimeout
+    of page: XCUIElement, over start: XCUIElement, timeout: TimeInterval = pageTimeout
   ) -> PagePresentation {
     let back = page.buttons["BackButton"]
     let end = Date().addingTimeInterval(timeout)
@@ -220,7 +222,7 @@ extension XCTestCase {
 
     while true {
       XCTAssertTrue(
-        app.buttons["server-button"].waitForExistence(timeout: 15), file: file, line: line)
+        app.buttons["server-button"].waitForExistence(timeout: pageTimeout), file: file, line: line)
       app.links["Second page"].tap()
 
       switch settledPresentation(of: second, over: start) {
@@ -243,5 +245,26 @@ extension XCTestCase {
         return
       }
     }
+  }
+}
+
+extension XCTestCase {
+  /// Starts a fixture server for this test, launches the app pointed at it, and waits for the
+  /// start page. With `signedOut`, the server sends `/account` and `/games/new` to `/sign-in`, as
+  /// the web app does for a visitor who has not signed in.
+  @MainActor
+  func launchAgainstFixture(signedOut: Bool = false, arguments: [String] = []) throws -> (
+    app: XCUIApplication, server: FixtureServer
+  ) {
+    continueAfterFailure = false
+    let server = try FixtureServer()
+    server.signedOut = signedOut
+    addTeardownBlock { server.stop() }
+
+    let app = XCUIApplication()
+    app.launchArguments = ["-ServerOrigin", server.origin] + arguments
+    app.launch()
+    waitForFirstScreen(app.navigationBars["Fixture start"], in: app, server: server)
+    return (app, server)
   }
 }

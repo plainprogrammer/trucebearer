@@ -37,10 +37,10 @@ final class ServerUITests: XCTestCase {
 
     app.buttons["error-change-server"].tap()
     let cancel = app.navigationBars["Server"].buttons["Cancel"]
-    XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+    XCTAssertTrue(cancel.waitForExistence(timeout: controlTimeout))
     cancel.tap()
 
-    XCTAssertTrue(app.navigationBars["Server"].waitForNonExistence(timeout: 5))
+    XCTAssertTrue(app.navigationBars["Server"].waitForNonExistence(timeout: controlTimeout))
     XCTAssertTrue(app.buttons["error-try-again"].exists)
   }
 
@@ -51,7 +51,7 @@ final class ServerUITests: XCTestCase {
 
     app.buttons["error-change-server"].tap()
     let field = app.textFields["server-field"]
-    XCTAssertTrue(field.waitForExistence(timeout: 5))
+    XCTAssertTrue(field.waitForExistence(timeout: controlTimeout))
     replaceText(in: field, with: other.origin)
     app.buttons["server-save"].tap()
 
@@ -93,12 +93,12 @@ final class ServerUITests: XCTestCase {
     app.buttons["server-save"].tap()
 
     let message = app.staticTexts["server-message"]
-    XCTAssertTrue(message.waitForExistence(timeout: 15))
+    XCTAssertTrue(message.waitForExistence(timeout: pageTimeout))
     XCTAssertEqual(message.label, "No server answered at that address.")
 
     app.navigationBars["Server"].buttons["Cancel"].tap()
 
-    XCTAssertTrue(app.navigationBars["Server"].waitForNonExistence(timeout: 5))
+    XCTAssertTrue(app.navigationBars["Server"].waitForNonExistence(timeout: controlTimeout))
     XCTAssertTrue(app.navigationBars["Fixture start"].exists)
     XCTAssertFalse(app.navigationBars["Other start"].exists)
   }

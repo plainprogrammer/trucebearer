@@ -18,7 +18,12 @@ final class LargeTextUITests: XCTestCase {
   private func requireKeyboard(
     _ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
   ) {
-    if app.keyboards.firstMatch.waitForExistence(timeout: 30) { return }
+    let started = Date()
+    if app.keyboards.firstMatch.waitForExistence(timeout: 30) {
+      print("KEYBOARD after \(String(format: "%.1f", Date().timeIntervalSince(started))) s")
+      return
+    }
+    print("NO KEYBOARD after 30 s. The app's element tree:\n\(app.debugDescription)")
     XCTFail(
       "No software keyboard. In the Simulator, turn off I/O > Keyboard > Connect Hardware Keyboard.",
       file: file, line: line)
@@ -189,7 +194,7 @@ final class LargeTextUITests: XCTestCase {
   @MainActor
   private func checkTheButtons(in app: XCUIApplication) {
     let scroll = app.scrollViews["error-screen-scroll"]
-    XCTAssertTrue(scroll.waitForExistence(timeout: 5))
+    XCTAssertTrue(scroll.waitForExistence(timeout: controlTimeout))
     scrollIntoView(app.buttons["error-try-again"], in: scroll, of: app)
     scrollIntoView(app.buttons["error-change-server"], in: scroll, of: app)
   }
@@ -202,7 +207,7 @@ final class LargeTextUITests: XCTestCase {
     in app: XCUIApplication, origin: String, named name: String
   ) {
     let scroll = app.scrollViews["error-screen-scroll"]
-    XCTAssertTrue(scroll.waitForExistence(timeout: 5))
+    XCTAssertTrue(scroll.waitForExistence(timeout: controlTimeout))
 
     let message = app.staticTexts["Can't reach \(origin)."]
     let window = app.windows.firstMatch.frame
@@ -311,7 +316,7 @@ final class LargeTextUITests: XCTestCase {
     let message = app.staticTexts["server-message"]
     XCTAssertTrue(message.waitForExistence(timeout: 10))
     XCTAssertEqual(message.label, "Enter only the host name, with nothing after it.")
-    _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 5)
+    _ = app.keyboards.firstMatch.waitForNonExistence(timeout: controlTimeout)
     return message
   }
 
@@ -324,7 +329,7 @@ final class LargeTextUITests: XCTestCase {
     let app = launchLargeText(origin: server.origin)
     let field = openServerScreenWithKeyboard(app, from: server)
     let scroll = app.scrollViews["server-scroll"]
-    XCTAssertTrue(scroll.waitForExistence(timeout: 5))
+    XCTAssertTrue(scroll.waitForExistence(timeout: controlTimeout))
     let offset = restingOffset(of: field, in: scroll)
 
     checkTheServerControls(in: app, scroll: scroll, field: field, offset: offset, named: "portrait")

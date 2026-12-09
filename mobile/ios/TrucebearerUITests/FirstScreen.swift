@@ -8,12 +8,22 @@ import os
 
 /// How long the first screen after launch, or after a server switch, may take to appear.
 ///
-/// On a developer's Mac the first fixture page appears 1 to 2 seconds after the app goes
-/// idle, and a failed first load in under 5. On the shared CI runner the first fixture page
-/// took about 12 to 22 seconds to appear. 45 seconds leaves room for that while still failing
-/// well before the job's own limit. Later waits in a test keep their shorter timeouts,
-/// because by then the web view is warm.
-let firstScreenTimeout: TimeInterval = 45
+/// On a developer's Mac the first fixture page appears 1 to 2 seconds after the app goes idle. A
+/// hosted macOS runner has 3 CPUs and 7 GB, and its first screen took 5 to 30 s with the
+/// simulator's background services stopped (`bin/ci`) and up to 43 s before, while waits that
+/// reached 45 s showed the page still being served. 120 s is about three times the slowest pass,
+/// and a screen that is really missing still fails well before the job's own limit. Later waits in
+/// a test keep shorter timeouts (below), because by then the web view is warm.
+let firstScreenTimeout: TimeInterval = 120
+
+/// How long a page or a sheet may take to show after a tap, or to close. A snapshot of the screen
+/// alone takes 1 to 5 s on a hosted runner, so a wait of 15 s is only a few polls.
+let pageTimeout: TimeInterval = 45
+
+/// How long a control already on its way may take to show or to go: the Server screen's field
+/// after its button is tapped, or a sheet's bar once it has been closed. A single poll can take
+/// 5 s on a hosted runner.
+let controlTimeout: TimeInterval = 20
 
 extension XCTestCase {
   /// Waits for the first screen after launch or after a server switch, which rebuilds the
@@ -25,7 +35,13 @@ extension XCTestCase {
     _ element: XCUIElement, in app: XCUIApplication, server: FixtureServer?,
     file: StaticString = #filePath, line: UInt = #line
   ) {
-    if element.waitForExistence(timeout: firstScreenTimeout) { return }
+    let started = Date()
+    if element.waitForExistence(timeout: firstScreenTimeout) {
+      print(
+        "FIRST SCREEN after \(String(format: "%.1f", Date().timeIntervalSince(started))) s: \(element)"
+      )
+      return
+    }
 
     let summary = describeFirstScreenFailure(of: element, in: app, server: server)
     print(summary)

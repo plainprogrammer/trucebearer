@@ -55,11 +55,13 @@ jobs:
       - name: Check, build and run the unit tests
         run: mobile/ios/bin/ci build
 
-      # A shard needs only Build/Products. Packed as one tar so the symlinks and file modes inside
-      # the .app bundles survive: the artifact upload keeps no file permissions and is not relied
-      # on for symlinks. The tar is gzipped already, so the upload skips its own compression.
+      # A shard needs Build/Products, and SourcePackages so that xcodebuild finds Hotwire Native
+      # there instead of cloning it from GitHub again, which cost up to a minute a shard. Packed
+      # as one tar so the symlinks and file modes inside the .app bundles survive: the artifact
+      # upload keeps no file permissions and is not relied on for symlinks. The tar is gzipped
+      # already, so the upload skips its own compression.
       - name: Pack the test build
-        run: tar -C mobile/ios/DerivedData -czf test-build.tar.gz Build/Products
+        run: tar -C mobile/ios/DerivedData -czf test-build.tar.gz Build/Products SourcePackages
 
       - name: Upload the test build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -77,11 +79,14 @@ jobs:
     name: UI tests (${{ matrix.suite }})
     needs: build
     runs-on: xcode-27
-    # A shard's tests take 4 to 11 minutes, but a fresh runner's first simulator start took
-    # between 1.5 and 10 minutes in the first runs, and the slowest shard needed 15.5 minutes
-    # in all. 25 minutes leaves room for a slow start, and every shard gets the same limit so a
+    # A shard's tests take 3 to 25 minutes on a hosted runner (3 CPUs, 7 GB, load average 350 to
+    # 760 from the first minute), and each job adds 8 to 9 minutes of its own: the simulator
+    # warm-up 1 to 2.5, xcodebuild's silent start 2.5 to 3.5, resolving packages up to 1, and
+    # writing the result bundle 0.5 to 2.5. The slowest shard used all of a 25 minute
+    # limit, and ended "canceled" while xcodebuild was still writing the result bundle after its
+    # tests had passed. 40 minutes leaves room for that, and every shard gets the same limit so a
     # new suite needs no choice.
-    timeout-minutes: 25
+    timeout-minutes: 40
     strategy:
       # Let every suite finish, so one failure doesn't hide another.
       fail-fast: false
@@ -118,6 +123,17 @@ jobs:
         env:
           SUITE: ${{ matrix.suite }}
         run: mobile/ios/bin/ci ui-suite "$SUITE"
+
+      # What a failed or cancelled shard recorded: its screenshots and the app's element trees are
+      # in the result bundle, and the log holds neither.
+      - name: Upload the result bundle of a shard that did not pass
+        if: ${{ !success() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: xcresult-${{ matrix.suite }}
+          path: mobile/ios/DerivedData/Logs/Test/*.xcresult
+          retention-days: 7
+          if-no-files-found: ignore
 
   # The check that stands for the whole workflow, to require in branch protection should the
   # repository ever turn it on. It keeps this name however many suites there are, and fails unless
