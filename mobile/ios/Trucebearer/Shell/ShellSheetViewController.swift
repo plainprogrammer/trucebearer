@@ -21,7 +21,7 @@ import WebKit
 /// that opens after a sheet that showed Sign in would still say "Sign in". The sheet therefore
 /// watches its web view's title for as long as the web view is its own, and an empty title (a
 /// page between loads) leaves the last one on the bar (mobile/docs/navigation.md, "Sheets").
-final class ShellSheetViewController: HotwireWebViewController {
+final class ShellSheetViewController: ShellWebViewController {
   private let onClose: () -> Void
   /// Held only while this sheet owns the session's web view, so it never watches a web view
   /// another page has since been given.
