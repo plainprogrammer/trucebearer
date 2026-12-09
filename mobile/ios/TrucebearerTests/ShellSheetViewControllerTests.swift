@@ -78,6 +78,23 @@ struct ShellSheetViewControllerTests {
     try await wait { sheet.navigationItem.title == "New game" }
   }
 
+  @Test func theBarCorrectsTheLibrarysStaleCopyAtRender() async throws {
+    let webView = WKWebView()
+    try await load("Sign in", into: webView)
+    let sheet = ShellSheetViewController(url: url, onClose: {})
+    sheet.loadViewIfNeeded()
+    sheet.visitableDidActivateWebView(webView)
+
+    // A visit renders while the web view still reports the title of the page it showed
+    // before: the library copies that title to the bar.
+    sheet.visitableDidRender()
+    #expect(sheet.navigationItem.title == "Sign in")
+
+    // The web view then reports the rendered page's title, and the bar follows.
+    try await load("New game", into: webView)
+    try await wait { sheet.navigationItem.title == "New game" }
+  }
+
   @Test func anEmptyTitleLeavesTheLastOneOnTheBar() async throws {
     let sheet = ShellSheetViewController(url: url, onClose: {})
     sheet.loadViewIfNeeded()

@@ -74,8 +74,7 @@ final class SignInRedirectUITests: XCTestCase {
 
   // MARK: The offer to add a passkey (a sheet destination)
 
-  /// The bar of the sheet on top, found by its Close control, so a test that checks the bar's
-  /// title can say what it reads when it is wrong.
+  /// The bar of the sheet on top, found by its Close control.
   @MainActor
   private func sheetBar(_ app: XCUIApplication) -> XCUIElement {
     app.navigationBars.containing(.button, identifier: "sheet-close-button").firstMatch
@@ -292,7 +291,7 @@ final class SignInRedirectUITests: XCTestCase {
 
   // MARK: A sheet's bar title
 
-  /// The bar of the sheet on top, found by its Close control, with the title it shows.
+  /// The title the sheet on top shows in its bar.
   @MainActor
   private func sheetTitle(_ app: XCUIApplication) -> String {
     sheetBar(app).identifier
@@ -303,8 +302,11 @@ final class SignInRedirectUITests: XCTestCase {
     let (app, server) = try launchSignInFixture(codeLandsOn: "/games/new")
 
     app.links["New game"].tap()
-    XCTAssertTrue(sheetBar(app).waitForExistence(timeout: pageTimeout))
-    XCTAssertEqual(sheetTitle(app), "Sign in")
+    // The sheet's bar exists before its page has loaded, so wait for the title.
+    XCTAssertTrue(
+      app.navigationBars["Sign in"].buttons["sheet-close-button"].waitForExistence(
+        timeout: pageTimeout),
+      "Sign in never showed inside the sheet. The log: \(server.log)")
     submitSignInForms(app)
 
     XCTAssertTrue(
