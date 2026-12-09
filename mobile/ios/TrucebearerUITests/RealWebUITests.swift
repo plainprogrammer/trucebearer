@@ -155,7 +155,13 @@ final class RealWebUITests: XCTestCase {
     let field = app.webViews.textFields["Email address"]
     XCTAssertTrue(field.waitForExistence(timeout: pageTimeout), "No email field on Sign in.")
     field.tap()
+    // The first software keyboard on a loaded runner is slow, and text typed before it is up can
+    // lose characters. Where the Mac's hardware keyboard is connected none shows, so this wait
+    // only ends the sooner on a runner, and the value is checked either way.
+    _ = app.keyboards.firstMatch.waitForExistence(timeout: controlTimeout)
     field.typeText(email)
+    XCTAssertEqual(
+      field.value as? String, email, "The email field did not take the address as typed.")
     // The software keyboard is up here, and the button under the field is still tapped: the
     // runner scrolls the page until the button can be hit.
     let send = app.webViews.buttons["Email me a link"]

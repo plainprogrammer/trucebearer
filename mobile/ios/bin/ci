@@ -92,9 +92,9 @@ check_real_web_result() {
   bundle=$1
   expected=$2
   summary=$(xcrun xcresulttool get test-results summary --path "$bundle")
-  passed=$(echo "$summary" | plutil -extract passedTests raw -o - -)
-  failed=$(echo "$summary" | plutil -extract failedTests raw -o - -)
-  skipped=$(echo "$summary" | plutil -extract skippedTests raw -o - -)
+  passed=$(printf '%s\n' "$summary" | plutil -extract passedTests raw -o - -)
+  failed=$(printf '%s\n' "$summary" | plutil -extract failedTests raw -o - -)
+  skipped=$(printf '%s\n' "$summary" | plutil -extract skippedTests raw -o - -)
   if [ "$passed" != "$expected" ] || [ "$failed" != 0 ] || [ "$skipped" != 0 ]; then
     echo "real-web: expected $expected passed, 0 failed, 0 skipped; got $passed, $failed, $skipped"
     exit 1
@@ -197,6 +197,7 @@ case "${1:-}" in
     checks
     check_real_web_suite
     origin="${TRUCEBEARER_WEB_ORIGIN:-http://127.0.0.1:3000}"
+    origin="${origin%/}"
     # Before the build, which takes minutes: a web app that is not running is the likely mistake.
     if ! curl -fsS --max-time 5 "$origin/up" >/dev/null 2>&1; then
       echo "No web app answers at $origin/up. Start one: cd web && bin/rails server" \
@@ -206,7 +207,11 @@ case "${1:-}" in
     # xcodebuild hands a TEST_RUNNER_ variable to the test runner without the prefix.
     export TEST_RUNNER_TRUCEBEARER_WEB_ORIGIN="$origin"
     result="$derived_data/Logs/real-web.xcresult"
-    expected=$(grep -c '^  func test' TrucebearerUITests/RealWebUITests.swift)
+    expected=$(grep -c '^  func test' TrucebearerUITests/RealWebUITests.swift || true)
+    if [ "${expected:-0}" -eq 0 ]; then
+      echo "No tests (lines starting \"  func test\") in TrucebearerUITests/RealWebUITests.swift."
+      exit 1
+    fi
     mkdir -p "$derived_data/Logs"
     rm -rf "$result"
     echo "== Real-web UI tests against $origin"
