@@ -9,6 +9,14 @@ Until the first release the list below is everything the app does, written as th
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## 0.3.2 (2026-12-09)
+
+### Added
+
 - A person can name a passkey and rename it later from the account page (#256). A passkey with no name is still "Added <date>"; a named one also shows the day it was added, and the removal confirmation names the passkey. A shell that is not offered passkeys can rename the ones it lists.
 
 ### Changed
@@ -16,8 +24,6 @@ Until the first release the list below is everything the app does, written as th
 - No Account or Sign in row on the home page inside the native app (#252). A request with Hotwire Native's user agent no longer gets the "Account" or "Sign in" button below "Join a game", since the native bar carries one Account button on the start page and on every pushed page. A browser is unchanged: its header keeps the link.
 - Signing in from a signed-out visit to Account (#253) lands on Account. A signed-out `GET /account` still redirects to `/sign-in`, but now stores `/account` as the one fixed return path (never taken from the request), so the emailed link, the typed code and a passkey all end on Account, in a browser and in a native shell alike. A new account that started there lands on Account instead of the passkey offer. A return path an earlier page stored (a seat or host claim) is kept, not replaced. Documented in `docs/behavior/access.md`.
 - Signing in from "Sign in to host a game" (#282) lands on Create a game. The signed-out home page's button now opens `/games/new` instead of `/sign-in`, and a signed-out `GET /games/new` still redirects to `/sign-in` but now stores `/games/new` as a fixed return path under the same rule as Account (#253): never taken from the request, kept when an earlier page stored a valid one, nothing stored for a JSON request. The emailed link, the typed code and a passkey all end there, in a browser and in a native shell alike; a new account that started there lands on Create a game instead of the passkey offer. Documented in `docs/behavior/access.md`.
-
-### Fixed
 
 ## 0.3.1 (2026-12-05)
 
