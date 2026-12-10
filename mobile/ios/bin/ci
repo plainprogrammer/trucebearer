@@ -51,6 +51,8 @@ checks() {
 
   echo "== UI-test suite list"
   check_ui_suites
+
+  check_rerun_detection
 }
 
 # Runs xcodebuild on the scheme, so the build and the tests read the scheme's Test action: its
@@ -149,6 +151,112 @@ quiet_simulator() {
     "simulator services"
 }
 
+# The first thing a UI-test run does, before any test, is have the simulator's testmanagerd turn
+# accessibility on and wait 65 seconds for SpringBoard to say it has loaded; past that the run
+# ends with "Timed out waiting for AX loaded notification" (XCTDaemonErrorDomain 18), and no
+# test has started. This watches the simulator's log for that exchange, so that a run says how
+# long accessibility took to load, and a run that fails there shows what the simulator was doing.
+ax_log=""
+ax_stream=""
+
+trace_accessibility() {
+  ax_log=$(mktemp)
+  xcrun simctl spawn booted log stream --style compact \
+    --predicate 'category == "AXLoading" OR (subsystem == "com.apple.dt.xctest" AND process == "testmanagerd")' \
+    >"$ax_log" 2>&1 &
+  ax_stream=$!
+}
+
+# How long accessibility took, from the simulator's log, and all of that log when accessibility
+# never finished loading.
+show_accessibility_trace() {
+  if [ -s "$ax_log" ]; then
+    echo "== Accessibility, from the simulator's log:"
+    grep -E 'Received request to load Accessibility|Waiting [0-9.]+s for AX|Received kAXAccessibilityLoaded|Finished loading AX|Timed out' "$ax_log" || true
+    if ! grep -q 'Finished loading AX' "$ax_log"; then
+      echo "== Accessibility never finished loading. All of the log:"
+      cat "$ax_log"
+    fi
+  fi
+}
+
+# What a UI-test run ends with, on CI: the accessibility trace, and how loaded the machine was.
+finish_ci_run() {
+  [ -z "$ax_stream" ] || kill "$ax_stream" 2>/dev/null || true
+  show_accessibility_trace
+  [ -z "$ax_log" ] || rm -f "$ax_log"
+  echo "== load at the end: $(uptime)"
+}
+
+# True when an xcodebuild run ended because the UI-test runner could not finish starting
+# (XCTDaemonErrorDomain 18, the accessibility wait above) and no test had started. This is the
+# one failure a UI-test suite is run again after, and the reason is that such a run has tested
+# nothing: no test ran, so no test result is hidden by running again. A run in which any test
+# started never qualifies, and neither does any other error. bin/ci checks this against a saved
+# log of the real failure and one of an ordinary failing test (check_rerun_detection).
+ended_before_any_test() {
+  grep -q 'XCTDaemonErrorDomain Code=18' "$1" && ! grep -qE "^Test [Cc]ase '|^Test [Ss]uite '.*' started" "$1"
+}
+
+check_rerun_detection() {
+  echo "== Start-up failure detection"
+  if ! ended_before_any_test bin/fixtures/runner-failed-to-start.log; then
+    echo "bin/fixtures/runner-failed-to-start.log, a real start-up failure, is not recognised."
+    exit 1
+  fi
+  if ended_before_any_test bin/fixtures/ordinary-test-failure.log; then
+    echo "bin/fixtures/ordinary-test-failure.log, an ordinary failing test, would be run again."
+    exit 1
+  fi
+  # The error alone is not enough once a test has started.
+  mixed=$(mktemp)
+  { cat bin/fixtures/runner-failed-to-start.log; cat bin/fixtures/ordinary-test-failure.log; } >"$mixed"
+  if ended_before_any_test "$mixed"; then
+    echo "A log in which a test started would be run again."
+    exit 1
+  fi
+  # And the error is needed: a start-up that ends some other way is not run again.
+  grep -v 'XCTDaemonErrorDomain Code=18' bin/fixtures/runner-failed-to-start.log >"$mixed"
+  if ended_before_any_test "$mixed"; then
+    echo "A log without the start-up error (XCTDaemonErrorDomain 18) would be run again."
+    exit 1
+  fi
+  rm -f "$mixed"
+}
+
+# Runs one UI-test suite. If the runner failed to start before any test did, it runs the suite
+# once more, loudly: a ::warning:: annotation on GitHub, which shows on the run's summary, and
+# the accessibility trace. Every other failure, and a second start failure, fails the run, and
+# nothing runs a third time.
+run_ui_suite() {
+  output=$(mktemp)
+  status_file=$(mktemp)
+  attempt=1
+  while :; do
+    : >"$status_file"
+    { scheme test-without-building -derivedDataPath "$derived_data" \
+      -only-testing:"TrucebearerUITests/$1" && echo 0 >"$status_file" || echo $? >"$status_file"; } \
+      2>&1 | tee "$output"
+    status=$(cat "$status_file")
+    # Only a status of exactly 0 passes. An empty or unreadable status counts as a failure.
+    if [ "$status" = 0 ]; then
+      rm -f "$output" "$status_file"
+      return 0
+    fi
+    case "$status" in "" | *[!0-9]*) status=1 ;; esac
+    if [ "$attempt" -eq 1 ] && ended_before_any_test "$output"; then
+      message="The UI-test runner failed to start for $1 (XCTDaemonErrorDomain 18) and no test ran, so the suite runs once more."
+      echo "== $(date +%T) $message"
+      [ -z "${GITHUB_ACTIONS:-}" ] || echo "::warning title=UI-test runner failed to start::$message"
+      show_accessibility_trace
+      attempt=2
+      continue
+    fi
+    rm -f "$output" "$status_file"
+    return "$status"
+  done
+}
+
 case "${1:-}" in
   "")
     [ $# -eq 0 ] || usage
@@ -188,9 +296,10 @@ case "${1:-}" in
       # was.
       echo "== $(date +%T) Stopping simulator services"
       quiet_simulator
-      trap 'echo "== load at the end: $(uptime)"' EXIT
+      trace_accessibility
+      trap finish_ci_run EXIT
     fi
-    scheme test-without-building -derivedDataPath "$derived_data" -only-testing:"TrucebearerUITests/$2"
+    run_ui_suite "$2"
     ;;
   real-web)
     [ $# -eq 1 ] || usage
