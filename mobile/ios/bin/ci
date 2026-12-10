@@ -75,13 +75,14 @@ suite_line='^final class \([A-Za-z_][A-Za-z0-9_]*\): XCTestCase {$'
 real_web_suite=RealWebUITests
 
 ui_suites() {
-  cat TrucebearerUITests/*.swift | sed -n "s/$suite_line/\1/p" | grep -vx "$real_web_suite" | sort
+  sed -n "s/$suite_line/\1/p" TrucebearerUITests/*.swift | grep -vx "$real_web_suite" | sort
 }
 
 # Fails unless the real-web suite is declared in the form the checks read, so a rename cannot
-# leave `real-web` running no tests.
+# leave `real-web` running no tests. grep reads the files itself: behind a pipe, `grep -q` stops
+# reading at the first match and the writer reports a broken pipe.
 check_real_web_suite() {
-  if ! cat TrucebearerUITests/*.swift | grep -qx "final class $real_web_suite: XCTestCase {"; then
+  if ! grep -qx "final class $real_web_suite: XCTestCase {" TrucebearerUITests/*.swift; then
     echo "No UI-test suite named $real_web_suite in TrucebearerUITests/."
     exit 1
   fi
@@ -279,7 +280,9 @@ case "${1:-}" in
     ;;
   ui-suite)
     [ $# -eq 2 ] || usage
-    if ! ui_suites | grep -qxF "$2"; then
+    # Not `grep -q`, which stops reading at the first match and leaves the pipe's writer to
+    # report a broken pipe (check_real_web_suite).
+    if ! ui_suites | grep -xF "$2" >/dev/null; then
       echo "No UI-test suite named $2. bin/ci ui-suites lists them." >&2
       exit 1
     fi
