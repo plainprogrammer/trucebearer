@@ -171,16 +171,16 @@ Each pull request touches one side only: `adjudicator/`, `web/`, `guide/`, `mobi
 - **One entry per folder.** The config has an entry for each manifest: Bundler in `web/`, `adjudicator/` and `site/`, Swift packages in `mobile/ios/` (Dependabot reads the Xcode project and its `Package.resolved`, since the shell has no `Package.swift`), and the GitHub Actions in `.github/workflows/`. So every Dependabot pull request touches one side, runs only that side's CI, and carries that side's label plus `chore` (`repo` plus `chore` for the Actions). An entry that listed several folders could group updates across sides, which a pull request never does.
 - **Grouping.** In each entry, minor and patch updates share one pull request, and each major update gets its own, so a risky upgrade is never hidden in a batch. Groups apply to version updates only; security updates stay separate.
 - **The gem pin is ignored.** The `web/` entry never proposes a new `adjudicator-v*` tag. Moving the pin needs the gem's CHANGELOG and any open "Interface change" Issues read first, so it stays the pull request of its own described in step 5 of "How work flows".
-- **What it leaves out.** Ruby itself and the Docker base image: `.ruby-version` is the one pin, `web/Dockerfile` reads it as a build argument, and upgrades follow `docs/architecture.md`, "Ruby upgrades". The import map pins: they name only files the Hotwire gems vendor, so the gem updates carry them. `guide/`: it runs on `web/`'s bundle.
-- **The CHANGELOG entry.** Dependabot writes none, so whoever merges its pull request adds one under "Unreleased" where the side asks for it. In `web/`, only for a gem outside the `development` and `test` groups, since only those reach the production image. In `mobile/`, for every Hotwire Native update, since it changes what the shell runs. `adjudicator/` and `site/` need none: the gem's dependencies are for development only, and the site has no changelog.
+- **What it leaves out.** Ruby itself and the Docker base image: `.ruby-version` is the pin, `web/Dockerfile` keeps its own `RUBY_VERSION` in step with it by hand (its build context has no copy), and upgrades follow `docs/architecture.md`, "Ruby upgrades". The import map pins: they name only files the Hotwire gems vendor, so the gem updates carry them. `guide/`: it runs on `web/`'s bundle.
+- **The CHANGELOG entry.** Dependabot writes none, so whoever merges its pull request adds one under "Unreleased" where the side asks for it. In `web/`, only when the update changes a gem the production image installs: everything outside the `development` group, test gems included, because `web/Dockerfile` leaves out that group alone. A gem that another gem pulls in counts too; `BUNDLE_WITHOUT=development bundle list` in `web/` lists what the image installs. In `mobile/`, for every Hotwire Native update, since it changes what the shell runs. `adjudicator/` and `site/` need none: the gem's dependencies are for development only, and the site has no changelog.
 - **What a merge means.** The entries under "Unreleased" in `web/CHANGELOG.md` are what is waiting to deploy.
 
   | Side | After the merge |
   |---|---|
-  | `web/`, a gem outside `development` and `test` | A deploy is waiting: it reaches production with the next `web-vX.Y.Z` release and Kamal deploy |
-  | `web/`, a `development` or `test` gem | Nothing to deploy |
+  | `web/`, a gem the image installs | A deploy is waiting: it reaches production with the next `web-vX.Y.Z` release and Kamal deploy |
+  | `web/`, only `development` gems | Nothing to deploy |
   | `adjudicator/` | Nothing to release |
-  | `site/` | Live, since `main` is what is published |
+  | `site/` | Nothing until the site is next built and published by hand (`site/README.md`, "Hosting") |
   | `mobile/` | Nothing to ship; the shells are in no release |
   | Actions | Nothing to deploy |
 
