@@ -65,3 +65,4 @@ Everything here is MPL-2.0 (`LICENSE`), except the app icon images, which stay C
 - `README.md` holds the build steps and the manual check, which is walked before a pull request that changes how a shell behaves.
 - A feature's spec and plan live in `docs/specs/` while the feature is built, named for the Issue (root `AGENTS.md`, "Specs"). The pull request that ships the feature folds the spec's lasting rules into this side's documents in `docs/` and deletes the spec and its plan.
 - Record each change under "Unreleased" in `CHANGELOG.md` in the pull request that makes it.
+- A Dependabot pull request that updates Hotwire Native opens with no entry. Whoever merges it adds one, because every such update changes what the shell runs. The exact pin still holds: Dependabot moves the exact version in the project and `Package.resolved` together. `docs/repository-layout.md` (at the root), "Dependency updates", has the rest.
