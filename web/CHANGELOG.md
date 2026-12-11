@@ -9,6 +9,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Added
 
+- A whole game is played from every seat in the test suite (#307). Two system specs drive seven browsers, one for each power, through the real screens: the host creates the game, six players join by code, and every order, submit, reveal and draw goes through the app's own pickers and buttons. One plays two game years through movement, a retreat, builds and a disband, then the host declares a draw. The other plays a phase, sets a near-win position through the models, and plays the phase in which Russia wins. Each phone checks its own phase and duties, that it sees no other seat's orders before the reveal, every power's orders in the results after it, and the final standings. The scripted orders live in `spec/support/whole_game.rb` as short text that is checked against the rules engine's legal orders before any browser taps them. No visible change.
+
 ### Changed
 
 ### Fixed
