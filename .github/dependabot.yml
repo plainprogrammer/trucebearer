@@ -1,0 +1,66 @@
+# Weekly version updates, one entry per folder so every pull request touches one side only.
+# What each entry covers, what it leaves out and what a merge means: docs/repository-layout.md, "Dependency updates".
+version: 2
+updates:
+  - package-ecosystem: bundler
+    directory: /web
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: America/New_York
+    labels: [web, chore]
+    ignore:
+      # Moving the gem's tag is its own deliberate pull request (web/AGENTS.md).
+      - dependency-name: trucebearer-adjudicator
+    groups:
+      web-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: bundler
+    directory: /adjudicator
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: America/New_York
+    labels: [adjudicator, chore]
+    groups:
+      adjudicator-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: bundler
+    directory: /site
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: America/New_York
+    labels: [site, chore]
+    groups:
+      site-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: swift
+    directory: /mobile/ios
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: America/New_York
+    labels: [mobile, chore]
+    groups:
+      mobile-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: America/New_York
+    labels: [repo, chore]
+    groups:
+      actions-minor-and-patch:
+        update-types: [minor, patch]
