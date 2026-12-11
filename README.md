@@ -2,7 +2,7 @@
 
 A mobile-first web app for a group playing the board game Diplomacy around a physical board. Each player enters secret orders on their own phone, the app adjudicates the turn and shows the results as text, and the game is saved so the group can pick up where it left off next time.
 
-Status: planning. There is no working code yet.
+Status: in active development. The web app is deployed at play.trucebearer.app, and the rules engine is published as the `trucebearer-adjudicator` gem.
 
 ## What's here
 
