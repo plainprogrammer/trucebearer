@@ -1,6 +1,6 @@
 # Repository layout
 
-How this repository is organized, and how work moves between the adjudicator gem, the Rails app and the native shells. Written 24 November 2026, updated 4 December 2026 (the guide, the native shells, the home page and the private `deploy/` folder).
+How this repository is organized, and how work moves between the adjudicator gem, the Rails app and the native shells. Written 24 November 2026, updated 4 December 2026 (the guide, the native shells, the home page and the private `deploy/` folder) and 11 December 2026 (dependency updates).
 
 ## Intent
 
@@ -164,6 +164,25 @@ Each pull request touches one side only: `adjudicator/`, `web/`, `guide/`, `mobi
   2. Opens the package at `https://github.com/plainprogrammer?tab=packages`, links it to this repository if it is not already, and sets its visibility to public. A new package starts private, and until it is public no one else can pull it.
   3. Pulls the three tags from a machine that is not signed in to the registry: `docker pull ghcr.io/plainprogrammer/trucebearer:0.1.0`, then `:0.1` and `:latest`. A prerelease tag such as `web-v0.1.0-rc.1` publishes only `:0.1.0-rc.1`.
   4. Reads the labels with `docker inspect --format '{{json .Config.Labels}}' ghcr.io/plainprogrammer/trucebearer:0.1.0`, and checks that the revision is the tagged commit and the source is this repository.
+
+## Dependency updates
+
+- **Two kinds of pull request.** Dependabot's security alerts and security updates are turned on in the repository's settings, and a security update arrives as soon as its advisory lands. Version updates, which report routine drift, come from `.github/dependabot.yml` once a week, on Monday morning Eastern.
+- **One entry per folder.** The config has an entry for each manifest: Bundler in `web/`, `adjudicator/` and `site/`, Swift packages in `mobile/ios/` (Dependabot reads the Xcode project and its `Package.resolved`, since the shell has no `Package.swift`), and the GitHub Actions in `.github/workflows/`. So every Dependabot pull request touches one side, runs only that side's CI, and carries that side's label plus `chore` (`repo` plus `chore` for the Actions). An entry that listed several folders could group updates across sides, which a pull request never does.
+- **Grouping.** In each entry, minor and patch updates share one pull request, and each major update gets its own, so a risky upgrade is never hidden in a batch. Groups apply to version updates only; security updates stay separate.
+- **The gem pin is ignored.** The `web/` entry never proposes a new `adjudicator-v*` tag. Moving the pin needs the gem's CHANGELOG and any open "Interface change" Issues read first, so it stays the pull request of its own described in step 5 of "How work flows".
+- **What it leaves out.** Ruby itself and the Docker base image: `.ruby-version` is the one pin, `web/Dockerfile` reads it as a build argument, and upgrades follow `docs/architecture.md`, "Ruby upgrades". The import map pins: they name only files the Hotwire gems vendor, so the gem updates carry them. `guide/`: it runs on `web/`'s bundle.
+- **The CHANGELOG entry.** Dependabot writes none, so whoever merges its pull request adds one under "Unreleased" where the side asks for it. In `web/`, only for a gem outside the `development` and `test` groups, since only those reach the production image. In `mobile/`, for every Hotwire Native update, since it changes what the shell runs. `adjudicator/` and `site/` need none: the gem's dependencies are for development only, and the site has no changelog.
+- **What a merge means.** The entries under "Unreleased" in `web/CHANGELOG.md` are what is waiting to deploy.
+
+  | Side | After the merge |
+  |---|---|
+  | `web/`, a gem outside `development` and `test` | A deploy is waiting: it reaches production with the next `web-vX.Y.Z` release and Kamal deploy |
+  | `web/`, a `development` or `test` gem | Nothing to deploy |
+  | `adjudicator/` | Nothing to release |
+  | `site/` | Live, since `main` is what is published |
+  | `mobile/` | Nothing to ship; the shells are in no release |
+  | Actions | Nothing to deploy |
 
 ## Left for the builder
 
