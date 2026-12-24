@@ -3,8 +3,9 @@
 class PhaseResults
   UnitRef = Data.define(:type)
   # changed: the row's outcome is not one of the results a reopening replaced. It defaults to false, so a row made without it is as before.
-  Row = Data.define(:order, :power, :province, :unit, :result, :submitted, :dislodged, :changed) do
-    def initialize(changed: false, **rest) = super
+  # voided: an implied outcome whose power's own order for that unit was void. It defaults to false, as changed does.
+  Row = Data.define(:order, :power, :province, :unit, :result, :submitted, :dislodged, :changed, :voided) do
+    def initialize(changed: false, voided: false, **rest) = super
   end
   Group = Data.define(:power, :rows) { def dislodged? = rows.any?(&:dislodged) }
   Banner = Data.define(:power, :unit_type, :province)
@@ -19,6 +20,9 @@ class PhaseResults
     @replaced = replaced
     @hash = (replaced ? replaced.results : phase.adjudication).to_h
   end
+
+  # The position the outcomes were adjudicated from: the phase's own, or for replaced results the record's.
+  def position = @replaced&.position || phase.position
 
   def paradox? = @hash["paradox"] == true
 
@@ -102,7 +106,7 @@ class PhaseResults
   # in a movement or an adjustment phase it is a unit on the board.
   def starting_units
     @starting_units ||= begin
-      hash = (@replaced&.position || phase.position).to_h
+      hash = position.to_h
       source = hash["phase"] == "retreat" ? hash["dislodged_units"].map { |entry| entry["unit"] } : hash["units"]
       source.to_h { |unit| [ unit.dig("location", "province"), unit ] }
     end

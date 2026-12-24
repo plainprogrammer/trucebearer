@@ -11,7 +11,7 @@ module OrderLabelHelper
 
   # An order in words with full names. It is given the unit as well, because a move's hash has no unit type. The unit may be nil (a
   # result row for an order whose unit is not on the board): the move then has no "needs a convoy" remark.
-  def order_words(order, unit)
+  def order_words(order, unit, convoyed: false)
     h = order.to_h
     case h["type"]
     when "hold" then "Hold"

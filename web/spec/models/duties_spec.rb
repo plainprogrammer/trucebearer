@@ -212,6 +212,11 @@ RSpec.describe Duties do
     end
   end
 
+  it "stranded provinces are the seat page's disband-only units" do
+    expect(described_class.stranded_provinces(retreat)).to eq(Set["vie"])
+    expect(described_class.stranded_provinces(RulesEngine.starting_position)).to eq(Set.new)
+  end
+
   it "reads a position and a power only: no order, no submission, no record" do
     source = File.read(Rails.root.join("app/models/duties.rb"))
 

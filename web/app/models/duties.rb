@@ -12,6 +12,9 @@ class Duties
     RulesEngine.powers.to_h { |power| [ power.id.to_s, new(position, power.id.to_s, counts) ] }
   end
 
+  # The provinces of the dislodged units that have nowhere to retreat.
+  def self.stranded_provinces(position) = Set.new
+
   def initialize(position, power, counts)
     @position = position
     @power = power
