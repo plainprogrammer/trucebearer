@@ -1,7 +1,8 @@
 name: Next Ruby
 
-# The specs of web/, adjudicator/ and site/ on the next Ruby, so that what the next upgrade
-# breaks is known before the upgrade is due (docs/repository-layout.md, "CI").
+# The specs of web/, adjudicator/ and site/ on the next Ruby, which is Ruby's nightly build, so
+# that what the next upgrade breaks is known before the upgrade is due
+# (docs/repository-layout.md, "CI").
 #
 # It never blocks a merge and must never be a required check: it runs weekly on main and by hand,
 # and on a pull request only when that pull request edits this file, so a change to it is tried
@@ -17,12 +18,6 @@ on:
 
 permissions:
   contents: read
-
-env:
-  # The one place this workflow names its Ruby. A minor version, not an exact one: ruby/setup-ruby
-  # takes its newest release of that minor, or its newest preview until there is one, so
-  # Dependabot's update of the action moves this run on too.
-  NEXT_RUBY: "4.1"
 
 jobs:
   rspec:
@@ -47,13 +42,17 @@ jobs:
         with:
           persist-credentials: false
 
-      # No bundler-cache, unlike the sides' own workflows: it makes a frozen install, and a
-      # lockfile that names gems built for today's Ruby cannot install frozen on the next one.
-      # Installing in a step of its own also leaves a log to keep.
+      # head is setup-ruby's name for the nightly build of Ruby's main branch, so this never needs
+      # editing for a new release.
+      #
+      # No bundler-cache, unlike the sides' own workflows: it makes a frozen install, which stops
+      # before any spec runs when the nightly needs the lockfile resolved differently. A plain
+      # install runs the specs anyway, and the step after it shows what it changed. Installing in
+      # a step of its own also leaves a log to keep.
       - name: Set up Ruby
         uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
-          ruby-version: ${{ env.NEXT_RUBY }}
+          ruby-version: head
           working-directory: ${{ matrix.side }}
 
       - name: Install gems
