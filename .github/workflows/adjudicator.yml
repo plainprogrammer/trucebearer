@@ -45,3 +45,16 @@ jobs:
 
       - name: Run the specs
         run: bundle exec rspec
+
+      # The published gem supports Ruby 4.0 until Ruby ends support for it, because it may be
+      # used outside this project (docs/architecture.md, "Ruby upgrades"), so the specs run on
+      # the newest 4.0 patch release too. These two steps go when 4.0 reaches its end of life.
+      - name: Set up Ruby 4.0 and install gems
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: "4.0"
+          bundler-cache: true
+          working-directory: adjudicator
+
+      - name: Run the specs on Ruby 4.0
+        run: bundle exec rspec
