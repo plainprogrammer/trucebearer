@@ -3,7 +3,8 @@ source "https://rubygems.org"
 # Jekyll loads em-websocket only for `jekyll serve --livereload`, and
 # em-websocket needs eventmachine, whose latest release (1.2.7) does not compile
 # on Ruby 4.1 (github.com/eventmachine/eventmachine/issues/1032). This leaves
-# both out, so the site installs there, and needs Bundler 4.1 or newer.
+# them out, with http_parser.rb, so the site installs there, and needs Bundler
+# 4.1 or newer.
 # Remove this line and lock again once an eventmachine release builds on 4.1,
 # or if Bundler warns that the override has no effect.
 override "em-websocket", with: nil, in: "jekyll"
