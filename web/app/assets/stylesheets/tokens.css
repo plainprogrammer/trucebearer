@@ -78,4 +78,5 @@
   --focus-width: 3px;
   --focus-offset: 2px;
   --scroll-pad: calc(var(--tap-min) + var(--space-6) + env(safe-area-inset-bottom, 0px));
+  --scroll-pad-bar: calc(14rem + env(safe-area-inset-bottom, 0px)); /* under the submit bar, the tallest action area */
 }
