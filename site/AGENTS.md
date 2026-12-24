@@ -27,10 +27,10 @@ You are working on the home page at `trucebearer.app`: one page that says what T
 
 ## Building and testing
 
-- Run everything from `site/`: `bundle install` once, then `bundle exec rspec`. The specs build the site into a temporary folder for each data set and read the files.
+- Run everything from `site/`: `bundle install` first, and again when `Gemfile.lock` changes, then `bundle exec rspec`. The specs build the site into a temporary folder for each data set and read the files.
 - `bundle exec jekyll build` writes the site to `_site/`, and `bundle exec jekyll serve` previews it. `_site/` and `.jekyll-cache/` are ignored; never commit them.
 - Test first. Keep the specs to the standard library and RSpec. They read HTML with regular expressions, so no HTML parser is needed.
-- Jekyll with no theme and no plugins. The `Gemfile` holds `jekyll` and `rspec` and nothing else. Adding a dependency needs a reason in the pull request.
+- Jekyll with no theme and no plugins. The `Gemfile` holds `jekyll` and `rspec` and nothing else, and one `override` that leaves live reload's gems out of Jekyll (`README.md`, "Live reload"). Adding a dependency needs a reason in the pull request.
 
 ## Words
 

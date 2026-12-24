@@ -4,7 +4,7 @@ The home page at `trucebearer.app`. It says in one sentence what Trucebearer is 
 
 ## Working on it
 
-You need the Ruby version named in the repository's root `.ruby-version`, and Bundler. Run every command from `site/`.
+You need the Ruby version named in the repository's root `.ruby-version`, and Bundler. Run every command from `site/`. Run `bundle install` before the others, and again after `Gemfile.lock` changes: it fetches the Bundler version the lockfile names. An older Bundler cannot read the `Gemfile`.
 
 | Task | Command |
 |---|---|
@@ -14,6 +14,14 @@ You need the Ruby version named in the repository's root `.ruby-version`, and Bu
 | Run the specs | `bundle exec rspec` |
 
 The preview rebuilds when a file changes, except `_config.yml`: restart it after editing that. The specs build the site in a temporary folder, so they never touch `_site/`.
+
+## Live reload
+
+The preview does not reload the browser. Refresh the page by hand after a change. `bundle exec jekyll serve --livereload` stops with `cannot load such file -- em-websocket`.
+
+The `override` line in the `Gemfile` leaves `em-websocket` out of Jekyll, which loads it only for `--livereload`. It needs `eventmachine`, whose latest release, 1.2.7, does not compile on Ruby 4.1, the next Ruby the project moves to (`docs/architecture.md`, "Ruby upgrades"). The fix is in `eventmachine`'s source and waits for a release ([eventmachine#1032](https://github.com/eventmachine/eventmachine/issues/1032)).
+
+To get live reload back once an `eventmachine` release builds on 4.1, remove the `override` line, run `bundle lock`, and delete `spec/dependencies_spec.rb` and this section. Also take out what else speaks of the override: the sentence about an older Bundler under "Working on it", and the `override` clause in `AGENTS.md`.
 
 ## Filling in a link
 
