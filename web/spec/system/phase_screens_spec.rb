@@ -168,7 +168,7 @@ RSpec.describe "Retreat and adjustment screens at phone width", type: :system do
         expect(page).to have_css(".unit-row", count: 1)
         expect(page).to have_css(".unit-row__order", text: "disbands")
         measure_screen("the retreat order screen", width)
-        expect_sticky("the retreat order screen", [ "Submit orders 0 of 1 ordered" ])
+        expect_sticky("the retreat order screen", [ "Submit orders 0 of 1 ordered", "Back to your seat" ])
         expect(action_area["submit_bar"]).to be(true)
 
         click_link "Army in Vienna"
@@ -193,7 +193,7 @@ RSpec.describe "Retreat and adjustment screens at phone width", type: :system do
         expect(page).to have_css(".adjust-count .adjust-count__kind", text: "Build 3")
         expect(page).to have_css(".unit-row", count: 3)
         measure_screen("the adjustment order screen", width)
-        expect_sticky("the adjustment order screen", [ "Submit orders 0 of 3 ordered" ])
+        expect_sticky("the adjustment order screen", [ "Submit orders 0 of 3 ordered", "Back to your seat" ])
         expect(action_area["submit_bar"]).to be(true)
 
         sizes = evaluate_script(<<~JS)

@@ -5,18 +5,17 @@
   <% if submitted %>
     <p class="submit-bar__state">Submitted · <%= ordered %> of <%= total %> ordered</p>
     <% if shortfall %><p class="submit-bar__state text-muted"><%= shortfall %></p><% end %>
-    <% if @stepped_in_page %>
-      <%= link_to "Your own seat", own_seat_target(game), class: "button button--secondary" %>
-    <% else %>
-      <%= link_to "Back to your seat", game_path(game.public_id), class: "button button--secondary" %>
-    <% end %>
+    <%= render "seat_orders/seat_link", game: game %>
   <% else %>
     <p class="submit-bar__state">Not submitted</p>
     <% if shortfall %><p class="submit-bar__state text-muted"><%= shortfall %></p><% end %>
-    <%= form_with url: orders_path_for(phase.number, game), method: :put do %>
-      <%= button_tag type: "submit", name: "submit", value: "1", class: "button submit-bar__button" do %>
-        Submit orders <span class="submit-bar__count"><%= ordered %> of <%= total %> ordered</span>
+    <div class="submit-bar__actions">
+      <%= form_with url: orders_path_for(phase.number, game), method: :put do %>
+        <%= button_tag type: "submit", name: "submit", value: "1", class: "button submit-bar__button" do %>
+          Submit orders <span class="submit-bar__count"><%= ordered %> of <%= total %> ordered</span>
+        <% end %>
       <% end %>
-    <% end %>
+      <%= render "seat_orders/seat_link", game: game %>
+    </div>
   <% end %>
 </div>
