@@ -15,6 +15,7 @@ Until the first release the list below is everything the app does, written as th
 
 ### Fixed
 
+- Dependabot resolves the app's gems for the right Ruby (#321). Its runs for `web/` had failed on the adjudicator gem, which needs Ruby 4.0.10 or newer, so no update pull request for the app was opened. `web/Gemfile` now says `ruby ">= 4.0.10"`, which Dependabot reads to choose the Ruby it resolves for. The image installs the same gems on the same Ruby. No visible change.
 - Trix, the rich-text editor Action Text ships, moves from 2.1.19 to 2.1.21 (#316, `action_text-trix`). 2.1.19 is affected by GHSA-gvfx-pgvh-w672 (its sanitizer leaves the contents of `<template>` elements unsanitized) and GHSA-9r93-g3mq-3hqw (stored XSS through pasted HTML and serialized attributes), both fixed from 2.1.20. No visible change.
 
 ## 0.3.2 (2026-12-09)
