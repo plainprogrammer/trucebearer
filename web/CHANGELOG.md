@@ -11,6 +11,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Changed
 
+- The order screen names a fleet's coast (#334). A fleet in Spain, Bulgaria or St Petersburg reads "Fleet in St Petersburg (STP), south coast" on its row and above each picker step, as "Check the board" already words it. Armies and other units read as before.
+
 ### Fixed
 
 ## 0.3.3 (2026-12-24)
