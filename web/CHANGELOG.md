@@ -19,6 +19,7 @@ Until the first release the list below is everything the app does, written as th
 
 - Dependabot resolves the app's gems for the right Ruby (#321). Its runs for `web/` had failed on the adjudicator gem, which needs Ruby 4.0.10 or newer, so no update pull request for the app was opened. `web/Gemfile` now says `ruby ">= 4.0.10"`, which Dependabot reads to choose the Ruby it resolves for. The image installs the same gems on the same Ruby. No visible change.
 - Trix, the rich-text editor Action Text ships, moves from 2.1.19 to 2.1.21 (#316, `action_text-trix`). 2.1.19 is affected by GHSA-gvfx-pgvh-w672 (its sanitizer leaves the contents of `<template>` elements unsanitized) and GHSA-9r93-g3mq-3hqw (stored XSS through pasted HTML and serialized attributes), both fixed from 2.1.20. No visible change.
+- Nokogiri moves from 1.19.7 to 1.19.8 (`nokogiri`). 1.19.7 is affected by GHSA-v6f4-g4fj-6x42: parsing an HTML or XML fragment with no context node takes quadratic time when the input holds many top-level comments, processing instructions or text nodes. The app's own code parses only whole SVG files, so the update is a precaution for the libraries that parse fragments for it. No visible change.
 
 ## 0.3.2 (2026-12-09)
 
