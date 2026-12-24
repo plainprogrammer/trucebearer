@@ -6,7 +6,7 @@ The technical decisions the sides of the repository build on. If new evidence su
 
 | Area | Decision |
 |---|---|
-| Language | Ruby 4.0.10, pinned in the root `.ruby-version` |
+| Language | Ruby 4.1, pinned in the root `.ruby-version` |
 | App framework | Rails 8.1 with Turbo and Stimulus, built ready for a Hotwire Native wrapper |
 | Native shells | Hotwire Native, in `mobile/`: iOS in Swift first, Android in Kotlin next. See "The boundary between the app and the native shells" |
 | Front end | No build step: Propshaft, import maps, plain modern CSS |
@@ -20,6 +20,9 @@ The technical decisions the sides of the repository build on. If new evidence su
 ### Ruby upgrades
 
 Stay on the newest stable patch release of the current 4.x minor version. When a new minor version comes out, move to it within three months.
+
+- **The published gem also supports the previous minor version**, until Ruby ends support for it, because `trucebearer-adjudicator` may be used outside this project. CI runs the gem's specs on that version too.
+- **`main` runs weekly against the next Ruby**, Ruby's nightly build, so what the next upgrade breaks is known before the upgrade is due.
 
 ## Targets
 
