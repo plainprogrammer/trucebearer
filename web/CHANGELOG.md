@@ -13,6 +13,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Changed
 
+- The app installs as committed on Ruby 4.1 (#319). `web/Gemfile.lock` now lists the `ruby` platform, because the prebuilt builds of `ffi`, `nokogiri`, `prism` and `sqlite3` refuse Ruby 4.1 and no release of them accepts it yet. The lock therefore also holds their generic builds, which Bundler compiles on 4.1, and `mini_portile2`, which two of those need. No gem changes version. On Ruby 4.0 the same prebuilt builds are installed and `mini_portile2` is not, so the image is unchanged and nothing is waiting to deploy. No visible change.
+
 ### Fixed
 
 - Dependabot resolves the app's gems for the right Ruby (#321). Its runs for `web/` had failed on the adjudicator gem, which needs Ruby 4.0.10 or newer, so no update pull request for the app was opened. `web/Gemfile` now says `ruby ">= 4.0.10"`, which Dependabot reads to choose the Ruby it resolves for. The image installs the same gems on the same Ruby. No visible change.
