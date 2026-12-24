@@ -13,7 +13,7 @@
 #   "build A vie"          a build (a fleet on a coast as "build F stp/sc")
 # A power with no line for a phase still submits, so every unit it has holds.
 module WholeGame
-  Step = Struct.new(:kind, :text, :order, :unit, :target, :destination, :coast, :via, keyword_init: true)
+  Step = Struct.new(:kind, :text, :order, :unit, :target, :destination, :coast, :via, :from_coast, keyword_init: true)
 
   POWERS = %w[austria england france germany italy russia turkey].freeze
   HOST = "england".freeze
@@ -73,7 +73,12 @@ module WholeGame
     matches.first
   end
 
-  def parse_line(text)
+  # from_coast is the coast the ordering unit is on, which its row and picker name.
+  def parse_line(text) = shape_of(text).tap { |step| step.from_coast = text[/\A[AF] \w+\/(\w+)/, 1] }
+
+  private
+
+  def shape_of(text)
     case text
     when /\Abuild ([AF]) (\w+)(?:\/(\w+))?\z/
       Step.new(kind: :build, text: text, unit: unit_type(Regexp.last_match(1)), destination: Regexp.last_match(2), coast: Regexp.last_match(3))
@@ -95,8 +100,6 @@ module WholeGame
     end
   end
 
-  private
-
   def unit_type(letter) = letter == "A" ? "army" : "fleet"
 
   def legal_for(position, power, step)
@@ -105,6 +108,9 @@ module WholeGame
     pool = position.phase == :retreat ? position.dislodged_units.map(&:unit) : position.units
     unit = pool.find { |u| u.power.to_s == power && u.location.province.to_s == step.order && u.type.to_s == step.unit }
     raise ArgumentError, "#{power}: no #{step.unit} at #{step.order} for #{step.text.inspect}" unless unit
+    unless unit.location.coast&.to_s == step.from_coast
+      raise ArgumentError, "#{power}: the #{step.unit} at #{step.order} is on coast #{unit.location.coast.inspect}, not as #{step.text.inspect} says"
+    end
 
     RulesEngine.legal_orders(position, unit)
   end

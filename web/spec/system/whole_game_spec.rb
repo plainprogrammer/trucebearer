@@ -121,7 +121,8 @@ RSpec.describe "A whole game, played from every seat", type: :system do
     tap_and_see(find_link("Enter orders"), "Your orders")
     lines.each do |line, hash|
       step = parse_line(line)
-      row = step.kind == :build ? "Build in #{label(step.destination)}" : "#{step.unit.capitalize} in #{label(step.order)}"
+      coast = ", #{OrderLabelHelper::COASTS.fetch(step.from_coast)}" if step.from_coast
+      row = step.kind == :build ? "Build in #{label(step.destination)}" : "#{step.unit.capitalize} in #{label(step.order)}#{coast}"
       first = if step.kind == :build then "What to build?"
       elsif duties.order_kind == :disband then "Disband this unit?"
       else "What should it do?"
