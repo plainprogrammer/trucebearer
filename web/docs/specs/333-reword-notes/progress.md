@@ -6,3 +6,4 @@ Ruling: spec PATCH v1.0.1: extra adjudication runs when a convoy order is saved 
 Ruling: spec MINOR v1.1.0: the maintainer chose the words — result rows and the picker stay as they are — a later word change is a one-line edit
 Ruling: Execution mode Native — every task builds on the one before and shares its two helpers — slower if tasks were in fact independent
 Phase: plan — complete — 2026-12-24
+Phase: execute — started — 2026-12-24
