@@ -11,6 +11,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Changed
 
+- "Your orders" links back to your seat before you submit, beside "Submit orders" (#335), in the words it already used after submitting and when there is nothing to order. A host stepped into a seat gets "Your own seat" there. A unit row reached with the keyboard is also scrolled clear of the submit bar.
+
 ### Fixed
 
 ## 0.3.3 (2026-12-24)
