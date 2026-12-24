@@ -1,0 +1,85 @@
+name: Next Ruby
+
+# The specs of web/, adjudicator/ and site/ on the next Ruby, so that what the next upgrade
+# breaks is known before the upgrade is due (docs/repository-layout.md, "CI").
+#
+# It never blocks a merge and must never be a required check: it runs weekly on main and by hand,
+# and on a pull request only when that pull request edits this file, so a change to it is tried
+# before it reaches main. A red run is the report.
+on:
+  schedule:
+    # Mondays, at an off-peak minute, as GitHub advises.
+    - cron: "23 7 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/next-ruby.yml"
+
+permissions:
+  contents: read
+
+env:
+  # The one place this workflow names its Ruby. A minor version, not an exact one: ruby/setup-ruby
+  # takes its newest release of that minor, or its newest preview until there is one, so
+  # Dependabot's update of the action moves this run on too.
+  NEXT_RUBY: "4.1"
+
+jobs:
+  rspec:
+    name: Next Ruby (${{ matrix.side }})
+    runs-on: ubuntu-latest
+    # Longer than the side's own job: gems with no build for the next Ruby compile from source,
+    # and the app's specs run in one piece, system specs included.
+    timeout-minutes: 30
+    strategy:
+      # One side failing says nothing about the others.
+      fail-fast: false
+      matrix:
+        side: [web, adjudicator, site]
+    defaults:
+      run:
+        working-directory: ${{ matrix.side }}
+        # Naming bash turns on pipefail, so a failure is not lost in the pipe to tee.
+        shell: bash
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # No bundler-cache, unlike the sides' own workflows: it makes a frozen install, and a
+      # lockfile that names gems built for today's Ruby cannot install frozen on the next one.
+      # Installing in a step of its own also leaves a log to keep.
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: ${{ env.NEXT_RUBY }}
+          working-directory: ${{ matrix.side }}
+
+      - name: Install gems
+        run: bundle install 2>&1 | tee "$RUNNER_TEMP/bundle-install.log"
+
+      # The install may have rewritten the lockfile in this checkout. Show how, so a resolution
+      # that drifted from the committed one is seen. Nothing is committed.
+      - name: Show what the install changed in the lockfile
+        run: |
+          git diff --stat -- Gemfile.lock
+          git diff -- Gemfile.lock
+
+      - name: Run the specs
+        run: bundle exec rspec 2>&1 | tee "$RUNNER_TEMP/rspec.log"
+
+      # The path input does not expand $RUNNER_TEMP, so the runner's context is used. The last
+      # two paths exist only for web/: its test log and its system specs' screenshots.
+      - name: Upload the logs of a run that did not pass
+        if: ${{ !success() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: next-ruby-${{ matrix.side }}-failure
+          path: |
+            ${{ runner.temp }}/bundle-install.log
+            ${{ runner.temp }}/rspec.log
+            web/log/test.log
+            web/tmp/capybara
+          retention-days: 7
+          if-no-files-found: ignore
