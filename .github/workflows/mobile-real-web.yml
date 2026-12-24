@@ -67,10 +67,10 @@ jobs:
           ruby-version: ${{ steps.ruby.outputs.version }}
 
       # web/Gemfile.lock lists one macOS platform, and the runner's Ruby reports another
-      # (arm64-darwin-24 on the current image), so a frozen install, which bundler-cache makes,
-      # fails with "your bundle only supports platforms". The runner adds its own platform to the
-      # lockfile in its checkout, as early-warning.yml unfreezes its own; nothing is committed, and
-      # web/ is not changed.
+      # (arm64-darwin-24 on the current image). The lockfile also lists the ruby platform, so it
+      # installs here either way. The runner adds its own platform to the lockfile in its
+      # checkout, so this job does not depend on that listing; nothing is committed, and web/ is
+      # not changed.
       - name: Install the gems for the runner's platform
         working-directory: web
         run: |
