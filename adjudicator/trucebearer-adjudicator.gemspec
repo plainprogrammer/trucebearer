@@ -13,8 +13,11 @@ Gem::Specification.new do |spec|
   spec.homepage = "https://github.com/plainprogrammer/trucebearer"
   spec.license = "AGPL-3.0-or-later"
 
-  # Taken from the repository root, which pins the Ruby for both sides.
-  spec.required_ruby_version = ">= #{File.read(File.expand_path("../.ruby-version", __dir__)).strip}"
+  # Fixed, not the project's own Ruby (the root .ruby-version): the published gem
+  # may be used outside this project, so it supports Ruby 4.0 until Ruby ends
+  # support for it. Keep it a literal: Dependabot evaluates this expression on
+  # its own to pick the Ruby it resolves adjudicator/ for.
+  spec.required_ruby_version = ">= 4.0"
 
   spec.metadata["allowed_push_host"] = "https://rubygems.org"
   spec.metadata["rubygems_mfa_required"] = "true"

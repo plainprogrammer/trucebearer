@@ -10,6 +10,7 @@ Releases are git tags named `adjudicator-vX.Y.Z`. From 0.3.1 on, each release is
 
 ### Changed
 
+- The gem's minimum Ruby is a fixed `>= 4.0`, so it installs on any Ruby 4.0 release or later. 0.3.1 took the minimum from the Ruby this project ran, `>= 4.0.10`. Gem metadata only: no behavior change, no interface change, and no Interface change Issue. (#318)
 - Docs and comments only: no behavior change, no interface change, and no Interface change Issue. The documents describe the gem as it is now, and the build-history specs and plans are retired (git history keeps them). `docs/interface.md` states some behavior the code and its specs already had (value objects copy their arguments, `with` validates, `Map#adjacent?` checks its arguments before answering, `format` does not change when a set gains a member, every entry point is a pure function) and points at the YARD tags. New `docs/map-format.md`, `docs/algorithm.md` and `docs/testing.md`. Every public class and method of the interface now carries YARD tags (`bundle exec yard doc`); YARD is a development dependency only, so the gem still has no dependencies and ships no YARD file. Comments and test descriptions no longer cite specs. (#182)
 
 ### Fixed
