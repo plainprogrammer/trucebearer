@@ -11,6 +11,9 @@ RSpec.describe "the packaged gem" do
   let(:gem_root) { File.expand_path("../..", __dir__) }
   let(:gemspec) { Gem::Specification.load(File.join(gem_root, "trucebearer-adjudicator.gemspec")) }
   let(:repository) { "https://github.com/plainprogrammer/trucebearer" }
+  # The published gem may be used outside this project, so its minimum is fixed
+  # here rather than following the project's own Ruby.
+  let(:minimum_ruby) { Gem::Requirement.new(">= 4.0") }
 
   it "holds nothing from bin/" do
     expect(gemspec.files.grep(%r{\Abin/})).to be_empty
@@ -50,9 +53,8 @@ RSpec.describe "the packaged gem" do
   end
 
   describe "the Ruby requirement" do
-    it "is the root .ruby-version, evaluated when the gemspec loads" do
-      pinned = File.read(File.expand_path("../.ruby-version", gem_root)).strip
-      expect(gemspec.required_ruby_version).to eq(Gem::Requirement.new(">= #{pinned}"))
+    it "is a fixed minimum of 4.0, whatever Ruby the project runs" do
+      expect(gemspec.required_ruby_version).to eq(minimum_ruby)
     end
   end
 
@@ -103,9 +105,8 @@ RSpec.describe "the packaged gem" do
       expect(built[:files]).to match_array(gemspec.files)
     end
 
-    it "carries the evaluated Ruby requirement, not the code that read it" do
-      pinned = File.read(File.expand_path("../.ruby-version", gem_root)).strip
-      expect(built[:spec].required_ruby_version).to eq(Gem::Requirement.new(">= #{pinned}"))
+    it "carries the minimum Ruby" do
+      expect(built[:spec].required_ruby_version).to eq(minimum_ruby)
     end
 
     it "carries the push host and the multi-factor setting" do
