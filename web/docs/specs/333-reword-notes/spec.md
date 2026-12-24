@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.0.0
+**Version:** 1.1.0
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
 **Branch:** `web/333-reword-notes`
@@ -22,7 +22,7 @@ Results are text only, so the words are all a player has to tell "I made a mista
 
 - No change to adjudication, to the gem, or to what is stored.
 - No change to the outcome tags ("Not a legal order", "Disbanded" and the rest), to the absence notes, or to the seat page's "has nowhere to retreat" sentence.
-- No change to the picker's "needs a convoy" mark on a destination (Open Question 3).
+- No change to the picker's "needs a convoy" mark on a destination: the mark describes the destination before the move is chosen.
 - No remark for a move to a province the army could walk to that the seat's own convoy order sends by sea. It is a different surprise from note 3.
 
 ## Users and Context
@@ -32,43 +32,40 @@ Results are text only, so the words are all a player has to tell "I made a mista
 **Usage context:** between orders and the reveal, and just after the reveal, at the table.
 **User mental model:** "A unit with no order holds" (the order screen) and "Nowhere to retreat, so it will be disbanded" (the seat page) are already the app's words.
 
-## The words (maintainer's choice at Gate A)
-
-The rest of this spec is approved. The words below and Open Questions 2 and 3 are **pending the maintainer**; until then the proposed text and the recommendations are what the plan uses.
+## The words (chosen by the maintainer)
 
 ### Note 1: a unit removed in a retreat or an adjustment phase (`OutcomeHelper#result_note`)
 
-| Case | Current | Proposed | Alternative |
-|---|---|---|---|
-| Dislodged unit with no legal retreat | Removed (no order given) | Removed (nowhere to retreat) | Nowhere to retreat, so it was disbanded |
-| Unit whose retreat order was void, and which had somewhere to go | Removed (no order given) | Removed (not a legal order) | Removed (order not legal) |
-| Unit its player could have ordered and didn't, and every adjustment-phase removal | Removed (no order given) | Removed (no order given) (kept) | — |
+| Case | Current | New |
+|---|---|---|
+| Dislodged unit with no legal retreat | Removed (no order given) | Removed (nowhere to retreat) |
+| Unit whose retreat order was void, and which had somewhere to go | Removed (no order given) | Removed (not a legal order) |
+| Unit its player could have ordered and didn't, and every adjustment-phase removal | Removed (no order given) | Removed (no order given) (kept) |
 
 ### Note 2: a unit that held by default in a movement phase (`OutcomeHelper#result_note`)
 
-| Case | Current | Proposed | Alternative |
-|---|---|---|---|
-| No order given | No valid order, so it held | No order, so it held | Held by default (no order) |
-| No order given, dislodged | No valid order | No order given | No order |
-| Order was void | No valid order, so it held | Not a legal order, so it held | No valid order, so it held (kept) |
-| Order was void, dislodged | No valid order | Not a legal order | No valid order (kept) |
+| Case | Current | New |
+|---|---|---|
+| No order given | No valid order, so it held | No order, so it held |
+| No order given, dislodged | No valid order | No order given |
+| Order was void | No valid order, so it held | Not a legal order, so it held |
+| Order was void, dislodged | No valid order | Not a legal order |
 
-The proposed void words are the tag's own ("Not a legal order"), which the void order's own row in the same group already shows. The void cases are rare: every unit edit clears every saved order, and a save is checked, so a saved order is void at the reveal only if the engine's rules changed while the phase was open.
+The void words are the tag's own ("Not a legal order"), which the void order's own row in the same group already shows. The void cases are rare: every unit edit clears every saved order, and a save is checked, so a saved order is void at the reveal only if the engine's rules changed while the phase was open.
 
 ### Note 3: an army's convoyed move in the seat's own order list (`OrderLabelHelper#move_words`)
 
-| Case | Current | Proposed | Alternative |
-|---|---|---|---|
-| The seat's own saved convoy orders complete a route | Move to Tunis (TUN), needs a convoy | Move to Tunis (TUN), convoy ordered | Move to Tunis (TUN), your fleets convoy it |
-| They don't (none, incomplete, or another power's fleet is needed) | Move to Tunis (TUN), needs a convoy | Move to Tunis (TUN), needs a convoy (kept) | — |
+| Case | Current | New |
+|---|---|---|
+| The seat's own saved convoy orders complete a route | Move to Tunis (TUN), needs a convoy | Move to Tunis (TUN), convoy ordered |
+| They don't (none, incomplete, or another power's fleet is needed) | Move to Tunis (TUN), needs a convoy | Move to Tunis (TUN), needs a convoy (kept) |
 
 "By convoy" stays reserved for the move via convoy (`docs/behavior/orders.md`, "Order pickers").
 
 ### Note 4: the disband screen (`OrderLabelHelper#disband_default_words`)
 
 - **Current:** Disbands you don't choose are made for you: the unit farthest from your supply centers goes first, then fleets before armies (DATC 6.J).
-- **Proposed:** Disbands you don't choose are made for you: the unit farthest from your supply centers goes first. If two are equally far, a fleet goes before an army.
-- **Alternative:** If you don't choose, your unit farthest from your supply centers goes first. At the same distance, a fleet goes before an army.
+- **New:** If you don't choose, your unit farthest from your supply centers goes first. At the same distance, a fleet goes before an army.
 
 The section number stays in a code comment only. A last tie, between two units of one type, is broken by province name; the note leaves it out and `docs/behavior/orders.md` records it.
 
@@ -117,7 +114,7 @@ The section number stays in a code comment only. A last tie, between two units o
 - [ ] **AC-3.7** Given a saved army move that is no longer legal, and own convoy orders for it When the order list is read Then the row does not read "convoy ordered"
 - [ ] **AC-3.4** Given a seat that clears or replaces the fleet's convoy order When it reads the order list again Then the army's row reads "needs a convoy"
 - [ ] **AC-3.5** Given a host stepped into a seat When reading that seat's order list Then the words are those the seat itself would read
-- [ ] **AC-3.6** Given a revealed phase When results, history or replaced results are read Then a convoy-only move still reads "needs a convoy", as now [pending Gate A, Open Question 2]
+- [ ] **AC-3.6** Given a revealed phase When results, history or replaced results are read Then a convoy-only move still reads "needs a convoy", as now
 
 ### Story 4: The disband default in plain words
 
@@ -127,7 +124,7 @@ The section number stays in a code comment only. A last tie, between two units o
 
 **Acceptance criteria:**
 
-- [ ] **AC-4.1** Given a seat with disbands due When the order screen is read Then it says "Disbands you don't choose are made for you: the unit farthest from your supply centers goes first. If two are equally far, a fleet goes before an army." and no section number or "DATC"
+- [ ] **AC-4.1** Given a seat with disbands due When the order screen is read Then it says "If you don't choose, your unit farthest from your supply centers goes first. At the same distance, a fleet goes before an army." and no section number or "DATC"
 
 ### Story 5: It fits a phone
 
@@ -186,7 +183,7 @@ The section number stays in a code comment only. A last tie, between two units o
 
 ### Performance
 
-- At most one extra rules-engine adjudication of the seat's own orders per order-list render, and only in a movement phase with a move that needs a convoy. Legal retreats are computed only for retreat-phase results.
+- At most one extra rules-engine adjudication of the seat's own orders per order-list render, and only in a movement phase where the seat has a saved convoy order. Legal retreats are computed only for retreat-phase results.
 
 ### Security
 
@@ -206,16 +203,17 @@ The section number stays in a code comment only. A last tie, between two units o
 
 ## Open Questions
 
-1. [Pending the maintainer: approve the proposed words for notes 1 to 4, or pick the alternatives.]
-2. [Pending the maintainer: result rows also write "needs a convoy" after the reveal ("Move to Tunis (TUN), needs a convoy" beside "Succeeded"). Recommended: leave them as they are, because the Issue names the seat's own order list and the outcome tag says what happened. Option: drop the remark on result rows.]
-3. [Pending the maintainer: the picker still marks a destination "needs a convoy" after the fleet's convoy is ordered. Recommended: leave it, because the mark describes the destination before the move is chosen.]
+None.
 
 ## Out of Scope (Future Considerations)
 
 - Wording for a convoy that another power orders, after the reveal.
+- The "needs a convoy" remark on result rows after the reveal (Issue #336).
 
 ## Changelog
 
 | Version | Date | Change |
 |---------|------|--------|
 | 1.0.0 | 2026-12-24 | Initial approved spec; words and Open Questions 2 and 3 pending the maintainer |
+| 1.0.1 | 2026-12-24 | The extra adjudication happens when the seat has a convoy order saved, not only when a move needs one |
+| 1.1.0 | 2026-12-24 | The maintainer chose the words; the disband note is the second wording; result rows and the picker keep "needs a convoy" |
