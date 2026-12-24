@@ -19,9 +19,10 @@ permissions:
   contents: read
 
 env:
-  # The one place this workflow names its Ruby. ruby/setup-ruby has to know the version, and
-  # Dependabot keeps the action current.
-  NEXT_RUBY: "4.1.0-preview2"
+  # The one place this workflow names its Ruby. A minor version, not an exact one: ruby/setup-ruby
+  # takes its newest release of that minor, or its newest preview until there is one, so
+  # Dependabot's update of the action moves this run on too.
+  NEXT_RUBY: "4.1"
 
 jobs:
   rspec:
