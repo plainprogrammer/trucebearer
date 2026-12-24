@@ -2,7 +2,7 @@
 
 You are working on the Rails app that hosts and players use at the table. Read the root `AGENTS.md` too; its shared rules apply here.
 
-Don't keep a `.ruby-version` or a `.github/` in this folder. The root `.ruby-version` applies, and GitHub reads workflows only from the root `.github/` (root CI is its own Issue). If a generator creates either one, delete it. Don't move it. Two files here copy the version by hand: `ARG RUBY_VERSION` in `Dockerfile`, and the `ruby` line in `Gemfile`, which Dependabot resolves for. Move them together and run `bundle lock` in the same commit.
+Don't keep a `.ruby-version` or a `.github/` in this folder. The root `.ruby-version` applies, and GitHub reads workflows only from the root `.github/` (root CI is its own Issue). If a generator creates either one, delete it. Don't move it. Files here copy the version by hand: `ARG RUBY_VERSION` in `Dockerfile`, the `ruby` line in `Gemfile`, which Dependabot resolves for, and the commented `RUBY_VERSION` example in `config/deploy.yml`. Move them together and run `bundle lock` in the same commit.
 
 ## Stack
 
