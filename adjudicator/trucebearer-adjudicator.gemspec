@@ -16,7 +16,7 @@ Gem::Specification.new do |spec|
   # Fixed, not the project's own Ruby (the root .ruby-version): the published gem
   # may be used outside this project, so it supports Ruby 4.0 until Ruby ends
   # support for it. Keep it a literal: Dependabot evaluates this expression on
-  # its own to pick the Ruby it updates adjudicator/ with.
+  # its own to pick the Ruby it resolves adjudicator/ for.
   spec.required_ruby_version = ">= 4.0"
 
   spec.metadata["allowed_push_host"] = "https://rubygems.org"
