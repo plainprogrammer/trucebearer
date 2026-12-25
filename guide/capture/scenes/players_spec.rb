@@ -81,6 +81,8 @@ RSpec.describe "Guide: players, after the reveal", type: :system do
       order(germany.last, "Army in Munich", "Move", "Burgundy")
       click_on "Submit orders"
     end
+    # The host's own seat, unfilmed, so "Everyone has submitted" is true on screen.
+    game.seats.find_by(power: "england").save_orders!(game.open_phase, {}, submit: true)
     using_session(:france) do
       phone!
       order(france.last, "Army in Paris", "Move", "Burgundy")
@@ -105,7 +107,7 @@ RSpec.describe "Guide: players, after the reveal", type: :system do
       sleep 2
       cam.shot("Results appear on every phone", hold: 2.4)
       cam.shot("Each order, and what happened to it", scroll_to: find(".list__row, li", text: "Army in Paris", match: :first), hold: 2.6)
-      cam.shot("Bounces and dislodged units are spelled out", scroll_to: find(".list__row, li", text: "Army in Munich", match: :first), hold: 2.6)
+      cam.shot("Bounces are spelled out for both sides", scroll_to: find(".list__row, li", text: "Army in Munich", match: :first), hold: 2.6)
       cam.shot("Move the pieces on the board to match", hold: 2.4)
     end
   end
