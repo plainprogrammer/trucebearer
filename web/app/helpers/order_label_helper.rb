@@ -9,8 +9,8 @@ module OrderLabelHelper
     safe_join([ RulesEngine.province_name(id), " (", tag.span(id.upcase, class: "mono"), ")" ])
   end
 
-  # "Spain (SPA), south coast", and for no coast the province alone. The one wording of a place a unit stands on, so every line
-  # that names a fleet's coast reads as "Check the board" does (docs/behavior/orders.md, "Order pickers").
+  # "Spain (SPA), south coast", and for no coast the province alone. The one wording of a place with its coast, so every line
+  # that names one reads as "Check the board" does (docs/behavior/orders.md, "Order pickers").
   def place_words(id, coast = nil)
     return province_label(id) unless coast
 
@@ -92,15 +92,12 @@ module OrderLabelHelper
 
   def retreat_words(h)
     destination = h["destination"]
-    parts = [ "Retreat to ", province_label(destination["province"]) ]
-    parts << ", #{COASTS.fetch(destination["coast"])}" if destination["coast"]
-    safe_join(parts)
+    safe_join([ "Retreat to ", place_words(destination["province"], destination["coast"]) ])
   end
 
   def move_words(h, unit, convoyed, result)
     destination = h["destination"]
-    parts = [ "Move to ", province_label(destination["province"]) ]
-    parts << ", #{COASTS.fetch(destination["coast"])}" if destination["coast"]
+    parts = [ "Move to ", place_words(destination["province"], destination["coast"]) ]
     parts << convoy_words(convoyed, result) if unit&.type == :army && !RulesEngine.army_adjacent?(h["at"], destination["province"])
     safe_join(parts)
   end

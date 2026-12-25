@@ -104,8 +104,9 @@ RSpec.describe "A fleet's coast at phone width", type: :system do
     started = Game.start!(host: host_account, power: "england")
     game = started.game
     support = { "format" => 1, "type" => "support_hold", "power" => "england", "at" => "stp", "target" => "bot" }
-    phase = revealed_phase_with(game, units: [ %i[england fleet stp sc], %i[england fleet bot] ], dislodged: [ %w[england fleet stp sc] ],
-                                      outcomes: [ [ support, :cut, true, true ] ])
+    longest = { "format" => 1, "type" => "support_move", "power" => "england", "at" => "bal", "from" => "stp", "to" => "bot" }
+    phase = revealed_phase_with(game, units: [ %i[england fleet stp sc], %i[england fleet bot], %i[england fleet bal] ], dislodged: [ %w[england fleet stp sc] ],
+                                      outcomes: [ [ support, :cut, true, true ], [ longest, :given, true, false ] ])
     before = phase.adjudication.to_h.deep_dup.tap { |hash| hash["outcomes"].first["result"] = "given" }
     phase.reopenings.create!(results: RulesEngine.load_adjudication(before), position: phase.position, revealed_at: phase.revealed_at,
                              discarded: { "phase" => nil, "step_ins" => [], "seat_reissues" => [], "board_changes" => [], "drift_flags" => [] })
@@ -114,6 +115,7 @@ RSpec.describe "A fleet's coast at phone width", type: :system do
     with_viewport(360) do
       visit "/games/#{game.public_id}/host/phases/1/results"
       expect(page).to have_css(".result-group--reading .result-row__unit", exact_text: russian_fleet)
+      expect(page).to have_css(".result-group--reading .result-row__order", exact_text: "Support St Petersburg (STP), south coast, to Gulf of Bothnia (BOT)")
       expect(page.all(".outcome-tag, .changed-marker").map(&:text)).to include("Dislodged", "Support cut", "Changed")
       expect_nothing_cut_off("the reading row", [ ".result-row", ".result-row__unit", ".result-row__order", ".result-row__tags" ])
     end

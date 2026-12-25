@@ -45,11 +45,17 @@ RSpec.describe "a fleet's coast in the results", type: :view do
   end
 
   it "reads replaced results' coasts from the position they were adjudicated from" do
-    phase = revealed_phase_with(game, units: [ %i[france fleet spa sc] ], outcomes: [ [ order("hold", "france", "spa"), :held, true, false ] ])
-    record = phase.reopenings.create!(results: phase.adjudication, position: rules_position(units: [ %i[france fleet spa nc] ]), revealed_at: phase.revealed_at,
+    phase = revealed_phase_with(game, units: [ %i[france fleet spa sc], %i[france army mar] ],
+                                      outcomes: [ [ order("hold", "france", "spa"), :held, true, false ],
+                                                  [ order("support_hold", "france", "mar", target: "spa"), :given, true, false ] ])
+    record = phase.reopenings.create!(results: phase.adjudication, position: rules_position(units: [ %i[france fleet spa nc], %i[france army mar] ]),
+                                      revealed_at: phase.revealed_at,
                                       discarded: { "phase" => nil, "step_ins" => [], "seat_reissues" => [], "board_changes" => [], "drift_flags" => [] })
 
-    expect(lines(draw(PhaseResults.new(phase, replaced: record)), "unit")).to eq("spa" => "Fleet in Spain (SPA), north coast")
+    results = draw(PhaseResults.new(phase, replaced: record))
+
+    expect(lines(results, "unit")).to include("spa" => "Fleet in Spain (SPA), north coast")
+    expect(lines(results, "order")["mar"]).to eq("Support hold in Spain (SPA), north coast")
   end
 
   it "gives each dislodged banner its unit's coast, from the position after the phase" do
