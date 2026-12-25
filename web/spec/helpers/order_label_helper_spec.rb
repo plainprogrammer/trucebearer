@@ -36,6 +36,21 @@ RSpec.describe OrderLabelHelper, type: :helper do
     end
   end
 
+  describe "an army's move by sea" do
+    let(:position) { rules_position(units: [ [ :england, :army, :lon ] ]) }
+
+    def words(order, unit, **options) = Nokogiri::HTML5.fragment(helper.order_words(order, unit, **options)).text
+
+    it "says whether its convoy is ordered, and nothing of the kind for a walk or an absent unit" do
+      army = position.units.first
+
+      expect(words(move(:england, :lon, :nwy), army, convoyed: true)).to eq("Move to Norway (NWY), convoy ordered")
+      expect(words(move(:england, :lon, :nwy), army, convoyed: false)).to eq("Move to Norway (NWY), needs a convoy")
+      expect(words(move(:england, :lon, :yor), army, convoyed: true)).to eq("Move to Yorkshire (YOR)")
+      expect(words(move(:england, :lon, :nwy), nil, convoyed: true)).to eq("Move to Norway (NWY)")
+    end
+  end
+
   describe "retreats and the words of a phase's kind" do
     def words(order) = Nokogiri::HTML5.fragment(helper.order_words(order, nil)).text
 

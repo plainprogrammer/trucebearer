@@ -51,6 +51,7 @@ class SeatOrdersController < ApplicationController
     @duties = Duties.for(@phase.position, @seat.power)
     @units = @duties.orderable_units.sort_by { |unit| unit.location.province.to_s }
     @stored = @seat.orders_for(@phase)
+    @convoyed = OwnConvoys.provinces(@phase.position, @stored) # this seat's own orders and no other's (secrecy)
     @ordered = @seat.ordered_count(@phase, among: @duties.order_provinces)
     @submitted = @seat.submitted?(@phase)
   end
