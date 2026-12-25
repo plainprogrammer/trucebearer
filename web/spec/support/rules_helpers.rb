@@ -1,14 +1,14 @@
 # Builds rules objects from hand-written, string-keyed hash forms, so specs need no gem constants.
 module RulesHelpers
   # units: [[power, type, province, coast_or_nil], ...]
-  # dislodged: [[power, type, province, attacker_from], ...], for a retreat position.
+  # dislodged: [[power, type, province, attacker_from, coast_or_nil], ...], for a retreat position.
   def rules_position(units:, ownership: {}, season: "spring", year: 1901, phase: "movement", standoffs: [], dislodged: [])
     RulesEngine.load_position(
       "format" => 1, "map" => "classic", "season" => season, "year" => year, "phase" => phase,
       "units" => units.map { |power, type, province, coast| unit_hash(power, type, province, coast) },
       "ownership" => ownership.transform_keys(&:to_s).transform_values(&:to_s),
-      "dislodged_units" => dislodged.map do |power, type, province, from|
-        { "unit" => unit_hash(power, type, province), "attacker_from" => from.to_s, "by_convoy" => false }
+      "dislodged_units" => dislodged.map do |power, type, province, from, coast|
+        { "unit" => unit_hash(power, type, province, coast), "attacker_from" => from.to_s, "by_convoy" => false }
       end,
       "standoffs" => standoffs.map(&:to_s)
     )
