@@ -62,6 +62,15 @@ class PhaseResults
   # The one sort of the reading order, for any list of groups: those holding a dislodged unit first, the rest keeping the order given.
   def self.reading_order(groups) = groups.each_with_index.sort_by { |group, index| [ group.dislodged? ? 0 : 1, index ] }.map(&:first)
 
+  # The province of the unit a support order names, from its hash form, or nil for every other order. A convoy also has a "from",
+  # but the unit there is an army, which never stands on a coast.
+  def self.supported_province(order_hash)
+    case order_hash["type"]
+    when "support_hold" then order_hash["target"]
+    when "support_move" then order_hash["from"]
+    end
+  end
+
   # From the stored position's dislodged units, which is the authority for the host's warnings.
   def banners
     @hash.dig("position", "dislodged_units").map do |entry|

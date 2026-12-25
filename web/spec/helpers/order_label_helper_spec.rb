@@ -110,4 +110,39 @@ RSpec.describe OrderLabelHelper, type: :helper do
       expect(helper.place_words("spa")).to eq(helper.province_label("spa"))
     end
   end
+
+  describe "a support of a fleet on a split coast" do
+    def text(html) = Nokogiri::HTML5.fragment(html).text
+
+    let(:position) do
+      rules_position(units: [ [ :france, :fleet, :spa, :sc ], [ :france, :army, :bur ], [ :italy, :army, :bul ], [ :russia, :fleet, :bot ] ])
+    end
+
+    def hold_of(province) = rules_order(:support_hold, :france, :bur, target: province)
+    def move_of(province) = rules_order(:support_move, :france, :bur, from: province, to: "gol")
+
+    it "finds the coast of the fleet a support names, by its hold or its move" do
+      expect([ helper.supported_coast(hold_of("spa"), position), helper.supported_coast(move_of("spa"), position) ]).to eq([ "sc", "sc" ])
+    end
+
+    it "finds no coast for a support of an army or of an empty province" do
+      expect([ helper.supported_coast(move_of("bul"), position), helper.supported_coast(hold_of("mar"), position) ]).to eq([ nil, nil ])
+    end
+
+    it "never reads a coast for a convoy, or for an order that is not saved" do
+      convoy = rules_order(:convoy, :france, :bot, from: "spa", to: "gol")
+
+      expect([ helper.supported_coast(convoy, position), helper.supported_coast(nil, position) ]).to eq([ nil, nil ])
+    end
+
+    { "nc" => "north coast", "sc" => "south coast" }.each do |coast, word|
+      it "words a support hold of a fleet on Spain's #{word}" do
+        expect(text(helper.order_words(hold_of("spa"), nil, supported_coast: coast))).to eq("Support hold in Spain (SPA), #{word}")
+      end
+    end
+
+    it "words a support hold with no coast as before" do
+      expect(text(helper.order_words(hold_of("bul"), nil))).to eq("Support hold in Bulgaria (BUL)")
+    end
+  end
 end

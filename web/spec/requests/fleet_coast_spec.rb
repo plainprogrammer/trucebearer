@@ -103,4 +103,29 @@ RSpec.describe "A fleet's coast on the order screens", type: :request do
     expect(choice_lines(support_step("mar"))).to include("Army in Spain (SPA)")
     expect(trail_line(support_step("mar", "spa"))).to eq("Support → Army in Spain (SPA)")
   end
+
+  def order_lines(base: "/games/#{id}/phases/1/orders") = get_page(base).css(".unit-row__order").map { |line| line.text.squish }
+
+  def save_support(power, at, type, **rest)
+    seat = game.seats.find_by(power: power)
+    seat.save_orders!(game.current_phase.reload, { at => json_of(rules_order(type, power.to_sym, at, **rest)) })
+  end
+
+  { "nc" => "north coast", "sc" => "south coast" }.each do |coast, word|
+    it "words the order list's support hold of another power's fleet on the #{word}" do
+      place([ [ :france, :army, :mar ], [ :italy, :fleet, :spa, coast ] ])
+      save_support("france", "mar", :support_hold, target: "spa")
+
+      expect(order_lines).to eq([ "Support hold in Spain (SPA), #{word}" ])
+    end
+  end
+
+  it "words a stepped-in screen's support hold with the coast" do
+    place([ [ :russia, :army, :mos ], [ :france, :fleet, :stp, :nc ] ])
+    base = "/games/#{id}/host/seats/russia/phases/1/orders"
+    phone.post "/games/#{id}/host/seats/russia/phases/1/step-in", params: { unheld: "1" }
+    save_support("russia", "mos", :support_hold, target: "stp")
+
+    expect(order_lines(base: base)).to eq([ "Support hold in St Petersburg (STP), north coast" ])
+  end
 end

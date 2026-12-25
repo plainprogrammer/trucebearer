@@ -23,7 +23,8 @@
       <% end %>
       <% @units.each do |unit| %>
         <%= render "seat_orders/unit_row", unit: unit, order: @stored[unit.location.province.to_s], game: @game, phase: @phase,
-                                           none: no_order_words(@duties.order_kind), convoyed: @convoyed.include?(unit.location.province.to_s) %>
+                                           none: no_order_words(@duties.order_kind), convoyed: @convoyed.include?(unit.location.province.to_s),
+                                           supported_coast: supported_coast(@stored[unit.location.province.to_s], @phase.position) %>
       <% end %>
     </ul>
     <% @duties.disband_notes.each do |note| %><p class="text-muted"><%= note %></p><% end %>

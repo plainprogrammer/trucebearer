@@ -20,19 +20,29 @@ module OrderLabelHelper
   # An order in words with full names. It is given the unit as well, because a move's hash has no unit type. The unit may be nil (a
   # result row for an order whose unit is not on the board): the move then has no convoy remark. convoyed: the seat's own saved
   # orders carry this move by sea (OwnConvoys); only the seat's order list says so.
-  def order_words(order, unit, convoyed: false)
+  # supported_coast: the coast of the fleet a support names (supported_coast below, or the results reader), or nil.
+  def order_words(order, unit, convoyed: false, supported_coast: nil)
     h = order.to_h
     case h["type"]
     when "hold" then "Hold"
     when "move" then move_words(h, unit, convoyed)
     when "move_via_convoy" then safe_join([ "Move to ", province_label(h["to"]), " by convoy" ])
-    when "support_hold" then safe_join([ "Support hold in ", province_label(h["target"]) ])
+    when "support_hold" then safe_join([ "Support hold in ", place_words(h["target"], supported_coast) ])
     when "support_move" then safe_join([ "Support ", province_label(h["from"]), " to ", province_label(h["to"]) ])
     when "convoy" then safe_join([ "Convoy ", province_label(h["from"]), " to ", province_label(h["to"]) ])
     when "retreat" then retreat_words(h)
     when "disband" then "Disband"
     when "build" then build_words(h)
     end
+  end
+
+  # The coast of the fleet a support order names, read from the position the order is given in: a support's hash names the
+  # unit by its province alone. nil for every other order, for no order, and for a supported unit on no coast.
+  def supported_coast(order, position)
+    province = order && PhaseResults.supported_province(order.to_h)
+    return unless province
+
+    position.units.find { |unit| unit.location.province.to_s == province }&.location&.coast&.to_s
   end
 
   # What the order screen says before its list of units, by the kind of phase.
