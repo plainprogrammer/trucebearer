@@ -40,9 +40,9 @@ module OrderLabelHelper
   # What a row says for no saved order: a unit holds, a dislodged unit is disbanded, a home center has no build, a unit is kept.
   def no_order_words(kind) = { retreat: "disbands", build: "no build", disband: "keeps" }.fetch(kind, "holds")
 
-  # What is made of a disband the seat did not choose. The rule is cited by number and not quoted.
+  # What is made of a disband the seat did not choose, in words of our own (the rule is DATC 6.J).
   def disband_default_words
-    "Disbands you don't choose are made for you: the unit farthest from your supply centers goes first, then fleets before armies (DATC 6.J)."
+    "If you don't choose, your unit farthest from your supply centers goes first. At the same distance, a fleet goes before an army."
   end
 
   # The last line of the reveal confirmation: what happens to what a power did not order.

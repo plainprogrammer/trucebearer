@@ -86,9 +86,9 @@ RSpec.describe OrderLabelHelper, type: :helper do
       expect(helper.unordered_closing(:adjustment)).to eq("Builds they haven't ordered are not made, and disbands they haven't ordered are made for them.")
     end
 
-    it "says in the app's own words what is made of a disband not chosen, citing the rule by number" do
-      sentence = "Disbands you don't choose are made for you: the unit farthest from your supply centers goes first, then fleets before armies (DATC 6.J)."
-      expect(helper.disband_default_words).to eq(sentence)
+    it "says in the app's own words what is made of a disband not chosen, with no rule numbering" do
+      expect(helper.disband_default_words).to eq("If you don't choose, your unit farthest from your supply centers goes first. At the same distance, a fleet goes before an army.")
+      expect(helper.disband_default_words).not_to match(/DATC|\d/)
     end
   end
 end
