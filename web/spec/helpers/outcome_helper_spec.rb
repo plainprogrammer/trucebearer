@@ -87,4 +87,20 @@ RSpec.describe OutcomeHelper, type: :helper do
       expect(helper.result_icon_type(row.new({ "type" => "move" }, nil))).to be_nil
     end
   end
+
+  describe "the province in a row's heading" do
+    def place(type, coast)
+      row = PhaseResults::Row.new(order: { "type" => type }, power: "russia", province: "stp", unit: PhaseResults::UnitRef.new(type: :fleet, coast: coast),
+                                  result: "held", submitted: true, dislodged: false)
+      Nokogiri::HTML5.fragment(helper.result_place(row)).text
+    end
+
+    it "names the coast the row's fleet stood on" do
+      expect([ place("hold", "nc"), place("move", "sc") ]).to eq([ "St Petersburg (STP), north coast", "St Petersburg (STP), south coast" ])
+    end
+
+    it "names no coast for a build, whose heading is the province built in and not a unit" do
+      expect(place("build", "sc")).to eq("St Petersburg (STP)")
+    end
+  end
 end

@@ -1,11 +1,15 @@
 # What a revealed phase looks like to a reader. It reads the stored adjudication's hash form and the phase's starting
 # position's hash form, and nothing else: no gem class, no saved order, no computed outcome. So a result from any gem release draws the same.
 class PhaseResults
-  UnitRef = Data.define(:type)
+  # coast: the coast id the unit stood on, or nil.
+  UnitRef = Data.define(:type, :coast) do
+    def initialize(coast: nil, **rest) = super
+  end
   # changed: the row's outcome is not one of the results a reopening replaced. It defaults to false, so a row made without it is as before.
   # voided: an implied outcome whose power's own order for that unit was void. It defaults to false, as changed does.
-  Row = Data.define(:order, :power, :province, :unit, :result, :submitted, :dislodged, :changed, :voided) do
-    def initialize(changed: false, voided: false, **rest) = super
+  # supported_coast: the coast of the fleet the order supports, or nil, the default.
+  Row = Data.define(:order, :power, :province, :unit, :result, :submitted, :dislodged, :changed, :voided, :supported_coast) do
+    def initialize(changed: false, voided: false, supported_coast: nil, **rest) = super
   end
   Group = Data.define(:power, :rows) { def dislodged? = rows.any?(&:dislodged) }
   Banner = Data.define(:power, :unit_type, :province, :coast) do
@@ -77,7 +81,7 @@ class PhaseResults
   def banners
     @hash.dig("position", "dislodged_units").map do |entry|
       unit = entry.fetch("unit")
-      Banner.new(power: unit["power"], unit_type: unit["type"], province: unit.dig("location", "province"))
+      Banner.new(power: unit["power"], unit_type: unit["type"], province: unit.dig("location", "province"), coast: unit.dig("location", "coast"))
     end
   end
 
@@ -87,9 +91,11 @@ class PhaseResults
     @rows ||= @hash["outcomes"].each_with_index.map do |outcome, index|
       order = outcome["order"]
       unit = starting_units[order["at"]]
-      ref = unit && unit["power"] == order["power"] ? UnitRef.new(type: unit["type"].to_sym) : nil
+      ref = unit && unit["power"] == order["power"] ? UnitRef.new(type: unit["type"].to_sym, coast: unit.dig("location", "coast")) : nil
+      supported = starting_units[self.class.supported_province(order)]
       Row.new(order: order, power: order["power"], province: order["at"], unit: ref, result: outcome["result"],
-              submitted: outcome["submitted"], dislodged: outcome["dislodged"], changed: match.first[index], voided: voided?(outcome))
+              submitted: outcome["submitted"], dislodged: outcome["dislodged"], changed: match.first[index], voided: voided?(outcome),
+              supported_coast: supported&.dig("location", "coast"))
     end
   end
 
