@@ -43,8 +43,12 @@ RSpec.describe "Stepping into a seat", type: :request do
                                              "eng" => json_of(rules_order(:convoy, :france, :eng, from: "bre", to: "lon")) })
     confirm
     host.get screen
+    phone = france_phone
+    phone.get "/games/#{id}/phases/1/orders"
+    rows = ->(session) { page(session).css(".unit-row__order").map { |order| order.text.squish } }
 
-    expect(page.css(".unit-row__order").map { |order| order.text.squish }).to include("Move to London (LON), convoy ordered")
+    expect(rows.call(phone)).to include("Move to London (LON), convoy ordered")
+    expect(rows.call(host)).to eq(rows.call(phone))
   end
 
   describe "confirming" do

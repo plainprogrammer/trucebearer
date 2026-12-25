@@ -202,6 +202,15 @@ RSpec.describe "results partials", type: :view do
       expect(draw(phase).css(".result-row__note").map(&:text)).to eq([ "Not a legal order, so it held" ])
     end
 
+    it "says so of a dislodged unit too, without 'so it held'" do
+      position = rules_position(units: [ %i[england army bur], %i[germany army mun], %i[germany army ruh] ])
+      phase = revealed_with(position, [ move(:england, :bur, :mos), move(:germany, :mun, :bur),
+                                        rules_order(:support_move, :germany, :ruh, from: "mun", to: "bur") ])
+      notes = draw(phase).css(".result-group[data-power=england] .result-row__note").map(&:text)
+
+      expect(notes).to eq([ "Not a legal order" ])
+    end
+
     it "leaves the owner's note as no order when another power's order for the unit was void" do
       position = rules_position(units: [ %i[england army lon] ])
       phase = revealed_with(position, [ move(:france, :lon, :yor) ])

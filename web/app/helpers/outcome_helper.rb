@@ -15,8 +15,9 @@ module OutcomeHelper
   # The glyph that goes before the word of this kind, or nil. It depends on the kind alone, as the word does.
   def outcome_glyph(kind) = OUTCOME_GLYPHS[kind.to_s]
 
-  # The muted line under a row that says what the app knows of how it came about, or nil: an order the player
-  # did not give (a hold in a movement phase, a disband in a retreat or an adjustment phase), or a retreat that bounced.
+  # The muted line under a row that says what the app knows of how it came about, or nil: an order the app supplied
+  # because the player's was missing or void (a hold in a movement phase, a disband in a retreat or an adjustment phase), or a
+  # retreat that bounced.
   # stranded: the row's unit had nowhere to retreat, so no order was asked of its player.
   def result_note(row, stranded: false)
     type = row.order["type"]
