@@ -65,6 +65,8 @@ RSpec.describe "A whole game, played from every seat", type: :system do
         if duties[power].idle?
           expect(orders[power]).to be_empty, "#{power} has nothing to order in #{script[:title]}, but the script gives it orders"
           duties[power].reasons.each { |reason| expect(page).to have_text(reason) }
+          # A power whose dislodged units are all stuck has one line for each instead. A guard only: the script strands none.
+          expect(page).to have_text("has nowhere to retreat", count: duties[power].disband_only_units.size)
           expect(page).to have_no_link("Enter orders")
         else
           enter_orders(power, orders[power], duties[power])

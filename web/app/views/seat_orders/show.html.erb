@@ -12,7 +12,7 @@
   <%= render "phases/skipped_note", game: @game unless @stepped_in_page %>
   <% if @refusal %><%= render "shared/banner", kind: "danger", text: @refusal %><% end %>
   <% if @duties.idle? %>
-    <% @duties.reasons.each do |reason| %><p><%= reason %></p><% end %>
+    <% duty_reasons(@duties).each do |reason| %><p><%= reason %></p><% end %>
   <% else %>
     <p><%= order_lead(@duties.order_kind) %></p>
     <%= adjust_count(@duties, @ordered) %>
@@ -27,7 +27,7 @@
                                            supported_coast: supported_coast(@stored[unit.location.province.to_s], @phase.position) %>
       <% end %>
     </ul>
-    <% @duties.disband_notes.each do |note| %><p class="text-muted"><%= note %></p><% end %>
+    <% disband_notes(@duties).each do |note| %><p class="text-muted"><%= note %></p><% end %>
   <% end %>
 </div>
 

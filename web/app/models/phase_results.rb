@@ -8,7 +8,9 @@ class PhaseResults
     def initialize(changed: false, voided: false, **rest) = super
   end
   Group = Data.define(:power, :rows) { def dislodged? = rows.any?(&:dislodged) }
-  Banner = Data.define(:power, :unit_type, :province)
+  Banner = Data.define(:power, :unit_type, :province, :coast) do
+    def initialize(coast: nil, **rest) = super
+  end
 
   attr_reader :phase
 

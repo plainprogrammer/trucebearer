@@ -54,7 +54,6 @@ RSpec.describe Duties do
       expect(duties).not_to be_idle
       expect(duties.total).to eq(1)
       expect(duties.reasons).to be_empty
-      expect(duties.disband_notes).to eq([ "Your army in VIE has nowhere to retreat, so it will be disbanded." ])
     end
 
     it "finds the dislodged units and not the unit that took their province" do
@@ -70,7 +69,7 @@ RSpec.describe Duties do
       expect(duties.reasons).to eq([ "None of your units was dislodged." ])
     end
 
-    it "is idle, one line a unit, when every dislodged unit has nowhere to go" do
+    it "is idle, with the stuck units for its reasons, when every dislodged unit has nowhere to go" do
       stuck = rules_position(
         units: [ [ :germany, :army, :vie ], [ :russia, :army, :bud ], [ :russia, :army, :gal ], [ :italy, :army, :tri ], [ :italy, :army, :tyr ] ],
         phase: "retreat", dislodged: [ [ :austria, :army, :vie, :boh ] ]
@@ -78,7 +77,8 @@ RSpec.describe Duties do
       duties = described_class.for(stuck, "austria")
 
       expect(duties).to be_idle
-      expect(duties.reasons).to eq([ "Your army in VIE has nowhere to retreat, so it will be disbanded." ])
+      expect(provinces(duties.disband_only_units)).to eq(%w[vie])
+      expect(duties.reasons).to be_empty
     end
   end
 
