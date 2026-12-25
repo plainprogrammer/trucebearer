@@ -66,7 +66,7 @@ module RulesEngine
     # @raise [InvalidInput] for an unknown province
     def province_name(id) = TA::Map.classic.province(id.to_sym).name
 
-    # Whether an army could walk between two provinces. It says a plain move of an army "needs a convoy".
+    # Whether an army could walk between two provinces. It marks a plain move only a convoy can make.
     #
     # @param from [String, Symbol] the province the army starts in
     # @param to [String, Symbol] the province it moves to
