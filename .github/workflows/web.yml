@@ -76,20 +76,53 @@ jobs:
           read -r -a args <<< "$RSPEC_ARGS"
           bundle exec rspec "${args[@]}"
 
-  # One check for both halves. It keeps the name "Web specs" that the single job
-  # had, and it fails when either half failed, was cancelled or was skipped, so
-  # it is the one check to require in branch protection. always() makes it run
-  # (and report the failure) even when a half has failed.
+  # Checks web/Gemfile.lock against the Ruby advisory database, as bin/ci does
+  # locally (web/config/ci.rb). --update fetches the database first, so a run
+  # always checks against today's advisories; ignored ones are listed, with a
+  # reason, in web/config/bundler-audit.yml.
+  audit:
+    name: Web gem audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the Ruby version from the root .ruby-version
+        id: ruby
+        run: echo "version=$(tr -d '[:space:]' < ../.ruby-version)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Ruby and install gems
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: ${{ steps.ruby.outputs.version }}
+          bundler-cache: true
+          working-directory: web
+
+      - name: Audit the gems
+        run: bin/bundler-audit check --update
+
+  # One check for both halves and the gem audit. It keeps the name "Web specs"
+  # that the single job had, and it fails when any of them failed, was cancelled
+  # or was skipped, so it is the one check to require in branch protection.
+  # always() makes it run (and report the failure) even when one has failed.
   web-specs:
     name: Web specs
-    needs: rspec
+    needs: [rspec, audit]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Require both halves to have passed
+      - name: Require both halves and the audit to have passed
         env:
-          RESULT: ${{ needs.rspec.result }}
+          RSPEC_RESULT: ${{ needs.rspec.result }}
+          AUDIT_RESULT: ${{ needs.audit.result }}
         run: |
-          echo "The spec jobs finished as: $RESULT"
-          test "$RESULT" = "success"
+          echo "The spec jobs finished as: $RSPEC_RESULT; the gem audit as: $AUDIT_RESULT"
+          test "$RSPEC_RESULT" = "success"
+          test "$AUDIT_RESULT" = "success"
