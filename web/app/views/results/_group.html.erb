@@ -1,8 +1,9 @@
-<%# One power's rows. locals: group (PhaseResults::Group), reading (true in the host's reading view), note (optional, an Absence::Note) %>
+<%# One power's rows. locals: group (PhaseResults::Group), reading (true in the host's reading view), note (optional, an Absence::Note),
+    stranded (optional, the provinces of the units that had nowhere to retreat) %>
 <section class="result-group<%= " result-group--reading" if reading %>" data-power="<%= group.power %>">
   <h3 class="result-group__title"><%= power_badge(group.power) %></h3>
   <%= render "results/absence_note", note: local_assigns[:note] if local_assigns[:note] %>
   <ul class="list result-group__rows">
-    <%= render partial: "results/row", collection: group.rows, as: :row %>
+    <%= render partial: "results/row", collection: group.rows, as: :row, locals: { stranded: local_assigns.fetch(:stranded, []) } %>
   </ul>
 </section>

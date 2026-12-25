@@ -257,4 +257,31 @@ RSpec.describe OrderChoices do
       end
     end
   end
+
+  # The coast goes to the view beside the province, which words it (docs/behavior/orders.md, "Order pickers").
+  describe "a supported unit's coast" do
+    %w[nc sc].each do |coast|
+      it "gives a supported fleet on Spain's #{coast} its coast, on the choice and on the trail" do
+        position = rules_position(units: [ [ :france, :army, :mar ], [ :france, :fleet, :spa, coast ] ])
+        choices = choices_for(position, :mar)
+
+        fleet = choices.step("kind" => "support").choices.find { |choice| choice.province == "spa" }
+        how = choices.step("kind" => "support", "target" => "spa")
+
+        expect([ fleet.words, fleet.coast ]).to eq([ "Fleet in", coast ])
+        expect(how.trail.last.to_h).to eq(words: "Fleet in", province: "spa", coast: coast)
+      end
+    end
+
+    it "gives an army on Spain no coast, supported or convoyed" do
+      position = rules_position(units: [ [ :france, :army, :mar ], [ :france, :army, :spa ], [ :france, :fleet, :mao ] ])
+
+      supported = choices_for(position, :mar).step("kind" => "support").choices.find { |choice| choice.province == "spa" }
+      convoyed = choices_for(position, :mao).step("kind" => "convoy").choices.find { |choice| choice.province == "spa" }
+      trails = [ choices_for(position, :mar).step("kind" => "support", "target" => "spa"),
+                 choices_for(position, :mao).step("kind" => "convoy", "target" => "spa") ].map { |step| step.trail.last.coast }
+
+      expect([ supported.coast, convoyed.coast, *trails ]).to all(be_nil)
+    end
+  end
 end

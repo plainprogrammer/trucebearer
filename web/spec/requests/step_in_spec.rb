@@ -37,6 +37,20 @@ RSpec.describe "Stepping into a seat", type: :request do
 
   before { france.save_orders!(game.current_phase, { "par" => hold(:france, :par) }) }
 
+  it "shows a stepped-in host the words the seat itself reads for its own convoyed move" do
+    game.current_phase.update_columns(position: rules_position(units: [ [ :france, :army, :bre ], [ :france, :fleet, :eng ] ]))
+    france.save_orders!(game.current_phase, { "bre" => json_of(move(:france, :bre, :lon)),
+                                             "eng" => json_of(rules_order(:convoy, :france, :eng, from: "bre", to: "lon")) })
+    confirm
+    host.get screen
+    phone = france_phone
+    phone.get "/games/#{id}/phases/1/orders"
+    rows = ->(session) { page(session).css(".unit-row__order").map { |order| order.text.squish } }
+
+    expect(rows.call(phone)).to include("Move to London (LON), convoy ordered")
+    expect(rows.call(host)).to eq(rows.call(phone))
+  end
+
   describe "confirming" do
     it "writes one row, sets the cookie and goes to the stepped-in order screen" do
       expect { confirm }.to change(StepIn, :count).by(1)

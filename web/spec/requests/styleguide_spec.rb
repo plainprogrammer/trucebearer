@@ -215,6 +215,15 @@ RSpec.describe "Style guide", type: :request do
       expect(notes.first.text.squish).to be_present
     end
 
+    it "shows each note a row can carry, and a move whose convoy is ordered" do
+      notes = page.css("section[data-component=results] .result-row__note").map(&:text)
+
+      expect(notes).to include("No order, so it held", "No order given", "Not a legal order, so it held", "Not a legal order",
+                               "Removed (no order given)", "Removed (nowhere to retreat)", "Removed (not a legal order)")
+      expect(page.css("section[data-component=unit-row] .unit-row__order").map { |order| order.text.squish })
+        .to include("Move to Norway (NWY), convoy ordered")
+    end
+
     it "shows a bounced retreat with its note, a build and an implied disband in the results" do
       rows = page.css("section[data-component=results] .result-group[data-power=russia] .result-row")
       shown = rows.map { |row| [ row.at_css(".result-row__unit").text.squish, row.at_css(".result-row__order").text.squish, row.at_css(".result-row__note")&.text ] }
@@ -222,9 +231,11 @@ RSpec.describe "Style guide", type: :request do
       expect(shown).to eq([
         [ "Army in Warsaw (WAR)", "Retreat to Galicia (GAL)", "Bounced, so it was disbanded" ],
         [ "Build in St Petersburg (STP)", "Build a fleet, south coast", nil ],
-        [ "Fleet in Sevastopol (SEV)", "Disband", "Removed (no order given)" ]
+        [ "Fleet in Sevastopol (SEV)", "Disband", "Removed (no order given)" ],
+        [ "Army in Ukraine (UKR)", "Disband", "Removed (nowhere to retreat)" ],
+        [ "Army in Livonia (LVN)", "Disband", "Removed (not a legal order)" ]
       ])
-      expect(rows.map { |row| row.css(".outcome-tag").map(&:text) }).to eq([ [ "Bounced" ], [ "Succeeded" ], [ "Disbanded" ] ])
+      expect(rows.map { |row| row.css(".outcome-tag").map(&:text) }).to eq([ [ "Bounced" ], [ "Succeeded" ], [ "Disbanded" ], [ "Disbanded" ], [ "Disbanded" ] ])
       expect(rows[1].at_css(".unit-icon")).to be_present # a build has no unit yet, so it draws the type that was ordered
     end
 
@@ -335,9 +346,10 @@ RSpec.describe "Style guide", type: :request do
         [ "Army in Vienna (VIE)", "disbands" ],
         [ "Build in St Petersburg (STP)", "Build a fleet, south coast" ],
         [ "Build in Warsaw (WAR)", "no build" ],
-        [ "Army in Moscow (MOS)", "Disband" ]
+        [ "Army in Moscow (MOS)", "Disband" ],
+        [ "Army in Liverpool (LVP)", "Move to Norway (NWY), convoy ordered" ]
       )
-      expect(page.css("section[data-component=unit-row] .unit-row").size).to eq(6)
+      expect(page.css("section[data-component=unit-row] .unit-row").size).to eq(7)
     end
 
     it "shows the picker for a move step, a retreat step and a build step" do

@@ -9,6 +9,40 @@ Until the first release the list below is everything the app does, written as th
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## 0.3.6 (2026-12-25)
+
+### Changed
+
+- The position editor names a unit, and a fleet's coast, through the same code as "Check the board" (#349), so the two cannot drift apart. No visible change.
+
+### Fixed
+
+- Three gems move past published advisories, and one unused gem goes. Crass moves from 1.0.8 to 1.0.10 (`crass`): 1.0.8 has two ways to slip CSS past the HTML sanitizer, which uses it. Rubyzip moves from 3.7.0 to 3.9.0 (`rubyzip`): 3.7.0 can be made to use far more memory than a zip file's size suggests, and skips the integrity check on AES-encrypted entries; only the test browser driver loads it. Webauthn moves from 3.5.1 to 3.5.2 (`webauthn`): 3.5.1 matches an allowed origin given as a single string by substring, though the app passes a list and was not affected. `image_processing` is removed (with `ruby-vips`, `mini_magick` and `ffi`, which only it needed): 1.14.0 has two critical advisories for code and command execution, and the app makes no Active Storage variants, so nothing called it. No visible change.
+- Three more gems move past published advisories. Bootsnap moves from 1.26.2 to 1.27.1 (`bootsnap`): 1.26.2 writes its cache with loose permissions and can load code from a path it should not. Kamal moves from 2.12.0 to 2.13.0 (`kamal`): 2.12.0 boots a kamal-proxy release with a known flaw; the proxy already running on the server keeps its version until it is rebooted. RDoc moves from 8.1.0 to 8.2.0 (`rdoc`): its documentation servers, which the app never runs, could serve to other sites or, on Windows, outside their folder. No visible change.
+
+## 0.3.5 (2026-12-25)
+
+### Changed
+
+- A result row no longer says "needs a convoy" for an army's move across the sea (#336). It reads "Move to Norway (NWY) by convoy", whether it succeeded, bounced or found no route, and whoever's fleets were to carry it. Your order list, and a move that was never legal, read as before. No order or result changes.
+- A fleet in Spain, Bulgaria or St Petersburg is now named with its coast wherever it is named (#340): the fleets you can support and the picker's trail, support orders, result rows, the host's dislodged banner, and the line for a fleet with nowhere to retreat. The words are the ones "Check the board" uses. Armies and other units read as before.
+
+## 0.3.4 (2026-12-24)
+
+### Changed
+
+- The order screen names a fleet's coast (#334). A fleet in Spain, Bulgaria or St Petersburg reads "Fleet in St Petersburg (STP), south coast" on its row and above each picker step, as "Check the board" already words it. Armies and other units read as before.
+- "Your orders" links back to your seat before you submit, beside "Submit orders" (#335), in the words it already used after submitting and when there is nothing to order. A host stepped into a seat gets "Your own seat" there. A unit row reached with the keyboard is also scrolled clear of the submit bar.
+- Four notes that read as a player's mistake now say what happened (#333). A unit removed with nowhere to retreat reads "Removed (nowhere to retreat)". A unit left without an order reads "No order, so it held", and one whose order was void "Not a legal order, so it held" (or, in a retreat phase, "Removed (not a legal order)"). A move your own fleets carry reads "convoy ordered" in your order list. The disband note is in plain words. No order or result changes.
+
+## 0.3.3 (2026-12-24)
+
+### Added
+
 - A whole game is played from every seat in the test suite (#307). Two system specs drive seven browsers, one for each power, through the real screens: the host creates the game, six players join by code, and every order, submit, reveal and draw goes through the app's own pickers and buttons. One plays two game years through movement, a retreat, builds and a disband, then the host declares a draw. The other plays a phase, sets a near-win position through the models, and plays the phase in which Russia wins. Each phone checks its own phase and duties, that it sees no other seat's orders before the reveal, every power's orders in the results after it, and the final standings. The scripted orders live in `spec/support/whole_game.rb` as short text that is checked against the rules engine's legal orders before any browser taps them. No visible change.
 
 ### Changed
@@ -19,6 +53,7 @@ Until the first release the list below is everything the app does, written as th
 
 - Dependabot resolves the app's gems for the right Ruby (#321). Its runs for `web/` had failed on the adjudicator gem, which needs Ruby 4.0.10 or newer, so no update pull request for the app was opened. `web/Gemfile` now says `ruby ">= 4.0.10"`, which Dependabot reads to choose the Ruby it resolves for. The image installs the same gems on the same Ruby. No visible change.
 - Trix, the rich-text editor Action Text ships, moves from 2.1.19 to 2.1.21 (#316, `action_text-trix`). 2.1.19 is affected by GHSA-gvfx-pgvh-w672 (its sanitizer leaves the contents of `<template>` elements unsanitized) and GHSA-9r93-g3mq-3hqw (stored XSS through pasted HTML and serialized attributes), both fixed from 2.1.20. No visible change.
+- Nokogiri moves from 1.19.7 to 1.19.8 (`nokogiri`). 1.19.7 is affected by GHSA-v6f4-g4fj-6x42: parsing an HTML or XML fragment with no context node takes quadratic time when the input holds many top-level comments, processing instructions or text nodes. The app's own code parses only whole SVG files, so the update is a precaution for the libraries that parse fragments for it. No visible change.
 
 ## 0.3.2 (2026-12-09)
 

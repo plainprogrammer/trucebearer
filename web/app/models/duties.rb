@@ -12,6 +12,14 @@ class Duties
     RulesEngine.powers.to_h { |power| [ power.id.to_s, new(position, power.id.to_s, counts) ] }
   end
 
+  # The provinces of the dislodged units, of any power, that have nowhere to retreat: the units the seat page says will be
+  # disbanded. Empty outside a retreat position, which costs no work.
+  def self.stranded_provinces(position)
+    return Set.new unless position.phase == :retreat
+
+    for_all(position).values.flat_map(&:disband_only_units).to_set { |unit| unit.location.province.to_s }
+  end
+
   def initialize(position, power, counts)
     @position = position
     @power = power
@@ -76,19 +84,17 @@ class Duties
   # province (a disband sent for a unit that has no picker) is not counted as ordered.
   def order_provinces = (build_provinces + orderable_units.map { |unit| unit.location.province.to_s }).uniq
 
-  # Why the seat has nothing to order, one sentence a line; empty when it has something.
+  # Why the seat has nothing to order, one sentence a line; empty when it has something, and when every dislodged unit is stuck:
+  # those lines name the units, so DislodgedWordsHelper words them from disband_only_units.
   def reasons
     return [] unless idle?
 
     case kind
-    when :retreat then dislodged.empty? ? [ "None of your units was dislodged." ] : disband_notes
+    when :retreat then dislodged.empty? ? [ "None of your units was dislodged." ] : []
     when :adjustment then [ builds_due.positive? ? "You are owed #{pluralize(builds_due, 'build')}, but you have no free home center to build in." : "You have no builds or disbands due." ]
     else []
     end
   end
-
-  # One line for each dislodged unit that has nowhere to retreat.
-  def disband_notes = disband_only_units.map { |unit| "Your #{unit.type} in #{unit.location.province.to_s.upcase} has nowhere to retreat, so it will be disbanded." }
 
   # What to say when fewer orders than can be given are chosen in an adjustment phase, or nil. For builds the
   # comparison is with what can be built (total, capped by the free home centers), so a seat that has chosen every build it can is told

@@ -1,13 +1,20 @@
 # What a revealed phase looks like to a reader. It reads the stored adjudication's hash form and the phase's starting
 # position's hash form, and nothing else: no gem class, no saved order, no computed outcome. So a result from any gem release draws the same.
 class PhaseResults
-  UnitRef = Data.define(:type)
+  # coast: the coast id the unit stood on, or nil.
+  UnitRef = Data.define(:type, :coast) do
+    def initialize(coast: nil, **rest) = super
+  end
   # changed: the row's outcome is not one of the results a reopening replaced. It defaults to false, so a row made without it is as before.
-  Row = Data.define(:order, :power, :province, :unit, :result, :submitted, :dislodged, :changed) do
-    def initialize(changed: false, **rest) = super
+  # voided: an implied outcome whose power's own order for that unit was void. It defaults to false, as changed does.
+  # supported_coast: the coast of the fleet the order supports, or nil, the default.
+  Row = Data.define(:order, :power, :province, :unit, :result, :submitted, :dislodged, :changed, :voided, :supported_coast) do
+    def initialize(changed: false, voided: false, supported_coast: nil, **rest) = super
   end
   Group = Data.define(:power, :rows) { def dislodged? = rows.any?(&:dislodged) }
-  Banner = Data.define(:power, :unit_type, :province)
+  Banner = Data.define(:power, :unit_type, :province, :coast) do
+    def initialize(coast: nil, **rest) = super
+  end
 
   attr_reader :phase
 
@@ -19,6 +26,9 @@ class PhaseResults
     @replaced = replaced
     @hash = (replaced ? replaced.results : phase.adjudication).to_h
   end
+
+  # The position the outcomes were adjudicated from: the phase's own, or for replaced results the record's.
+  def position = @replaced&.position || phase.position
 
   def paradox? = @hash["paradox"] == true
 
@@ -58,11 +68,20 @@ class PhaseResults
   # The one sort of the reading order, for any list of groups: those holding a dislodged unit first, the rest keeping the order given.
   def self.reading_order(groups) = groups.each_with_index.sort_by { |group, index| [ group.dislodged? ? 0 : 1, index ] }.map(&:first)
 
+  # The province of the unit a support order names, from its hash form, or nil for every other order. A convoy also has a "from",
+  # but the unit there is an army, which never stands on a coast.
+  def self.supported_province(order_hash)
+    case order_hash["type"]
+    when "support_hold" then order_hash["target"]
+    when "support_move" then order_hash["from"]
+    end
+  end
+
   # From the stored position's dislodged units, which is the authority for the host's warnings.
   def banners
     @hash.dig("position", "dislodged_units").map do |entry|
       unit = entry.fetch("unit")
-      Banner.new(power: unit["power"], unit_type: unit["type"], province: unit.dig("location", "province"))
+      Banner.new(power: unit["power"], unit_type: unit["type"], province: unit.dig("location", "province"), coast: unit.dig("location", "coast"))
     end
   end
 
@@ -72,9 +91,11 @@ class PhaseResults
     @rows ||= @hash["outcomes"].each_with_index.map do |outcome, index|
       order = outcome["order"]
       unit = starting_units[order["at"]]
-      ref = unit && unit["power"] == order["power"] ? UnitRef.new(type: unit["type"].to_sym) : nil
+      ref = unit && unit["power"] == order["power"] ? UnitRef.new(type: unit["type"].to_sym, coast: unit.dig("location", "coast")) : nil
+      supported = starting_units[self.class.supported_province(order)]
       Row.new(order: order, power: order["power"], province: order["at"], unit: ref, result: outcome["result"],
-              submitted: outcome["submitted"], dislodged: outcome["dislodged"], changed: match.first[index])
+              submitted: outcome["submitted"], dislodged: outcome["dislodged"], changed: match.first[index], voided: voided?(outcome),
+              supported_coast: supported&.dig("location", "coast"))
     end
   end
 
@@ -94,15 +115,25 @@ class PhaseResults
     end
   end
 
+  # Whether an implied outcome stands in for its power's own void order: a hold in a movement phase, a disband in a retreat
+  # phase. An adjustment removal is picked by the rules for what a power owes, so no order of the unit's explains it.
+  def voided?(outcome) = !outcome["submitted"] && position_hash["phase"] != "adjustment" && void_keys.include?(key_of(outcome))
+
+  def void_keys
+    @void_keys ||= @hash["outcomes"].select { |outcome| outcome["submitted"] && outcome["result"] == "void" }.to_set { |outcome| key_of(outcome) }
+  end
+
   def new_keys = @new_keys ||= @hash["outcomes"].to_set { |outcome| key_of(outcome) }
 
   def key_of(outcome) = [ outcome.dig("order", "power"), outcome.dig("order", "at") ]
+
+  def position_hash = @position_hash ||= position.to_h
 
   # The unit a row is about, by province. In a retreat phase it is the dislodged unit, not the unit that took its province;
   # in a movement or an adjustment phase it is a unit on the board.
   def starting_units
     @starting_units ||= begin
-      hash = (@replaced&.position || phase.position).to_h
+      hash = position_hash
       source = hash["phase"] == "retreat" ? hash["dislodged_units"].map { |entry| entry["unit"] } : hash["units"]
       source.to_h { |unit| [ unit.dig("location", "province"), unit ] }
     end

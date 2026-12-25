@@ -74,6 +74,47 @@ RSpec.describe "The order screen", type: :request do
     expect(rows).to eq([ "Army in London (LON) Move to Norway (NWY), needs a convoy", "Fleet in North Sea (NTH) Move to Norway (NWY)" ])
   end
 
+  describe "an army's move that needs a convoy" do
+    let(:sea_move) { json_of(move(:england, :lon, :nwy)) }
+    let(:convoy) { ->(power) { json_of(rules_order(:convoy, power, :nth, from: "lon", to: "nwy")) } }
+
+    def army_row
+      phone.get path
+      rows.first
+    end
+
+    def put_fleet(power) = game.current_phase.update_columns(position: rules_position(units: [ [ :england, :army, :lon ], [ power, :fleet, :nth ] ]))
+
+    it "reads convoy ordered once the seat's own fleet is ordered, and needs a convoy when that order is replaced or cleared" do
+      put_fleet(:england)
+      england.save_orders!(phase.reload, { "lon" => sea_move })
+      expect(army_row).to eq("Army in London (LON) Move to Norway (NWY), needs a convoy")
+
+      england.save_orders!(phase, { "nth" => convoy.call(:england) })
+      expect(army_row).to eq("Army in London (LON) Move to Norway (NWY), convoy ordered")
+
+      england.save_orders!(phase, { "nth" => json_of(rules_order(:hold, :england, :nth)) })
+      expect(army_row).to eq("Army in London (LON) Move to Norway (NWY), needs a convoy")
+
+      england.save_orders!(phase, { "nth" => convoy.call(:england) })
+      england.save_orders!(phase, { "nth" => "" })
+      expect(army_row).to eq("Army in London (LON) Move to Norway (NWY), needs a convoy")
+    end
+
+    it "is not changed at all by another power's convoy before the reveal" do
+      put_fleet(:france)
+      england.save_orders!(phase.reload, { "lon" => sea_move })
+      phone.get path
+      before = comparable(phone.response, id)
+
+      game.take_seat!("france").first.save_orders!(phase, { "nth" => convoy.call(:france) }, submit: true)
+      phone.get path
+
+      expect(comparable(phone.response, id)).to eq(before)
+      expect(rows).to eq([ "Army in London (LON) Move to Norway (NWY), needs a convoy" ])
+    end
+  end
+
   it "answers a stranger, the host account without a seat cookie, and another game's seat with the stranger response" do
     host_only = sign_in_session(created.account).first
     sessions = { "no cookie" => open_session, "the host account without a seat cookie" => host_only, "another game's seat" => create_game.session }
