@@ -147,6 +147,15 @@ RSpec.describe "results partials", type: :view do
       expect(row.at_css(".result-row__order").text).to eq("Retreat to Spain (SPA), south coast")
     end
 
+    it "says a unit with nowhere to retreat had nowhere, and one that could have retreated was given no order" do
+      rows = retreat_rows(units: [ %i[germany army vie], %i[germany army bud], %i[germany army gal], %i[germany army tri], %i[germany army tyr],
+                                   %i[germany army war] ],
+                          dislodged: [ %i[austria army vie boh], %i[russia army war pru] ], orders: [])
+
+      expect(rows[%w[austria vie]].at_css(".result-row__note").text).to eq("Removed (nowhere to retreat)")
+      expect(rows[%w[russia war]].at_css(".result-row__note").text).to eq("Removed (no order given)")
+    end
+
     it "tags a bounced retreat and says the unit was disbanded" do
       rows = retreat_rows(units: [ %i[germany army vie], %i[germany army war] ], dislodged: [ %i[austria army vie boh], %i[russia army war pru] ],
                           orders: [ retreat(:austria, :vie, :gal), retreat(:russia, :war, :gal) ])

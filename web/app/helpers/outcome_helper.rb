@@ -17,9 +17,10 @@ module OutcomeHelper
 
   # The muted line under a row that says what the app knows of how it came about, or nil: an order the player
   # did not give (a hold in a movement phase, a disband in a retreat or an adjustment phase), or a retreat that bounced.
+  # stranded: the row's unit had nowhere to retreat, so no order was asked of its player.
   def result_note(row, stranded: false)
     type = row.order["type"]
-    if type == "disband" && !row.submitted then "Removed (no order given)"
+    if type == "disband" && !row.submitted then stranded ? "Removed (nowhere to retreat)" : "Removed (no order given)"
     elsif type == "retreat" && row.result == "bounced" then "Bounced, so it was disbanded"
     elsif !row.submitted then row.dislodged ? "No valid order" : "No valid order, so it held"
     end

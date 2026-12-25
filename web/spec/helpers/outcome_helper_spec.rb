@@ -28,6 +28,25 @@ RSpec.describe OutcomeHelper, type: :helper do
     expect(helper.outcome_tags(row.new("succeeded", false))).to eq(%w[succeeded])
   end
 
+  # What a row says under its order. A row the player gave nothing for is not submitted.
+  def note_of(type, submitted: false, result: "held", dislodged: false, voided: false, stranded: false)
+    row = PhaseResults::Row.new(order: { "type" => type }, power: "austria", province: "vie", unit: nil, result: result,
+                                submitted: submitted, dislodged: dislodged, voided: voided)
+    helper.result_note(row, stranded: stranded)
+  end
+
+  describe "why a unit was removed" do
+    it "says it had nowhere to retreat, or that no order was given for it" do
+      expect(note_of("disband", result: "disbanded", stranded: true)).to eq("Removed (nowhere to retreat)")
+      expect(note_of("disband", result: "disbanded")).to eq("Removed (no order given)")
+    end
+
+    it "keeps the bounced note and adds none to a disband the player chose" do
+      expect(note_of("retreat", submitted: true, result: "bounced")).to eq("Bounced, so it was disbanded")
+      expect(note_of("disband", submitted: true, result: "disbanded")).to be_nil
+    end
+  end
+
   describe "a row's heading and icon" do
     let(:row) { Struct.new(:order, :unit) }
     let(:army) { PhaseResults::UnitRef.new(type: :army) }
