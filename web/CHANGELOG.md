@@ -11,10 +11,14 @@ Until the first release the list below is everything the app does, written as th
 
 ### Changed
 
+### Fixed
+
+## 0.3.5 (2026-12-25)
+
+### Changed
+
 - A result row no longer says "needs a convoy" for an army's move across the sea (#336). It reads "Move to Norway (NWY) by convoy", whether it succeeded, bounced or found no route, and whoever's fleets were to carry it. Your order list, and a move that was never legal, read as before. No order or result changes.
 - A fleet in Spain, Bulgaria or St Petersburg is now named with its coast wherever it is named (#340): the fleets you can support and the picker's trail, support orders, result rows, the host's dislodged banner, and the line for a fleet with nowhere to retreat. The words are the ones "Check the board" uses. Armies and other units read as before.
-
-### Fixed
 
 ## 0.3.4 (2026-12-24)
 
