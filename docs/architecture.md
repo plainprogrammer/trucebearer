@@ -21,7 +21,7 @@ The technical decisions the sides of the repository build on. If new evidence su
 
 Stay on the newest stable patch release of the current 4.x minor version. When a new minor version comes out, move to it within three months.
 
-- **The published gem also supports the previous minor version**, until Ruby ends support for it, because `trucebearer-adjudicator` may be used outside this project. CI runs the gem's specs on that version too.
+- **The published gem also supports every minor version from 4.0, the gemspec's minimum, that Ruby still supports**, because `trucebearer-adjudicator` may be used outside this project. CI runs the gem's specs on 4.0 too, until Ruby ends support for it.
 - **`main` runs weekly against the next Ruby**, Ruby's nightly build, so what the next upgrade breaks is known before the upgrade is due.
 
 ## Targets
