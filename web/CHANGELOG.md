@@ -11,6 +11,12 @@ Until the first release the list below is everything the app does, written as th
 
 ### Changed
 
+### Fixed
+
+## 0.3.6 (2026-12-25)
+
+### Changed
+
 - The position editor names a unit, and a fleet's coast, through the same code as "Check the board" (#349), so the two cannot drift apart. No visible change.
 
 ### Fixed
