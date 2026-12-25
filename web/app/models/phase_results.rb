@@ -78,7 +78,7 @@ class PhaseResults
       unit = starting_units[order["at"]]
       ref = unit && unit["power"] == order["power"] ? UnitRef.new(type: unit["type"].to_sym) : nil
       Row.new(order: order, power: order["power"], province: order["at"], unit: ref, result: outcome["result"],
-              submitted: outcome["submitted"], dislodged: outcome["dislodged"], changed: match.first[index])
+              submitted: outcome["submitted"], dislodged: outcome["dislodged"], changed: match.first[index], voided: voided?(outcome))
     end
   end
 
@@ -98,15 +98,25 @@ class PhaseResults
     end
   end
 
+  # Whether an implied outcome stands in for its power's own void order: a hold in a movement phase, a disband in a retreat
+  # phase. An adjustment removal is picked by the rules for what a power owes, so no order of the unit's explains it.
+  def voided?(outcome) = !outcome["submitted"] && position_hash["phase"] != "adjustment" && void_keys.include?(key_of(outcome))
+
+  def void_keys
+    @void_keys ||= @hash["outcomes"].select { |outcome| outcome["submitted"] && outcome["result"] == "void" }.to_set { |outcome| key_of(outcome) }
+  end
+
   def new_keys = @new_keys ||= @hash["outcomes"].to_set { |outcome| key_of(outcome) }
 
   def key_of(outcome) = [ outcome.dig("order", "power"), outcome.dig("order", "at") ]
+
+  def position_hash = @position_hash ||= position.to_h
 
   # The unit a row is about, by province. In a retreat phase it is the dislodged unit, not the unit that took its province;
   # in a movement or an adjustment phase it is a unit on the board.
   def starting_units
     @starting_units ||= begin
-      hash = position.to_h
+      hash = position_hash
       source = hash["phase"] == "retreat" ? hash["dislodged_units"].map { |entry| entry["unit"] } : hash["units"]
       source.to_h { |unit| [ unit.dig("location", "province"), unit ] }
     end

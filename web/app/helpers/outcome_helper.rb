@@ -20,9 +20,10 @@ module OutcomeHelper
   # stranded: the row's unit had nowhere to retreat, so no order was asked of its player.
   def result_note(row, stranded: false)
     type = row.order["type"]
-    if type == "disband" && !row.submitted then stranded ? "Removed (nowhere to retreat)" : "Removed (no order given)"
-    elsif type == "retreat" && row.result == "bounced" then "Bounced, so it was disbanded"
-    elsif !row.submitted then row.dislodged ? "No valid order" : "No valid order, so it held"
+    if type == "retreat" && row.result == "bounced" then "Bounced, so it was disbanded"
+    elsif row.submitted then nil
+    elsif type == "disband" then removal_note(row, stranded)
+    else hold_note(row)
     end
   end
 
@@ -41,5 +42,21 @@ module OutcomeHelper
     return [ row.result ] unless row.dislodged
 
     [ "dislodged", *(row.result == "held" ? [] : [ row.result ]) ]
+  end
+
+  private
+
+  # A disband nobody handed in. Having nowhere to go is said first: then no order could have saved the unit.
+  def removal_note(row, stranded)
+    return "Removed (nowhere to retreat)" if stranded
+
+    row.voided ? "Removed (not a legal order)" : "Removed (no order given)"
+  end
+
+  # The hold a unit was given by default. "Not a legal order" is the tag's own wording, shown by the void order's row.
+  def hold_note(row)
+    return row.dislodged ? "Not a legal order" : "Not a legal order, so it held" if row.voided
+
+    row.dislodged ? "No order given" : "No order, so it held"
   end
 end

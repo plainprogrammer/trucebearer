@@ -47,6 +47,28 @@ RSpec.describe OutcomeHelper, type: :helper do
     end
   end
 
+  describe "holding by default" do
+    it "reads as holding when no order was given, and says so of a dislodged unit without 'held'" do
+      expect(note_of("hold")).to eq("No order, so it held")
+      expect(note_of("hold", dislodged: true)).to eq("No order given")
+    end
+
+    it "reads as void when the power's own order was void" do
+      expect(note_of("hold", voided: true)).to eq("Not a legal order, so it held")
+      expect(note_of("hold", voided: true, dislodged: true)).to eq("Not a legal order")
+    end
+
+    it "says nothing under an order that was handed in" do
+      expect(note_of("hold", submitted: true)).to be_nil
+      expect(note_of("move", submitted: true, result: "void")).to be_nil
+    end
+
+    it "says a void retreat order was not legal, unless the unit had nowhere to go anyway" do
+      expect(note_of("disband", result: "disbanded", voided: true)).to eq("Removed (not a legal order)")
+      expect(note_of("disband", result: "disbanded", voided: true, stranded: true)).to eq("Removed (nowhere to retreat)")
+    end
+  end
+
   describe "a row's heading and icon" do
     let(:row) { Struct.new(:order, :unit) }
     let(:army) { PhaseResults::UnitRef.new(type: :army) }

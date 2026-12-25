@@ -66,13 +66,14 @@ RSpec.describe "results partials", type: :view do
   end
 
   it "notes an implied hold's cause, and drops 'so it held' when it was dislodged; a void order and its implied hold are two rows" do
+    # England's own void move is in EDI; no order was given for LON.
     phase = revealed_phase_with(game, dislodged: [ %w[england fleet lon] ], outcomes: [
       [ move_to("england", "edi", "wal"), :void, true, false ],
       [ order("hold", "england", "edi"), :held, false, false ], [ order("hold", "england", "lon"), :held, false, true ] ]) # implied holds, by province
     fragment = draw(phase)
     notes = fragment.css(".result-row").filter_map { |row| [ row["data-province"], row.at_css(".result-row__note")&.text ] if row.at_css(".result-row__note") }.to_h
 
-    expect(notes).to eq("lon" => "No valid order", "edi" => "No valid order, so it held")
+    expect(notes).to eq("lon" => "No order given", "edi" => "Not a legal order, so it held")
     expect(fragment.css(".result-row[data-province=edi]").map { |row| row.css(".outcome-tag").map(&:text) }).to eq([ [ "Not a legal order" ], [ "Held" ] ])
   end
 
@@ -180,9 +181,52 @@ RSpec.describe "results partials", type: :view do
       expect(implied.at_css(".result-row__note").text).to eq("Removed (no order given)")
     end
 
-    it "keeps 'No valid order, so it held' for an implied hold in a movement phase" do
+    it "reads an implied hold of a movement phase as holding by default" do
       phase = revealed_phase_with(game, outcomes: [ [ order("hold", "england", "lon"), :held, false, false ] ])
-      expect(draw(phase).at_css(".result-row__note").text).to eq("No valid order, so it held")
+      expect(draw(phase).at_css(".result-row__note").text).to eq("No order, so it held")
+    end
+  end
+
+  # A void order cannot be saved through a seat, which checks every order, so it is handed to the engine directly.
+  describe "a void order and the unit it left" do
+    def revealed_with(position, orders)
+      revealed_phase_with_result(game, RulesEngine.adjudicate(position, orders), position: position)
+    end
+
+    def note_rows(phase) = rows_by_key(draw(phase)).transform_values { |row| row.at_css(".result-row__note")&.text }
+
+    it "marks the implied hold of a power's own void order, and not the void row itself" do
+      position = rules_position(units: [ %i[england army lon] ])
+      phase = revealed_with(position, [ move(:england, :lon, :mos) ])
+
+      expect(draw(phase).css(".result-row__note").map(&:text)).to eq([ "Not a legal order, so it held" ])
+    end
+
+    it "leaves the owner's note as no order when another power's order for the unit was void" do
+      position = rules_position(units: [ %i[england army lon] ])
+      phase = revealed_with(position, [ move(:france, :lon, :yor) ])
+
+      expect(draw(phase).css(".result-row__note").map(&:text)).to eq([ "No order, so it held" ])
+    end
+
+    it "says a void retreat order was not legal, and leaves another power's void order out of it" do
+      position = rules_position(units: [ %i[germany army vie] ], phase: "retreat", dislodged: [ %i[austria army vie boh] ])
+      own = revealed_with(position, [ rules_order(:retreat, :austria, :vie, destination: { "province" => "mos", "coast" => nil }) ])
+      expect(note_rows(own)[%w[austria vie]]).to eq("Removed (not a legal order)")
+
+      other = Game.start!(host: host_account, power: "england").game
+      foreign = rules_order(:retreat, :france, :vie, destination: { "province" => "gal", "coast" => nil })
+      phase = revealed_phase_with_result(other, RulesEngine.adjudicate(position, [ foreign ]), position: position)
+      expect(draw(phase).css(".result-group[data-power=austria] .result-row__note").map(&:text)).to eq([ "Removed (no order given)" ])
+    end
+
+    it "never reads an adjustment removal as void" do
+      position = rules_position(units: [ %i[england army lon], %i[england army lvp] ], ownership: { lon: :england }, season: "fall", phase: "adjustment")
+      phase = revealed_with(position, [ rules_order(:build, :england, :lvp, unit_type: "army", coast: nil) ])
+      removed = draw(phase).css(".result-row").find { |row| row.at_css(".result-row__order").text == "Disband" }
+
+      expect(removed["data-province"]).to eq("lvp") # the void build's own province
+      expect(removed.at_css(".result-row__note").text).to eq("Removed (no order given)")
     end
   end
 
