@@ -36,6 +36,21 @@ RSpec.describe OrderLabelHelper, type: :helper do
     end
   end
 
+  describe "an army's move by sea" do
+    let(:position) { rules_position(units: [ [ :england, :army, :lon ] ]) }
+
+    def words(order, unit, **options) = Nokogiri::HTML5.fragment(helper.order_words(order, unit, **options)).text
+
+    it "says whether its convoy is ordered, and nothing of the kind for a walk or an absent unit" do
+      army = position.units.first
+
+      expect(words(move(:england, :lon, :nwy), army, convoyed: true)).to eq("Move to Norway (NWY), convoy ordered")
+      expect(words(move(:england, :lon, :nwy), army, convoyed: false)).to eq("Move to Norway (NWY), needs a convoy")
+      expect(words(move(:england, :lon, :yor), army, convoyed: true)).to eq("Move to Yorkshire (YOR)")
+      expect(words(move(:england, :lon, :nwy), nil, convoyed: true)).to eq("Move to Norway (NWY)")
+    end
+  end
+
   describe "retreats and the words of a phase's kind" do
     def words(order) = Nokogiri::HTML5.fragment(helper.order_words(order, nil)).text
 
@@ -71,9 +86,9 @@ RSpec.describe OrderLabelHelper, type: :helper do
       expect(helper.unordered_closing(:adjustment)).to eq("Builds they haven't ordered are not made, and disbands they haven't ordered are made for them.")
     end
 
-    it "says in the app's own words what is made of a disband not chosen, citing the rule by number" do
-      sentence = "Disbands you don't choose are made for you: the unit farthest from your supply centers goes first, then fleets before armies (DATC 6.J)."
-      expect(helper.disband_default_words).to eq(sentence)
+    it "says in the app's own words what is made of a disband not chosen, with no rule numbering" do
+      expect(helper.disband_default_words).to eq("If you don't choose, your unit farthest from your supply centers goes first. At the same distance, a fleet goes before an army.")
+      expect(helper.disband_default_words).not_to match(/DATC|\d/)
     end
   end
 end

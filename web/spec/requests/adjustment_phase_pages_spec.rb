@@ -132,10 +132,10 @@ RSpec.describe "The pages of an adjustment phase", type: :request do
       expect(count_line).to eq("Disband 2 0 chosen")
       expect(page.css("a.unit-row").map { |a| a["href"] }).to eq(%w[cly nth wal yor].map { |p| "#{path}/#{p}" })
       expect(page.css(".unit-row__order").map { |el| el.text.squish }.uniq).to eq([ "keeps" ])
-      sentence = "Disbands you don't choose are made for you: the unit farthest from your supply centers goes first, then fleets before armies (DATC 6.J)."
+      sentence = "If you don't choose, your unit farthest from your supply centers goes first. At the same distance, a fleet goes before an army."
       expect(page.text.squish).to include(sentence)
       list = page.at_css("ul.list")
-      expect(page.at_css("p:has(+ ul.list)").text).to include("Disbands you don't choose")
+      expect(page.at_css("p:has(+ ul.list)").text).to include("If you don't choose")
       expect(list).to be_present
     end
 

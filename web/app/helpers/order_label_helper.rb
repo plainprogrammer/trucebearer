@@ -10,12 +10,13 @@ module OrderLabelHelper
   end
 
   # An order in words with full names. It is given the unit as well, because a move's hash has no unit type. The unit may be nil (a
-  # result row for an order whose unit is not on the board): the move then has no "needs a convoy" remark.
-  def order_words(order, unit)
+  # result row for an order whose unit is not on the board): the move then has no convoy remark. convoyed: the seat's own saved
+  # orders carry this move by sea (OwnConvoys); only the seat's order list says so.
+  def order_words(order, unit, convoyed: false)
     h = order.to_h
     case h["type"]
     when "hold" then "Hold"
-    when "move" then move_words(h, unit)
+    when "move" then move_words(h, unit, convoyed)
     when "move_via_convoy" then safe_join([ "Move to ", province_label(h["to"]), " by convoy" ])
     when "support_hold" then safe_join([ "Support hold in ", province_label(h["target"]) ])
     when "support_move" then safe_join([ "Support ", province_label(h["from"]), " to ", province_label(h["to"]) ])
@@ -39,9 +40,9 @@ module OrderLabelHelper
   # What a row says for no saved order: a unit holds, a dislodged unit is disbanded, a home center has no build, a unit is kept.
   def no_order_words(kind) = { retreat: "disbands", build: "no build", disband: "keeps" }.fetch(kind, "holds")
 
-  # What is made of a disband the seat did not choose. The rule is cited by number and not quoted.
+  # What is made of a disband the seat did not choose, in words of our own (the rule is DATC 6.J).
   def disband_default_words
-    "Disbands you don't choose are made for you: the unit farthest from your supply centers goes first, then fleets before armies (DATC 6.J)."
+    "If you don't choose, your unit farthest from your supply centers goes first. At the same distance, a fleet goes before an army."
   end
 
   # The last line of the reveal confirmation: what happens to what a power did not order.
@@ -70,11 +71,11 @@ module OrderLabelHelper
     safe_join(parts)
   end
 
-  def move_words(h, unit)
+  def move_words(h, unit, convoyed)
     destination = h["destination"]
     parts = [ "Move to ", province_label(destination["province"]) ]
     parts << ", #{COASTS.fetch(destination["coast"])}" if destination["coast"]
-    parts << ", needs a convoy" if unit&.type == :army && !RulesEngine.army_adjacent?(h["at"], destination["province"])
+    parts << (convoyed ? ", convoy ordered" : ", needs a convoy") if unit&.type == :army && !RulesEngine.army_adjacent?(h["at"], destination["province"])
     safe_join(parts)
   end
 end

@@ -12,6 +12,14 @@ class Duties
     RulesEngine.powers.to_h { |power| [ power.id.to_s, new(position, power.id.to_s, counts) ] }
   end
 
+  # The provinces of the dislodged units, of any power, that have nowhere to retreat: the units the seat page says will be
+  # disbanded. Empty outside a retreat position, which costs no work.
+  def self.stranded_provinces(position)
+    return Set.new unless position.phase == :retreat
+
+    for_all(position).values.flat_map(&:disband_only_units).to_set { |unit| unit.location.province.to_s }
+  end
+
   def initialize(position, power, counts)
     @position = position
     @power = power

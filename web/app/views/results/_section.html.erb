@@ -20,8 +20,10 @@
     <% end %>
   <% end %>
   <% absence = absence_for(results) if local_assigns.fetch(:notes, true) %>
+  <%# Read from the position these results came from, so replaced results keep their own. %>
+  <% stranded = Duties.stranded_provinces(results.position) %>
   <% groups_with_notes(results, absence, reading: kind == :host).each do |group| %>
-    <%= render "results/group", group: group, reading: kind == :host, note: absence&.note_for(group.power) %>
+    <%= render "results/group", group: group, reading: kind == :host, note: absence&.note_for(group.power), stranded: stranded %>
   <% end %>
   <% if earlier.any? %>
     <h3>Earlier results</h3>

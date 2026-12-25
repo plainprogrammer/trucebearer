@@ -15,13 +15,16 @@ module OutcomeHelper
   # The glyph that goes before the word of this kind, or nil. It depends on the kind alone, as the word does.
   def outcome_glyph(kind) = OUTCOME_GLYPHS[kind.to_s]
 
-  # The muted line under a row that says what the app knows of how it came about, or nil: an order the player
-  # did not give (a hold in a movement phase, a disband in a retreat or an adjustment phase), or a retreat that bounced.
-  def result_note(row)
+  # The muted line under a row that says what the app knows of how it came about, or nil: an order the app supplied
+  # because the player's was missing or void (a hold in a movement phase, a disband in a retreat or an adjustment phase), or a
+  # retreat that bounced.
+  # stranded: the row's unit had nowhere to retreat, so no order was asked of its player.
+  def result_note(row, stranded: false)
     type = row.order["type"]
-    if type == "disband" && !row.submitted then "Removed (no order given)"
-    elsif type == "retreat" && row.result == "bounced" then "Bounced, so it was disbanded"
-    elsif !row.submitted then row.dislodged ? "No valid order" : "No valid order, so it held"
+    if type == "retreat" && row.result == "bounced" then "Bounced, so it was disbanded"
+    elsif row.submitted then nil
+    elsif type == "disband" then removal_note(row, stranded)
+    else hold_note(row)
     end
   end
 
@@ -40,5 +43,21 @@ module OutcomeHelper
     return [ row.result ] unless row.dislodged
 
     [ "dislodged", *(row.result == "held" ? [] : [ row.result ]) ]
+  end
+
+  private
+
+  # A disband nobody handed in. Having nowhere to go is said first: then no order could have saved the unit.
+  def removal_note(row, stranded)
+    return "Removed (nowhere to retreat)" if stranded
+
+    row.voided ? "Removed (not a legal order)" : "Removed (no order given)"
+  end
+
+  # The hold a unit was given by default. "Not a legal order" is the tag's own wording, shown by the void order's row.
+  def hold_note(row)
+    return row.dislodged ? "Not a legal order" : "Not a legal order, so it held" if row.voided
+
+    row.dislodged ? "No order given" : "No order, so it held"
   end
 end
