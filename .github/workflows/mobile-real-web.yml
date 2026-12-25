@@ -62,15 +62,14 @@ jobs:
         run: echo "version=$(tr -d '[:space:]' < .ruby-version)" >> "$GITHUB_OUTPUT"
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        uses: ruby/setup-ruby@f884dc15baee04711bdc8ba045734660bee089a8 # v1.350.0
         with:
           ruby-version: ${{ steps.ruby.outputs.version }}
 
-      # web/Gemfile.lock lists one macOS platform, and the runner's Ruby reports another
-      # (arm64-darwin-24 on the current image), so a frozen install, which bundler-cache makes,
-      # fails with "your bundle only supports platforms". The runner adds its own platform to the
-      # lockfile in its checkout, as early-warning.yml unfreezes its own; nothing is committed, and
-      # web/ is not changed.
+      # setup-ruby's Ruby reports the macOS it was built on (arm64-darwin-24 today), a platform
+      # web/Gemfile.lock does not list. This step adds it to the lockfile in this checkout only:
+      # nothing is committed, and web/ is not changed. The plain install here would add it by
+      # itself; a frozen one, as bundler-cache makes, would rely on the lockfile's ruby platform.
       - name: Install the gems for the runner's platform
         working-directory: web
         run: |
