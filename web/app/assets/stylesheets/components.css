@@ -684,6 +684,33 @@
     display: block;
   }
 
+  /* Submit and the way back share a row, Submit the wider so it stays the main action. Text too large for that stacks them */
+  .submit-bar__actions {
+    --_min-width: min-content; /* both buttons read it: neither is squeezed below its longest word */
+
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .submit-bar__actions .submit-bar__button {
+    flex: 3 1 0;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .submit-bar__actions > a {
+    flex: 2 1 0;
+  }
+
+  /* The bar is taller than --scroll-pad, so a focused row is scrolled clear of it. A short screen does not stick it */
+  @media (height >= 30rem) {
+    html:has(.app-actions .submit-bar) {
+      scroll-padding-bottom: var(--scroll-pad-bar);
+    }
+  }
+
   /* ---- Picker step (#23): the order so far above a list of choices; each choice is a .list__row ---- */
   .picker__draft {
     padding: var(--space-3) var(--space-4);
