@@ -1,0 +1,53 @@
+name: Web audit
+
+# Checks web/Gemfile.lock against the Ruby advisory database every week, so that an advisory
+# against a gem nobody is changing does not wait for the next web pull request to be seen
+# (docs/repository-layout.md, "CI"). It runs the same audit as the "Web gem audit" job in web.yml,
+# so a change to how one audits belongs in both.
+#
+# It is a workflow of its own because GitHub disables a scheduled workflow in a public repository
+# that has been quiet for 60 days, and a disabled web.yml would run no web specs either.
+#
+# A red run is the report. It runs weekly on main and by hand, and on a pull request only when that
+# pull request edits this file, so a change to it is tried before it reaches main.
+on:
+  schedule:
+    # Thursdays, at an off-peak minute, as GitHub advises.
+    - cron: "43 13 * * 4"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/web-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Weekly gem audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the Ruby version from the root .ruby-version
+        id: ruby
+        run: echo "version=$(tr -d '[:space:]' < ../.ruby-version)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Ruby and install gems
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: ${{ steps.ruby.outputs.version }}
+          bundler-cache: true
+          working-directory: web
+
+      # --update fetches the advisory database first, so each run checks against that day's
+      # advisories. Ignored ones are listed, with a reason, in web/config/bundler-audit.yml.
+      - name: Audit the gems
+        run: bin/bundler-audit check --update
