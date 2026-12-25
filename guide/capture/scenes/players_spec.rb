@@ -100,7 +100,8 @@ RSpec.describe "Guide: players, after the reveal", type: :system do
       expect(page).to have_text("was revealed")
     end
     using_session(:france) do
-      expect(page).to have_no_css("h1", text: "You hold France", wait: 0) if false
+      # The seat page lists France's units too, so without this the stills can film it and still pass.
+      expect(page).to have_css("[data-results]", wait: 5)
       sleep 2
       cam.shot("Results appear on every phone", hold: 2.4)
       cam.shot("Each order, and what happened to it", scroll_to: find(".list__row, li", text: "Army in Paris", match: :first), hold: 2.6)
