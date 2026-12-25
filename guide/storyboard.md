@@ -1,6 +1,6 @@
 # How to Play with Trucebearer: storyboard
 
-Format: one scrolling page. Each chapter = title, 1–2 sentence summary, numbered steps, one short video (6–20 s, phone frame, tap dots, caption strip). Videos autoplay muted and loop when in view; controls shown.
+Format: one scrolling page. Each chapter = title, 1–2 sentence summary, numbered steps, one short video (6–25 s, phone frame, tap dots, caption strip). Videos autoplay muted and loop when in view; controls shown.
 
 Filming: the real app through its system-spec harness, at phone width (390 CSS pixels), with the demo game "Friday Night" hosted by England. `README.md` has the steps.
 
@@ -8,12 +8,12 @@ Filming: the real app through its system-spec harness, at phone width (390 CSS p
 
 - **What Trucebearer does.** Your group plays on a real board. Everyone enters orders secretly on their phone, the host reveals them all at once, and the app works out what happened. No map on screen: the board on the table stays the truth.
 - **What you need.** One phone per player, a physical board, and one person with an account to host.
-- Video 0 (about 7 s): montage of join by QR, an order, the reveal and the results.
+- Video 0 (about 10 s): montage of join by QR, an order, the reveal and the results.
 
 ## Part 1 - For everyone
 
 1. **Join a game.** Scan the host's QR code (or open /join and type the six-letter code). Tap your power. Keep the page: it's your seat.
-   - Video: camera-scan cutaway → join page → tap a power tile → seat page.
+   - Video: the host's QR code → join page → tap a power tile → seat page.
 2. **Enter your orders.** Tap a unit, choose what it does (hold, move, support, convoy), choose where. Repeat; a unit with no order holds. Tap Submit when you're done. You can change your mind until the reveal; changing an order un-submits you.
    - Video: order screen → unit row → picker steps → back to the list, where the button reads "2 of 3 ordered" → Submit.
 3. **Wait for the table.** The status list shows who's submitted, live, without anyone's orders.
