@@ -1,5 +1,6 @@
 # Words for the seat page's "Check the board" section. Everything is read from the position through the readers the
-# position editor's helpers already use; no order, no submitted state and no flag is read here.
+# position editor's helpers already use; no order, no submitted state and no flag is read here. A unit is worded the
+# same way on the order screen and the picker (docs/behavior/orders.md, "Order pickers").
 module BoardCheckHelper
   # "3 units and 3 supply centers."
   def board_counts(units, centers) = "#{pluralize(units, 'unit')} and #{pluralize(centers, 'supply center')}."
