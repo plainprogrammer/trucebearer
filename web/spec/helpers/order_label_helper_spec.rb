@@ -49,6 +49,27 @@ RSpec.describe OrderLabelHelper, type: :helper do
       expect(words(move(:england, :lon, :yor), army, convoyed: true)).to eq("Move to Yorkshire (YOR)")
       expect(words(move(:england, :lon, :nwy), nil, convoyed: true)).to eq("Move to Norway (NWY)")
     end
+
+    it "says by convoy for a sea move's result, except a void one" do
+      army = position.units.first
+
+      %w[succeeded bounced no_route].each do |result|
+        expect(words(move(:england, :lon, :nwy), army, result: result)).to eq("Move to Norway (NWY) by convoy"), result
+      end
+      %w[void mystery].each do |result|
+        expect(words(move(:england, :lon, :nwy), army, result: result)).to eq("Move to Norway (NWY), needs a convoy"), result
+      end
+    end
+
+    it "adds nothing to a walk, a fleet or an absent unit" do
+      army = position.units.first
+      fleet = rules_position(units: [ [ :england, :fleet, :nth ] ]).units.first
+
+      expect(words(move(:england, :lon, :yor), army, result: "succeeded")).to eq("Move to Yorkshire (YOR)")
+      expect(words(move(:england, :nth, :nwy), fleet, result: "succeeded")).to eq("Move to Norway (NWY)")
+      expect(words(move(:england, :lon, :nwy), nil, result: "succeeded")).to eq("Move to Norway (NWY)")
+      expect(words(rules_order(:move_via_convoy, :england, :lon, to: "yor"), army, result: "no_route")).to eq("Move to Yorkshire (YOR) by convoy")
+    end
   end
 
   describe "retreats and the words of a phase's kind" do

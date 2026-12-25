@@ -20,12 +20,13 @@ module OrderLabelHelper
   # An order in words with full names. It is given the unit as well, because a move's hash has no unit type. The unit may be nil (a
   # result row for an order whose unit is not on the board): the move then has no convoy remark. convoyed: the seat's own saved
   # orders carry this move by sea (OwnConvoys); only the seat's order list says so.
+  # result: a result row's outcome symbol as text, nil elsewhere (docs/behavior/results-and-history.md, "Results").
   # supported_coast: the coast of the fleet a support names (supported_coast below, or the results reader), or nil.
-  def order_words(order, unit, convoyed: false, supported_coast: nil)
+  def order_words(order, unit, convoyed: false, result: nil, supported_coast: nil)
     h = order.to_h
     case h["type"]
     when "hold" then "Hold"
-    when "move" then move_words(h, unit, convoyed)
+    when "move" then move_words(h, unit, convoyed, result)
     when "move_via_convoy" then safe_join([ "Move to ", province_label(h["to"]), " by convoy" ])
     when "support_hold" then safe_join([ "Support hold in ", place_words(h["target"], supported_coast) ])
     when "support_move" then safe_join([ "Support ", supported_words(h["from"], supported_coast), " to ", province_label(h["to"]) ])
@@ -96,11 +97,19 @@ module OrderLabelHelper
     safe_join(parts)
   end
 
-  def move_words(h, unit, convoyed)
+  def move_words(h, unit, convoyed, result)
     destination = h["destination"]
     parts = [ "Move to ", province_label(destination["province"]) ]
     parts << ", #{COASTS.fetch(destination["coast"])}" if destination["coast"]
-    parts << (convoyed ? ", convoy ordered" : ", needs a convoy") if unit&.type == :army && !RulesEngine.army_adjacent?(h["at"], destination["province"])
+    parts << convoy_words(convoyed, result) if unit&.type == :army && !RulesEngine.army_adjacent?(h["at"], destination["province"])
     safe_join(parts)
+  end
+
+  # What follows a move only a convoy can make. A result row says how the army was to go, whatever became of it; a void
+  # order went no way at all, so it keeps the words of an order not yet carried.
+  def convoy_words(convoyed, result)
+    return " by convoy" if %w[succeeded bounced no_route].include?(result)
+
+    convoyed ? ", convoy ordered" : ", needs a convoy"
   end
 end
