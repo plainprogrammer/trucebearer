@@ -79,7 +79,8 @@ jobs:
   # Checks web/Gemfile.lock against the Ruby advisory database, as bin/ci does
   # locally (web/config/ci.rb). --update fetches the database first, so a run
   # always checks against today's advisories; ignored ones are listed, with a
-  # reason, in web/config/bundler-audit.yml.
+  # reason, in web/config/bundler-audit.yml. web-audit.yml runs the same audit
+  # weekly, so a change to how this one audits belongs there too.
   audit:
     name: Web gem audit
     runs-on: ubuntu-latest
