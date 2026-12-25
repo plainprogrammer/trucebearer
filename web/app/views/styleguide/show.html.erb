@@ -342,12 +342,14 @@
   <% sample_moscow = sample_adjustment.units.find { |u| u.location.province == :mos } %>
   <% sample_build = RulesEngine.load_order("format" => 1, "type" => "build", "power" => "russia", "at" => "stp", "unit_type" => "fleet", "coast" => "sc") %>
   <% sample_disband = RulesEngine.load_order("format" => 1, "type" => "disband", "power" => "russia", "at" => "mos") %>
+  <% sample_sea_move = RulesEngine.load_order("format" => 1, "type" => "move", "power" => "england", "at" => "lvp", "destination" => { "province" => "nwy", "coast" => nil }) %>
 
   <section data-component="unit-row" class="stack" aria-labelledby="sg-unit-row">
     <h2 id="sg-unit-row">Unit row</h2>
     <p>One of a player's units: the icon, its place in full with the abbreviation, and its order. A unit with no order says "holds"; in a retreat phase it "disbands", and in an adjustment phase a build row names the home center and a disband row says "Disband".</p>
     <ul class="list">
       <%= render "seat_orders/unit_row", unit: sample_unit, order: sample_order, game: sample_game, phase: sample_phase %>
+      <%= render "seat_orders/unit_row", unit: sample_position.units.find { |u| u.location.province == :lvp }, order: sample_sea_move, game: sample_game, phase: sample_phase, convoyed: true %>
       <%= render "seat_orders/unit_row", unit: sample_position.units.find { |u| u.location.province == :ber }, order: nil, game: sample_game, phase: sample_phase %>
       <%= render "seat_orders/unit_row", unit: sample_retreat_unit, order: nil, game: sample_game, phase: sample_phase, none: no_order_words(:retreat) %>
       <%= render "seat_orders/build_row", province: "stp", order: sample_build, game: sample_game, phase: sample_phase %>
@@ -436,7 +438,7 @@
     <%= render "results/group", group: player_group, reading: false %>
     <%= render "results/group", group: reading_group, reading: true, note: Absence::Note.new("france", :host, nil, nil) %>
     <p>After a retreat or an adjustment phase a row says what the order did: a retreat that bounced was disbanded, a build adds a unit, and a disband nobody ordered is noted.</p>
-    <%= render "results/group", group: outcomes_group, reading: false %>
+    <%= render "results/group", group: outcomes_group, reading: false, stranded: [ "ukr" ] %>
   </section>
 
   <section data-component="changed-marker" class="stack" aria-labelledby="sg-changed-marker">

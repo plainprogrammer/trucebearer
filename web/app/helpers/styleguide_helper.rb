@@ -132,15 +132,16 @@ module StyleguideHelper
     order = ->(type, power, at, **rest) { { "format" => 1, "type" => type, "power" => power, "at" => at }.merge(rest.transform_keys(&:to_s)) }
     move = ->(power, at, to) { order.call("move", power, at, destination: { "province" => to, "coast" => nil }) }
     unit = ->(type) { PhaseResults::UnitRef.new(type: type) }
-    row = lambda do |order_hash, type, result, submitted: true, dislodged: false|
+    row = lambda do |order_hash, type, result, submitted: true, dislodged: false, voided: false|
       PhaseResults::Row.new(order: order_hash, power: order_hash["power"], province: order_hash["at"], unit: type && unit.call(type),
-                            result: result, submitted: submitted, dislodged: dislodged)
+                            result: result, submitted: submitted, dislodged: dislodged, voided: voided)
     end
     player = PhaseResults::Group.new(power: "england", rows: [
       row.call(move.call("england", "lon", "nth"), :fleet, "succeeded"),
       row.call(move.call("england", "lvp", "yor"), :army, "bounced"),
       row.call(order.call("support_hold", "england", "edi", target: "lvp"), :fleet, "given"),
-      row.call(order.call("hold", "england", "wal"), :army, "held", submitted: false)
+      row.call(order.call("hold", "england", "wal"), :army, "held", submitted: false),
+      row.call(order.call("hold", "england", "yor"), :army, "held", submitted: false, voided: true)
     ])
     reading = PhaseResults::Group.new(power: "france", rows: [
       row.call(order.call("hold", "france", "par"), :army, "held", dislodged: true),
@@ -148,13 +149,18 @@ module StyleguideHelper
       row.call(order.call("support_move", "france", "mar", from: "par", to: "bur"), :army, "cut"),
       row.call(order.call("move_via_convoy", "france", "gas", to: "nwy"), :army, "no_route"),
       row.call(order.call("convoy", "france", "mao", from: "bre", to: "spa"), :fleet, "unmatched"),
-      row.call(move.call("france", "lon", "eng"), nil, "void")
+      row.call(move.call("france", "lon", "eng"), nil, "void"),
+      row.call(order.call("hold", "france", "bur"), :army, "held", submitted: false, dislodged: true),
+      row.call(order.call("hold", "france", "pic"), :army, "held", submitted: false, dislodged: true, voided: true)
     ])
-    # A retreat that bounced, a build, and a disband nobody ordered: the words of retreat and adjustment results.
+    # A retreat that bounced, a build, and disbands nobody ordered (one of a unit with nowhere to go, one whose order was
+    # void): the words of retreat and adjustment results. The view names the province with nowhere to go.
     outcomes = PhaseResults::Group.new(power: "russia", rows: [
       row.call(order.call("retreat", "russia", "war", destination: { "province" => "gal", "coast" => nil }), :army, "bounced"),
       row.call(order.call("build", "russia", "stp", unit_type: "fleet", coast: "sc"), nil, "succeeded"),
-      row.call(order.call("disband", "russia", "sev"), :fleet, "disbanded", submitted: false)
+      row.call(order.call("disband", "russia", "sev"), :fleet, "disbanded", submitted: false),
+      row.call(order.call("disband", "russia", "ukr"), :army, "disbanded", submitted: false),
+      row.call(order.call("disband", "russia", "lvn"), :army, "disbanded", submitted: false, voided: true)
     ])
     [ player, reading, outcomes ]
   end
