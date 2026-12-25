@@ -9,6 +9,14 @@ module OrderLabelHelper
     safe_join([ RulesEngine.province_name(id), " (", tag.span(id.upcase, class: "mono"), ")" ])
   end
 
+  # "Spain (SPA), south coast", and for no coast the province alone. The one wording of a place a unit stands on, so every line
+  # that names a fleet's coast reads as "Check the board" does (docs/behavior/orders.md, "Order pickers").
+  def place_words(id, coast = nil)
+    return province_label(id) unless coast
+
+    safe_join([ province_label(id), ", ", COASTS.fetch(coast.to_s) ])
+  end
+
   # An order in words with full names. It is given the unit as well, because a move's hash has no unit type. The unit may be nil (a
   # result row for an order whose unit is not on the board): the move then has no convoy remark. convoyed: the seat's own saved
   # orders carry this move by sea (OwnConvoys); only the seat's order list says so.

@@ -91,4 +91,23 @@ RSpec.describe OrderLabelHelper, type: :helper do
       expect(helper.disband_default_words).not_to match(/DATC|\d/)
     end
   end
+
+  describe "place_words" do
+    def text(html) = Nokogiri::HTML5.fragment(html).text
+
+    it "words a place with its coast" do
+      { %w[bul ec] => "Bulgaria (BUL), east coast", %w[bul sc] => "Bulgaria (BUL), south coast",
+        %w[spa nc] => "Spain (SPA), north coast", %w[spa sc] => "Spain (SPA), south coast",
+        %w[stp nc] => "St Petersburg (STP), north coast", %w[stp sc] => "St Petersburg (STP), south coast" }.each do |(province, coast), words|
+        html = helper.place_words(province, coast)
+
+        expect(text(html)).to eq(words)
+        expect(html).to be_html_safe
+      end
+    end
+
+    it "words a place with no coast as province_label does" do
+      expect(helper.place_words("spa")).to eq(helper.province_label("spa"))
+    end
+  end
 end

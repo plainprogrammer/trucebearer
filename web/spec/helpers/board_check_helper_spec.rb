@@ -22,6 +22,14 @@ RSpec.describe BoardCheckHelper, type: :helper do
     end
   end
 
+  it "words a unit's place with the shared place words, so the coast is written once" do
+    allow(helper).to receive(:place_words).and_call_original
+
+    words("spa", :fleet, :sc)
+
+    expect(helper).to have_received(:place_words).with(:spa, :sc)
+  end
+
   it "counts each noun on its own" do
     expect(helper.board_counts(1, 1)).to eq("1 unit and 1 supply center.")
     expect(helper.board_counts(0, 3)).to eq("0 units and 3 supply centers.")
