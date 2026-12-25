@@ -9,7 +9,7 @@
 
 # Keep RUBY_VERSION in step with the root .ruby-version. The build context is this folder, which has no copy of it.
 # The ruby line in Gemfile names the same version; move the two together.
-ARG RUBY_VERSION=4.0.10
+ARG RUBY_VERSION=4.1.0
 FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
 
 # Rails app lives here

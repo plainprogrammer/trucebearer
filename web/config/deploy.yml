@@ -134,7 +134,7 @@ builder:
   # # the About page reads: the version without the "web-v", and the full commit the tag points at. Uncomment "args:" and
   # # those two lines only; RUBY_VERSION below is a different example and the Dockerfile has its own default.
   # args:
-  #   RUBY_VERSION: ruby-4.0.10
+  #   RUBY_VERSION: "4.1.0"
   #   TRUCEBEARER_VERSION: "0.3.1"
   #   TRUCEBEARER_COMMIT: "0123456789abcdef0123456789abcdef01234567"
   # secrets:
