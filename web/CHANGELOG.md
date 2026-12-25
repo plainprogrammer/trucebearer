@@ -11,6 +11,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Changed
 
+- Four notes that read as a player's mistake now say what happened (#333). A unit removed with nowhere to retreat reads "Removed (nowhere to retreat)". A unit left without an order reads "No order, so it held", and one whose order was void "Not a legal order, so it held". A move your own fleets carry reads "convoy ordered" in your order list. The disband note is in plain words. No order or result changes.
+
 ### Fixed
 
 ## 0.3.3 (2026-12-24)
