@@ -5,7 +5,7 @@ require_relative "rules_helpers"
 module ResultsFixtures
   include RulesHelpers
 
-  # outcomes: [[order_hash, result, submitted, dislodged], ...]; dislodged: [[power, type, province], ...] for the position after the phase.
+  # outcomes: [[order_hash, result, submitted, dislodged], ...]; dislodged: [[power, type, province, coast or none], ...] for the position after the phase.
   # It obeys the gem's "Impossible objects" rules: a result that suits its order class, no dislodged void order, submitted outcomes before
   # implied holds, implied holds sorted by province. Returns the phase, revealed, with the next phase opened. The outcomes are written by hand
   # for some powers only, so each power gets a seat that submits before the reveal (seated: true, the default) and none is absent in the
@@ -17,8 +17,8 @@ module ResultsFixtures
     submit_every_seat!(game, phase) if seated
     after = phase.position.to_h.merge(
       "phase" => "retreat",
-      "dislodged_units" => dislodged.map do |power, type, province|
-        { "unit" => unit_hash(power, type, province), "attacker_from" => "bul", "by_convoy" => false }
+      "dislodged_units" => dislodged.map do |power, type, province, coast|
+        { "unit" => unit_hash(power, type, province, coast), "attacker_from" => "bul", "by_convoy" => false }
       end
     )
     hash = { "format" => 1, "paradox" => paradox, "position" => after,

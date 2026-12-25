@@ -7,8 +7,7 @@ module BoardCheckHelper
 
   # "Fleet in Spain (SPA), south coast", and for a retreat phase's dislodged unit ", dislodged".
   def board_unit_words(unit, dislodged: false)
-    parts = [ "#{unit.type.to_s.capitalize} in ", province_label(unit.location.province) ]
-    parts << ", #{OrderLabelHelper::COASTS.fetch(unit.location.coast.to_s)}" if unit.location.coast
+    parts = [ "#{unit.type.to_s.capitalize} in ", place_words(unit.location.province, unit.location.coast) ]
     parts << ", dislodged" if dislodged
     safe_join(parts)
   end

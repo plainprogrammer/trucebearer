@@ -6,8 +6,13 @@ class OrderChoices
   DRAFT_KEYS = %w[kind target to].freeze
   COAST_WORDS = { "nc" => "North coast", "sc" => "South coast", "ec" => "East coast" }.freeze
 
-  Trail = Data.define(:words, :province)
-  Choice = Data.define(:words, :province, :note, :draft, :save)
+  # coast: the coast id of the fleet standing on the province, for the view to word beside it; nil for any other province.
+  Trail = Data.define(:words, :province, :coast) do
+    def initialize(coast: nil, **rest) = super
+  end
+  Choice = Data.define(:words, :province, :note, :draft, :save, :coast) do
+    def initialize(coast: nil, **rest) = super
+  end
   Step = Data.define(:title, :trail, :choices, :back)
 
   # What a walk to a destination shares between a move and a retreat: the draft's kind (and the back link), the order types whose
@@ -182,11 +187,16 @@ class OrderChoices
   def unit_choices(kind, provinces)
     provinces.map do |province|
       unit = unit_at(province)
-      Choice.new("#{unit.type.to_s.capitalize} in", province, power_name(unit.power), { "kind" => kind, "target" => province }, nil)
+      Choice.new("#{unit.type.to_s.capitalize} in", province, power_name(unit.power), { "kind" => kind, "target" => province }, nil, coast_of(unit))
     end
   end
 
-  def unit_trail(province) = Trail.new("#{unit_at(province).type.to_s.capitalize} in", province)
+  def unit_trail(province)
+    unit = unit_at(province)
+    Trail.new("#{unit.type.to_s.capitalize} in", province, coast_of(unit))
+  end
+
+  def coast_of(unit) = unit.location.coast&.to_s
 
   def power_name(id) = RulesEngine.powers.find { |power| power.id.to_s == id.to_s }.name
 end

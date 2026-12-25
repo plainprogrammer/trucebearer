@@ -38,6 +38,10 @@ module OutcomeHelper
     row.unit ? "#{row.unit.type.to_s.capitalize} in " : "Order for "
   end
 
+  # The province a row's heading ends with: with the coast its unit stood on. A build's heading names the province built in, so
+  # it has none, even when a unit of the power stands there.
+  def result_place(row) = place_words(row.province, (row.unit&.coast unless row.order["type"] == "build"))
+
   # The tags a row shows, in order: Dislodged first, then its result, except that "Held" beside "Dislodged" reads as a contradiction.
   def outcome_tags(row)
     return [ row.result ] unless row.dislodged
