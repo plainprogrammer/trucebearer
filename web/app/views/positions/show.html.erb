@@ -23,7 +23,7 @@
           <li>
             <%= link_to game_position_unit_path(@game.public_id, @phase.number, province), class: "list__row" do %>
               <%= unit_icon(id, unit.type, size: 32, decorative: true) %>
-              <span><%= unit.type.to_s.capitalize %> in <%= province_label(province) %><%= ", #{OrderLabelHelper::COASTS.fetch(unit.location.coast.to_s)}" if unit.location.coast %></span>
+              <span><%= board_unit_words(unit) %></span>
             <% end %>
           </li>
         <% end %>
