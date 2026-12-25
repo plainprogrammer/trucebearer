@@ -13,6 +13,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Fixed
 
+- Three gems move past published advisories, and one unused gem goes. Crass moves from 1.0.8 to 1.0.10 (`crass`): 1.0.8 has two ways to slip CSS past the HTML sanitizer, which uses it. Rubyzip moves from 3.7.0 to 3.9.0 (`rubyzip`): 3.7.0 can be made to use far more memory than a zip file's size suggests, and skips the integrity check on AES-encrypted entries; only the test browser driver loads it. Webauthn moves from 3.5.1 to 3.5.2 (`webauthn`): 3.5.1 matches an allowed origin given as a single string by substring, though the app passes a list and was not affected. `image_processing` is removed (with `ruby-vips`, `mini_magick` and `ffi`, which only it needed): 1.14.0 has two critical advisories for code and command execution, and the app makes no Active Storage variants, so nothing called it. No visible change.
+
 ## 0.3.5 (2026-12-25)
 
 ### Changed
