@@ -11,6 +11,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Changed
 
+- A fleet in Spain, Bulgaria or St Petersburg is now named with its coast wherever it is named (#340): the fleets you can support and the picker's trail, support orders, result rows, the host's dislodged banner, and the line for a fleet with nowhere to retreat. The words are the ones "Check the board" uses. Armies and other units read as before.
+
 ### Fixed
 
 ## 0.3.4 (2026-12-24)

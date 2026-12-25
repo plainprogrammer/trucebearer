@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.0.0
+**Version:** 1.1.0
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
 **Branch:** `web/340-coast-everywhere`
@@ -60,8 +60,8 @@ Below, "the board words" for a fleet are "Fleet in <Province> (<ABBR>), <north|s
 
 **Acceptance criteria:**
 
-- [ ] **AC-2.1** Given a saved support of a move by a fleet on a split-coast province When the order list draws it Then it reads "Support Fleet in Spain (SPA), south coast, to <destination>". *(Wording pending, Open Question 1.)*
-- [ ] **AC-2.2** Given a saved support of a hold by such a fleet When the order list draws it Then it reads "Support hold in Spain (SPA), south coast". *(Wording pending, Open Question 1.)*
+- [ ] **AC-2.1** Given a saved support of a move by a fleet on a split-coast province When the order list draws it Then it reads "Support Spain (SPA), south coast, to <destination>".
+- [ ] **AC-2.2** Given a saved support of a hold by such a fleet When the order list draws it Then it reads "Support hold in Spain (SPA), south coast".
 - [ ] **AC-2.3** Given a support of an army, of a unit on any other province, or of a province with no unit in the position, or a convoy order of any kind When its words are drawn Then they read as they do today.
 - [ ] **AC-2.4** Given the same orders after the reveal When the results rows draw them Then they read the same words, taking the coast from the position the results were adjudicated from, including for results a reopening replaced.
 
@@ -76,7 +76,7 @@ Below, "the board words" for a fleet are "Fleet in <Province> (<ABBR>), <north|s
 - [ ] **AC-3.1** Given a result row for an order of a fleet on a split-coast province When it is drawn Then its unit line reads the board words for the coast the fleet stood on when the order was given, not a destination coast.
 - [ ] **AC-3.2** Given a retreat phase's results When a dislodged coast fleet's row is drawn Then it names the dislodged fleet's coast, not that of the unit now in the province.
 - [ ] **AC-3.3** Given a row for an army, a fleet elsewhere, a build, or an order whose unit is not the power's ("Order for ...") When it is drawn Then its unit line is unchanged.
-- [ ] **AC-3.4** Given the latest revealed phase dislodged a coast fleet When the host's banner is drawn Then, with the coast taken from the dislodged unit in that phase's resulting position, it reads "Warning: <Power>'s fleet in Spain (SPA), south coast, was dislodged. It retreats or disbands in the next phase." *(Wording pending, Open Question 2.)*
+- [ ] **AC-3.4** Given the latest revealed phase dislodged a coast fleet When the host's banner is drawn Then, with the coast taken from the dislodged unit in that phase's resulting position, it reads "Warning: <Power>'s fleet in Spain (SPA), south coast, was dislodged. It retreats or disbands in the next phase."
 
 ### Story 4: A dislodged fleet with nowhere to retreat
 
@@ -86,7 +86,7 @@ Below, "the board words" for a fleet are "Fleet in <Province> (<ABBR>), <north|s
 
 **Acceptance criteria:**
 
-- [ ] **AC-4.1** Given a dislodged fleet on a split-coast province with no legal retreat When the seat page, the order screen or a stepped-in order screen says so Then the line reads "Your fleet in Spain (SPA), south coast, has nowhere to retreat, so it will be disbanded." *(Wording pending, Open Question 2.)*
+- [ ] **AC-4.1** Given a dislodged fleet on a split-coast province with no legal retreat When the seat page, the order screen or a stepped-in order screen says so Then the line reads "Your fleet in Spain (SPA), south coast, has nowhere to retreat, so it will be disbanded."
 - [ ] **AC-4.2** Given a dislodged army, or a fleet on another province, with no legal retreat When the line is drawn Then it reads as it does today ("Your army in VIE has nowhere to retreat, so it will be disbanded.").
 
 ### Story 5: On a phone, without leaking
@@ -94,7 +94,7 @@ Below, "the board words" for a fleet are "Fleet in <Province> (<ABBR>), <north|s
 **Acceptance criteria:**
 
 - [ ] **AC-5.1** Given a 360 pixel wide screen When each line below is drawn Then it fits: no box's content passes its width, none passes the viewport, overflow stays visible with no ellipsis, and the page does not scroll sideways. Wrapping onto further lines is fine. Each line's own box is measured, because a list hides its overflow.
-  - Order list row: "Fleet in Baltic Sea (BAL)" / "Support Fleet in St Petersburg (STP), south coast, to Gulf of Bothnia (BOT)".
+  - Order list row: "Fleet in Baltic Sea (BAL)" / "Support St Petersburg (STP), south coast, to Gulf of Bothnia (BOT)".
   - Order list row and picker unit line: "Fleet in St Petersburg (STP), south coast".
   - Picker choice: "Fleet in St Petersburg (STP), south coast" with its power's name. Picker trail: "Support → Fleet in St Petersburg (STP), south coast".
   - Results row in the host's reading view (larger type) with that unit line, "Dislodged", "Support cut" (a held tag is dropped beside "Dislodged", so it would measure a shorter row) and "Changed".
@@ -141,7 +141,7 @@ Below, "the board words" for a fleet are "Fleet in <Province> (<ABBR>), <north|s
 |---|---|---|
 | Picker choice, "Support which unit?" | "Fleet in Spain (SPA)" + power | "Fleet in Spain (SPA), south coast" + power |
 | Picker trail | "Support → Fleet in Spain (SPA)" | "Support → Fleet in Spain (SPA), south coast" |
-| Order words, support of a move | "Support Spain (SPA) to Gulf of Lyon (GOL)" | "Support Fleet in Spain (SPA), south coast, to Gulf of Lyon (GOL)" |
+| Order words, support of a move | "Support Spain (SPA) to Gulf of Lyon (GOL)" | "Support Spain (SPA), south coast, to Gulf of Lyon (GOL)" |
 | Order words, support of a hold | "Support hold in Spain (SPA)" | "Support hold in Spain (SPA), south coast" |
 | Result row, unit line | "Fleet in Spain (SPA)" | "Fleet in Spain (SPA), south coast" |
 | Host's dislodged banner | "France's fleet in SPA was dislodged. ..." | "France's fleet in Spain (SPA), south coast, was dislodged. ..." |
@@ -173,11 +173,7 @@ The words reach these pages: the seat page (results and the nowhere-to-retreat l
 
 ## Open Questions
 
-The spec is approved with these three points pending the maintainer's answer; it is written to the recommendations until then. No code that depends on a point is written before its answer. The coordinator's recommendation on point 1 differs: coast only, without "Fleet in".
-
-- Pending (maintainer), point 1: Support words name no unit type today. Recommended: add "Fleet in" only for a supported coast fleet ("Support Fleet in Spain (SPA), south coast, to ..."), and keep "Support hold in Spain (SPA), south coast" for a hold. Alternative: no "Fleet in" ("Support Spain (SPA), south coast, to ..."). Asked of the coordinator.
-- Pending (maintainer), point 2: The banner and the nowhere-to-retreat line use the short "in SPA" form. Recommended: the board words for a coast fleet only, as in AC-3.4 and AC-4.1. Alternative: keep the short form and add the coast ("Your fleet in SPA, south coast, has ..."). Asked of the coordinator.
-- Pending (maintainer), point 3: The Issue lists the host's reveal page, which names no unit. Recommended: change nothing there; the host's revealed results and banners carry the coast. Asked of the coordinator.
+None. The maintainer settled the three wording points: a support names the coast and no unit type; the dislodged banner and the nowhere-to-retreat line use the board words for a coast fleet; the reveal page and the refusal sentences stay as they are.
 
 ## Out of Scope (Future Considerations)
 
@@ -188,3 +184,4 @@ The spec is approved with these three points pending the maintainer's answer; it
 | Version | Date | Change |
 |---------|------|--------|
 | 1.0.0 | 2026-12-24 | Initial approved spec, with three wording points pending |
+| 1.1.0 | 2026-12-24 | Maintainer's answers: support words name the coast without "Fleet in"; the other two points as drafted |
