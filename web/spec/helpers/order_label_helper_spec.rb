@@ -141,6 +141,18 @@ RSpec.describe OrderLabelHelper, type: :helper do
       end
     end
 
+    { "nc" => "north coast", "sc" => "south coast" }.each do |coast, word|
+      it "words a support of a move by a fleet on Spain's #{word}" do
+        words = text(helper.order_words(move_of("spa"), nil, supported_coast: coast))
+
+        expect(words).to eq("Support Spain (SPA), #{word}, to Gulf of Lyon (GOL)")
+      end
+    end
+
+    it "words a support of a move with no coast as before" do
+      expect(text(helper.order_words(move_of("bul"), nil))).to eq("Support Bulgaria (BUL) to Gulf of Lyon (GOL)")
+    end
+
     it "words a support hold with no coast as before" do
       expect(text(helper.order_words(hold_of("bul"), nil))).to eq("Support hold in Bulgaria (BUL)")
     end

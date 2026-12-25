@@ -28,7 +28,7 @@ module OrderLabelHelper
     when "move" then move_words(h, unit, convoyed)
     when "move_via_convoy" then safe_join([ "Move to ", province_label(h["to"]), " by convoy" ])
     when "support_hold" then safe_join([ "Support hold in ", place_words(h["target"], supported_coast) ])
-    when "support_move" then safe_join([ "Support ", province_label(h["from"]), " to ", province_label(h["to"]) ])
+    when "support_move" then safe_join([ "Support ", supported_words(h["from"], supported_coast), " to ", province_label(h["to"]) ])
     when "convoy" then safe_join([ "Convoy ", province_label(h["from"]), " to ", province_label(h["to"]) ])
     when "retreat" then retreat_words(h)
     when "disband" then "Disband"
@@ -73,6 +73,13 @@ module OrderLabelHelper
   end
 
   private
+
+  # The place a support of a move names, with the coast of a fleet on one; the comma closes the coast before "to".
+  def supported_words(id, coast)
+    return province_label(id) unless coast
+
+    safe_join([ place_words(id, coast), "," ])
+  end
 
   # "Build an army", "Build a fleet, south coast".
   def build_words(h)

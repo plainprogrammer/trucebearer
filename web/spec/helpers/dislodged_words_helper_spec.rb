@@ -9,8 +9,10 @@ RSpec.describe DislodgedWordsHelper, type: :helper do
 
   def banner(type, province, coast = nil) = PhaseResults::Banner.new(power: "france", unit_type: type, province: province, coast: coast)
 
-  def stuck(*dislodged, others: %i[vie bud gal tri tyr])
-    position = rules_position(units: others.map { |province| [ :germany, :army, province ] }, phase: "retreat", dislodged: dislodged)
+  # armies and fleets: the provinces held, which is what leaves a dislodged unit nowhere to go.
+  def stuck(*dislodged, armies: %i[vie bud gal tri tyr], fleets: [])
+    units = armies.map { |province| [ :germany, :army, province ] } + fleets.map { |province| [ :germany, :fleet, province ] }
+    position = rules_position(units: units, phase: "retreat", dislodged: dislodged)
     Duties.for(position, "austria")
   end
 
@@ -28,6 +30,28 @@ RSpec.describe DislodgedWordsHelper, type: :helper do
 
   it "gives a power with no dislodged unit the reason Duties has" do
     expect(helper.duty_reasons(stuck)).to eq([ "None of your units was dislodged." ])
+  end
+
+  { "nc" => "north coast", "sc" => "south coast" }.each do |coast, word|
+    it "words a stuck fleet on Spain's #{word} with its coast, the abbreviation staying markup" do
+      duties = stuck([ :austria, :fleet, :spa, :mao, coast ], armies: %i[gas por mar], fleets: %i[gol wes])
+      line = helper.disband_notes(duties).first
+
+      expect(text(line)).to eq("Your fleet in Spain (SPA), #{word}, has nowhere to retreat, so it will be disbanded.")
+      expect(line).to be_html_safe
+      expect(line).to include('<span class="mono">SPA</span>')
+    end
+
+    it "words the banner for a fleet on Spain's #{word}" do
+      expect(text(helper.dislodged_banner_words(banner("fleet", "spa", coast))))
+        .to eq("France's fleet in Spain (SPA), #{word}, was dislodged. It retreats or disbands in the next phase.")
+    end
+  end
+
+  it "keeps a stuck army's line on a split-coast province as it was" do
+    duties = stuck([ :austria, :army, :spa, :mar ], armies: %i[mar gas por])
+
+    expect(text(helper.disband_notes(duties).first)).to eq("Your army in SPA has nowhere to retreat, so it will be disbanded.")
   end
 
   it "words the banner for an army" do

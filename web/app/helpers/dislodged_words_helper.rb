@@ -1,8 +1,13 @@
 # The sentences about a dislodged unit: the line for one with nowhere to retreat, and the host's banner over a result. A unit is
 # worded once for both, and the sentences are built safe because a province's abbreviation can be markup.
 module DislodgedWordsHelper
-  # "army in VIE": the unit as these sentences name it.
-  def unit_in_sentence(type, province, coast) = "#{type} in #{province.to_s.upcase}"
+  # "army in VIE", as these sentences have always named a unit; a fleet on a coast is "fleet in Spain (SPA), south coast,",
+  # its place worded as "Check the board" words it.
+  def unit_in_sentence(type, province, coast)
+    return "#{type} in #{province.to_s.upcase}" unless coast
+
+    safe_join([ "#{type} in ", place_words(province, coast), "," ])
+  end
 
   # banner: a PhaseResults::Banner.
   def dislodged_banner_words(banner)

@@ -120,6 +120,15 @@ RSpec.describe "A fleet's coast on the order screens", type: :request do
     end
   end
 
+  { "nc" => "north coast", "sc" => "south coast" }.each do |coast, word|
+    it "words the order list's support of a move by another power's fleet on the #{word}" do
+      place([ [ :france, :fleet, :wes ], [ :italy, :fleet, :spa, coast ] ])
+      save_support("france", "wes", :support_move, from: "spa", to: "mao")
+
+      expect(order_lines).to eq([ "Support Spain (SPA), #{word}, to Mid-Atlantic Ocean (MAO)" ])
+    end
+  end
+
   it "words a stepped-in screen's support hold with the coast" do
     place([ [ :russia, :army, :mos ], [ :france, :fleet, :stp, :nc ] ])
     base = "/games/#{id}/host/seats/russia/phases/1/orders"
@@ -127,5 +136,36 @@ RSpec.describe "A fleet's coast on the order screens", type: :request do
     save_support("russia", "mos", :support_hold, target: "stp")
 
     expect(order_lines(base: base)).to eq([ "Support hold in St Petersburg (STP), north coast" ])
+  end
+
+  def page_lines(path) = get_page(path).css("main p").map { |line| line.text.squish }
+
+  # A dislodged fleet on Spain's south coast has nowhere to go when both its ways out are held and the third is where it was attacked from.
+  def strand_france(extra_dislodged: [])
+    place([ [ :england, :army, :spa ], [ :germany, :army, :por ], [ :germany, :army, :mar ], [ :germany, :fleet, :gol ], [ :germany, :fleet, :wes ] ],
+          phase: "retreat", dislodged: [ [ :france, :fleet, :spa, :mao, :sc ], *extra_dislodged ])
+  end
+
+  let(:stuck_line) { "Your fleet in Spain (SPA), south coast, has nowhere to retreat, so it will be disbanded." }
+
+  it "names a stuck fleet's coast on the seat page and the order screen" do
+    strand_france
+
+    expect(page_lines("/games/#{id}")).to include(stuck_line)
+    expect(page_lines("/games/#{id}/phases/1/orders")).to include(stuck_line)
+  end
+
+  it "names a stuck fleet's coast under the list of a seat that also has a retreat to give" do
+    strand_france(extra_dislodged: [ [ :france, :army, :bur, :mun ] ])
+
+    expect(page_lines("/games/#{id}/phases/1/orders")).to include(stuck_line)
+  end
+
+  it "names a stuck fleet's coast on a stepped-in screen" do
+    place([ [ :germany, :army, :fin ], [ :germany, :army, :lvn ] ], phase: "retreat", dislodged: [ [ :russia, :fleet, :stp, :bot, :sc ] ])
+    base = "/games/#{id}/host/seats/russia/phases/1/orders"
+    phone.post "/games/#{id}/host/seats/russia/phases/1/step-in", params: { unheld: "1" }
+
+    expect(page_lines(base).join(" ")).to include("Your fleet in St Petersburg (STP), south coast,")
   end
 end
