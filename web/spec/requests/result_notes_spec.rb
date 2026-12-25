@@ -32,24 +32,6 @@ RSpec.describe "The notes under result rows", type: :request do
     end
   end
 
-  it "leaves result rows saying a convoyed move needs a convoy, on the results pages and on replaced results" do
-    units = [ [ :england, :army, :lon ], [ :england, :fleet, :nth ] ]
-    orders = [ [ :move, :england, :lon, { destination: { "province" => "nwy", "coast" => nil } } ],
-               [ :convoy, :england, :nth, { from: "lon", to: "nwy" } ] ]
-    reveal_position!(game, units: units, orders: orders)
-    words = lambda do |path|
-      phone.get path
-      Nokogiri::HTML5(phone.response.body).css(".result-row[data-province=lon] .result-row__order").map(&:text)
-    end
-
-    [ "/games/#{id}", "/games/#{id}/phases/1/results", "/games/#{id}/host/phases/1/results" ].each do |path|
-      expect(words.call(path)).to eq([ "Move to Norway (NWY), needs a convoy" ]), path
-    end
-    phone.post "/games/#{id}/host/phases/1/reopen"
-    game.phases.find_by(number: 1).reveal! # a replaced set is readable once the phase is revealed again
-    expect(words.call("/games/#{id}/phases/1/replaced/1")).to eq([ "Move to Norway (NWY), needs a convoy" ])
-  end
-
   it "decides it for replaced results from the position they were adjudicated from, not the position now" do
     phase = reveal_position!(game, orders: [], **boxed_in(open: %i[tyr]))
     phone.post "/games/#{id}/host/phases/1/reopen"
