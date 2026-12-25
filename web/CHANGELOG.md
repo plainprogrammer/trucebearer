@@ -11,6 +11,7 @@ Until the first release the list below is everything the app does, written as th
 
 ### Changed
 
+- The order screen names a fleet's coast (#334). A fleet in Spain, Bulgaria or St Petersburg reads "Fleet in St Petersburg (STP), south coast" on its row and above each picker step, as "Check the board" already words it. Armies and other units read as before.
 - Four notes that read as a player's mistake now say what happened (#333). A unit removed with nowhere to retreat reads "Removed (nowhere to retreat)". A unit left without an order reads "No order, so it held", and one whose order was void "Not a legal order, so it held" (or, in a retreat phase, "Removed (not a legal order)"). A move your own fleets carry reads "convoy ordered" in your order list. The disband note is in plain words. No order or result changes.
 
 ### Fixed
