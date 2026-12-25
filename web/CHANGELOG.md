@@ -11,6 +11,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Changed
 
+- Results no longer read "needs a convoy" for a move that had one (#336). An army's move across the sea reads "Move to Norway (NWY) by convoy" on a result row, whether it succeeded, bounced or found no route, and whoever's fleets were to carry it. Your order list reads as before, and no order or result changes.
+
 ### Fixed
 
 ## 0.3.4 (2026-12-24)
