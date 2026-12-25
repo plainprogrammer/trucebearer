@@ -684,10 +684,13 @@
     display: block;
   }
 
-  /* Submit and the way back share one row in every width, Submit the wider so it stays the main action */
+  /* Submit and the way back share a row, Submit the wider so it stays the main action. Text too large for that stacks them */
   .submit-bar__actions {
+    --_min-width: min-content; /* both buttons read it: neither is squeezed below its longest word */
+
     display: flex;
     flex: 1 1 100%;
+    flex-wrap: wrap;
     gap: var(--space-3);
   }
 

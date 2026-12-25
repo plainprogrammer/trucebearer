@@ -32,8 +32,7 @@
 
 <% content_for :actions do %>
   <% if @duties.idle? %>
-    <%= link_to(@stepped_in_page ? "Your own seat" : "Back to your seat", @stepped_in_page ? own_seat_target(@game) : game_path(@game.public_id),
-                class: "button button--secondary") %>
+    <%= render "seat_orders/seat_link", game: @game %>
   <% else %>
     <%= render "seat_orders/submit_bar", game: @game, phase: @phase, submitted: @submitted, ordered: @ordered, total: @duties.total,
                                          shortfall: @duties.shortfall(@ordered), state: @refusal ? :not_saved : :saved %>

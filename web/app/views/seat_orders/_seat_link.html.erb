@@ -1,4 +1,4 @@
-<%# The submit bar's way back (docs/behavior/orders.md, "Order pickers"). locals: game. A stepped-in host goes to their own seat. %>
+<%# The order screen's way back to the seat page, with orders to give or none (docs/behavior/orders.md, "Order pickers"). locals: game. A stepped-in host goes to their own seat. %>
 <% if @stepped_in_page %>
   <%= link_to "Your own seat", own_seat_target(game), class: "button button--secondary" %>
 <% else %>

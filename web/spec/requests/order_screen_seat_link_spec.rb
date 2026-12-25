@@ -66,6 +66,16 @@ RSpec.describe "The order screen's link to the seat page", type: :request do
       expect(page.css(".app-actions button").size).to eq(1)
     end
 
+    it "links a stepped-in host to the host's own seat when the power has nothing to order" do
+      game.open_phase.update_columns(position: rules_position(units: [ %i[germany army vie] ], dislodged: [ %i[austria army vie boh] ],
+                                                             season: "spring", phase: "retreat"))
+      step_in(phone)
+      phone.get screen
+
+      expect(links).to eq([ [ "Your own seat", "/games/#{id}" ] ])
+      expect(page.css(".app-actions button, .submit-bar")).to be_empty
+    end
+
     it "links a stepped-in host to the host page when the browser holds no seat" do
       second = sign_in_session(created.account).first
       step_in(second)
