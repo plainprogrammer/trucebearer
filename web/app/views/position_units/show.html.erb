@@ -6,7 +6,7 @@
   <h1><%= power_name(@unit.power) %>'s <%= @unit.type %> in <%= name %></h1>
   <%= render "phases/header", phase: @phase, power: @unit.power %>
   <%= render "positions/refusal" %>
-  <p><%= unit_icon(@unit.power, @unit.type, size: 32, decorative: true) %> <%= @unit.type.to_s.capitalize %> in <%= province_label(@province) %><%= ", #{OrderLabelHelper::COASTS.fetch(@unit.location.coast.to_s)}" if @unit.location.coast %></p>
+  <p><%= unit_icon(@unit.power, @unit.type, size: 32, decorative: true) %> <%= board_unit_words(@unit) %></p>
 
   <%= form_with url: game_position_unit_path(@game.public_id, @phase.number, @province), method: :patch, class: "stack" do %>
     <h2>Move it</h2>

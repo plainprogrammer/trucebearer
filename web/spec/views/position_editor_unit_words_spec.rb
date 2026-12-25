@@ -53,4 +53,19 @@ RSpec.describe "a unit's words in the position editor", type: :view do
       end
     end
   end
+
+  describe "the shared words" do
+    before do
+      stand(:fleet, :spa, :sc)
+      allow(view).to receive(:board_unit_words).and_return("shared words")
+    end
+
+    it "are what the board page names a unit with" do
+      expect(board_line.text.squish).to eq("shared words")
+    end
+
+    it "are what the unit's page names it with" do
+      expect(unit_line.text.squish).to eq("shared words")
+    end
+  end
 end
