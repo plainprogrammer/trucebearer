@@ -13,6 +13,10 @@ Until the first release the list below is everything the app does, written as th
 
 ### Fixed
 
+## 0.3.7 (2026-12-26)
+
+### Fixed
+
 - After a host reopens the phase that ended a game, Back no longer brings up a page that still says the game is over (#359). The seat page, the host page, the history and both results pages now send Turbo's no-cache tag whether or not the game is over, so a phone fetches them again instead of restoring a kept copy.
 - A phone left open on a finished game is now refreshed when the host reopens the phase that ended it (#360). The seat page, the host page, the history and the last phase's results pages listen for the same content-free refresh a reveal sends, and a phone that was asleep is caught up when it wakes. Before, it went on saying the game was over until someone reloaded it.
 
