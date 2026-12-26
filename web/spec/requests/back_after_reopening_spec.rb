@@ -2,8 +2,8 @@ require "rails_helper"
 require_relative "../support/results_fixtures"
 
 # A reopening takes back how a game ended, and Turbo restores a snapshot on Back without asking the server, so no page that
-# says how a game ended may be kept (docs/behavior/secrecy.md, "No-store pages"). The seat and host pages are in
-# seat_status_pages_spec.rb.
+# draws the Game over line, the draw or the final standings may be kept (docs/behavior/secrecy.md, "No-store pages"). The
+# seat and host pages are in seat_status_pages_spec.rb.
 RSpec.describe "Back after a reopening", type: :request do
   include ResultsFixtures
 
@@ -49,7 +49,7 @@ RSpec.describe "Back after a reopening", type: :request do
     end
   end
 
-  # A page drawn while the game is open can be restored after a later reveal and reopening, so the tag does not wait for the end.
+  # A reopening in a game that is going on takes back results too, so the tag does not wait for the end.
   it "keeps no snapshot of the history or either results page of an open game" do
     reveal_position!(game, units: [], orders: [])
     expect(game).not_to be_over
