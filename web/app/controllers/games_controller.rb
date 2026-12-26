@@ -30,8 +30,8 @@ class GamesController < ApplicationController
 
     load_step_in(@game)
     @host = host?(@game)
-    @over = @game.over? # an over game has no duties, no orders and no status to draw
     @phase = @game.current_phase
+    @over = !@phase.open? # an over game has no duties, orders or status; read from the phase the page's stream is named for, not asked again
     unless @over
       @duties = Duties.for(@phase.position, @seat.power)
       @units = @duties.total

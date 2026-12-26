@@ -134,6 +134,47 @@ RSpec.describe "The results stream on pages", type: :request do
     end
   end
 
+  # A page is drawn from several reads and a write can land between them. What it draws and what it names come from one read of the
+  # phase, so the channel never takes a page drawn one way for a current page of the other (docs/behavior/live-updates.md, "The reveal refresh").
+  describe "a write that lands between a page's reads" do
+    let(:centers) { RulesEngine.supply_centers.first(RulesEngine.victory_centers).map(&:to_sym) }
+
+    def win! = reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: centers.to_h { |center| [ center, :germany ] })
+
+    # Makes the write just before the request reads the phase it draws, which is after anything it asked about the game first.
+    def land_before_the_phase_is_read(&write)
+      landed = false
+      allow_any_instance_of(Game).to receive(:current_phase).and_wrap_original do |read|
+        unless landed
+          landed = true
+          write.call
+        end
+        read.call
+      end
+    end
+
+    def expect_one_story(path)
+      host.get path
+      expect(host.response).to have_http_status(:ok)
+      drawn_over = page(host).at_css("[data-game-over]").present?
+      named_over = names(host).any? { |name| name.start_with?("results:#{id}:over:") }
+      expect(named_over).to eq(drawn_over), "#{path}: drawn over is #{drawn_over}, named over is #{named_over}"
+    end
+
+    %w[/games/%s /games/%s/host /games/%s/history].each do |template|
+      it "tells one story on #{template % ':id'} when the game ends" do
+        land_before_the_phase_is_read { win! }
+        expect_one_story(template % id)
+      end
+
+      it "tells one story on #{template % ':id'} when the ending is taken back" do
+        win!
+        land_before_the_phase_is_read { game.reopen_latest!(1) }
+        expect_one_story(template % id)
+      end
+    end
+  end
+
   it "gives no stream to a stepped-in screen, a confirmation page or a results page" do
     stepped = sign_in_session(created.account).first
     stepped.post "/games/#{id}/host/seats/france/phases/1/step-in"

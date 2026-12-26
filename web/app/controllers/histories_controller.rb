@@ -7,6 +7,8 @@ class HistoriesController < ApplicationController
   before_action :no_store
 
   def show
+    # The page's one read of whether the game is over, made first: the Game over line, the standings and the stream's name all follow it.
+    @phase = @game.current_phase
     @history = GameHistory.new(@game, host: @host)
   end
 end

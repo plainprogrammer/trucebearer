@@ -23,7 +23,8 @@ class ResultsChannel < Turbo::StreamsChannel
 
   private
 
-  # Whether a page drawn for phase `number` is behind: nil when the game has no such phase and never had one above its latest.
+  # Whether a page drawn for phase `number` is behind, or nil for a name to reject: a number the game has no phase for and that is not above
+  # its latest.
   def phase_behind?(game, number)
     phase = game.phases.find_by(number: number)
     return !phase.revealed_at.nil? if phase
