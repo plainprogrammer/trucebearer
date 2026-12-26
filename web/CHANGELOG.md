@@ -13,7 +13,7 @@ Until the first release the list below is everything the app does, written as th
 
 ### Fixed
 
-- The live-updates document says the seat and host pages send Turbo's no-cache tag only while the game is open, not always, and a request spec pins that an over game's pages don't send it (#352). No visible change.
+- After a host reopens the phase that ended a game, Back no longer brings up a page that still says the game is over (#359). The seat page, the host page, the history and both results pages now send Turbo's no-cache tag whether or not the game is over, so a phone fetches them again instead of restoring a kept copy.
 
 ## 0.3.6 (2026-12-25)
 
