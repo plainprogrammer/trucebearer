@@ -23,4 +23,6 @@
     <p>No phase has been revealed yet.</p>
   <% end %>
   <%= render "histories/timeline", items: @history.timeline, game: @game, host: @history.host? if @history.timeline.any? %>
+  <%# A finished game's history says how it ended, which a reopening takes back. %>
+  <%= render "results/live", game: @game, phase: @game.current_phase if @game.over? %>
 </div>

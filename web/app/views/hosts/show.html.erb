@@ -5,8 +5,9 @@
   <h1>Your game</h1>
   <%= render "hosts/game_name", game: @game %>
   <%= render "phases/header", phase: @phase %>
+  <%= render "results/live", game: @game, phase: @phase %>
   <% if @over %>
-    <%# No reveal, edit, step-in, reissue, status or live results in an over game. %>
+    <%# No reveal, edit, step-in, reissue, status or board flags in an over game. %>
     <%= render "shared/game_over", game: @game %>
     <%= render "shared/standings", game: @game %>
   <% else %>
@@ -15,7 +16,6 @@
     <%# The signed name carries the ids of the flags this page draws, so HostFlagsChannel can refresh a page that is behind (docs/behavior/live-updates.md, "The host-flag stream"). %>
     <%= turbo_stream_from :host_flags, @game.public_id, Game.flag_marker(@flags.map(&:id)), channel: HostFlagsChannel %>
     <% @flags.each do |flag| %><%= render "board_flags/drift_flag", flag: flag, game: @game, phase: @phase %><% end %>
-    <%= render "results/live", game: @game, phase: @phase %>
   <% end %>
   <%= render "results/section", results: @results, kind: :host, game: @game, earlier: [], banners: !@over, skip: false, game_over: false if @results %>
 

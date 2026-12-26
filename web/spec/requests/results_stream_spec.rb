@@ -61,6 +61,79 @@ RSpec.describe "The results stream on pages", type: :request do
     end
   end
 
+  describe "a game that is over" do
+    let(:centers) { RulesEngine.supply_centers.first(RulesEngine.victory_centers).map(&:to_sym) }
+    let(:over_pages) do
+      [ "/games/#{id}", "/games/#{id}/host", "/games/#{id}/history", "/games/#{id}/phases/2/results", "/games/#{id}/host/phases/2/results" ]
+    end
+
+    def win! = reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: centers.to_h { |center| [ center, :germany ] })
+
+    # The reveal time of the phase that ended the game, in whole seconds.
+    def ended_name = "results:#{id}:over:#{game.phases.last.revealed_at.to_i}"
+
+    before do
+      revealed_phase_with(game, outcomes: []) # phase 1 is revealed and phase 2 open
+      win! # phase 2 ends the game
+    end
+
+    it "gives the pages that say the game is over the results name for that ending, and no other stream" do
+      over_pages.each do |path|
+        host.get path
+        expect(names(host)).to eq([ ended_name ]), path
+        expect(page(host).at_css("turbo-cable-stream-source")["channel"]).to eq("ResultsChannel"), path
+        expect(meta(host, "turbo-refresh-method")).to eq("morph"), path
+        expect(meta(host, "turbo-refresh-scroll")).to eq("preserve"), path
+      end
+    end
+
+    # The name tells a seat or the host nothing the history page does not already print (docs/behavior/live-updates.md, "The reveal refresh").
+    it "carries the very second the history page writes for that phase" do
+      host.get "/games/#{id}/history"
+      written = page(host).at_css("[data-timeline] > li .list__row time")["datetime"]
+
+      expect(names(host)).to eq([ "results:#{id}:over:#{Time.iso8601(written).to_i}" ])
+    end
+
+    it "gives the same pages the name of an ending by a draw" do
+      game.reopen_latest!(2)
+      travel 1.minute
+      reveal_position!(game, units: [], orders: [])
+      game.declare_draw!(2)
+      expect(game).to be_over
+
+      [ "/games/#{id}", "/games/#{id}/host", "/games/#{id}/history", "/games/#{id}/phases/2/results", "/games/#{id}/host/phases/2/results" ].each do |path|
+        host.get path
+        expect(names(host)).to eq([ ended_name ]), path
+      end
+    end
+
+    it "names a new ending after the game is reopened and ended again, and gives no stream to the records a reopening leaves alone" do
+      first_ending = ended_name
+      travel 1.minute
+      game.reopen_latest!(2)
+      win!
+
+      expect(ended_name).not_to eq(first_ending)
+      host.get "/games/#{id}"
+      expect(names(host)).to eq([ ended_name ])
+      [ "/games/#{id}/phases/1/results", "/games/#{id}/host/phases/1/results", "/games/#{id}/phases/2/replaced/1", "/" ].each do |path|
+        host.get path
+        expect(host.response).to have_http_status(:ok), path
+        expect(names(host)).to be_empty, path
+      end
+    end
+
+    it "gives a stranger no stream on any of them" do
+      stranger = open_session
+      over_pages.each do |path|
+        stranger.get path
+        expect(stranger.response).to have_http_status(:not_found), path
+        expect(stranger.response.body).not_to include("signed-stream-name"), path
+      end
+    end
+  end
+
   it "gives no stream to a stepped-in screen, a confirmation page or a results page" do
     stepped = sign_in_session(created.account).first
     stepped.post "/games/#{id}/host/seats/france/phases/1/step-in"
