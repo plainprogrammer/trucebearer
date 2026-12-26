@@ -13,6 +13,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Fixed
 
+- The live-updates document says the seat and host pages send Turbo's no-cache tag only while the game is open, not always, and a request spec pins that an over game's pages don't send it (#352). No visible change.
+
 ## 0.3.6 (2026-12-25)
 
 ### Changed
