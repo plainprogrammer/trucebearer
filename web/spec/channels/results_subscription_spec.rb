@@ -93,6 +93,17 @@ RSpec.describe ResultsChannel, type: :channel do
       expect(transmissions).to be_empty
     end
 
+    # Both sides cut the reveal time to the second, so a stored fraction of a second does not make a current page look behind.
+    it "is sent nothing when the stored reveal time has a fraction of a second" do
+      phase = game.phases.find_by(number: 1)
+      phase.update_columns(revealed_at: Time.utc(2026, 7, 1, 12, 30, 59.999999r))
+
+      subscribe_as(Time.utc(2026, 7, 1, 12, 30, 59).to_i)
+
+      expect(subscription).to be_confirmed
+      expect(transmissions).to be_empty
+    end
+
     it "is sent the one refresh after a reopening, and after the game has ended again" do
       drawn_with = stamp
       travel 1.minute
