@@ -1,7 +1,10 @@
 require "rails_helper"
+require_relative "../support/results_fixtures"
 
 # The status list on the seat page and the host's controls, correct on a plain page load.
 RSpec.describe "The status list on the pages", type: :request do
+  include ResultsFixtures
+
   around { |example| with_passphrase { example.run } }
 
   let!(:created) { create_game(power: "germany") }
@@ -107,6 +110,21 @@ RSpec.describe "The status list on the pages", type: :request do
       metas = page_of(created.session, path).css("meta[name='turbo-cache-control']")
 
       expect(metas.map { |meta| meta["content"] }).to eq([ "no-cache" ])
+    end
+  end
+
+  # The tag comes with the status list, which an over game's pages don't draw (docs/behavior/live-updates.md, "Live status").
+  it "lets Turbo cache either page once the game is over" do
+    centers = RulesEngine.supply_centers.first(RulesEngine.victory_centers).map(&:to_sym)
+    reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: centers.to_h { |center| [ center, :germany ] })
+    expect(game.reload.over?).to be(true)
+
+    [ "/games/#{id}", "/games/#{id}/host" ].each do |path|
+      page = page_of(created.session, path)
+
+      expect(created.session.response).to have_http_status(:ok), path
+      expect(page.css("[data-game-over]")).not_to be_empty, path
+      expect(page.css("meta[name='turbo-cache-control']")).to be_empty, path
     end
   end
 end
