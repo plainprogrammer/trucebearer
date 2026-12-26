@@ -1,15 +1,16 @@
 <% content_for :title, "Your seat" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 
 <div class="stack">
   <h1>You hold <%= power_name(@seat.power) %></h1>
   <%= render "phases/header", phase: @phase, power: @seat.power %>
+  <%= render "results/live", game: @game, phase: @phase %>
   <% if @over %>
-    <%# No order, status or live results in an over game: the last results are the page's one thing to read. %>
+    <%# No order or status in an over game: the last results are the page's one thing to read. %>
     <%= render "shared/game_over", game: @game %>
     <%= render "shared/standings", game: @game %>
     <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: @earlier, banners: false, skip: false, game_over: false if @results %>
   <% else %>
-    <%= render "results/live", game: @game, phase: @phase %>
     <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: @earlier, banners: false, skip: true if @results %>
     <% unless @duties.idle? %><p><%= @ordered %> of <%= @units %> <%= @duties.order_kind == :build || @duties.order_kind == :disband ? "#{@duties.order_kind}s chosen" : "units ordered" %>.</p><% end %>
     <%= render "step_ins/notices", seat: @seat, phase: @phase %>

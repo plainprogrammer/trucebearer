@@ -84,6 +84,12 @@ class Phase < ApplicationRecord
     Reveal.new(status: status)
   end
 
+  # What names an ending in the signed name of an over game's pages: the second this phase was revealed, as the history page writes it,
+  # or nil while the phase is open (docs/behavior/live-updates.md, "The reveal refresh"). A reopening clears it and the next reveal writes a new one.
+  #
+  # @return [String, nil] the reveal time in whole seconds since 1970, or nil for an open phase
+  def reveal_stamp = revealed_at&.to_i&.to_s
+
   # "Spring 1901 · Movement". Capitals are drawn by the stylesheet.
   #
   # @return [String] for example "Spring 1901 · Movement"

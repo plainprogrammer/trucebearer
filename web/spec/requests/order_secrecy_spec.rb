@@ -1104,7 +1104,7 @@ RSpec.describe "Order secrecy", type: :request do
         reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: centers.to_h { |center| [ center, :germany ] })
       end
 
-      it "answers every swept page for every viewer, shows no order control, no status list and no stream, and says who won to those entitled" do
+      it "answers every swept page for every viewer, shows no order control and no status list, names one stream where the end is told, and says who won" do
         expect(game.reload).to be_over
         shot = snapshot
         shot.each do |viewer, routes|
@@ -1113,9 +1113,24 @@ RSpec.describe "Order secrecy", type: :request do
             next if label == "GET /styleguide"
 
             page = Nokogiri::HTML5(body)
-            expect(page.css(".unit-row__order, .submit-bar, #seat-status, turbo-cable-stream-source")).to be_empty, "#{viewer} on #{label}"
+            expect(page.css(".unit-row__order, .submit-bar, #seat-status")).to be_empty, "#{viewer} on #{label}"
           end
         end
+        # Exactly the pages that say how the game ended, to the viewers who may read them, carry the results name of this ending and no other.
+        seats = [ "another seat", "the host, with a seat of its own" ]
+        hosts = [ "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ]
+        entitled = { "GET /games/:public_id" => seats, "GET /games/:public_id/phases/:number/results" => seats,
+                     "GET /games/:public_id/host" => hosts, "GET /games/:public_id/host/phases/:number/results" => hosts,
+                     "GET /games/:public_id/history" => seats | hosts }
+        ending = "results:#{id}:over:#{game.phases.last.revealed_at.to_i}"
+        carrying = shot.flat_map do |viewer, routes|
+          routes.filter_map do |label, (_status, body)|
+            next unless body.include?("signed-stream-name")
+
+            [ viewer, label, Nokogiri::HTML5(body).css("turbo-cable-stream-source").map { |source| Turbo.signed_stream_verifier.verified(source["signed-stream-name"]) } ]
+          end
+        end
+        expect(carrying).to match_array(entitled.flat_map { |label, readers| readers.map { |viewer| [ viewer, label, [ ending ] ] } })
         expect(shot.fetch("another seat").fetch("GET /games/:public_id")[1]).to include("Game over: Germany won with 18 supply centers")
         expect(shot.fetch("the host, with no seat").fetch("GET /games/:public_id/host")[1]).to include("Game over: Germany won with 18 supply centers")
       end

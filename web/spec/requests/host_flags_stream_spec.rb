@@ -82,13 +82,13 @@ RSpec.describe "The host-flag stream on pages", type: :request do
     end
   end
 
-  it "gives the host page of an over game no stream at all" do
+  it "gives the host page of an over game no host-flag stream, only the results stream" do
     centers = RulesEngine.supply_centers.first(RulesEngine.victory_centers).map(&:to_sym)
     reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: centers.to_h { |center| [ center, :germany ] })
     host.get "/games/#{id}/host"
 
     expect(host.response).to have_http_status(:ok)
-    expect(sources(host)).to be_empty
+    expect(sources(host).map { |source| source["channel"] }).to eq([ "ResultsChannel" ])
   end
 
   it "is the same name for the same flags, so a page for another viewer's orders is no different" do

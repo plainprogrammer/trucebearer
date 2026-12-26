@@ -1,4 +1,5 @@
 <% content_for :title, "Game history" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 
 <%# How the game ended, the host's block of the open phase, then the timeline of revealed phases. It names no game and draws no step-in bar. %>
 <div class="stack" data-history>
@@ -8,10 +9,10 @@
     <section class="stack" data-standing-draw aria-label="How the game ended">
       <%= render "histories/event_log", entries: [ @history.standing_draw ], host: @history.host?, game: @game %>
     </section>
-  <% elsif @game.over? %>
+  <% elsif !@phase.open? %>
     <%= render "shared/game_over", game: @game, history_link: false %>
   <% end %>
-  <%= render "shared/standings", game: @game if @game.over? %>
+  <%= render "shared/standings", game: @game unless @phase.open? %>
   <% if @history.open_block.any? %>
     <section class="stack" data-open-block aria-labelledby="open-block-heading">
       <h2 id="open-block-heading"><%= @history.open_block.first.phase.title %></h2>
@@ -22,4 +23,6 @@
     <p>No phase has been revealed yet.</p>
   <% end %>
   <%= render "histories/timeline", items: @history.timeline, game: @game, host: @history.host? if @history.timeline.any? %>
+  <%# A finished game's history says how it ended, which a reopening takes back. %>
+  <%= render "results/live", game: @game, phase: @phase unless @phase.open? %>
 </div>

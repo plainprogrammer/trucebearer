@@ -95,10 +95,12 @@ RSpec.describe "A game that is over", type: :request do
       expect(page.css("[data-game-over]").size).to eq(1)
     end
 
-    it "does not subscribe the seat page or the host page to the results stream, which would refresh them on every load" do
+    # Only the results stream, under the name of this ending: a numbered name would have the page refreshed on every load.
+    it "subscribes the seat page and the host page to the results stream alone, under the name of this ending" do
       [ "/games/#{id}", "/games/#{id}/host" ].each do |path|
         host.get path
-        expect(host.response.body).not_to include("turbo-cable-stream-source"), path
+        names = page.css("turbo-cable-stream-source").map { |source| Turbo.signed_stream_verifier.verified(source["signed-stream-name"]) }
+        expect(names).to eq([ "results:#{id}:over:#{game.phases.last.revealed_at.to_i}" ]), path
       end
     end
 

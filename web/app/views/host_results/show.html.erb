@@ -1,8 +1,11 @@
 <% content_for :title, "Results" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 
 <div class="stack">
   <h1>Results</h1>
   <%= render "results/section", results: @results, kind: :host, game: @game, earlier: [], banners: @latest, skip: false, history_link: false %>
   <%= link_to "Game history", game_history_path(@game.public_id), class: "button button--secondary" %>
   <%= link_to "Host controls", game_host_path(@game.public_id), class: "button button--secondary" %>
+  <%# The results of the phase that ended a game say who won, which a reopening takes back; an earlier phase's are left alone by it. %>
+  <%= render "results/live", game: @game, phase: @phase if @game.over? && @phase == @game.phases.last %>
 </div>
