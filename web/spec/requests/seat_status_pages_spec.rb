@@ -113,8 +113,8 @@ RSpec.describe "The status list on the pages", type: :request do
     end
   end
 
-  # The tag comes with the status list, which an over game's pages don't draw (docs/behavior/live-updates.md, "Live status").
-  it "lets Turbo cache either page once the game is over" do
+  # A reopening takes back that the game is over, so a snapshot taken meanwhile must not come back (docs/behavior/live-updates.md, "Live status").
+  it "does not let Turbo keep a snapshot of either page of an over game" do
     centers = RulesEngine.supply_centers.first(RulesEngine.victory_centers).map(&:to_sym)
     reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: centers.to_h { |center| [ center, :germany ] })
     expect(game.reload.over?).to be(true)
@@ -124,7 +124,8 @@ RSpec.describe "The status list on the pages", type: :request do
 
       expect(created.session.response).to have_http_status(:ok), path
       expect(page.css("[data-game-over]")).not_to be_empty, path
-      expect(page.css("meta[name='turbo-cache-control']")).to be_empty, path
+      expect(page.css("meta[name='turbo-cache-control']").map { |meta| meta["content"] }).to eq([ "no-cache" ]), path
+      expect(page.css("#seat-status, turbo-cable-stream-source[channel='SeatStatusChannel']")).to be_empty, path
     end
   end
 end
