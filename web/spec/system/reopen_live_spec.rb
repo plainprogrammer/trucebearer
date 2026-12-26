@@ -85,8 +85,9 @@ RSpec.describe "Reopening a phase on every phone", type: :system do
     end
   end
 
-  # Turbo restores a snapshot on Back without asking the server, and the pages of an over game have no stream to say it is
-  # open again. Every hop after the first load is a link, because a full load would empty Turbo's cache.
+  # Turbo restores a snapshot on Back without asking the server. Every hop after the first load is a link, because a full load
+  # would empty Turbo's cache. A restored page of an over game would also be caught up by its results stream, so this example
+  # passes without the no-cache tag too: the request specs in back_after_reopening_spec.rb are what pin the tag.
   it "fetches every page it goes Back to after the phase that ended the game is reopened" do
     centers = RulesEngine.supply_centers.first(RulesEngine.victory_centers).map(&:to_sym)
     reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: centers.to_h { |center| [ center, :germany ] })

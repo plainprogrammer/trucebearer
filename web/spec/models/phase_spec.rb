@@ -14,6 +14,26 @@ RSpec.describe Phase do
     phase.update_columns(adjudication: adjudication, revealed_at: Time.current)
   end
 
+  # The over game's signed stream name and the channel's comparison both use this, and the history page writes the same second
+  # (docs/behavior/live-updates.md, "The reveal refresh").
+  describe "#reveal_stamp" do
+    let(:phase) { game.current_phase }
+
+    it "is nil while the phase is open" do
+      expect(phase.reveal_stamp).to be_nil
+    end
+
+    it "cuts the reveal time to whole seconds, never rounding up, as the history page's ISO 8601 time does" do
+      reveal_directly(phase)
+      phase.update_columns(revealed_at: Time.utc(2026, 7, 1, 12, 30, 59.999999r))
+      phase.reload
+
+      expect(phase.revealed_at.usec).to eq(999_999) # the fraction is stored, so there is something to cut
+      expect(phase.reveal_stamp).to eq(Time.utc(2026, 7, 1, 12, 30, 59).to_i.to_s)
+      expect(phase.reveal_stamp).to eq(Time.iso8601(phase.revealed_at.utc.iso8601).to_i.to_s)
+    end
+  end
+
   describe "a new game" do
     it "has exactly one open phase with the starting position" do
       expect(game.phases.count).to eq(1)

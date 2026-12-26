@@ -6,4 +6,6 @@
   <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: [], banners: false, skip: false, history_link: false %>
   <%= link_to "Game history", game_history_path(@game.public_id), class: "button button--secondary" %>
   <%= link_to "Your seat", game_path(@game.public_id), class: "button button--secondary" %>
+  <%# The results of the phase that ended a game say who won, which a reopening takes back; an earlier phase's are left alone by it. %>
+  <%= render "results/live", game: @game, phase: @phase if @game.over? && @phase == @game.phases.last %>
 </div>

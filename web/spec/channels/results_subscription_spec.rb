@@ -68,6 +68,81 @@ RSpec.describe ResultsChannel, type: :channel do
     end
   end
 
+  # A page of a finished game names the ending it was drawn with: the reveal time, in seconds since 1970, of the phase that ended the game.
+  describe "a page drawn for a game that was over" do
+    include ActiveSupport::Testing::TimeHelpers
+
+    let(:refresh) { %(<turbo-stream action="refresh"></turbo-stream>) }
+
+    before { draw_after_phase_one }
+
+    def draw_after_phase_one
+      game.current_phase.reveal!
+      game.declare_draw!(1)
+    end
+
+    def stamp = game.phases.find_by(number: 1).revealed_at.to_i.to_s
+
+    def subscribe_as(ending) = subscribe(signed_stream_name: signed(:results, game.public_id, "over", ending))
+
+    it "streams from the game's results stream and is sent nothing while that ending stands" do
+      subscribe_as(stamp)
+
+      expect(subscription).to be_confirmed
+      expect(subscription).to have_stream_from("results:#{game.public_id}")
+      expect(transmissions).to be_empty
+    end
+
+    # Both sides cut the reveal time to the second, so a stored fraction of a second does not make a current page look behind.
+    it "is sent nothing when the stored reveal time has a fraction of a second" do
+      phase = game.phases.find_by(number: 1)
+      phase.update_columns(revealed_at: Time.utc(2026, 7, 1, 12, 30, 59.999999r))
+
+      subscribe_as(Time.utc(2026, 7, 1, 12, 30, 59).to_i)
+
+      expect(subscription).to be_confirmed
+      expect(transmissions).to be_empty
+    end
+
+    it "is sent the one refresh after a reopening, and after the game has ended again" do
+      drawn_with = stamp
+      travel 1.minute
+      game.reopen_latest!(1)
+
+      subscribe_as(drawn_with)
+      expect(transmissions.map(&:to_str)).to eq([ refresh ])
+
+      game.current_phase.reveal!
+      game.declare_draw!(1)
+      subscribe_as(drawn_with)
+      expect(transmissions.map(&:to_str)).to eq([ refresh, refresh ])
+    end
+
+    it "is sent the refresh for a game that is open, whatever the name says" do
+      open_game = Game.start!(host: host_account, power: "france").game
+      subscribe(signed_stream_name: signed(:results, open_game.public_id, "over", 1))
+
+      expect(subscription).to be_confirmed
+      expect(transmissions.map(&:to_str)).to eq([ refresh ])
+    end
+
+    {
+      "no ending" => [ "over" ],
+      "a zero ending" => [ "over", 0 ],
+      "a leading zero" => [ "over", "01" ],
+      "a suffix on the ending" => [ "over", "1x" ],
+      "two endings" => [ "over", 1, 2 ],
+      "a phase number too" => [ 1, "over", 1 ]
+    }.each do |label, parts|
+      it "rejects a verified name with #{label}, and transmits nothing" do
+        subscribe(signed_stream_name: signed(:results, game.public_id, *parts))
+
+        expect(subscription).to be_rejected
+        expect(transmissions).to be_empty
+      end
+    end
+  end
+
   it "rejects an unsigned name, another key's name, no name, a trailing newline and values that are not strings" do
     forged = ActiveSupport::MessageVerifier.new("another key", serializer: JSON).generate("results:#{game.public_id}:1")
     [ "results:#{game.public_id}:1", forged, nil ].each do |name|

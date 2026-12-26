@@ -205,7 +205,8 @@ class Game < ApplicationRecord
     Turbo::StreamsChannel.turbo_stream_action_tag(:update, target: "seat-status", template: html, method: :morph)
   end
 
-  # Tells every open seat page, host page, order screen and picker that a phase was revealed or reopened, so each reloads itself through its own
+  # Tells every open seat page, host page, order screen and picker, and every page of a finished game that says how it ended, that a phase was
+  # revealed or reopened or the game drawn, so each reloads itself through its own
   # authorized request. The message is a refresh with no content and no request id: it carries nothing about any order,
   # and the pages' access checks decide what each phone then sees. Only Phase#reveal!, Game#reopen_latest! and Game#declare_draw! call it, and
   # spec/models/status_broadcast_scan_spec.rb enforces that. A failed cable call never fails a reveal, a reopening or a draw that has already been stored.
