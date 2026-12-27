@@ -4,7 +4,7 @@ source "https://rubygems.org"
 # Ruby and cannot satisfy the adjudicator gem. Keep it in step with the root .ruby-version, as Dockerfile does, and run `bundle lock`
 # in the same commit: a floor above the locked version fails a frozen install. `ruby file: "../.ruby-version"` cannot work here,
 # because the image's build context is this folder, which has no copy of that file.
-ruby ">= 4.0.10"
+ruby ">= 4.1.0"
 
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
 gem "rails", "~> 8.1.4", ">= 8.1.4.1"
