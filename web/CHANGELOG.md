@@ -11,9 +11,13 @@ Until the first release the list below is everything the app does, written as th
 
 ### Changed
 
-- The next release's image runs on Ruby 4.1.0 (#327) and no longer installs libvips, which nothing has loaded since `image_processing` was removed. Watch its first deploy: it is the first image built on Ruby 4.1, and `nokogiri`, `prism` and `sqlite3` compile from source in it, so it also takes longer to build. No visible change.
-
 ### Fixed
+
+## 0.4.0 (2026-12-27)
+
+### Changed
+
+- The next release's image runs on Ruby 4.1.0 (#327) and no longer installs libvips, which nothing has loaded since `image_processing` was removed. Watch its first deploy: it is the first image built on Ruby 4.1, and `nokogiri`, `prism` and `sqlite3` compile from source in it, so it also takes longer to build. No visible change.
 
 ## 0.3.7 (2026-12-26)
 
