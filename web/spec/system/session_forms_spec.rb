@@ -326,6 +326,10 @@ RSpec.describe "Signing in and out without leaving the document", type: :system 
         connected(3)
         remember_socket
         click_link "Account"
+        # click_link returns before the visit has loaded, so wait for what only the account page draws: a listener armed sooner would be
+        # spent on that visit's own load.
+        expect(page).to have_button("Sign out of other devices")
+        expect(page).to have_current_path("/account")
         # The form redirects to the page it is on, so a mark set on the next load shows the form was answered before the socket is read.
         execute_script("addEventListener('turbo:load', () => document.body.setAttribute('data-loaded-again', ''), { once: true })")
         click_button "Sign out of other devices"
