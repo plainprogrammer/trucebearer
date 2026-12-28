@@ -43,7 +43,7 @@ RSpec.describe "The draw boundary" do
     expect(File.read(File.join(root, "app/models/game.rb"))).not_to match(/through:\s*:?draws/)
   end
 
-  it "calls broadcast_results_refresh only from game.rb (its definition, the reopening and the draw) and phase.rb (the reveal)" do
+  it "calls broadcast_results_refresh only from game.rb (its definition, the reopening, the draw and the retirement) and phase.rb (the reveal)" do
     expect(naming.call(/broadcast_results_refresh/)).to match_array(%w[app/models/game.rb app/models/phase.rb])
   end
 end

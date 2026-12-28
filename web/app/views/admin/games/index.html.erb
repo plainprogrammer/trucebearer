@@ -11,7 +11,7 @@
         <% @games.each do |game| %>
           <div data-admin-game="<%= game.id %>">
             <dt><%= seat_game_title(game) %></dt>
-            <dd>Host: <%= game.host_account&.email || "No host yet" %>. Created <%= admin_date(game.created_at) %>. <%= @phases[game.id]&.title %>. <%= admin_game_state(@phases[game.id]) %>.</dd>
+            <dd>Host: <%= game.host_account&.email || "No host yet" %>. Created <%= table_date(game.created_at) %>. <%= @phases[game.id]&.title %>. <%= admin_game_state(game, @phases[game.id]) %>.</dd>
           </div>
         <% end %>
       </dl>

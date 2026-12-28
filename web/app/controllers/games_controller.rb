@@ -28,7 +28,9 @@ class GamesController < ApplicationController
     load_step_in(@game)
     @host = host?(@game)
     @phase = @game.current_phase
-    @over = !@phase.open? # an over game has no duties, orders or status; read from the phase the page's stream is named for, not asked again
+    # An over game has no duties, orders or status. A retired one is over with its phase still unrevealed. The other half is read from the
+    # phase the page's stream is named for, not asked again.
+    @over = @game.retired? || !@phase.open?
     unless @over
       @duties = Duties.for(@phase.position, @seat.power)
       @units = @duties.total

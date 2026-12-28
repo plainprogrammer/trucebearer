@@ -21,6 +21,7 @@ class Game < ApplicationRecord
   # Raised when joining is closed.
   class NotOpen < StandardError; end
   class Over < StandardError; end # the game has no open phase
+  class Retired < Over; end # the host retired the game: nothing plays on it again (docs/behavior/phase-lifecycle.md, "Retiring a game")
 
   class AlreadyFlagged < StandardError # the seat has a flag that has not ended; `flag` is that flag, or nil if it ended since
     attr_reader :flag
@@ -66,6 +67,20 @@ class Game < ApplicationRecord
   # parameter first.
   normalizes :name, with: ->(value) { clean_name(value) }
   validates :name, length: { maximum: NAME_LIMIT }
+
+  scope :retired, -> { where.not(retired_at: nil) }
+  scope :listed, -> { where(retired_at: nil) } # the games the home page lists
+
+  # Whether the host has retired the game, read from the database and not from any object: what a writer asks inside its transaction.
+  #
+  # @param id [Integer] a game's id
+  # @return [Boolean]
+  def self.retired_now?(id) = uncached { retired.where(id: id).exists? }
+
+  def retired? = !retired_at.nil?
+
+  # True once the game ended by play, a solo victory or a draw: it has no unrevealed phase. A game retired before that is not finished.
+  def finished? = !phases.exists?(revealed_at: nil)
 
   def claimable? = host_account_id.nil? && host_token_digest.present?
 
@@ -128,18 +143,18 @@ class Game < ApplicationRecord
 
   def open? = joining_closed_at.nil?
 
-  # The phase players are playing, or nil once the game is over. Every writer (the reveal, a save, a reissue, a position
-  # edit, a step-in) uses this one, so none of them can touch a revealed phase. A new game has one from the moment it is created.
+  # The phase open for play, or nil once the game is over. Every screen that plays uses this one, so none of them can touch a revealed
+  # phase or a retired game. A new game has one from the moment it is created.
   #
-  # @return [Phase, nil] the phase being played, or nil once the game is over
-  def open_phase = phases.find_by(revealed_at: nil)
+  # @return [Phase, nil] the phase being played, or nil once the game is over or retired
+  def open_phase = phases.joins(:game).find_by(revealed_at: nil, games: { retired_at: nil })
 
-  # A game with no open phase is over: every reveal opens the next phase in its own transaction except the one that ends the game, so "over" needs no column.
-  def over? = !phases.exists?(revealed_at: nil)
+  # A game with no phase open for play is over: the game was retired, or it ended by play (finished?). Read from the database.
+  def over? = !phases.joins(:game).exists?(revealed_at: nil, games: { retired_at: nil })
 
-  # The phase a page draws its header from: the open phase, or the last revealed one when the game is over, so a page never meets nil.
+  # The phase a page draws its header from: the open phase, else the latest, which a retired game may still hold unrevealed. A page never meets nil.
   #
-  # @return [Phase] the open phase, or the last revealed one when the game is over
+  # @return [Phase] the open phase, or the latest phase when the game is over
   def current_phase = open_phase || phases.last
 
   Victory = Data.define(:power, :centers) # the winner's power id and the centers it holds after the fall
@@ -217,10 +232,10 @@ class Game < ApplicationRecord
   end
 
   # Tells every open seat page, host page, order screen and picker, and every page of a finished game that says how it ended, that a phase was
-  # revealed or reopened or the game drawn, so each reloads itself through its own
+  # revealed or reopened, the game drawn or the game retired, so each reloads itself through its own
   # authorized request. The message is a refresh with no content and no request id: it carries nothing about any order,
-  # and the pages' access checks decide what each phone then sees. Only Phase#reveal!, Game#reopen_latest! and Game#declare_draw! call it, and
-  # spec/models/status_broadcast_scan_spec.rb enforces that. A failed cable call never fails a reveal, a reopening or a draw that has already been stored.
+  # and the pages' access checks decide what each phone then sees. Only Phase#reveal!, Game#reopen_latest!, Game#declare_draw! and Game#retire! call it, and
+  # spec/models/status_broadcast_scan_spec.rb enforces that. A failed cable call never fails a write that has already been stored.
   def broadcast_results_refresh
     Turbo::StreamsChannel.broadcast_stream_to(:results, public_id, content: refresh_message)
   rescue StandardError => error
@@ -282,15 +297,27 @@ class Game < ApplicationRecord
   #
   # @!attribute [r] flag
   #   @return [BoardFlag] the flag the entry wraps
-  BoardFlagEntry = Data.define(:flag) do
-    delegate :id, :phase, :created_at, :cleared_at, :cleared_by, :kind, to: :flag
+  # @!attribute [r] as_of
+  #   @return [Time, nil] when given, the entry tells the flag as it stood then: an ending that came later does not show
+  BoardFlagEntry = Data.define(:flag, :as_of) do
+    delegate :id, :phase, :created_at, :kind, to: :flag
 
+    def initialize(flag:, as_of: nil) = super
+
+    # @return [Time, nil] when the flag ended, if this entry tells that
+    def cleared_at = (flag.cleared_at if ending_shows?)
+    # @return [String, nil] what ended the flag, if this entry tells that
+    def cleared_by = (flag.cleared_by if ending_shows?)
     # @return [String] the id of the power that raised the flag
     def power = flag.seat.power
     # @return [nil] a flag's note is never part of a history entry
     def note = nil
     def host_only? = false
-    def left_open? = cleared_at.nil? && !phase.open?
+    def left_open? = as_of ? !ending_shows? : cleared_at.nil? && !phase.open?
+
+    private
+
+    def ending_shows? = as_of.nil? || (!flag.cleared_at.nil? && flag.cleared_at < as_of)
   end
 
   # Every board flag of this game, oldest first. Read through the phases, as the other histories are. It is a
@@ -365,17 +392,45 @@ class Game < ApplicationRecord
   end
   alias_method :host_history, :history_entries # kept as an alias; it also lists the draws
 
+  # The retirement as the history page's first row. It belongs to no phase, so it is not one of HISTORY_SOURCES.
+  RetirementEntry = Data.define(:created_at) do
+    # @return [Symbol] :retirement, which picks the row's template
+    def kind = :retirement
+  end
+
+  # The row that says when the host retired the game, or nil while it is not retired.
+  #
+  # @return [RetirementEntry, nil] the row
+  def retirement_entry = (RetirementEntry.new(created_at: retired_at) if retired?)
+
   # When the latest edit that cleared orders was made in this phase, or nil: what a seat's notice says.
   def board_cleared_at(phase)
     kind = phase.position.phase
     PositionEdit.where(phase_id: phase.id).select { |edit| edit.clears_orders?(kind) }.map(&:created_at).max
   end
 
-  # Closes joining for good; closing a closed game changes nothing.
+  # Closes joining for good; closing a closed game changes nothing. One conditional write, so a close that was in flight when the game was
+  # retired can't move the time.
   #
   # @return [void]
   def close_joining!
-    update!(joining_closed_at: Time.current) if open?
+    Game.listed.where(id: id, joining_closed_at: nil).update_all(joining_closed_at: Time.current, updated_at: Time.current)
+    reload
+  end
+
+  # The host retires the game (docs/behavior/phase-lifecycle.md, "Retiring a game"): one conditional write under the lock every writer of a
+  # phase takes, which also closes joining if it was open, then the refresh. Nothing else is written and nothing is removed.
+  #
+  # @return [Boolean] true when this call retired the game, false when it already was
+  def retire!
+    written = transaction do
+      phases.lock.find_by(revealed_at: nil)
+      now = Time.current
+      Game.listed.where(id: id).update_all([ "retired_at = ?, joining_closed_at = COALESCE(joining_closed_at, ?), updated_at = ?", now, now, now ]) == 1
+    end
+    reload
+    broadcast_results_refresh if written # every phone reloads; a retired game has no status list, so no status message
+    written
   end
 
   def host_token?(token) = Token.match?(token, host_token_digest)
@@ -421,7 +476,7 @@ class Game < ApplicationRecord
     token = Token.generate
     became_held = false
     withdrew = transaction do
-      phase = phases.lock.find_by(revealed_at: nil) || raise(Over) # read under the lock, so a reveal can't slip in between; an over game has no phase to reissue in
+      phase = lock_open_phase! # read under the lock, so a reveal can't slip in between; an over game has no phase to reissue in
       seat.reload
       became_held = !seat.held?
       seat.account_id_will_change! # a claim ends with the token: the NULL is written with the new digest, never left to change tracking
@@ -445,6 +500,7 @@ class Game < ApplicationRecord
     tries = 0
     begin
       transaction(requires_new: true) do
+        refuse_if_retired!
         # Revealed meanwhile, or removed by a reopening: nothing is written either way.
         next StepInEntry.new(Phase.exists?(phase.id) ? :revealed : :gone, nil) unless phases.lock.find_by(id: phase.id, revealed_at: nil)
 
@@ -471,7 +527,7 @@ class Game < ApplicationRecord
     duties_move = false
     ended_flag = false
     row = transaction do
-      phase = phases.lock.find_by(revealed_at: nil) || raise(Over) # read under the lock, so a reveal can't slip in between
+      phase = lock_open_phase! # read under the lock, so a reveal can't slip in between
       raise(number > phase.number ? Phase::Gone : Phase::Revealed) unless phase.number == number # a later number is a phase a reopening removed
 
       result = PositionEdit.apply(phase.position, intent)
@@ -495,7 +551,7 @@ class Game < ApplicationRecord
   def flag_board!(seat, number, note)
     phase_id = nil
     row = transaction do
-      phase = phases.lock.find_by(revealed_at: nil) || raise(Over)
+      phase = lock_open_phase!
       raise(number > phase.number ? Phase::Gone : Phase::Revealed) unless phase.number == number
 
       phase_id = phase.id
@@ -515,7 +571,7 @@ class Game < ApplicationRecord
   # ended flag.
   def dismiss_board_flag!(number, id)
     flag = transaction do
-      phase = phases.lock.find_by(revealed_at: nil) || raise(Over)
+      phase = lock_open_phase!
       raise(number > phase.number ? Phase::Gone : Phase::Revealed) unless phase.number == number
 
       found = BoardFlag.where(phase_id: phase.id, cleared_at: nil).find_by(id: id)
@@ -529,7 +585,7 @@ class Game < ApplicationRecord
   Preview = Data.define(:orders, :step_ins, :reissued, :board_changes, :title) # the reopening's warning; built from the next phase
 
   # The latest revealed phase when it can be reopened now: not while the open phase is itself reopened. The host page's entry.
-  def reopenable_phase = (history.last unless open_phase&.reopened?)
+  def reopenable_phase = (history.last unless retired? || open_phase&.reopened?)
 
   # What the confirmation says will be discarded, or nil when no phase follows (a game that is over). A total over all seats, never an order.
   def reopen_preview
@@ -547,6 +603,7 @@ class Game < ApplicationRecord
   def reopen_latest!(number)
     target = transaction do
       open = phases.lock.find_by(revealed_at: nil)
+      refuse_if_retired!
       # Everything below is read uncached, as declare_draw! reads: the controller asked the same questions earlier in this request, and the query cache
       # would answer them again from before the lock, so a reveal that committed after the controller's checks and before this lock could still pass
       # the "latest revealed phase" check. A locked query skips the cache, a plain one does not.
@@ -590,6 +647,7 @@ class Game < ApplicationRecord
   def declare_draw!(number)
     row = transaction do
       phases.lock.find_by(revealed_at: nil) # the lock every writer of a phase takes
+      refuse_if_retired!
       # Everything below is read uncached: the controller asked the same questions in this request, and the query cache would answer them again from before
       # the lock, which is the stale read that two taps (or a reveal) could exploit. A locked query skips the cache, a plain one does not.
       self.class.uncached do
@@ -608,6 +666,15 @@ class Game < ApplicationRecord
   end
 
   private
+
+  # What every writer asks first inside its transaction, under the lock: a request that passed its page's checks before a retirement writes nothing.
+  def refuse_if_retired! = (raise Retired if Game.retired_now?(id))
+
+  # The unrevealed phase of a game still in play, locked. Raises Retired, else Over.
+  def lock_open_phase!
+    refuse_if_retired!
+    phases.lock.find_by(revealed_at: nil) || raise(Over)
+  end
 
   # The position a draw's standings are counted in. A draw declared in a retreat phase leaves the phase's orders unplayed, so the position is
   # the phase as it stands, and the gem's change of ownership is made on it as it would be after the retreats: a dislodged unit captures nothing, and a

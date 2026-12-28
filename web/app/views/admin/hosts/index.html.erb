@@ -11,7 +11,7 @@
           <dd class="stack">
             <p><%= account_host_ground(account) %></p>
             <% account.hosted_games.sort_by { |game| [ -game.created_at.to_f, -game.id ] }.each do |game| %>
-              <p><%= seat_game_title(game) %>. <%= @phases[game.id]&.title %>. <%= admin_game_state(@phases[game.id]) %>.</p>
+              <p><%= seat_game_title(game) %>. <%= @phases[game.id]&.title %>. <%= admin_game_state(game, @phases[game.id]) %>.</p>
             <% end %>
             <% if account.removable_host_right? %>
               <%= link_to "Remove host right", remove_admin_host_path(account), class: "button button--secondary", "aria-label": "Remove host right: #{account.email}" %>

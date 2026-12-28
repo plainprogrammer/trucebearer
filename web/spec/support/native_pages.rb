@@ -18,6 +18,7 @@ module NativePages
     # sheets
     "GET /games/new" => :sheet,
     "GET /games/:public_id/host/close" => :sheet,
+    "GET /games/:public_id/host/retire" => :sheet,
     "GET /games/:public_id/host/phases/:number/reveal" => :sheet,
     "GET /games/:public_id/host/phases/:number/reopen" => :sheet,
     "GET /games/:public_id/host/phases/:number/draw" => :sheet,

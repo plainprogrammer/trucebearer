@@ -39,13 +39,14 @@ RSpec.describe "Who writes and broadcasts the status" do
     expect(calls).to eq("app/models/seat.rb" => 1, "app/models/phase.rb" => 1, "app/models/game.rb" => 5)
   end
 
-  it "calls broadcast_results_refresh only from Phase#reveal!, Game#reopen_latest! and Game#declare_draw!, once each" do
+  it "calls broadcast_results_refresh only from Phase#reveal!, Game#reopen_latest!, Game#declare_draw! and Game#retire!, once each" do
     expect(named.call(/broadcast_results_refresh/)).to match_array(%w[app/models/game.rb app/models/phase.rb])
     expect(text.call(Rails.root.join("app/models/phase.rb").to_s)[/def reveal!.*?\n  end\n/m]).to include("broadcast_results_refresh")
     expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def reopen_latest!.*?\n  end\n/m]).to include("broadcast_results_refresh")
     expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def declare_draw!.*?\n  end\n/m]).to include("broadcast_results_refresh")
+    expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def retire!.*?\n  end\n/m]).to include("broadcast_results_refresh")
     calls = %w[app/models/phase.rb app/models/game.rb].to_h { |path| [ path, code.call(Rails.root.join(path).to_s).scan("broadcast_results_refresh").size ] }
-    expect(calls).to eq("app/models/phase.rb" => 1, "app/models/game.rb" => 3) # in Game: the definition, the reopening and the draw
+    expect(calls).to eq("app/models/phase.rb" => 1, "app/models/game.rb" => 4) # in Game: the definition, the reopening, the draw and the retirement
   end
 
   it "calls broadcast_host_flags_refresh only from flag_board!, dismiss_board_flag! and edit_position!, once each" do

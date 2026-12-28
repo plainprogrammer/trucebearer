@@ -32,6 +32,15 @@ RSpec.describe "The admin's list of games", type: :request do
     ])
   end
 
+  it "reads Retired for a game its host retired" do
+    game = start(name: "Friday group", at: Time.utc(2026, 11, 2, 12))
+    game.retire!
+
+    phone.get "/admin/games"
+
+    expect(rows).to eq([ "Friday group Host: host@example.org. Created 2 Nov 2026. Spring 1901 · Movement. Retired." ])
+  end
+
   it "says when there is none" do
     phone.get "/admin/games"
 

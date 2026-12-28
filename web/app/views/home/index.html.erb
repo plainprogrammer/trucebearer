@@ -1,4 +1,6 @@
 <% content_for :title, "Trucebearer" %>
+<%# Turbo's snapshot cache takes no notice of no-store, and Back must not restore the card of a retired game. %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 
 <div class="stack">
   <h1>Trucebearer</h1>
@@ -24,7 +26,7 @@
     </section>
   <% end %>
   <% if signed_in? && @games.empty? && @claimable.empty? %>
-    <p class="empty-state">You have no games yet. <%= @may_create ? "Create one, or join one with a code." : "Join one with a code." %></p>
+    <p class="empty-state"><%= Current.account.retired_games? ? "You have no games in play." : "You have no games yet." %> <%= @may_create ? "Create one, or join one with a code." : "Join one with a code." %></p>
   <% end %>
   <% if @may_create %>
     <%= signed_in? ? link_to("Create a game", new_game_path, class: "button") : link_to("Sign in to host a game", new_game_path, class: "button") %>

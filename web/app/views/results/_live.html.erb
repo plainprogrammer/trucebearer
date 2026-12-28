@@ -1,6 +1,9 @@
 <%# The stream source and the morphed refresh for a page that a reveal, a reopening or a draw changes. The signed name says what the page
     was drawn as, so ResultsChannel can refresh a phone that missed the change: the number of the open phase, or, in a game that is over,
     "over" and the stamp of the phase that ended it (docs/behavior/live-updates.md, "The reveal refresh"). The id keeps this one element
-    through a morph between the two kinds of page. locals: game, phase (the open phase, or the phase that ended the game) %>
+    through a morph between the two kinds of page. A retired game changes no more, so its pages listen for nothing.
+    locals: game, phase (the open phase, or the phase that ended the game) %>
 <% turbo_refreshes_with method: :morph, scroll: :preserve %>
-<%= turbo_stream_from :results, game.public_id, *(phase.open? ? phase.number : [ "over", phase.reveal_stamp ]), channel: ResultsChannel, id: "results-stream" %>
+<% unless game.retired? %>
+  <%= turbo_stream_from :results, game.public_id, *(phase.open? ? phase.number : [ "over", phase.reveal_stamp ]), channel: ResultsChannel, id: "results-stream" %>
+<% end %>

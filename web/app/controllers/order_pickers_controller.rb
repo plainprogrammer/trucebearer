@@ -9,6 +9,7 @@ class OrderPickersController < ApplicationController
 
   def show
     return revealed_get unless @phase.open?
+    return retired_get if @game.retired?
 
     @province = params[:province].to_s
     # The unit comes from the seat's duties, so a dislodged unit with a way out is found in a retreat phase and a unit that was not

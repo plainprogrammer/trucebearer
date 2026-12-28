@@ -157,4 +157,14 @@ RSpec.describe HostFlagsChannel, type: :channel do
       expect(Nokogiri::HTML5.fragment(broadcast).children.first.attributes.keys).to eq([ "action" ])
     end
   end
+
+  it "sends the host of a retired game the one refresh for any marker a page was drawn with" do
+    name = name_for(game)
+    game.retire!
+
+    subscribed_as(host_account.id, name)
+
+    expect(subscription).to be_confirmed
+    expect(transmissions.map(&:to_str)).to eq([ game.refresh_message ])
+  end
 end

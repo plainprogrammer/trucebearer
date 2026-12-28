@@ -103,6 +103,7 @@ class Seat < ApplicationRecord
   # @raise [Stale] when the seat's token digest changed while the save ran
   # @raise [Phase::Revealed] when the phase has been revealed
   # @raise [Phase::Gone] when a reopening removed the phase
+  # @raise [Game::Retired] when the game has been retired
   def save_orders!(phase, entries, submit: false)
     before = nil
     saved = Phase.transaction do
@@ -111,6 +112,7 @@ class Seat < ApplicationRecord
       rescue ActiveRecord::RecordNotFound
         raise Phase::Gone # a reopening removed the phase under this save
       end
+      raise Game::Retired if Game.retired_now?(phase.game_id) # before anything else: a retired game takes no order for any phase
       raise Phase::Revealed unless phase.open?
       raise Stale unless Seat.exists?(id: id, token_digest: token_digest)
 

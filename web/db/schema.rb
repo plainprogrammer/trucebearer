@@ -59,6 +59,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_200000) do
     t.datetime "updated_at", null: false
     t.string "name"
     t.integer "host_account_id"
+    t.datetime "retired_at"
     t.index ["host_account_id"], name: "index_games_on_host_account_id"
     t.index ["host_token_digest"], name: "index_games_on_host_token_digest", unique: true
     t.index ["join_code"], name: "index_games_on_join_code_while_open", unique: true, where: "joining_closed_at IS NULL"

@@ -20,7 +20,7 @@ class PhaseResults
 
   # replaced: a reopening's record, to draw the results it replaced and the position they were adjudicated from instead of the phase's own.
   def initialize(phase, replaced: nil)
-    raise ArgumentError, "results are only for a revealed phase" if phase.open?
+    raise ArgumentError, "results are only for a revealed phase" if phase.open? && !replaced # replaced results were revealed once
 
     @phase = phase
     @replaced = replaced

@@ -43,6 +43,18 @@ RSpec.describe "The admin's list of hosts", type: :request do
     expect(row_of(host).text.squish).to include("Started 5 Nov 2026.")
   end
 
+  it "reads Retired for a retired game, which still counts as hosted" do
+    host = account("dee@example.org", host_invited_at: Time.current)
+    game_for(host, name: "Friday group").retire!
+
+    phone.get "/admin/hosts"
+
+    expect(row_of(host).text.squish).to include("Friday group. Spring 1901 · Movement. Retired.")
+    expect(remove_link(host)).to be_nil
+    expect(host.reload.host_right?).to be(true)
+    expect(Account.remove_host_right(host.id)).to be(false)
+  end
+
   it "offers Remove host right only where it can work" do
     invited = account("bea@example.org", host_invited_at: Time.current)
     had = account("cal@example.org", host_invited_at: Time.current, hosted_a_game: true)

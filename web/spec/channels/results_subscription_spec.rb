@@ -156,4 +156,17 @@ RSpec.describe ResultsChannel, type: :channel do
     end
     expect(transmissions).to be_empty
   end
+
+  it "sends a retired game's refresh once to a page of any well-formed name, which the page it draws then drops" do
+    game.current_phase.reveal!
+    game.retire!
+
+    [ [ 1 ], [ 2 ], [ 9 ], [ "over", "123" ] ].each do |parts|
+      subscribe(signed_stream_name: signed(:results, game.public_id, *parts))
+
+      expect(subscription).to be_confirmed
+      expect(transmissions.map(&:to_str).last).to eq(game.refresh_message)
+    end
+    expect(transmissions.size).to eq(4)
+  end
 end

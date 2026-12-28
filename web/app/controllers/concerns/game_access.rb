@@ -7,7 +7,12 @@
 module GameAccess
   extend ActiveSupport::Concern
 
-  included { helper_method :orders_path_for, :picker_path_for, :own_seat_target }
+  included do
+    helper_method :orders_path_for, :picker_path_for, :own_seat_target
+    # A retirement that landed after a host's request passed its page's checks: the model wrote nothing, and the answer is the one for an
+    # over game. A seat's writes rescue it themselves, to say that nothing was saved or sent.
+    rescue_from(Game::Retired) { game_over! }
+  end
 
   # The kinds of cookie a game page may hold (a host cookie now only proves a claim).
   KINDS = %i[host seat].freeze
@@ -144,7 +149,7 @@ module GameAccess
   # game and still active. A row made while its seat was unheld ends when the seat becomes held, so the host cannot
   # read the orders of a player they handed the seat to. It never raises and never sets or deletes the cookie.
   def active_step_in(game)
-    return nil unless host?(game)
+    return nil unless host?(game) && !game.retired?
 
     id = cookies.signed[step_in_cookie_name(game.public_id)]
     row = id.is_a?(Integer) ? StepIn.includes(:phase, :seat).find_by(id: id) : nil
