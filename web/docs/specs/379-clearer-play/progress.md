@@ -15,3 +15,4 @@ Task T3: complete — commits f8064733..bdb88aa9 — tests: 3334 non-system exam
 Task T4: complete — commits bdb88aa9..388af474 — tests: 3339 non-system examples and the affected system specs, 0 failures
 Task T5: complete — commits 388af474..dfe7387a — tests: 3344 non-system examples, 0 failures
 Task T6: complete — commits dfe7387a..7e6c9779 — tests: turn_block_live_spec 15 clean runs of 10 examples; 3344 non-system examples, 0 failures
+Task T7: complete — commits 7e6c9779..dbd4ca1c — tests: 3343 non-system examples and the submit system specs, 0 failures

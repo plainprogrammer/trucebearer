@@ -28,6 +28,11 @@ module TurnBlockHelper
                { label: "Review and reveal", path: game_reveal_path(game.public_id, phase.number), secondary: false })
   end
 
+  # A results page's way back, for a game with a phase open. The page is not live, so this names the phase open when it loaded.
+  def open_phase_words(game:, phase:)
+    turn_words("#{phase.title} is open", [], { label: "Go to your seat", path: game_path(game.public_id), secondary: false })
+  end
+
   private
 
   def turn_words(heading, lines, action = nil) = { heading: heading, lines: lines, action: action }

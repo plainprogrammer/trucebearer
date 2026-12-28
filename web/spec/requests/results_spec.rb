@@ -48,6 +48,47 @@ RSpec.describe "Results after the reveal", type: :request do
     expect(row.at_css(".outcome-tag").text).to eq("Succeeded")
   end
 
+  describe "the way back from a results page" do
+    def blocks(session, path)
+      session.get path
+      page(session).css(".turn-block")
+    end
+
+    it "names the open phase above the results and leads the seat to its seat page" do
+      reveal
+      block = blocks(france_phone, "/games/#{id}/phases/1/results").first
+
+      expect(block.at_css("h2").text).to eq("#{game.reload.current_phase.title} is open")
+      expect(block.css("a.button").map { |link| [ link.text, link["href"], link["class"] ] }).to eq([ [ "Go to your seat", "/games/#{id}", "button" ] ])
+      expect(page(france_phone).css(".turn-block, section[data-results]").map(&:name)).to eq(%w[section section])
+      expect(page(france_phone).css("main > .stack > section").first["class"]).to include("turn-block")
+    end
+
+    it "offers none once the game is retired" do
+      reveal
+      host.post "/games/#{id}/host/retire"
+
+      expect(blocks(france_phone, "/games/#{id}/phases/1/results")).to be_empty
+    end
+
+    it "offers none in a game that is over" do
+      centers = RulesEngine.supply_centers.first(RulesEngine.victory_centers).map(&:to_sym)
+      reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: centers.to_h { |center| [ center, :germany ] })
+
+      expect(blocks(host, "/games/#{id}/phases/1/results")).to be_empty
+    end
+
+    it "is not on the host's results or on replaced results" do
+      reveal
+      expect(blocks(host, "/games/#{id}/host/phases/1/results")).to be_empty
+
+      host.post "/games/#{id}/host/phases/1/reopen"
+      reveal # replaced results are read once the phase has been revealed again
+      expect(blocks(france_phone, "/games/#{id}/phases/1/replaced/1")).to be_empty
+      expect(france_phone.response).to have_http_status(:ok)
+    end
+  end
+
   it "serves the player version on the phase's own URL, with a link back and no store header" do
     england = game.seats.find_by(power: "england")
     england.save_orders!(game.current_phase, { "lon" => json_of(move(:england, :lon, :nth)) }, submit: true)
@@ -112,7 +153,7 @@ RSpec.describe "Results after the reveal", type: :request do
     expect(links).to eq([ [ "Spring 1901 · Movement", "/games/#{id}/phases/1/results" ] ])
     france_phone.get links.first.last
     expect(france_phone.response).to have_http_status(:ok)
-    expect(page(france_phone).at_css("h2").text).to include("Spring 1901")
+    expect(page(france_phone).at_css("section[data-results] h2").text).to include("Spring 1901")
   end
 
   it "gives the host no Earlier results list: each revealed phase is a row of the history page, a link that works" do

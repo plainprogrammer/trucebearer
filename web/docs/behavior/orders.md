@@ -45,6 +45,8 @@ A seat page in an open game says what is asked of the seat now, in one block dir
 
 The host page of an open game has the same block under its phase header, only while no one is left to submit: "The table is waiting for you", "No one is left to submit." and the button "Review and reveal", which opens the reveal confirmation. A browser that holds the host's own seat also has "Your own seat" above the results, so a host who plays reaches their orders without passing the turn's results.
 
+A seat's results page of a game with a phase open has the block above the results too, headed "<Phase title> is open" with the button "Go to your seat", because a phone often lands there from the order screen when the host reveals. That page is not live, so the heading names the phase open when it loaded. The host's results pages and replaced results do not carry it.
+
 What to do is "Order your units, then submit. 0 of 3 ordered.", with "Order your dislodged units" in a retreat phase and "Choose your builds" or "Choose your disbands", counted as "chosen", in an adjustment phase. "Another reads Submitted" keeps a table with one player from being told that everyone else has submitted.
 
 ## Stepping into a power nobody holds

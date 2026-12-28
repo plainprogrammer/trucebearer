@@ -602,6 +602,10 @@
     color: var(--color-text);
   }
 
+  .app-main > .banner {
+    margin-bottom: var(--space-4);
+  }
+
   .banner--info,
   .outcome-tag,
   .changed-marker,

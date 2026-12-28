@@ -87,6 +87,67 @@ RSpec.describe "The turn block, live", type: :system do
 
   def turn_rows = find("#turn")["data-turn-block-rows-value"]
 
+  # The block is measured itself: a page that clips its overflow would pass a page-level check.
+  def expect_block_to_fit(label)
+    box = evaluate_script(<<~JS)
+      (() => {
+        const block = document.querySelector(".turn-block")
+        const rect = block.getBoundingClientRect()
+        return { left: rect.left, right: rect.right, inner: document.documentElement.clientWidth,
+                 spill: block.scrollWidth - block.clientWidth,
+                 controls: Array.from(block.querySelectorAll("a.button")).map((el) => el.getBoundingClientRect().height) }
+      })()
+    JS
+    expect(box["spill"]).to be <= 0, "#{label}: the block scrolls sideways"
+    expect(box["left"]).to be >= 0, label
+    expect(box["right"]).to be <= box["inner"] + 0.5, label
+    expect(box["controls"]).to all(be >= 43.5), label
+    expect(box["controls"]).not_to be_empty, label
+  end
+
+  [ 320, 390 ].each do |width|
+    it "fits the block on the seat, host and results pages at #{width}" do
+      submit(england)
+      submit(france)
+      submit(germany)
+      with_viewport(width) do
+        sign_in_as_host(started)
+        visit "/games/#{id}/seat-link?token=#{started.seat_token}"
+        visit "/games/#{id}"
+        expect_block_to_fit("the host's seat page")
+        visit "/games/#{id}/host"
+        expect_block_to_fit("the host page")
+
+        game.open_phase.reveal!
+        visit "/games/#{id}/phases/1/results"
+        expect_block_to_fit("the results page")
+      end
+    end
+  end
+
+  it "leaves a gap under a flash banner" do
+    with_viewport(390) do
+      sign_in_as_host(started)
+      visit "/games/#{id}/host"
+      click_on "Reveal orders"
+      click_button "Reveal orders"
+      expect(page).to have_css(".app-main > .banner")
+      gap, space = evaluate_script(<<~JS)
+        (() => {
+          const banner = document.querySelector(".app-main > .banner")
+          const next = banner.nextElementSibling
+          const probe = document.body.appendChild(document.createElement("div"))
+          probe.style.height = "var(--space-4)"
+          const space = probe.getBoundingClientRect().height
+          probe.remove()
+          return [ next.getBoundingClientRect().top - banner.getBoundingClientRect().bottom, space ]
+        })()
+      JS
+      expect(space).to be > 0
+      expect(gap).to be >= space - 0.5
+    end
+  end
+
   it "redraws the seat's block when another seat submits, and back when it withdraws" do
     submit(england)
     with_viewport(390) do
