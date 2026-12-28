@@ -21,7 +21,7 @@ Desktop Chrome cannot show how Mobile Safari treats zoom, touch, the toolbar and
 3. Find the Mac's address, for example `ipconfig getifaddr en0`.
 4. In Mobile Safari open `http://<that address>:3000/styleguide`. Use the number, not a `.local` name: development allows any IP address as the host, and a name may be refused.
 
-Do each check in a normal Safari tab, then reload and repeat the ones that depend on the toolbar in landscape.
+Do each check in a normal Safari tab (the Home Screen step under "Sticky action area" is the one exception), then reload and repeat the ones that depend on the toolbar in landscape.
 
 - **No zoom on focus.** Tap every kind of field: the text, email, number, search, select and text area in "Form fields", the code field in "Notice page", and the note field in "Board check". The page must not zoom in on any of them.
 - **Pressed state, double tap, pinch.** Press and hold without lifting on a button of each kind (primary, secondary, danger, a link used as a button), a tappable list row, a game card, an open power tile and a choice (the segmented option has no pressed look of its own, so leave it out). Each shows a pressed look: a different fill and an inset ring on the edge. A quick tap, without holding, must show the pressed look too. A long press on any of them must select no text, and on a game card or a tappable list row it must open no link preview or menu. The segmented option has no pressed look, but it too must select no text on a long press. Double tap on a button: the page must not zoom. Then pinch the page: it must still zoom in and back out.

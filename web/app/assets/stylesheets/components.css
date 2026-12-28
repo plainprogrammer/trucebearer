@@ -711,7 +711,7 @@
     }
   }
 
-  /* An installed web app does not stick the bar (layout.css), so it needs no extra room */
+  /* An installed web app does not stick the bar (layout.css), so it needs no extra room. It must follow the rule above */
   @media (display-mode: minimal-ui), (display-mode: standalone) {
     html:has(.app-actions .submit-bar) {
       scroll-padding-bottom: var(--scroll-pad);

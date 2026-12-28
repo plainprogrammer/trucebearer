@@ -4,7 +4,7 @@ require_relative "../support/rules_helpers"
 # Every unit row of the order screen can be scrolled clear of the action area, in a browser tab, where the area sticks, and in
 # an installed web app, where it does not (docs/design-system.md, "Stylesheet rules"). The browser here is headless Chrome: it
 # cannot report a display mode other than a tab's, so the installed examples switch the stylesheets' own display-mode rules
-# on, and nothing here runs the iPhone engine whose sticky area came unstuck.
+# on, and nothing here runs the iPhone engine, where a stuck area can come unstuck.
 RSpec.describe "Order rows and the action area", type: :system do
   include RulesHelpers
 
@@ -23,7 +23,8 @@ RSpec.describe "Order rows and the action area", type: :system do
     expect(page).to have_css("a.unit-row", count: provinces.size)
   end
 
-  # Makes every display-mode media rule of the loaded stylesheets apply, and returns their conditions.
+  # Makes every display-mode media rule of the loaded stylesheets apply, and returns their conditions. It takes each such
+  # rule to be one for an installed app: a rule for a browser tab would be switched on with them.
   def switch_on_installed_rules
     evaluate_script(<<~JS)
       (() => {
