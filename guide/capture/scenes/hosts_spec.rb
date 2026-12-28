@@ -54,9 +54,11 @@ RSpec.describe "Guide: hosts", type: :system do
     # A submit saved before the page's three streams connect never reaches it, and the still would show the old list.
     expect(page).to have_css("turbo-cable-stream-source[connected]", count: 3, visible: :all, wait: 5)
     cam.shot("Watch who has submitted", scroll_to: find("h2", text: "Host"))
-    seats.each { |s| s.save_orders!(game.open_phase, {}, submit: true) }
-    game.seats.find_by(power: "england").save_orders!(game.open_phase, {}, submit: true)
-    expect(page).to have_css(".seat-status__state", exact_text: "Submitted", count: 3, wait: 5)
+    # One at a time: the test server can deliver two broadcasts out of order, and each one carries the whole list.
+    [ *seats, game.seats.find_by(power: "england") ].each.with_index(1) do |seat, submitted|
+      seat.save_orders!(game.open_phase, {}, submit: true)
+      expect(page).to have_css(".seat-status__state", exact_text: "Submitted", count: submitted, wait: 5)
+    end
     cam.shot("Everyone is in", scroll_to: find("h2", text: "Host"))
     tap_link(cam, "Reveal orders", "Tap Reveal orders when the table is ready")
     expect(page).to have_css("h1", text: /Reveal/)

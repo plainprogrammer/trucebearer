@@ -7,7 +7,7 @@ Filming: the real app through its system-spec harness, at phone width (390 CSS p
 ## Opening
 
 - **What Trucebearer does.** Your group plays on a real board. Everyone enters orders secretly on their phone, the host reveals them all at once, and the app works out what happened. No map on screen: the board on the table stays the truth.
-- **What you need.** One phone per player, a physical board, and one person with an account to host.
+- **What you need.** One phone per player, a physical board, and one person whose account can create games. Some servers create games by invitation only.
 - Video 0 (about 10 s): montage of join by QR, an order, the reveal and the results.
 
 ## Part 1 - For everyone
@@ -29,7 +29,7 @@ Filming: the real app through its system-spec harness, at phone width (390 CSS p
 
 ## Part 2 - Hosting
 
-8. **Create a game.** Sign in, tap "Create a game", optionally name it, take your own power. You land on the host page.
+8. **Create a game.** Sign in, tap "Create a game", optionally name it, take your own power. You land on the host page. On an invite-only server, first accept an invitation (by email, as a link someone sends you, or as a QR code they show you): open it, sign in if asked, tap "Accept invitation". Without one the app says "Creating games is by invitation"; joining and playing need none.
    - Video: home → Create a game → power tile → host page.
 9. **Get everyone in.** Show the QR code on your phone (or the shared display). Close joining when the table is full; powers nobody took stay open for stepping in.
    - Video: host page QR card → seats filling → Close joining.
@@ -39,7 +39,7 @@ Filming: the real app through its system-spec harness, at phone width (390 CSS p
     - Video: seat row → Reissue → new QR; step-in banner.
 12. **Fix the board.** Dismiss a flag, or use the position editor to correct a unit, an owner or the date when the table and the app disagree.
     - Video: flag banner → Edit the board → move the unit → saved. The fix clears the flag, so Dismiss is not filmed.
-13. **Undo and end.** Reopen the last revealed phase if something went wrong. When the table agrees on a draw, declare it; a solo win ends the game on its own. Everyone sees final standings and the full history.
+13. **Undo and end.** Reopen the last revealed phase if something went wrong. When the table agrees on a draw, declare it; a solo win ends the game on its own. Everyone sees final standings and the full history. The host can also retire a game, from the host page at any stage and behind a confirmation: it can't be undone, every seat page and the host page say "The host retired this game on" with the date, and it is not a win or a draw.
     - Video: reopen confirmation; draw → final standings; history page.
 
 ## Closing
@@ -54,3 +54,4 @@ Filming: the real app through its system-spec harness, at phone width (390 CSS p
 - The demo game is "Friday Night", and the host plays England. The opening montage stays.
 - The board-flag chapter shows the seat's and the host's phones side by side, so the live banner is visible.
 - Retreat and build clips use fixture positions, so they follow whichever power the fixture needs.
+- Accepting an invitation and retiring a game are told in words, with no clip of their own: each is a button or two.
