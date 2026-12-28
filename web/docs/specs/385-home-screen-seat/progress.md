@@ -10,3 +10,6 @@ Task T5: complete — commits aee4d914..973a3648 — tests: 47 examples and 2 sy
 Task T1: complete — commits 973a3648..5d751eb8 — tests: 55 request and 4 system examples, 0 failures
 Task T2: complete — commits 5d751eb8..7fe457e7 — tests: 28 request examples, 0 failures
 Ruling: the signed-out claim offer keeps a comma before "then" — removing the address and both commas leaves a run-on, and the question the maintainer answered said only "without the email" — one comma to remove
+Task T3: complete — commits 7fe457e7..8d24ee20 — tests: 39 request and 4 system examples, 0 failures
+Task T4: complete — commits 8d24ee20..725bedc0 — tests: 21 request examples, 0 failures
+Task T6: complete — commits 725bedc0..b07bdf69 — tests: 1 media example, 0 failures; guide Issue 387

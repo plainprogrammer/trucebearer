@@ -11,6 +11,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Changed
 
+- The app now says how to get your seat into another browser or an app on your Home Screen, which keep their own cookies: claim it where it is, then sign in where you want it. The lost-seat line, the join pages, the claim offer and the host page say so, and a sign-in link warns where it was not asked for, since its button spends the code (#385).
+
 ### Fixed
 
 ## 0.5.1 (2026-12-28)
