@@ -131,6 +131,22 @@ RSpec.describe "Accepting an invitation", type: :request do
     end
   end
 
+  # The row goes behind the request's back, as another process's delete would: a write through this connection would empty the
+  # query cache, and the cache is what could answer the second lookup with the row that is gone.
+  it "answers a record deleted while it was being accepted as a broken link" do
+    phone
+    allow_any_instance_of(Invitation).to receive(:accept!).and_wrap_original do |original, account|
+      ActiveRecord::Base.connection.raw_connection.execute("DELETE FROM invitations WHERE id = #{original.receiver.id.to_i}")
+      original.call(account)
+    end
+
+    accept(phone)
+
+    expect(phone.response).to have_http_status(:unprocessable_content)
+    expect(body(phone)).to include(CGI.escapeHTML("That invitation link didn't work."))
+    expect(person.reload.host_invited_at).to be_nil
+  end
+
   it "keeps each of its pages out of Turbo's snapshot cache, so Back shows nothing stale" do
     pages = []
     note = lambda { |session| pages << page(session).at_css("meta[name=turbo-cache-control]")&.[]("content") }

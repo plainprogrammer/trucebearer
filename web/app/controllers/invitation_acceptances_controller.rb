@@ -40,7 +40,9 @@ class InvitationAcceptancesController < ApplicationController
   end
 
   def accept!(invitation)
-    return answer unless invitation.accept!(Current.account) == :accepted # lost a race: answered from what the row says now
+    outcome = invitation.accept!(Current.account)
+    return refuse(:unknown) if outcome == :unknown # deleted since the lookup, which the query cache would answer again
+    return answer unless outcome == :accepted # lost a race: answered from what the row says now
 
     flash[:banner] = { "kind" => "info", "text" => "Your account can now create games." }
     redirect_to root_path, status: :see_other

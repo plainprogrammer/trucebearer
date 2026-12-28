@@ -1226,7 +1226,7 @@ RSpec.describe "Order secrecy", type: :request do
           first.reload
         end
         let(:context) do
-          SecrecyRoutes::Context.new(id: id, code: game.join_code, host_account: created.account, france_token: france_seat_and_token.last, open: 2, revealed: 1)
+          SecrecyRoutes::Context.new(id: id, code: game.join_code, host_account: created.account, france_token: france_seat_and_token.last, open: 2, revealed: 1, pending_invitation: invitations.first.id, finished_invitation: invitations.last.id, account: invited.id)
         end
 
         def set_orders(name, submit: false) = set_orders2(name, submit: submit)
