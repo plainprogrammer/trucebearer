@@ -320,7 +320,7 @@ RSpec.describe "The board map", type: :request do
       host.get orders_path
 
       expect(link.map(&:text)).to eq([ "See the board map" ])
-      expect(link.first["class"]).to eq("button button--secondary")
+      expect(link.first["class"]).to eq("button button--secondary board-map-link")
       expect(page.css(".app-actions a[href='#{path}']")).to be_empty
       html = page.at_css("main").inner_html
       expect(html.index(path)).to be < html.index("unit-row")
