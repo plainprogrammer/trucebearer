@@ -5,6 +5,7 @@ on:
     paths:
       - "web/**"
       - "assets/icons/**"
+      - "assets/map/**"
       - "assets/brand/**"
       - ".ruby-version"
       - ".github/workflows/web.yml"
@@ -13,6 +14,7 @@ on:
     paths:
       - "web/**"
       - "assets/icons/**"
+      - "assets/map/**"
       - "assets/brand/**"
       - ".ruby-version"
       - ".github/workflows/web.yml"
