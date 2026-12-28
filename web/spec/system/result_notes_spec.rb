@@ -72,7 +72,7 @@ RSpec.describe "Order and result notes on a narrow phone", type: :system do
                                                              ownership: { lon: :england }, season: "fall", phase: "adjustment"))
       open_orders
       expect(page).to have_text("If you don't choose, your unit farthest from your supply centers goes first.")
-      expect_fits("p:has(+ ul.list)", "the disband sentence")
+      expect_fits("p:has(+ a.button + ul.list)", "the disband sentence") # the board map's link comes between
     end
   end
 end
