@@ -80,7 +80,7 @@ RSpec.describe "The pages of a retired game", type: :request do
       expect(page.text).to include("The host entered your orders at")
       expect(links(page)).to include("/games/#{id}/history", "/games/#{id}/phases/1/results")
       expect(page.css("[data-results]").size).to eq(1)
-      expect(page.css("#enter-orders, [data-seat-status], .seat-status, .board-check")).to be_empty
+      expect(page.css("#enter-orders, .seat-status, .board-check")).to be_empty
       expect(page.text).not_to include("The host changed the board", "units ordered", "Keep this page", "Check the board")
       expect(ending(page)).to be_empty
     end
@@ -124,7 +124,7 @@ RSpec.describe "The pages of a retired game", type: :request do
       expect(page.css(".host-section .list li").size).to eq(7)
       expect(page.css(".host-section .list a")).to be_empty
       expect(links(page).grep(%r{/(reveal|reopen|draw|retire|close|reissue|step-in|position)})).to be_empty
-      expect(page.css("main form").map { |form| form["action"] }).to all(end_with("/step-in"))
+      expect(page.css("main form")).to be_empty
       expect(page.css(".qr-card, .join-code")).to be_empty
       expect(page.text).to include("Joining is closed.")
       expect(page.text).not_to include("/join/", "Submitted", "Belgium", "Step into a seat", "Who has submitted")

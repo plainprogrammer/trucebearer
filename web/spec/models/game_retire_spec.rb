@@ -85,6 +85,15 @@ RSpec.describe "Retiring a game" do
     end
   end
 
+  it "no longer says an adjustment phase was skipped" do
+    2.times { game.open_phase.reveal! }
+    expect(game.adjustment_skipped?).to be(true) # so the false below would notice
+
+    game.retire!
+
+    expect(game.reload.adjustment_skipped?).to be(false)
+  end
+
   it "retiring removes nothing" do
     england, france = seats
     phase = game.open_phase

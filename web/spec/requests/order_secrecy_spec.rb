@@ -1136,7 +1136,6 @@ RSpec.describe "Order secrecy", type: :request do
       end
     end
 
-    # The one sanctioned way for the host to see or change another seat's orders before the reveal.
     # A retired game shows nothing that was never public, to anyone, the seat that entered it included
     # (docs/behavior/secrecy.md, "A retired game"). Its own orders cannot be saved, so each state is written while the game is unretired and
     # retired again at one instant.
@@ -1197,6 +1196,39 @@ RSpec.describe "Order secrecy", type: :request do
         expect_nowhere(retired_snapshot(:all, submit: true), [ "Move to North Sea (NTH)", "Move to Yorkshire (YOR)" ])
       end
 
+      describe "retired with the phase after a reveal open" do
+        let(:open_number) { 2 }
+        # Phase 1 is revealed (England lvp to yor, France mar to pie); what England saves in phase 2 is never revealed.
+        let!(:revealed_phase) do
+          first = game.current_phase
+          england_seat.save_orders!(first, { "lvp" => json_of(move(:england, :lvp, :yor)) }, submit: true)
+          france_seat_and_token.first.save_orders!(first, { "mar" => json_of(move(:france, :mar, :pie)) }, submit: true)
+          created.session.post "/games/#{id}/host/phases/1/reveal"
+          created.session.get "/games/#{id}/host" # consumes the "was revealed" flash, which no sweep request would repeat
+          first.reload
+        end
+        let(:context) do
+          SecrecyRoutes::Context.new(id: id, code: game.join_code, host_account: created.account, france_token: france_seat_and_token.last, open: 2, revealed: 1)
+        end
+
+        def set_orders(name, submit: false) = set_orders2(name, submit: submit)
+
+        def saved_texts
+          ORDERS2.values.flat_map(&:values).uniq.map { |spec| ERB::Util.html_escape(json_of(move(:england, *spec))) }
+        end
+
+        it "answers every viewer, England included, the same whatever England had ordered in the open phase" do
+          baseline = answers_the_same_in_every_state
+          status = ->(viewer, key) { baseline.fetch(viewer).fetch(key).first }
+          results = "GET /games/:public_id/phases/:number/results (revealed)"
+
+          expect([ status.call("another seat", results), status.call("England", history), status.call("a stranger", results) ]).to eq([ 200, 200, 404 ])
+          shot = retired_snapshot(:other, submit: true)
+          expect_nowhere(shot, WORDS2)
+          expect(reading(shot.fetch("another seat").fetch(results)[1])).to include("Move to Yorkshire (YOR)") # the revealed phase reads as before
+        end
+      end
+
       describe "retired while a reopened phase was open" do
         # Phase 1: England lvp to yor and France mar to pie, revealed, then reopened. What England saves after that was never revealed.
         let!(:reopened) do
@@ -1229,6 +1261,7 @@ RSpec.describe "Order secrecy", type: :request do
       end
     end
 
+    # The one sanctioned way for the host to see or change another seat's orders before the reveal.
     describe "the step-in" do
       let(:stepped_host) { sign_in_session(created.account).first }
       let(:england_screen) { "/games/#{id}/host/seats/england/phases/1/orders" }

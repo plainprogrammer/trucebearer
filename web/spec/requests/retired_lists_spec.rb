@@ -31,6 +31,27 @@ RSpec.describe "The lists and a retired game", type: :request do
   end
 
   describe "the home page" do
+    it "spends one of the forty examined cookie ids on a retired game's cookie, as on any dead one" do
+      seated = lambda do
+        game = hosted
+        token = game.take_seat!("france").last
+        browser = open_session.tap { |session| session.get "/games/#{game.public_id}/seat-link", params: { token: token } }
+        [ game, "seat_#{game.public_id}=#{Rack::Utils.escape(browser.cookies["seat_#{game.public_id}"])}" ]
+      end
+      retired, dead = seated.call
+      live, mine = seated.call
+      retired.retire!
+      filler = Array.new(39) { |i| "seat_#{format('%012d', i)}=junk" }
+      listed = lambda do |pairs|
+        session = open_session
+        session.get "/", headers: { "HTTP_COOKIE" => pairs.join("; ") }
+        page(session).css("a.game-card").map { |a| a["href"] }
+      end
+
+      expect(listed.call([ dead, *filler, mine ])).to be_empty # mine is the 41st
+      expect(listed.call([ dead, *filler.drop(1), mine ])).to eq([ "/games/#{live.public_id}" ]) # the 40th
+    end
+
     it "has no card for a retired game by a cookie, a claimed seat or the host" do
       created = create_game(power: "england")
       game = created.game
