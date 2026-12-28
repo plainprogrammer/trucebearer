@@ -1,15 +1,16 @@
 require_relative "boot"
 
 require "rails"
-# Pick the frameworks you want:
+# Pick the frameworks you want. The app stores no files, so Active Storage and the two frameworks that load it
+# (Action Mailbox and Action Text) stay off.
 require "active_model/railtie"
 require "active_job/railtie"
 require "active_record/railtie"
-require "active_storage/engine"
+# require "active_storage/engine"
 require "action_controller/railtie"
 require "action_mailer/railtie"
-require "action_mailbox/engine"
-require "action_text/engine"
+# require "action_mailbox/engine"
+# require "action_text/engine"
 require "action_view/railtie"
 require "action_cable/engine"
 # require "rails/test_unit/railtie"

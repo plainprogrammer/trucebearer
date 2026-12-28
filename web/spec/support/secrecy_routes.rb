@@ -129,9 +129,9 @@ module SecrecyRoutes
     "MOUNT /cable" => { shows: :none, revealed: :none, why: "three streams, each behind a signed name that only pages behind a seat or the host account carry: the seven states, each Submitted, Not submitted, Absent or Nothing to do, read from seats, held_since, submissions and the position and never from an order, also sent once when a join or a reissue gives a power a holder; a contentless refresh when a phase is revealed or reopened, or the game is ended by a draw or retired; and, on a stream the host page alone names and only the host account's connection may join, the same contentless refresh when a board flag is raised, dismissed or ended by an edit; an over game sends the first stream nothing and its pages carry neither the first nor the third, and the pages that say how it ended (seat, host, history and the last results pages) name the second, with the reveal time of the phase that ended the game in whole seconds" }
   }.freeze
 
-  # Routes the framework engines add. They hold no game data and no model attaches to a game.
+  # Routes Turbo and Rails draw themselves. They hold no game data.
   FRAMEWORK = [
-    [ %r{\A(?:GET|POST|PUT|PATCH|DELETE) /rails/(?:action_mailbox|active_storage|conductor|info|mailers)(?:/|\z)}, "Action Mailbox, Active Storage, mailer previews and info pages: no game data" ],
+    [ %r{\A(?:GET|POST|PUT|PATCH|DELETE) /rails/(?:info|mailers)(?:/|\z)}, "mailer previews and info pages: no game data" ],
     [ %r{\AGET /(?:recede|resume|refresh)_historical_location\z}, "Turbo's historical-location routes: empty pages" ]
   ].freeze
 
