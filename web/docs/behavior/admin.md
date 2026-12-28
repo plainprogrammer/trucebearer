@@ -6,7 +6,7 @@ Who decides who may host: admins, invitations, the right to create a game, and t
 
 - **An admin is an account with the admin mark,** a column that is false by default. Only two rake tasks write it, `admins:add EMAIL=<address>` and `admins:remove EMAIL=<address>`, so reaching the server is the proof. No request, sign-up or invitation grants it, and being the first account means nothing.
 - **The tasks name an existing account,** found by its address in any capitalisation with surrounding spaces ignored. With no such account, or no address, they exit non-zero and make nothing: an admin must have signed in once, so a mistyped address never becomes an account that somebody else can claim by signing in.
-- **Removing an admin withdraws the invitations they sent that nobody has used,** in the same transaction, so none can still let a person in. Their invited mark and their games are untouched.
+- **Removing an admin withdraws the invitations they sent that nobody has used,** in the same transaction, so none can still let a person in; an invitation is written only after the sender's mark is read again under the same lock, so one being made at that moment is not left behind. Their invited mark and their games are untouched.
 
 ## Who may create a game
 
@@ -37,7 +37,7 @@ The link opens `/invitation?token=<token>`, which needs no account to open and o
 - **A signed-out browser is asked to sign in,** which makes an account if there is none, and is brought back to the invitation by the sign-in return, for up to 30 minutes on that browser. The return is built by the server from a token of the exact shape; the request names no address to go to. Signing in from an email opened in another browser lands on the home page, and the link can be opened again.
 - **An account that already has host right is told so** and the invitation stays pending, so it is not spent on nobody.
 - **A link that cannot be used** (used, expired, withdrawn, unknown or malformed) answers 422 with a sentence saying which and "Ask the person who sent it for a new one." The account that used it is sent to the home page instead.
-- **Every response of the page** sends `Referrer-Policy: no-referrer` and `Cache-Control: no-store`, and requests are limited to 20 a minute for one client. The token is filtered from the log.
+- **Every response the page gives,** the 429 included, sends `Referrer-Policy: no-referrer` and `Cache-Control: no-store`; Rails' own refusals of an unsupported browser or a forged post come before it, and are static pages. Every page of it carries the Turbo no-cache tag, requests are limited to 20 a minute for one client, and the token is filtered from the log.
 
 ## The admin area
 

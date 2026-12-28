@@ -12,7 +12,10 @@ module Admin
     end
 
     def create
-      _invitation, flash[:invitation_token] = Invitation.make!(sent_by: Current.account)
+      invitation, token = Invitation.make!(sent_by: Current.account)
+      return stranger! unless invitation # unmade an admin since the request began
+
+      flash[:invitation_token] = token
       redirect_to admin_invitation_link_path, status: :see_other
     end
   end

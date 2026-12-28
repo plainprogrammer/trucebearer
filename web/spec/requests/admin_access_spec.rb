@@ -50,16 +50,33 @@ RSpec.describe "Who reaches the admin area", type: :request do
   end
 
   it "stays the stranger response however often it is asked, so no limit tells the routes apart" do
-    session = open_session
-    session.get "/games/#{GameFlow::MISSING_ID}"
-    reference = comparable(session.response, GameFlow::MISSING_ID)
+    [ open_session, sign_in_session(make_account(email: "someone@example.org")).first ].each do |session|
+      session.get "/games/#{GameFlow::MISSING_ID}"
+      reference = comparable(session.response, GameFlow::MISSING_ID)
 
-    25.times do
-      session.post "/admin/invitations/link"
-      session.post "/admin/invitations/email", params: { email: "carol@example.org" }
+      25.times do
+        session.post "/admin/invitations/link"
+        session.post "/admin/invitations/email", params: { email: "carol@example.org" }
+      end
+
+      expect(comparable(session.response, GameFlow::MISSING_ID)).to eq(reference)
     end
+  end
 
-    expect(comparable(session.response, GameFlow::MISSING_ID)).to eq(reference)
+  # The query of an address is anyone's to write, so it must never pick the cookie a stranger page deletes.
+  it "keeps a valid game cookie, whatever game the address's query names" do
+    created = create_game
+    holder = open_session
+    holder.post "/join/#{created.game.join_code}/seat", params: { power: "france" }
+    id = created.game.public_id
+
+    [ "/admin", "/admin/games", "/admin/invitations/#{invitation.id}/withdraw" ].each do |path|
+      holder.get "#{path}?public_id=#{id}"
+      expect(holder.response).to have_http_status(:not_found), path
+      expect(cookie_lines(holder.response).grep(/\Aseat_/)).to be_empty, path
+    end
+    holder.get "/games/#{id}"
+    expect(holder.response).to have_http_status(:ok)
   end
 
   describe "a forged form" do

@@ -88,6 +88,31 @@ RSpec.describe "Invite-only game creation", type: :request do
     expect { post "/join/#{game.join_code}/seat", params: { power: "france" } }.to change(Seat, :count).by(1)
   end
 
+  it "lets an account without the right order, claim its seat and claim a playtest game" do
+    game = Game.start!(power: "england", host: make_account(email: "host@example.org")).game
+    phone.post "/join/#{game.join_code}/seat", params: { power: "france" }
+
+    phone.put "/games/#{game.public_id}/phases/1/orders", params: { submit: "1" }
+    expect(phone.response).to have_http_status(:see_other)
+    expect(Submission.where(seat: game.seats.find_by(power: "france")).count).to eq(1)
+
+    phone.post "/games/#{game.public_id}/seat/claim"
+    expect(game.seats.find_by(power: "france").account_id).to eq(account.id)
+
+    legacy = legacy_game
+    phone.post "/games/#{legacy.game.public_id}/host-link", params: { token: legacy.host_token }
+    expect(legacy.game.reload.host_account).to eq(account)
+  end
+
+  it "costs the home page at most two more queries than an open instance" do
+    phone
+    held = queries_during { phone.get "/" }
+    ENV[InviteOnly::VARIABLE] = nil
+    open = queries_during { phone.get "/" }
+
+    expect(held - open).to be_between(0, 2)
+  end
+
   it "has no passphrase field and ignores one that is posted" do
     account.update!(host_invited_at: Time.current)
 

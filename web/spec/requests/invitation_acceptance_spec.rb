@@ -131,6 +131,18 @@ RSpec.describe "Accepting an invitation", type: :request do
     end
   end
 
+  it "keeps each of its pages out of Turbo's snapshot cache, so Back shows nothing stale" do
+    pages = []
+    note = lambda { |session| pages << page(session).at_css("meta[name=turbo-cache-control]")&.[]("content") }
+    host = sign_in_session(make_account(email: "host@example.org", host_invited_at: Time.current)).first
+
+    [ phone, open_session, host ].each { |session| open_link(session) && note.call(session) }
+    open_link(phone, "nothing")
+    note.call(phone)
+
+    expect(pages).to eq(%w[ no-cache no-cache no-cache no-cache ])
+  end
+
   describe "a link that lets nobody in" do
     def refused(session, words)
       expect(session.response).to have_http_status(:unprocessable_content)

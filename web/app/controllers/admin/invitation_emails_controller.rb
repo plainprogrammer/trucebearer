@@ -14,6 +14,8 @@ module Admin
       return form_again(:unprocessable_content, "Enter an email address.") unless Account.email_shaped?(params[:email])
 
       invitation, token = Invitation.make!(sent_by: Current.account, email: params[:email])
+      return stranger! unless invitation # unmade an admin since the request began
+
       return redirect_to(admin_invitations_path, status: :see_other, flash: banner("Invitation sent to #{invitation.email}.")) if InvitationDelivery.call(invitation, token)
 
       invitation.withdraw! # it may have reached the server, so its link must not stay live

@@ -24,8 +24,8 @@ RSpec.describe "The admins rake tasks" do
   end
 
   it "refuses an unknown or missing address and makes no account" do
-    [ "nobody@example.org", "", nil ].each do |email|
-      expect { expect { run("admins:add", email) }.to raise_error(SystemExit) }
+    %w[ admins:add admins:remove ].product([ "nobody@example.org", "", nil ]).each do |task, email|
+      expect { expect { run(task, email) }.to raise_error(SystemExit) }
         .to output(/No account with that address/).to_stderr
     end
     expect(Account.count).to eq(1)

@@ -13,11 +13,18 @@ class Invitation < ApplicationRecord
   scope :pending, -> { where(redeemed_at: nil, revoked_at: nil).where("invitations.expires_at > ?", Time.current) }
   scope :finished, -> { where.not(redeemed_at: nil).or(where.not(revoked_at: nil)).or(where(expires_at: ..Time.current)) }
 
-  # Returns [row, token]; only the digest is stored. Old finished rows go too, so an instance with no job queue sheds them.
+  # Returns [row, token], or nil when the sender is no admin any more: the mark is read again in the transaction that writes
+  # the row, because admins:remove withdraws only the rows there are when it runs. Only the digest is stored. Old finished
+  # rows go too, so an instance with no job queue sheds them.
   def self.make!(sent_by:, email: nil)
     delete_finished
     token = Token.generate
-    [ create!(sent_by: sent_by, email: email, token_digest: Token.digest(token), expires_at: LIFETIME.from_now), token ]
+    row = transaction do
+      next unless Account.uncached { Account.where(id: sent_by.id, admin: true).exists? }
+
+      create!(sent_by: sent_by, email: email, token_digest: Token.digest(token), expires_at: LIFETIME.from_now)
+    end
+    [ row, token ] if row
   end
 
   # nil for anything that is not the token of a row there is, so a caller cannot tell the cases apart.
@@ -43,9 +50,11 @@ class Invitation < ApplicationRecord
   # account that already has the right leaves the invitation for someone else. Both rows are read again inside the
   # transaction: what the request read earlier may be stale.
   #
-  # Returns :accepted, :already_able, :used, :withdrawn or :expired.
+  # Returns :accepted, :already_able, :used, :withdrawn, :expired, or :unknown for a record deleted since it was read.
   def accept!(account)
     transaction do
+      next :unknown unless self.class.uncached { self.class.exists?(id) }
+
       reload
       next state unless state == :pending
 

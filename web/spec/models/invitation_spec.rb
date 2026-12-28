@@ -73,6 +73,27 @@ RSpec.describe Invitation do
       expect(row.reload.redeemed_by).to eq(person)
     end
 
+    it "takes the row by a write that holds only while it is pending, whatever was read before" do
+      row, = make
+      stale = Invitation.find(row.id)
+      row.accept!(person)
+      other = make_account(email: "other@example.org")
+      allow(stale).to receive(:reload).and_return(stale) # as if it had been read before the other accept committed
+
+      expect(stale.accept!(other)).not_to eq(:accepted)
+
+      expect(other.reload.host_invited_at).to be_nil
+      expect(row.reload.redeemed_by).to eq(person)
+    end
+
+    it "says unknown for a record deleted since it was read" do
+      row, = make
+      Invitation.where(id: row.id).delete_all
+
+      expect(row.accept!(person)).to eq(:unknown)
+      expect(person.reload.host_invited_at).to be_nil
+    end
+
     it "reads the right afresh, so one read earlier in the request is not reused" do
       row, = make
       expect(person.host_right?).to be(false)
@@ -113,6 +134,16 @@ RSpec.describe Invitation do
       expect(withdrawn.reload.accept!(person)).to eq(:withdrawn)
       expect(person.reload.host_invited_at).to be_nil
     end
+  end
+
+  # The admin mark is read again in the transaction that writes the row: admins:remove may have run since the request checked it,
+  # and it withdraws only what is there when it runs.
+  it "makes nothing for a sender who is no longer an admin" do
+    sender = admin
+    Account.where(id: sender.id).update_all(admin: false)
+
+    expect(Invitation.make!(sent_by: sender)).to be_nil
+    expect(Invitation.count).to eq(0)
   end
 
   it "withdraws only a pending one" do

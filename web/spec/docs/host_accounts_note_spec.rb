@@ -89,9 +89,9 @@ RSpec.describe "The Hosting a game note in the README" do
 
   it "says plainly, in the README and the CHANGELOG, to set the setting with or before the upgrade" do
     changelog = File.read(File.expand_path("../../CHANGELOG.md", __dir__))
-    unreleased = changelog[/^## Unreleased\n.*?(?=^## \d)/m] || changelog
 
-    [ readme[/^## Admins and invitations\n.*?(?=^## |\z)/m].to_s, unreleased ].each do |text|
+    # The whole change log: a release moves the entry from "Unreleased" under its version.
+    [ readme[/^## Admins and invitations\n.*?(?=^## |\z)/m].to_s, changelog ].each do |text|
       expect(text).to include("`TRUCEBEARER_INVITE_ONLY`").and include("with or before the upgrade")
       expect(text).to include("any signed-in account can create a game")
       expect(text).to include("old passphrase secret").and include("private copy of the deploy files")
