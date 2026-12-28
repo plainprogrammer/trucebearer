@@ -442,7 +442,7 @@ class Game < ApplicationRecord
     token = Token.generate
     became_held = false
     withdrew = transaction do
-      phase = phases.lock.find_by(revealed_at: nil) || raise(Over) # read under the lock, so a reveal can't slip in between; an over game has no phase to reissue in
+      phase = lock_open_phase! # read under the lock, so a reveal can't slip in between; an over game has no phase to reissue in
       seat.reload
       became_held = !seat.held?
       seat.account_id_will_change! # a claim ends with the token: the NULL is written with the new digest, never left to change tracking
@@ -466,6 +466,7 @@ class Game < ApplicationRecord
     tries = 0
     begin
       transaction(requires_new: true) do
+        refuse_if_retired!
         # Revealed meanwhile, or removed by a reopening: nothing is written either way.
         next StepInEntry.new(Phase.exists?(phase.id) ? :revealed : :gone, nil) unless phases.lock.find_by(id: phase.id, revealed_at: nil)
 
@@ -492,7 +493,7 @@ class Game < ApplicationRecord
     duties_move = false
     ended_flag = false
     row = transaction do
-      phase = phases.lock.find_by(revealed_at: nil) || raise(Over) # read under the lock, so a reveal can't slip in between
+      phase = lock_open_phase! # read under the lock, so a reveal can't slip in between
       raise(number > phase.number ? Phase::Gone : Phase::Revealed) unless phase.number == number # a later number is a phase a reopening removed
 
       result = PositionEdit.apply(phase.position, intent)
@@ -516,7 +517,7 @@ class Game < ApplicationRecord
   def flag_board!(seat, number, note)
     phase_id = nil
     row = transaction do
-      phase = phases.lock.find_by(revealed_at: nil) || raise(Over)
+      phase = lock_open_phase!
       raise(number > phase.number ? Phase::Gone : Phase::Revealed) unless phase.number == number
 
       phase_id = phase.id
@@ -536,7 +537,7 @@ class Game < ApplicationRecord
   # ended flag.
   def dismiss_board_flag!(number, id)
     flag = transaction do
-      phase = phases.lock.find_by(revealed_at: nil) || raise(Over)
+      phase = lock_open_phase!
       raise(number > phase.number ? Phase::Gone : Phase::Revealed) unless phase.number == number
 
       found = BoardFlag.where(phase_id: phase.id, cleared_at: nil).find_by(id: id)
@@ -568,6 +569,7 @@ class Game < ApplicationRecord
   def reopen_latest!(number)
     target = transaction do
       open = phases.lock.find_by(revealed_at: nil)
+      refuse_if_retired!
       # Everything below is read uncached, as declare_draw! reads: the controller asked the same questions earlier in this request, and the query cache
       # would answer them again from before the lock, so a reveal that committed after the controller's checks and before this lock could still pass
       # the "latest revealed phase" check. A locked query skips the cache, a plain one does not.
@@ -611,6 +613,7 @@ class Game < ApplicationRecord
   def declare_draw!(number)
     row = transaction do
       phases.lock.find_by(revealed_at: nil) # the lock every writer of a phase takes
+      refuse_if_retired!
       # Everything below is read uncached: the controller asked the same questions in this request, and the query cache would answer them again from before
       # the lock, which is the stale read that two taps (or a reveal) could exploit. A locked query skips the cache, a plain one does not.
       self.class.uncached do
@@ -629,6 +632,15 @@ class Game < ApplicationRecord
   end
 
   private
+
+  # What every writer asks first inside its transaction, under the lock: a request that passed its page's checks before a retirement writes nothing.
+  def refuse_if_retired! = (raise Retired if Game.retired_now?(id))
+
+  # The unrevealed phase of a game still in play, locked. Raises Retired, else Over.
+  def lock_open_phase!
+    refuse_if_retired!
+    phases.lock.find_by(revealed_at: nil) || raise(Over)
+  end
 
   # The position a draw's standings are counted in. A draw declared in a retreat phase leaves the phase's orders unplayed, so the position is
   # the phase as it stands, and the gem's change of ownership is made on it as it would be after the retreats: a dislodged unit captures nothing, and a

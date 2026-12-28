@@ -55,6 +55,7 @@ class Phase < ApplicationRecord
   #
   # @return [Reveal] answering `status`, :revealed or :already
   # @raise [Phase::Gone] when a reopening removed the phase
+  # @raise [Game::Retired] when the game has been retired
   # @raise [Conflict] when the conditional write changed no row (a backstop that only fires if the lock failed)
   # @raise [RulesEngine::InvalidInput] when the engine refuses the position or an order; everything is rolled back
   def reveal!
@@ -64,6 +65,7 @@ class Phase < ApplicationRecord
       rescue ActiveRecord::RecordNotFound
         raise Gone # a reopening removed this phase between the request's check and this lock
       end
+      raise Game::Retired if Game.retired_now?(game_id) # asked under the lock (docs/behavior/phase-lifecycle.md, "Retiring a game")
       next :already unless open?
 
       orders = SavedOrder.joins(:seat).where(phase_id: id).order("seats.power", :province).map(&:content)
