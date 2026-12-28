@@ -27,7 +27,7 @@ RSpec.describe "Live submission status", type: :system do
         visit "/games/#{game.public_id}/seat-link?token=#{token}"
         visit "/games/#{game.public_id}/phases/1/orders"
         click_on "Submit orders"
-        expect(page).to have_css(".banner--info", text: "Submitted.")
+        expect(page).to have_css("#turn a.button", text: "Change orders")
       end
     end
   end
@@ -54,6 +54,7 @@ RSpec.describe "Live submission status", type: :system do
 
       Capybara.using_session(:england) do
         with_viewport(360) do
+          click_on "Change orders"
           click_on "Fleet in London"
           click_on "Hold"
           expect(page).to have_css("h1", text: "Your orders")

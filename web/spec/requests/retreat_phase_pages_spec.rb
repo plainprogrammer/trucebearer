@@ -65,8 +65,8 @@ RSpec.describe "The pages of a retreat phase", type: :request do
 
     it "submits, and lists the unit as submitted" do
       phone.put path, params: { orders: { "lon" => json_of(retreat_to_wal) }, submit: "1" }
-      phone.follow_redirect!
-      expect(page.at_css(".submit-bar__state").text).to eq("Submitted · 1 of 1 ordered")
+      phone.get path
+      expect(page.at_css(".save-status__rest").text).to eq("Submitted · 1 of 1 ordered. If you change an order, submit again.")
     end
 
     it "shows the order screen's 422 with the same rows" do

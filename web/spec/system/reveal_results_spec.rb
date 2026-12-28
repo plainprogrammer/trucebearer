@@ -124,13 +124,15 @@ RSpec.describe "Revealing results to every phone", type: :system do
     end
   end
 
-  it "still shows the Submitted banner after a submit on a morphing order screen (a side effect of the morph, checked at 360)" do
+  it "lands at the top of the seat page after a submit from an order screen that morphs on refresh" do
     with_viewport(360) do
       visit "/games/#{id}/seat-link?token=#{france.last}"
       visit "/games/#{id}/phases/1/orders"
       click_on "Submit orders"
-      expect(page).to have_css(".banner--info", text: "Submitted.")
-      expect(evaluate_script("document.querySelector('.banner--info').getBoundingClientRect().top >= 0")).to be(true)
+      expect(page).to have_css("h1", text: "You hold France")
+      expect(page).to have_css("#turn a.button", text: "Change orders")
+      expect(page).to have_no_css(".banner")
+      expect(evaluate_script("document.getElementById('turn').getBoundingClientRect().top >= 0")).to be(true)
     end
   end
 
@@ -201,8 +203,8 @@ RSpec.describe "Playing a retreat phase on a phone", type: :system do
       expect(page).to have_css("h1", text: "Your orders")
       expect(page).to have_css(".unit-row__order", text: "Retreat to Galicia (GAL)")
       click_button "Submit orders"
-      expect(page).to have_css(".banner--info", text: "Submitted.")
-      measure("the submitted retreat order screen")
+      expect(page).to have_css("#turn a.button", text: "Change orders")
+      measure("the seat page after submitting a retreat")
     end
 
     Capybara.using_session(:host) do

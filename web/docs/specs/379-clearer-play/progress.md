@@ -14,3 +14,4 @@ Ruling: Spec 1.0.2 (coordinator, answer A) — a host with nothing to order read
 Task T3: complete — commits f8064733..bdb88aa9 — tests: 3334 non-system examples, 0 failures
 Task T4: complete — commits bdb88aa9..388af474 — tests: 3339 non-system examples and the affected system specs, 0 failures
 Task T5: complete — commits 388af474..dfe7387a — tests: 3344 non-system examples, 0 failures
+Task T6: complete — commits dfe7387a..7e6c9779 — tests: turn_block_live_spec 15 clean runs of 10 examples; 3344 non-system examples, 0 failures

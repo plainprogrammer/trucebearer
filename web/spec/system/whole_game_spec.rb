@@ -156,7 +156,8 @@ RSpec.describe "A whole game, played from every seat", type: :system do
       expect(page).to have_text(shortfall)
     end
     click_button "Submit orders"
-    expect(page).to have_css(".banner--info", text: "Submitted.")
+    expect(page).to have_css("#turn h2") # landed on the seat page
+    expect(page).to have_css("#seat-status [data-power='#{power}'] .seat-status__state", text: "Submitted", exact_text: true)
     expect(game.seats.find_by(power: power).orders_for(game.open_phase).values.map(&:to_h)).to match_array(lines.map(&:last))
   end
 

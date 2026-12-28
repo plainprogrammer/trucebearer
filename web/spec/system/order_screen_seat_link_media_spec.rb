@@ -23,7 +23,8 @@ RSpec.describe "Pull request media: the way back from the order screen", type: :
 
       click_link "Enter orders"
       click_button "Submit orders"
-      expect(page).to have_css(".submit-bar__state", text: "Submitted")
+      click_link "Change orders"
+      expect(page).to have_css(".save-status__rest", text: "Submitted")
       media.screenshot("after-submit")
     end
 

@@ -24,7 +24,7 @@ RSpec.describe "The order screen", type: :request do
     expect(phone.response).to have_http_status(:ok)
     expect(rows).to eq([ "Fleet in Edinburgh (EDI) holds", "Fleet in London (LON) holds", "Army in Liverpool (LVP) holds" ])
     expect(page.at_css(".app-actions .submit-bar").text.squish).to include("0 of 3 ordered")
-    expect(page.at_css(".save-status__rest").text).to eq("Saved")
+    expect(page.at_css(".save-status__rest").text).to eq("Saved, not submitted yet")
   end
 
   it "reads a stored order in words, counts a hold, and links each row to its step 1" do
@@ -38,20 +38,27 @@ RSpec.describe "The order screen", type: :request do
     expect(page.text).not_to include("units ordered")
   end
 
-  it "says Not submitted with the Submit button, then Submitted without it, and a changed order brings the button back" do
+  # The bar's one line about the seat's state; the shortfall, when there is one, is muted beside it.
+  def state_line = page.css(".submit-bar p:not(.text-muted)").map { |line| line.at_css(".save-status__rest")&.text || line.text }
+
+  it "shows one state line in each of the four states, and the Submit button only while not submitted" do
     phone.get path
-    expect(page.at_css(".submit-bar__state").text).to eq("Not submitted")
-    phone.put path, params: { submit: "1" } # 0 orders may submit
-    phone.follow_redirect!
-    expect(page.css(".banner--info").map(&:text)).to eq([ "Submitted." ])
-    expect(page.at_css(".submit-bar__state").text).to eq("Submitted · 0 of 3 ordered")
+    expect(state_line).to eq([ "Saved, not submitted yet" ])
+
+    phone.put path, params: { orders: { "lon" => json_of(move(:england, :lon, :nth)) }, submit: "1" }
+    phone.get path
+    expect(state_line).to eq([ "Submitted · 1 of 3 ordered. If you change an order, submit again." ])
     expect(page.at_css(".submit-bar button")).to be_nil
     expect(page.at_css(".submit-bar a").text).to eq("Back to your seat")
 
-    phone.put path, params: { orders: { "lon" => json_of(move(:england, :lon, :nth)) } } # a change un-submits
+    phone.put path, params: { orders: { "lon" => json_of(move(:england, :lon, :bel)) } } # refused: nothing stored, still submitted
+    expect(phone.response).to have_http_status(:unprocessable_content)
+    expect(state_line).to eq([ "Not saved. Submitted · 1 of 3 ordered." ])
+
+    phone.put path, params: { orders: { "edi" => json_of(rules_order(:hold, :england, :edi)) } } # a change un-submits
     phone.follow_redirect!
-    expect(page.at_css(".submit-bar__state").text).to eq("Not submitted")
-    expect(page.at_css(".submit-bar button").text.squish).to eq("Submit orders 1 of 3 ordered")
+    expect(state_line).to eq([ "Saved, not submitted yet" ])
+    expect(page.at_css(".submit-bar button").text.squish).to eq("Submit orders 2 of 3 ordered")
     expect(page.css(".banner")).to be_empty # no "Orders saved." banner
   end
 
@@ -59,9 +66,31 @@ RSpec.describe "The order screen", type: :request do
     phone.put path, params: { orders: { "lon" => json_of(move(:england, :lon, :bel)) } }
 
     expect(phone.response).to have_http_status(:unprocessable_content)
-    expect(page.at_css(".save-status__rest").text).to eq("Not saved")
+    expect(state_line).to eq([ "Not saved, not submitted" ])
     expect(page.css(".banner--danger").size).to eq(1)
     expect(page.css(".unit-row").size).to eq(3)
+  end
+
+  it "draws a refused Submit on the order screen, with the refusal" do
+    phone.put path, params: { orders: { "lon" => json_of(move(:england, :lon, :bel)) }, submit: "1" }
+
+    expect(phone.response).to have_http_status(:unprocessable_content)
+    expect(page.css(".banner--danger").size).to eq(1)
+    expect(state_line).to eq([ "Not saved, not submitted" ])
+  end
+
+  it "keeps a stepped-in Submit on that seat's order screen with the banner, since the host has no seat page for it" do
+    game.take_seat!("france")
+    stepped = "/games/#{id}/host/seats/france/phases/1/orders"
+    phone.post "/games/#{id}/host/seats/france/phases/1/step-in"
+
+    phone.put stepped, params: { submit: "1" }
+
+    expect(phone.response).to have_http_status(:see_other)
+    expect(phone.response.location).to eq("http://www.example.com#{stepped}")
+    phone.follow_redirect!
+    expect(page.css(".banner--info").map(&:text)).to eq([ "Submitted." ])
+    expect(state_line).to eq([ "Submitted · 0 of 3 ordered. If you change an order, submit again." ])
   end
 
   it "reads plainly for a fleet's move and an army's walkable move, and marks a convoy-only one" do

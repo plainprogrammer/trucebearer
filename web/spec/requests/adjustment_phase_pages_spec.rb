@@ -30,7 +30,7 @@ RSpec.describe "The pages of an adjustment phase", type: :request do
       expect(phone.response).to have_http_status(:ok)
       expect(count_line).to eq("Build 2 0 chosen")
       expect(page.css("a.unit-row").map { |a| a["href"] }).to eq([ "#{path}/edi", "#{path}/lon", "#{path}/lvp" ])
-      expect(page.text).to include("Tap a home center to choose a build.")
+      expect(page.text).to include("Tap a home center to choose a build, then submit.")
     end
 
     it "lists each home center with the province and no build yet" do
@@ -74,8 +74,8 @@ RSpec.describe "The pages of an adjustment phase", type: :request do
       expect(bar.text.squish).to include("1 of 2 ordered")
 
       phone.put path, params: { submit: "1" }
-      phone.follow_redirect!
-      expect(page.at_css(".submit-bar__state").text).to eq("Submitted · 1 of 2 ordered")
+      phone.get path
+      expect(page.at_css(".save-status__rest").text).to eq("Submitted · 1 of 2 ordered. If you change an order, submit again.")
       expect(england.submitted?(phase.reload)).to be(true)
     end
 
