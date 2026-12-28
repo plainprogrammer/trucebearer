@@ -76,4 +76,25 @@ RSpec.describe "The Hosting a game note in the README" do
     expect(signing_in).to include("guest").and include("unchanged")
     expect(signing_in).to include("Hosting a game")
   end
+
+  it "says how to make and unmake an admin, turn invite-only on, and what happens with no admin" do
+    admins = readme[/^## Admins and invitations\n.*?(?=^## |\z)/m].to_s
+
+    expect(admins).to include("bin/rails admins:add EMAIL=").and include("bin/rails admins:remove EMAIL=")
+    expect(admins).to include("bin/kamal app exec 'bin/rails admins:add EMAIL=")
+    expect(admins).to include("`TRUCEBEARER_INVITE_ONLY`").and include("sign in once")
+    expect(admins).to include("no admin").and include("nobody new")
+    expect(admins).to include("14 days").and include("once")
+  end
+
+  it "says plainly, in the README and the CHANGELOG, to set the setting with or before the upgrade" do
+    changelog = File.read(File.expand_path("../../CHANGELOG.md", __dir__))
+    unreleased = changelog[/^## Unreleased\n.*?(?=^## \d)/m] || changelog
+
+    [ readme[/^## Admins and invitations\n.*?(?=^## |\z)/m].to_s, unreleased ].each do |text|
+      expect(text).to include("`TRUCEBEARER_INVITE_ONLY`").and include("with or before the upgrade")
+      expect(text).to include("any signed-in account can create a game")
+      expect(text).to include("old passphrase secret").and include("private copy of the deploy files")
+    end
+  end
 end

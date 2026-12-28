@@ -54,6 +54,25 @@ When the host steps into another seat, the seat's owner is told the time ("The h
 
 Seat links carry a secret token in the query string, and a host link that has not been claimed yet carries one too. Proxy and tunnel logs, and browser history, may keep those links. A seat's token can be reissued by the host; share a seat link only with the player it is for.
 
+## Admins and invitations
+
+An admin is an account that can invite hosts and see who hosts and which games there are. Only someone with access to the server makes one; no page does. Ask the person to sign in once first, then:
+
+```sh
+bin/rails admins:add EMAIL=<address>
+bin/kamal app exec 'bin/rails admins:add EMAIL=<address>'   # on a Kamal deploy, from web/ on the deploy machine
+```
+
+`bin/rails admins:remove EMAIL=<address>` takes the mark away and withdraws the invitations that admin sent which nobody has used. Both tasks exit with an error when no account has the address.
+
+**Turning invitations on.** Set `TRUCEBEARER_INVITE_ONLY` to `true` to hold game creation to admins, invited accounts and accounts that have already hosted ("Hosting a game"). With it on and no admin, nobody new can be invited: new accounts are told that creating games is by invitation, and the log says to run `admins:add`. Accounts that have hosted still create games.
+
+**Upgrading from a version with a shared passphrase.** Set `TRUCEBEARER_INVITE_ONLY` with or before the upgrade: the passphrase is no longer read, so without the setting any signed-in account can create a game. Accounts that already host keep that right. The old passphrase secret can go from your environment, and from `env.secret` and `.kamal/secrets` in a private copy of the deploy files.
+
+**Inviting.** An admin's account page links to the admin area, `/admin`. "Invite a host" emails an invitation (with mail set up, "Signing in") or makes a link, shown once with its QR code, to send yourself; the app sends no text messages. An invitation works once, for 14 days, for whoever accepts it first, so treat a link like a key until it is used. The person opens it, signs in (which makes an account if they have none) and presses "Accept invitation". An admin can withdraw an unused invitation and delete the record of a finished one; finished records are deleted 30 days later anyway. One admin can send 20 invitations an hour, and one address gets at most 3 emailed invitations a day.
+
+**Who can host, and which games there are.** "Hosts" lists the accounts that may create games and how each got the right, and can take it from an invited account that has never hosted. "Games" lists every game with its host, date, phase and state. Neither shows a seat, an order, a join code or a player's name, and nothing on them changes a game.
+
 ## The position editor
 
 The host fixes the board by hand: the host page has an "Edit the board" link next to "Reveal orders". It adds, moves and removes units, sets who owns a supply center, and sets the season and year of the open phase, one change at a time, each on its own page. The rules engine checks every change against the map and refuses an impossible board in plain words. An edit that moves units (add, move, remove) clears every seat's saved orders and submissions for the open phase, and each seat sees a notice with the time; an ownership or date edit keeps them. The host sees no order there, and never a count. Every edit is written to the game's history, in the host page's History list, which also holds the reveals, step-ins and reissues, oldest first.
