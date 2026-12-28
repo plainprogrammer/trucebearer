@@ -5,8 +5,6 @@ require_relative "../support/results_fixtures"
 RSpec.describe "Reopening a phase that ended the game", type: :request do
   include ResultsFixtures
 
-  around { |example| with_passphrase { example.run } }
-
   let(:created) { create_game(power: "germany") }
   let(:game) { created.game }
   let(:id) { game.public_id }
@@ -110,8 +108,6 @@ end
 # The real engine, for a retreat and an adjustment phase.
 RSpec.describe "Reopening a retreat and an adjustment phase", type: :request do
   include ResultsFixtures
-
-  around { |example| with_passphrase { example.run } }
 
   let(:created) { create_game(power: "germany") }
   let(:game) { created.game }

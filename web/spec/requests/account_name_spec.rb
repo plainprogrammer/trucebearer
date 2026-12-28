@@ -91,8 +91,6 @@ RSpec.describe "The account name", type: :request do
   end
 
   describe "where the name is not shown" do
-    around { |example| with_passphrase { example.run } }
-
     it "keeps it out of the title, the header link, every game page, the email and the app's own log lines" do
       account.update!(name: "Quartzname")
       lines = []

@@ -6,8 +6,6 @@ require_relative "../support/rules_helpers"
 RSpec.describe "Absent in the status list", type: :request do
   include RulesHelpers
 
-  around { |example| with_passphrase { example.run } }
-
   let!(:created) { create_game(power: "england") }
   let(:game) { created.game }
   let(:id) { game.public_id }

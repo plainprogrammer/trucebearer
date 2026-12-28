@@ -2,8 +2,6 @@ require "rails_helper"
 
 # The phase header, the banner and the confirmation page, built once and used everywhere.
 RSpec.describe "The phase components", type: :request do
-  around { |example| with_passphrase { example.run } }
-
   describe "the banner" do
     before { get "/styleguide" }
 

@@ -6,8 +6,6 @@ require_relative "../support/results_fixtures"
 RSpec.describe "Real results", type: :request do
   include ResultsFixtures
 
-  around { |example| with_passphrase { example.run } }
-
   def page(session) = Nokogiri::HTML5(session.response.body)
 
   def tags(page, power, province) = page.css(".result-group[data-power=#{power}] .result-row[data-province=#{province}] .outcome-tag").map(&:text)

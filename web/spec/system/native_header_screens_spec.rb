@@ -3,8 +3,6 @@ require "rails_helper"
 # A native shell's pages at phone width: no header, nothing sideways, the home page's two buttons a full tap high and inside the
 # column, and the action area still at the bottom of a tall viewport (docs/design-system.md, "Stylesheet rules", the frame inside a native shell).
 RSpec.describe "Pages inside a native shell", type: :system do
-  around { |example| with_passphrase { example.run } }
-
   # Chrome reports sub-pixel sizes.
   def tolerance = 0.5
 
@@ -52,7 +50,6 @@ RSpec.describe "Pages inside a native shell", type: :system do
     sign_in_browser(host_account)
     with_viewport(360, 800) do
       visit "/games/new"
-      fill_in "Passphrase", with: Passphrases::PASSPHRASE
       click_button "England"
       expect(page).to have_css("h1", text: "Your game")
       game = Game.order(:id).last

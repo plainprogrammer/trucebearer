@@ -2,8 +2,6 @@ require "rails_helper"
 
 # The one callout on the seat page, in five states, and the sentence on the reissue confirmation.
 RSpec.describe "The claim callout", type: :request do
-  around { |example| with_passphrase { example.run } }
-
   let(:created) { create_game(power: "germany") } # the host holds Germany
   let(:game) { created.game }
   let(:id) { game.public_id }

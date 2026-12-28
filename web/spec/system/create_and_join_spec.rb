@@ -2,8 +2,6 @@ require "rails_helper"
 
 # A game is created and joined in real browsers, each session with its own cookies.
 RSpec.describe "Creating a game and joining it", type: :system do
-  around { |example| with_passphrase { example.run } }
-
   def no_sideways_scroll
     widths = evaluate_script("({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth })")
     expect(widths["scroll"]).to be <= widths["client"]
@@ -16,7 +14,6 @@ RSpec.describe "Creating a game and joining it", type: :system do
     with_viewport(360) do
       visit "/games/new"
       no_sideways_scroll
-      fill_in "Passphrase", with: "open sesame"
       click_button "England"
 
       expect(page).to have_css(".qr-card svg[role=img]")
@@ -73,7 +70,6 @@ RSpec.describe "Creating a game and joining it", type: :system do
     sign_in_browser(host_account)
     with_viewport(360) do
       visit "/games/new"
-      fill_in "Passphrase", with: "open sesame"
       click_button "England"
       join_code = find(".join-code").text.delete(" ")
     end

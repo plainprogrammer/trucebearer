@@ -19,7 +19,6 @@ require_relative "support/media"
 # Request-spec helpers for cookies and for comparing responses.
 require_relative "support/responses"
 require_relative "support/history_text"
-require_relative "support/passphrases"
 require_relative "support/game_flow"
 require_relative "support/secrecy_routes"
 require_relative "support/sign_in_env"

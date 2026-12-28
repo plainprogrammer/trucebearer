@@ -7,8 +7,6 @@ require "tmpdir"
 RSpec.describe "The native path configuration", type: :request do
   let(:address) { "/native/path-configuration/v1.json" }
   let(:document) { JSON.parse(response.body) }
-  around { |example| with_passphrase { example.run } }
-
   describe "who may fetch it" do
     it "answers 200 JSON to a request with no cookie and no user agent" do
       get address, headers: { "User-Agent" => "" }

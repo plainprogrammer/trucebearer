@@ -1,8 +1,6 @@
 require "rails_helper"
 
 RSpec.describe "Closing joining", type: :request do
-  around { |example| with_passphrase { example.run } }
-
   let(:created) { create_game(power: "england") }
   let(:game) { created.game }
   let(:id) { game.public_id }

@@ -6,8 +6,6 @@ RSpec.describe "The board-changed notice and the history row", type: :request do
   include RulesHelpers
   include ActiveSupport::Testing::TimeHelpers
 
-  around { |example| with_passphrase { example.run } }
-
   let(:created) { create_game(power: "germany") }
   let(:game) { created.game }
   let(:id) { game.public_id }

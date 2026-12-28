@@ -52,14 +52,6 @@ RSpec.describe "The production configuration" do
   end
 
   describe "with the SSL middleware that force_ssl adds" do
-    around do |example|
-      original = ENV["TRUCEBEARER_PASSPHRASE"]
-      ENV["TRUCEBEARER_PASSPHRASE"] = "open sesame"
-      example.run
-    ensure
-      ENV["TRUCEBEARER_PASSPHRASE"] = original
-    end
-
     # Rack::MockRequest has no integration session, so the account's cookie is put in the header by hand (creating a game needs one).
     def cookie_header(account) = "account_session=#{Rack::Utils.escape(signed_cookie_value('account_session', Session.start(account).last))}"
 
@@ -80,7 +72,7 @@ RSpec.describe "The production configuration" do
       power = RulesEngine.powers.first.id.to_s
       response = Rack::MockRequest.new(app).post("https://www.example.com/games",
                                                  "REMOTE_ADDR" => "203.0.113.5", "HTTP_COOKIE" => cookie_header(make_account),
-                                                 params: { passphrase: "open sesame", power: power })
+                                                 params: { power: power })
 
       expect(response.status).to eq(302)
       lines = cookie_lines_of(response)

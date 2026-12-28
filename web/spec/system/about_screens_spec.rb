@@ -3,7 +3,7 @@ require "rails_helper"
 # The About page and the footer at 360 pixels. SCREENSHOTS=<dir> also writes the screenshots of the page.
 RSpec.describe "The About page on a phone", type: :system do
   names = %w[TRUCEBEARER_VERSION TRUCEBEARER_COMMIT TRUCEBEARER_MODIFICATIONS TRUCEBEARER_MODIFIED_ON TRUCEBEARER_OPERATOR_CONTACT
-             TRUCEBEARER_SOURCE_URL TRUCEBEARER_PASSPHRASE]
+             TRUCEBEARER_SOURCE_URL]
   sha = "0123456789abcdef0123456789abcdef01234567"
 
   around do |example|
@@ -61,11 +61,9 @@ RSpec.describe "The About page on a phone", type: :system do
   end
 
   it "keeps the footer link clear of the sticky action area at the end of an order screen" do
-    settings("TRUCEBEARER_PASSPHRASE" => "open sesame")
     sign_in_browser(host_account)
     with_viewport(360, 480) do # short, so the order screen overflows and the scroll below moves the page
       visit "/games/new"
-      fill_in "Passphrase", with: "open sesame"
       click_button "England"
       expect(page).to have_css("h1", text: "Your game") # the game exists once the host page shows
       visit "/games/#{Game.order(:id).last.public_id}/phases/1/orders"

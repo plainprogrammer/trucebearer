@@ -4,14 +4,6 @@ require "rails_helper"
 # run and CI skip it. A guest joins and plays as before, taps to sign in and comes back to the seat page, claims the seat, and then a second phone with no cookie signs in
 # with the same account and opens the seat from the account page.
 RSpec.describe "Pull request media: claiming a guest seat", type: :system, media: true do
-  around do |example|
-    original = ENV["TRUCEBEARER_PASSPHRASE"]
-    ENV["TRUCEBEARER_PASSPHRASE"] = "open sesame"
-    example.run
-  ensure
-    ENV["TRUCEBEARER_PASSPHRASE"] = original
-  end
-
   def scroll_to_callout = page.execute_script("document.querySelector('section.callout').scrollIntoView({block: 'center'})")
 
   it "captures the offer signed out and signed in, the claim, and a second phone opening the seat" do
@@ -21,7 +13,6 @@ RSpec.describe "Pull request media: claiming a guest seat", type: :system, media
     with_viewport(360, 640) do
       sign_in_browser(host_account)
       visit "/games/new"
-      fill_in "Passphrase", with: "open sesame"
       click_button "England"
       expect(page).to have_css(".qr-card svg[role=img]")
       join_code = find(".join-code").text.delete(" ")

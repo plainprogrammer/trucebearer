@@ -50,16 +50,9 @@ RSpec.describe "Host accounts at phone width", type: :system do
         expect(page).to have_css("a.game-card", text: "You host this game")
         measure_screen("home with a game", width)
 
-        with_passphrase do
-          visit "/games/new"
-          expect(page).to have_field("Passphrase")
-          measure_screen("new game with the passphrase", width)
-        end
-        without_passphrase do
-          visit "/games/new"
-          expect(page).to have_no_field("Passphrase")
-          measure_screen("new game without the passphrase", width)
-        end
+        visit "/games/new"
+        expect(page).to have_button("England")
+        measure_screen("new game", width)
       end
     end
 
@@ -105,22 +98,19 @@ RSpec.describe "Host accounts at phone width", type: :system do
 
     # Media specs run only with MEDIA=1, so the same flow is proved on every run here.
     it "lets a signed-in account with no games create one, land on the host page and find the game on the home page" do
-      with_passphrase do
-        with_viewport(width) do
-          sign_in_browser(make_account)
-          visit "/"
-          expect(page).to have_css(".empty-state")
+      with_viewport(width) do
+        sign_in_browser(make_account)
+        visit "/"
+        expect(page).to have_css(".empty-state")
 
-          click_link "Create a game"
-          fill_in "Passphrase", with: Passphrases::PASSPHRASE
-          click_button "England"
-          expect(page).to have_css("h1", text: "Your game")
-          expect(page).to have_css(".join-code")
+        click_link "Create a game"
+        click_button "England"
+        expect(page).to have_css("h1", text: "Your game")
+        expect(page).to have_css(".join-code")
 
-          visit "/"
-          expect(page).to have_css("a.game-card", text: "You host this game")
-          expect(page).to have_no_css(".empty-state")
-        end
+        visit "/"
+        expect(page).to have_css("a.game-card", text: "You host this game")
+        expect(page).to have_no_css(".empty-state")
       end
     end
   end

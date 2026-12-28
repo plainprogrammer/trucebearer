@@ -172,7 +172,7 @@ RSpec.describe "Resuming a game", type: :request do
       end
       expect(existing).to eq(missing)
 
-      created = with_passphrase { create_game }
+      created = create_game
       host_page = "/games/#{created.game.public_id}/host"
       strangers = {
         "a junk cookie" => junk_session(id).tap { |s| s.get "/games/#{id}" },

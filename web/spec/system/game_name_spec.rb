@@ -3,8 +3,6 @@ require "rails_helper"
 # A game's optional name, from the create form to the card and the host page, at 360 pixels.
 # SCREENSHOTS=<dir> also writes the screenshots of the create form, the home page and the host page.
 RSpec.describe "Naming a game", type: :system do
-  around { |example| with_passphrase { example.run } }
-
   def wide_name = "W" * 40
 
   def screenshot(name)
@@ -34,7 +32,6 @@ RSpec.describe "Naming a game", type: :system do
   def create_game(name:, power: "England", account: host_account)
     sign_in_browser(account)
     visit "/games/new"
-    fill_in "Passphrase", with: "open sesame"
     fill_in "Game name (optional)", with: name if name
     click_button power
     expect(page).to have_css("h1", text: "Your game") # the game exists once the host page shows
@@ -87,10 +84,10 @@ RSpec.describe "Naming a game", type: :system do
       expect(evaluate_script("document.querySelector('label[for=#{field[:id]}]').getBoundingClientRect().height")).to be > 0
 
       # A refused post puts the name back in the field, with the form's error.
-      fill_in "Passphrase", with: "wrong"
-      fill_in "Game name (optional)", with: wide_name
+      execute_script("document.getElementById(#{field[:id].to_json}).removeAttribute('maxlength')")
+      fill_in "Game name (optional)", with: "#{wide_name}x"
       click_button "England"
-      expect(page).to have_text("That passphrase isn't right.")
+      expect(page).to have_text("Keep the name to 40 characters or fewer.")
       expect(find_field("Game name (optional)").value).to eq(wide_name)
       no_sideways_scroll
       screenshot("01-create-form-with-name")

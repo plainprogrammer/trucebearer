@@ -6,8 +6,6 @@ require_relative "../support/results_fixtures"
 RSpec.describe "A game that is over", type: :request do
   include ResultsFixtures
 
-  around { |example| with_passphrase { example.run } }
-
   let(:created) { create_game(power: "germany") } # the host holds Germany, who wins
   let(:game) { created.game }
   let(:id) { game.public_id }

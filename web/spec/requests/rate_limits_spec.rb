@@ -1,13 +1,6 @@
 require "rails_helper"
 
 RSpec.describe "Rate limits", type: :request do
-  around do |example|
-    original = ENV["TRUCEBEARER_PASSPHRASE"]
-    example.run
-  ensure
-    ENV["TRUCEBEARER_PASSPHRASE"] = original
-  end
-
   let(:code) { Game.start!(host: host_account, power: "england").game.join_code }
   let(:one_address) { { "REMOTE_ADDR" => "203.0.113.7" } }
   let(:other_address) { { "REMOTE_ADDR" => "203.0.113.8" } }
@@ -32,19 +25,17 @@ RSpec.describe "Rate limits", type: :request do
     expect(limited?).to be(true)
   end
 
-  it "limits creating a game to 10 in five minutes, even with the right passphrase" do
-    ENV["TRUCEBEARER_PASSPHRASE"] = "open sesame"
-    10.times { post "/games", params: { passphrase: "wrong", power: "england" }, headers: one_address }
-    expect { post "/games", params: { passphrase: "open sesame", power: "england" }, headers: one_address }.not_to change(Game, :count)
+  it "limits creating a game to 10 in five minutes" do
+    10.times { post "/games", params: { power: "narnia" }, headers: one_address }
+    expect { post "/games", params: { power: "england" }, headers: one_address }.not_to change(Game, :count)
     expect(limited?).to be(true)
   end
 
   # The limit comes before the account check, so it holds signed in or not.
   it "limits creating a game to 10 in five minutes for a signed-in account too" do
-    ENV["TRUCEBEARER_PASSPHRASE"] = "open sesame"
     phone = sign_in_session(make_account).first
-    10.times { phone.post "/games", params: { passphrase: "wrong", power: "england" }, headers: one_address }
-    expect { phone.post "/games", params: { passphrase: "open sesame", power: "england" }, headers: one_address }.not_to change(Game, :count)
+    10.times { phone.post "/games", params: { power: "narnia" }, headers: one_address }
+    expect { phone.post "/games", params: { power: "england" }, headers: one_address }.not_to change(Game, :count)
     expect(phone.response.status).to eq(429)
     expect(phone.response.body).to include("Too many tries. Wait a few minutes and try again.")
   end
@@ -75,9 +66,8 @@ RSpec.describe "Rate limits", type: :request do
   end
 
   it "answers every bucket with the same status and body" do
-    ENV["TRUCEBEARER_PASSPHRASE"] = "open sesame"
     responses = []
-    11.times { post "/games", params: { passphrase: "x", power: "england" }, headers: one_address }
+    11.times { post "/games", params: { power: "england" }, headers: one_address }
     responses << [ response.status, response.body ]
     31.times { get "/join/#{code}", headers: { "REMOTE_ADDR" => "203.0.113.20" } }
     responses << [ response.status, response.body ]

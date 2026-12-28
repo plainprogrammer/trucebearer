@@ -13,8 +13,6 @@ RSpec::Matchers.define_negated_matcher :not_include, :include
 RSpec.describe "Order secrecy", type: :request do
   include RulesHelpers
 
-  around { |example| with_passphrase { example.run } }
-
   # The sweep makes thousands of requests, and the log lines of each (about a seventh of the time a sweep takes) are read by no
   # example here: what a response carries is compared, not what the log says. Warnings and errors still reach the log.
   around do |example|

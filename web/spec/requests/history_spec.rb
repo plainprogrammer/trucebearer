@@ -10,8 +10,6 @@ RSpec.describe "The game history page", type: :request do
   include ResultsFixtures
   include ActiveSupport::Testing::TimeHelpers
 
-  around { |example| with_passphrase { example.run } }
-
   let(:created) { create_game(power: "england", name: "The Long Quiet War") }
   let(:game) { created.game }
   let(:id) { game.public_id }
