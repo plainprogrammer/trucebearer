@@ -86,7 +86,8 @@ RSpec.describe Absence do
     it "gives no notes when every power was held and submitted" do
       %w[france turkey russia].each { |power| game.take_seat!(power) }
       game.open_phase.update_columns(position: rules_position(units: units))
-      game.seats.each { |seat| seat.save_orders!(game.open_phase, {}, submit: true) }
+      # England has no unit in this position, so it has nothing to submit and is given no note.
+      game.seats.reject { |seat| seat.power == "england" }.each { |seat| seat.save_orders!(game.open_phase, {}, submit: true) }
       phase = game.open_phase.tap(&:reveal!)
 
       expect(notes_of(phase)).to eq({})
@@ -189,7 +190,8 @@ RSpec.describe Absence do
     it "is the host's for a movement power with no units when the host submitted for it" do
       france = step_in("france")
       game.open_phase.update_columns(position: rules_position(units: [ %i[turkey fleet ank] ]))
-      france.save_orders!(game.open_phase, {}, submit: true)
+      # A stored phase can hold a submission for a power with no unit, which can't be made now; its note still has to read.
+      france.submissions.create!(phase_id: game.open_phase.id)
       phase = game.open_phase.tap(&:reveal!)
 
       expect(notes_of(phase)["france"]).to have_attributes(kind: :host)

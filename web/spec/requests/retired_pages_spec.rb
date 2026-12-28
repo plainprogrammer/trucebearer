@@ -67,7 +67,7 @@ RSpec.describe "The pages of a retired game", type: :request do
     it "keeps what was public and drops everything that plays" do
       before = seat_page
       expect(before.text).to include("The host entered your orders at").and include("The host changed the board at")
-      expect(before.at_css("#enter-orders")).to be_present
+      expect(before.at_css("#turn a.button")).to be_present
 
       retire!
       page = seat_page
@@ -78,8 +78,8 @@ RSpec.describe "The pages of a retired game", type: :request do
       expect(page.text).to include("The host entered your orders at")
       expect(links(page)).to include("/games/#{id}/history", "/games/#{id}/phases/1/results")
       expect(page.css("[data-results]").size).to eq(1)
-      expect(page.css("#enter-orders, .seat-status, .board-check")).to be_empty
-      expect(page.text).not_to include("The host changed the board", "units ordered", "Keep this page", "Check the board")
+      expect(page.css("#turn, .seat-status, .board-check")).to be_empty
+      expect(page.text).not_to include("The host changed the board", "then submit", "Check the board")
       expect(ending(page)).to be_empty
     end
 

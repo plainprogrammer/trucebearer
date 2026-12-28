@@ -346,7 +346,7 @@ RSpec.describe "Declaring a draw", type: :request do
         expect(session.response).to have_http_status(:ok), path
         expect(page(session).css("[data-game-over]").map { |line| line.text.squish }).to eq([ sentence ]), path
         expect(page(session).text).not_to include("Game over: England won"), path
-        expect(page(session).css(".submit-bar, #seat-status, #enter-orders")).to be_empty, path
+        expect(page(session).css(".submit-bar, #seat-status, #turn")).to be_empty, path
       end
     end
 

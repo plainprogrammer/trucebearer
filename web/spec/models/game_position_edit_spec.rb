@@ -69,6 +69,26 @@ RSpec.describe Game, "#edit_position!" do
     end
   end
 
+  describe "what a movement-phase edit tells the status list when nobody has submitted" do
+    before { allow(game).to receive(:broadcast_seat_status) }
+
+    it "tells it when an edit takes a power's last unit, and when one gives a power its first" do
+      lone = rules_position(units: [ %i[england army lon], %i[france army par] ])
+      phase.update_columns(position: lone)
+
+      game.edit_position!(1, REMOVE)
+      game.edit_position!(1, ADD)
+
+      expect(game).to have_received(:broadcast_seat_status).twice
+    end
+
+    it "says nothing when every power keeps or keeps lacking a unit" do
+      game.edit_position!(1, MOVE)
+
+      expect(game).not_to have_received(:broadcast_seat_status)
+    end
+  end
+
   describe "a refused edit" do
     it "clears nothing and writes no record, whether the engine or the no-change rule refused it" do
       order_everyone

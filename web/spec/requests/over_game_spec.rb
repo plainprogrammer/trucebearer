@@ -65,7 +65,7 @@ RSpec.describe "A game that is over", type: :request do
       expect(host.response).to have_http_status(:ok)
       expect(page.text.squish).to include(sentence)
       expect(page.css("[data-game-over]").size).to eq(1)
-      expect(page.css(".submit-bar, #seat-status, #enter-orders")).to be_empty
+      expect(page.css(".submit-bar, #seat-status, #turn")).to be_empty
       expect(host.response.body).not_to include("Enter orders")
       expect(host.response.body).not_to include("Who has submitted")
     end

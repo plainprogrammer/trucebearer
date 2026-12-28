@@ -397,10 +397,11 @@ RSpec.describe Seat, "saving orders" do
       expect { save({}, submit: true) }.to raise_error(Seat::Refusal)
     end
 
-    it "does not refuse a Submit in a movement phase, even for a seat with no unit" do
+    it "refuses a Submit in a movement phase from a seat with no unit" do
       phase.update_columns(position: rules_position(units: [ [ :france, :army, :par ] ]))
 
-      expect(save({}, submit: true).submitted).to be(true)
+      expect { save({}, submit: true) }.to raise_error(Seat::Refusal, "You have nothing to order in this phase.")
+      expect(Submission.count).to eq(0)
     end
 
     it "does not refuse a save without a Submit for the reason, only for the key" do

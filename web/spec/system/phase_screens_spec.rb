@@ -42,7 +42,7 @@ RSpec.describe "Screens of the phase lifecycle", type: :system do
 
         visit "/games/#{id}"
         expect(page).to have_css(".phase-header__title", text: /spring 1901 · movement/i) # the stylesheet draws capitals
-        expect(page).to have_text("0 of 3 units ordered")
+        expect(page).to have_css("#turn p", text: "0 of 3 ordered.")
         measure_screen("the seat page", width)
 
         click_link "Enter orders"
@@ -67,8 +67,11 @@ RSpec.describe "Screens of the phase lifecycle", type: :system do
         click_button "North Sea"
         expect(page).to have_css(".unit-row__order", text: "Move to North Sea (NTH)")
         click_button "Submit orders"
-        expect(page).to have_css(".banner--info", text: "Submitted.")
-        expect(page).to have_text("1 of 3 ordered")
+        expect(page).to have_css("#turn a.button", text: "Change orders")
+        measure_screen("the seat page after submitting", width)
+
+        click_link "Change orders"
+        expect(page).to have_css(".save-status__rest", text: "Submitted · 1 of 3 ordered. If you change an order, submit again.")
         measure_screen("the orders page after submitting", width)
 
         visit "/games/#{id}/host"

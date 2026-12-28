@@ -49,10 +49,10 @@ module OrderLabelHelper
   # What the order screen says before its list of units, by the kind of phase.
   def order_lead(kind)
     case kind
-    when :retreat then "Tap a unit to choose where it retreats, or to disband it. A unit with no order is disbanded."
-    when :build then "Tap a home center to choose a build."
-    when :disband then "Tap a unit to disband it."
-    else "Tap a unit to give it an order. A unit with no order holds."
+    when :retreat then "Tap a unit to choose where it retreats, or to disband it, then submit. A unit with no order is disbanded."
+    when :build then "Tap a home center to choose a build, then submit."
+    when :disband then "Tap a unit to disband it, then submit."
+    else "Tap a unit to give it an order, then submit. A unit with no order holds."
     end
   end
 

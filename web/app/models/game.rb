@@ -531,11 +531,16 @@ class Game < ApplicationRecord
     end
   end
 
+  # The powers with nothing to order, which the status list reads from the position alone.
+  def idle_powers(position) = Duties.for_all(position).select { |_power, duties| duties.idle? }.keys
+  private :idle_powers
+
   # One hand edit of the open phase's position by the host. It runs under the phase lock, builds the new
   # position through RulesEngine, refuses a change that changes nothing, stores the position, clears every seat's orders when the edit
   # clears them (units moved; in an adjustment phase an owner edit too, docs/behavior/orders.md, "What a seat has to do"), and writes the record, all in one transaction.
   # Returns the new PositionEdit row. The status stream hears of it after the commit when a submitted state was withdrawn, as for a
-  # reissue, and after every edit of a retreat or adjustment phase, whose duties are read from the position.
+  # reissue, after every edit of a retreat or adjustment phase, whose duties are read from the position, and after a movement-phase
+  # edit that takes a power's last unit or gives one its first.
   def edit_position!(number, intent)
     withdrew = false
     duties_move = false
@@ -548,11 +553,12 @@ class Game < ApplicationRecord
       raise RulesEngine::EditRefused.new(:no_change) if result.position == phase.position
 
       kind = phase.position.phase
+      idle_before = idle_powers(phase.position)
       phase.update!(position: result.position)
       entry = PositionEdit.create!(phase: phase, detail: result.detail)
       ended_flag = BoardFlag.end_open!(phase, powers: entry.powers, by: "edit", at: entry.created_at).any? # the ending stands or falls with the edit
       withdrew = seats.map { |seat| seat.clear_orders!(phase) }.any? if entry.clears_orders?(kind)
-      duties_move = kind != :movement
+      duties_move = kind != :movement || idle_before != idle_powers(result.position)
       entry
     end
     broadcast_seat_status if withdrew || duties_move

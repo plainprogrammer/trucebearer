@@ -220,6 +220,16 @@
     <%= render "seats/callout", state: :holds_other, claim_path: "#sg-callout", account_path: "#sg-callout", email: nil, other_power: "Italy", heading_id: "sg-callout-5" %>
   </section>
 
+  <section data-component="turn-block" class="stack" aria-labelledby="sg-turn-block">
+    <h2 id="sg-turn-block">Turn block</h2>
+    <p>What is asked of the viewer now: a heading, one or two sentences and at most one button. Shown here with a primary button, a secondary one and none.</p>
+    <%= render "shared/turn_block", heading: "Your turn to order", lines: [ "Order your units, then submit. 0 of 3 ordered." ],
+          action: { label: "Enter orders", path: "#sg-turn-block", secondary: false }, heading_id: "sg-turn-block-1" %>
+    <%= render "shared/turn_block", heading: "Orders submitted", lines: [ "Waiting for the others. You can change your orders until the host reveals." ],
+          action: { label: "Change orders", path: "#sg-turn-block", secondary: true }, heading_id: "sg-turn-block-2" %>
+    <%= render "shared/turn_block", heading: "Nothing to order", lines: [ "You have no units.", "Wait for the host to reveal." ], action: nil, heading_id: "sg-turn-block-3" %>
+  </section>
+
   <section data-component="phase-header" class="stack" aria-labelledby="sg-phase-header">
     <h2 id="sg-phase-header">Phase header</h2>
     <p>Season, year and phase type in mono capitals. A player's page shows their power's badge at the end.</p>
@@ -360,11 +370,11 @@
 
   <section data-component="board-check" class="stack" aria-labelledby="sg-board-check">
     <h2 id="sg-board-check">Board check</h2>
-    <p>The seat page's section: where the app has the power's pieces, then the flag form, or what became of the flag. A unit row that is not a link draws no chevron. Shown with the form, an open flag, a flag the host ended by changing the board, and a dismissed one.</p>
+    <p>The seat page's section, shown unfolded: where the app has the power's pieces, then the flag form, or what became of the flag. A unit row that is not a link draws no chevron. Shown with the form, an open flag, a flag the host ended by changing the board, and a dismissed one.</p>
     <% board_samples = { "form" => nil, "open" => StyleguideHelper::SAMPLE_OPEN_FLAG, "edited" => StyleguideHelper::SAMPLE_EDITED_FLAG, "dismissed" => StyleguideHelper::SAMPLE_DISMISSED_FLAG } %>
     <% board_samples.each do |name, flag| %>
       <%= render "board_flags/check", position: sample_position, power: "france", title: "Spring 1901 · Movement", dislodged: [], flag: flag,
-                                      form_path: "#sg-board-check", id_prefix: "sg-board-check-#{name}" %>
+                                      form_path: "#sg-board-check", id_prefix: "sg-board-check-#{name}", open: true %>
     <% end %>
   </section>
 
@@ -430,7 +440,7 @@
     <%= seat_status(sample_powers.map { |power| Phase::Status.new(power: power, submitted: true) }, id: "sg-seat-status-all") %>
     <%= seat_status(sample_powers.map { |power| Phase::Status.new(power: power, submitted: false) }, id: "sg-seat-status-none") %>
     <%= seat_status(sample_powers.map { |power| Phase::Status.new(power: power, submitted: %w[england france].include?(power)) }, id: "sg-seat-status-mix") %>
-    <p>In a retreat or an adjustment phase a power with nothing it could order says "Nothing to do", a word with no glyph.</p>
+    <p>A power with nothing it could order says "Nothing to do", a word with no glyph.</p>
     <%= seat_status(sample_powers.map { |power| Phase::Status.new(power: power, submitted: %w[england france].include?(power), idle: %w[russia turkey].include?(power)) }, id: "sg-seat-status-idle") %>
     <p>A power nobody holds says "Absent", with its glyph before the word. A held seat that has not submitted still says "Not submitted": nobody is called absent while they can still send.</p>
     <%= seat_status(sample_powers.map { |power| Phase::Status.new(power: power, submitted: false, absent: %w[russia turkey].include?(power)) }, id: "sg-seat-status-absent") %>

@@ -16,6 +16,7 @@ RSpec.describe "Pull request media: a fleet's coast on the order screens", type:
 
     with_viewport(360, 780) do
       visit "/games/#{game.public_id}"
+      unfold_board_check
       expect(page).to have_css(".board-check .unit-row__unit", text: "south coast")
       execute_script("document.querySelector('.board-check').scrollIntoView()")
       media.screenshot("check-the-board")

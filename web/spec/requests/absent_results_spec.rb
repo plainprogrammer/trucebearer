@@ -118,7 +118,8 @@ RSpec.describe "Results of a phase with absent powers", type: :request do
   it "draws an empty group, Entered by the host., for a movement power with no units that the host submitted for" do
     france = game.step_in!(game.open_phase, "france", unheld: true).row.seat
     game.open_phase.update_columns(position: rules_position(units: [ %i[turkey fleet ank] ]))
-    france.save_orders!(game.open_phase, {}, submit: true)
+    # A stored phase can hold a submission for a power with no unit, which can't be made now; its note still has to read.
+    france.submissions.create!(phase_id: game.open_phase.id)
     game.open_phase.reveal!
 
     each_surface do |name|

@@ -7,6 +7,7 @@ class ResultsController < ApplicationController
 
   def show
     @results = PhaseResults.new(@phase)
+    @open = @game.open_phase # nil in a game that is over or retired
   end
 
   private

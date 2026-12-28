@@ -49,7 +49,7 @@ RSpec.describe "Saving orders", type: :request do
 
       expect(page.at_css(".phase-header__title").text).to eq("Spring 1901 · Movement")
       expect(page.at_css(".phase-header .power-badge--england")).to be_present
-      expect(page.at_css(".submit-bar__state").text).to eq("Submitted · 1 of 3 ordered")
+      expect(page.at_css(".save-status__rest").text).to eq("Submitted · 1 of 3 ordered. If you change an order, submit again.")
     end
 
     it "has one Submit button in the action area, in a form that PUTs to the endpoint with submit=1" do
@@ -75,17 +75,19 @@ RSpec.describe "Saving orders", type: :request do
       expect(SavedOrder.where(seat_id: england.id, phase_id: phase.id).count).to eq(3)
       phone.follow_redirect!
       expect(page.css(".banner")).to be_empty
-      expect(page.at_css(".save-status__rest").text).to eq("Saved")
+      expect(page.at_css(".save-status__rest").text).to eq("Saved, not submitted yet")
       expect(page.at_css(".submit-bar").text.squish).to include("3 of 3 ordered")
     end
 
-    it "submits when asked, and the banner says so" do
+    it "submits when asked, and lands on the seat page, which says so without a banner" do
       phone.put path, params: { orders: { "lon" => json_of(rules_order(:hold, :england, :lon)) }, submit: "1" }
-      phone.follow_redirect!
 
+      expect(phone.response).to have_http_status(:see_other)
+      expect(phone.response.location).to eq("http://www.example.com/games/#{id}")
+      phone.follow_redirect!
       expect(england.submitted?(phase)).to be(true)
-      expect(page.css(".banner--info").map(&:text)).to eq([ "Submitted." ])
-      expect(page.text).to match(/\bSubmitted\b/)
+      expect(page.css(".banner")).to be_empty
+      expect(page.at_css("#turn h2").text).to eq("The table is waiting for you") # England hosts, and nobody else has joined
     end
 
     it "submits alone, with no orders at all" do
@@ -104,11 +106,11 @@ RSpec.describe "Saving orders", type: :request do
       expect(england.submitted?(phase)).to be(false)
     end
 
-    it "keeps only the banner's kind and text in the flash" do
+    it "puts nothing in the flash, after a Submit or a save" do
       order = json_of(move(:england, :lon, :nth))
       phone.put path, params: { orders: { "lon" => order }, submit: "1" }
 
-      expect(phone.flash.to_h).to eq({ "banner" => { "kind" => "info", "text" => "Submitted." } })
+      expect(phone.flash.to_h).to be_empty
       phone.follow_redirect!
       phone.put path, params: { orders: { "lon" => json_of(rules_order(:hold, :england, :lon)) } } # a plain save sets no flash
       expect(phone.flash.to_h).to be_empty
@@ -123,7 +125,7 @@ RSpec.describe "Saving orders", type: :request do
       expect(page.css(".banner--danger").map(&:text)).to eq([ "Error: The fleet in LON can't reach there." ])
       expect(SavedOrder.count).to eq(0)
       expect(page.css(".unit-row").size).to eq(3)
-      expect(page.at_css(".save-status__rest").text).to eq("Not saved")
+      expect(page.at_css(".save-status__rest").text).to eq("Not saved, not submitted")
     end
 
     it "gives 422 for another power's unit and for another power's name" do
@@ -201,7 +203,7 @@ RSpec.describe "Saving orders", type: :request do
     it "submits a seat that has a retreat to give" do
       phone.put path, params: { orders: { "lon" => json_of(retreat_to_wal) }, submit: "1" }
 
-      expect(phone.response.location).to eq("http://www.example.com#{path}")
+      expect(phone.response.location).to eq("http://www.example.com/games/#{id}")
       expect(england.submitted?(phase)).to be(true)
     end
   end

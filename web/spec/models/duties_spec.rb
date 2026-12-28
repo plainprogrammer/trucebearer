@@ -31,12 +31,18 @@ RSpec.describe Duties do
       expect(duties.shortfall(1)).to be_nil
     end
 
-    it "is never idle, even for a power with no unit (it is always waited for)" do
+    it "is idle for a power with no unit, and says why" do
       lone = rules_position(units: [ [ :england, :army, :lon ] ])
       duties = described_class.for(lone, "france")
 
       expect(duties.orderable_units).to be_empty
-      expect(duties).not_to be_idle
+      expect(duties).to be_idle
+      expect(duties).not_to be_expected
+      expect(duties.reasons).to eq([ "You have no units." ])
+    end
+
+    it "is not idle for a power with a unit" do
+      expect(described_class.for(position, "england")).not_to be_idle
     end
 
     it "takes the power as a symbol or a string" do

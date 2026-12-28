@@ -1,0 +1,7 @@
+<%# The turn block's live place on a page. The values are what the browser needs to redraw it: the phase it belongs to, the
+    rows it was made from (the seven the page lists, nothing more) and the page's own address (docs/behavior/live-updates.md, "The turn block").
+    locals: phase, statuses (seven Phase::Status), words (nil, or the hash shared/_turn_block takes), url %>
+<%= tag.div id: "turn", aria: { live: "polite" },
+      data: { controller: "turn-block", turn_block_phase_value: phase.number, turn_block_rows_value: seat_status_rows(statuses), turn_block_url_value: url } do %>
+  <%= render "shared/turn_block", **words if words %>
+<% end %>

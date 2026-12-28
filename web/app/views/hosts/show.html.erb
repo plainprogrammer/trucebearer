@@ -6,6 +6,13 @@
   <%= render "hosts/game_name", game: @game %>
   <%= render "phases/header", phase: @phase %>
   <%= render "results/live", game: @game, phase: @phase %>
+  <% unless @over %>
+    <%= render "shared/live_turn_block", phase: @phase, statuses: @statuses, url: game_host_path(@game.public_id),
+          words: (host_turn_words(game: @game, phase: @phase) if TurnBlock.table_waiting?(@statuses)) %>
+  <% end %>
+  <%# The host's own seat, above a turn's results and the long list of controls. %>
+  <% own_seat = own_seat_target(@game) == game_path(@game.public_id) %>
+  <%= link_to "Your own seat", game_path(@game.public_id), class: "button button--secondary" if own_seat %>
   <% if @over %>
     <%# No reveal, edit, step-in, reissue, status or board flags in an over game. A game retired before it ended has no ending to say. %>
     <%= render "shared/retired", game: @game if @game.retired? %>
@@ -20,12 +27,12 @@
     <%= turbo_stream_from :host_flags, @game.public_id, Game.flag_marker(@flags.map(&:id)), channel: HostFlagsChannel %>
     <% @flags.each do |flag| %><%= render "board_flags/drift_flag", flag: flag, game: @game, phase: @phase %><% end %>
   <% end %>
-  <%= render "results/section", results: @results, kind: :host, game: @game, earlier: [], banners: !@over, skip: false, game_over: false if @results %>
+  <%= render "results/section", results: @results, kind: :host, game: @game, earlier: [], banners: !@over, game_over: false if @results %>
 
   <section class="host-section stack" aria-labelledby="host-heading">
     <h2 id="host-heading">Host</h2>
     <% unless @over %>
-      <%= render "phases/status", game: @game, phase: @phase, level: 3 %>
+      <%= render "phases/status", game: @game, statuses: @statuses, level: 3 %>
       <%= link_to "Reveal orders", game_reveal_path(@game.public_id, @phase.number), class: "button" %>
       <%= link_to "Edit the board", game_position_path(@game.public_id, @phase.number), class: "button button--secondary" %>
     <% end %>
@@ -55,9 +62,7 @@
     <%= link_to "Retire this game", game_retire_path(@game.public_id), class: "button button--secondary" unless @game.retired? %>
   </section>
 
-  <% if own_seat_target(@game) == game_path(@game.public_id) %>
-    <%= link_to "Your own seat", game_path(@game.public_id), class: "button button--secondary" %>
-  <% elsif !@over %>
+  <% if !own_seat && !@over %>
     <p class="text-muted">Your seat isn't open here. If another browser or app has it, claim it there with this account, then <%= link_to "check again", game_host_path(@game.public_id) %>. It then opens wherever you are signed in, a shared screen included. Otherwise reissue your own seat from the Seats list: that clears its saved orders for this phase. The new code may open in a different browser or app; to use it on this phone, copy the link under the code into your browser.</p>
   <% end %>
 </div>

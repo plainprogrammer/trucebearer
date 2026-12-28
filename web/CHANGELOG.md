@@ -9,11 +9,20 @@ Until the first release the list below is everything the app does, written as th
 
 ### Added
 
+- The seat page now says what is asked of you, in one block under the phase: your turn to order, orders submitted, nothing to order, or waiting for the host, and it follows the list of who has submitted without a reload (#379).
+- When no one is left to submit, a host who plays a seat is told on their seat page that the table is waiting, with one tap to the host page, which says so too and leads to the reveal (#379).
+- A seat's results page leads back to the seat page while a phase is open (#379).
 - A map of the board. "See the board map" on the order screen opens a picture of where every unit and supply center stands, with the same board in words under it, and takes you back with your orders as you left them (#381).
 
 ### Changed
 
+- Submit orders now takes you to your seat page. The order screen says that submitting follows, and shows one line for saved and submitted (#379).
+- The seat page is shorter: the board check is folded until it has something to say, and the skip link, the count line and "Keep this page" are gone. "Your own seat" is higher on the host page (#379).
+- A power with no units in a movement phase now reads "Nothing to do": it is not waited for and has nothing to submit (#379).
+
 ### Fixed
+
+- A banner no longer touches the content below it (#379).
 
 ## 0.5.2 (2026-12-28)
 
