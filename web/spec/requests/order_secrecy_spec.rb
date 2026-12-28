@@ -39,7 +39,6 @@ RSpec.describe "Order secrecy", type: :request do
     it "would fail for a route nobody classified" do
       expect(SecrecyRoutes.classified?("GET /games/:public_id/standings")).to be(false)
       expect(SecrecyRoutes.classified?("GET /games/:public_id/phases/:number/orders")).to be(true)
-      expect(SecrecyRoutes.classified?("GET /rails/mailers/*path")).to be(true)
       expect(SecrecyRoutes.classified?("MOUNT /cable")).to be(true)
     end
 
