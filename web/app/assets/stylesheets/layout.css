@@ -86,8 +86,9 @@
     display: contents;
   }
 
-  /* A phone on its side leaves no room to stick */
-  @media (height < 30rem) {
+  /* A phone on its side leaves no room to stick. An installed web app does not stick either: in an iPhone Home Screen app
+     a stuck area can stay put as the page scrolls, over the last rows (docs/design-system.md, "Stylesheet rules") */
+  @media (height < 30rem), (display-mode: minimal-ui), (display-mode: standalone) {
     .app-actions {
       position: static;
     }
