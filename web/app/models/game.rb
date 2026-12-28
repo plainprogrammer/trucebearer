@@ -245,7 +245,7 @@ class Game < ApplicationRecord
     Turbo::StreamsChannel.turbo_stream_action_tag(:update, target: "seat-status", template: html, method: :morph)
   end
 
-  # Tells every open seat page, host page, order screen and picker, and every page of a finished game that says how it ended, that a phase was
+  # Tells every open seat page, host page, board map, order screen and picker, and every page of a finished game that says how it ended, that a phase was
   # revealed or reopened, the game drawn or the game retired, so each reloads itself through its own
   # authorized request. The message is a refresh with no content and no request id: it carries nothing about any order,
   # and the pages' access checks decide what each phone then sees. Only Phase#reveal!, Game#reopen_latest!, Game#declare_draw! and Game#retire! call it, and

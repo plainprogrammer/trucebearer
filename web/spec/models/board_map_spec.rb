@@ -112,6 +112,44 @@ RSpec.describe BoardMap do
     expect(BoardMap.new(again).fingerprint).to eq(BoardMap.new(position).fingerprint)
   end
 
+  describe "where a dislodged unit goes" do
+    # The base map's province outlines: each path is an absolute move, relative lines and a close, one or more times.
+    OUTLINES = Nokogiri::XML(Rails.root.join("app/assets/images/map/classic-realistic.svg").read).tap(&:remove_namespaces!)
+      .css("#areas [id]").to_h do |area|
+        rings = []
+        area["d"].scan(/([Mlz])([^Mlz]*)/) do |command, numbers|
+          pairs = numbers.scan(/-?(?:\d+\.?\d*|\.\d+)/).map(&:to_f).each_slice(2)
+          rings << [ pairs.first ] if command == "M"
+          pairs.each { |dx, dy| rings.last << [ rings.last.last[0] + dx, rings.last.last[1] + dy ] } if command == "l"
+        end
+        [ area["id"], rings ]
+      end
+
+    def inside?(province, (x, y))
+      OUTLINES.fetch(province).sum do |ring|
+        ring.zip(ring.rotate).count { |(x1, y1), (x2, y2)| (y1 > y) != (y2 > y) && x < ((x2 - x1) * (y - y1) / (y2 - y1)) + x1 }
+      end.odd?
+    end
+
+    it "is inside its own province at every anchor, and clear of the unit standing there" do
+      expect(ANCHORS.size).to eq(81)
+      ANCHORS.each do |place, anchor|
+        province = place.split("-").first
+        offset = BoardMap.dislodged_offset(place)
+        expect(inside?(province, anchor.fetch("unit"))).to be(true), "the anchor of #{place}" # the control for the outlines
+        expect(inside?(province, anchor.fetch("unit").zip(offset).map(&:sum))).to be(true), "the dislodged mark at #{place}"
+        expect(offset.map(&:abs).max).to be > 20 * SCALE, place
+      end
+    end
+
+    it "takes the province's own way where the usual one would leave it" do
+      retreat = rules_position(phase: "retreat", units: [ %w[russia army edi] ], dislodged: [ %w[england army edi yor] ])
+
+      expect(place_of(drawn(retreat).at_css("g.map-dislodged g.map-unit")))
+        .to eq(centered(ANCHORS.dig("edi", "unit").zip([ -11, 1 ]).map(&:sum), 20))
+    end
+  end
+
   describe "the address" do
     let(:other) { RulesEngine.set_owner(position, center: "par", power: "germany") }
 
@@ -137,11 +175,24 @@ RSpec.describe BoardMap do
       end
     end
 
-    it "lists every data file it reads, the code it calls and the engine's version" do
-      expect(BoardMap::FILES).to include(*BoardMap::DATA.values, IconHelper::ICON_DIR.join("army-small.svg"),
-                                         IconHelper::ICON_DIR.join("fleet-small.svg"), IconHelper::ICON_DIR.join("supply-center.svg"),
-                                         Rails.root.join("Gemfile.lock"), Rails.root.join("app/helpers/icon_helper.rb"))
+    it "lists every data file it reads, its own code, the code it calls and the engine's version" do
+      code = %w[app/models/board_map.rb app/models/rules_engine.rb app/helpers/icon_helper.rb app/helpers/power_badge_helper.rb Gemfile.lock]
+      drawings = %w[army-small fleet-small supply-center].map { |name| IconHelper::ICON_DIR.join("#{name}.svg") }
+      expect(BoardMap::FILES.map(&:to_s)).to include(*[ *BoardMap::DATA.values, *drawings, *code.map { |file| Rails.root.join(file) } ].map(&:to_s))
       expect(BoardMap::FILES.map { |file| File.file?(file) }).to all(be(true))
+    end
+  end
+
+  describe ".version" do
+    it "is taken once, except in development, where the code it reads is reloaded" do
+      BoardMap.version
+      expect(BoardMap).not_to receive(:digest)
+      BoardMap.version
+
+      allow(Rails.env).to receive(:development?).and_return(true)
+      RSpec::Mocks.space.proxy_for(BoardMap).reset
+      expect(BoardMap).to receive(:digest).twice.and_return("now")
+      2.times { BoardMap.version }
     end
   end
 

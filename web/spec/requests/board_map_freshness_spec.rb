@@ -73,13 +73,17 @@ RSpec.describe "The board map after the board changes", type: :request do
     expect_a_new_board(after_reveal)
   end
 
-  it "draws a host's edit of a unit and of a supply center's owner" do
+  it "draws each of a host's edits: a unit moved, added or removed, and a supply center's owner" do
     before = look
     game.edit_position!(1, { "action" => "unit_moved", "from" => "mun", "to" => "boh", "to_coast" => nil })
     moved = expect_a_new_board(before)
     game.edit_position!(1, { "action" => "owner_set", "center" => "bel", "to" => "germany" })
+    owned = expect_a_new_board(moved)
+    game.edit_position!(1, { "action" => "unit_added", "power" => "italy", "type" => "army", "province" => "ruh", "coast" => nil })
+    added = expect_a_new_board(owned)
+    game.edit_position!(1, { "action" => "unit_removed", "province" => "ruh" })
 
-    expect_a_new_board(moved)
+    expect_a_new_board(added)
   end
 
   it "keeps the address and the bytes after a host steps into a seat and saves its orders, which moves no piece" do

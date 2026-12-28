@@ -43,7 +43,7 @@ RSpec.describe "The board map", type: :system do
             height: box(image).height,
             loaded: image.complete && image.naturalWidth > 0,
             sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-            small: [...document.querySelectorAll("main a, main summary, .app-actions a, .app-actions button")]
+            small: [...document.querySelectorAll("body a, body summary, body button")]
               .filter((el) => box(el).height < 43.5).map((el) => el.textContent.trim()),
             viewport: document.querySelector("meta[name='viewport']").content
           };
@@ -68,8 +68,20 @@ RSpec.describe "The board map", type: :system do
       find("details.board-words summary").click
 
       expect(page).to have_css("details.board-words[open] section[data-power='france']", text: "Army in Paris (PAR)")
-      sideways = evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
-      expect(sideways).to be(false)
+      # A list hides what overflows it, so a clipped row never widens the page: each row's words are measured against the row.
+      measured = evaluate_script(<<~JS)
+        (() => {
+          const rows = [...document.querySelectorAll("details.board-words .unit-row")];
+          const right = (el) => el.getBoundingClientRect().right;
+          return {
+            rows: rows.length,
+            clipped: rows.filter((row) => [...row.querySelectorAll(".unit-row__unit, .unit-row__unit *")].some((el) => right(el) > right(row) + 0.5))
+              .map((row) => row.textContent.trim()),
+            sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth
+          };
+        })()
+      JS
+      expect(measured).to eq("rows" => 3, "clipped" => [], "sideways" => false)
     end
   end
 

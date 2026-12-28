@@ -63,6 +63,27 @@ RSpec.describe Game, "#map_board" do
     expect(held(board.position, "germany")).to eq(standing("germany"))
   end
 
+  def owner(position, center) = position.to_h.fetch("ownership")[center.to_s]
+
+  it "counts a center taken in the fall whose move won the game" do
+    last = centers.last
+    reveal_position!(game, units: [ [ :germany, :army, last ] ], orders: [], season: "fall", phase: "retreat",
+                           ownership: (centers - [ last ]).to_h { |center| [ center, :germany ] })
+
+    expect(owner(game.phases.find_by(number: 1).position, last)).to be_nil # the control: the revealed board does not have it
+    expect(owner(board.position, last)).to eq("germany")
+    expect(standing("germany").first).to eq(RulesEngine.victory_centers)
+  end
+
+  it "counts the fall's captures after a draw in a fall retreat phase" do
+    open_with!(rules_position(season: "fall", phase: "retreat", units: [ %i[germany army bel] ], ownership: { "bel" => "france" },
+                              dislodged: [ %i[france army bel ruh] ]))
+    game.declare_draw!(1)
+
+    expect(owner(board.position, "bel")).to eq("germany")
+    expect(held(board.position, "germany")).to eq(standing("germany"))
+  end
+
   it "is the unrevealed phase's board after a retirement, dislodged units included" do
     open_with!(spring_retreat)
     game.retire!

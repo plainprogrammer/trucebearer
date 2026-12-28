@@ -128,7 +128,7 @@ The app's one picture of the board (`behavior/board.md`, "The board map"). It is
 - **Tints.** The province of an owned center takes 20 parts of the owner's color to 80 of `ice-pale`, as a style on the area's own path (the base map's embedded rule would beat a presentation attribute). A spec computes that `text` is at least 4.5:1 on every tint, and each power color at least 3:1 on its own tint and 4.5:1 against the white outline.
 - **Outline.** Every unit silhouette has a thin white outline painted behind its fill, which keeps it clear of tints and sea.
 - **Tag.** A unit's initial is set in the system monospace, because an image cannot load the web font.
-- **Dislodged.** A dislodged unit stands 12 view-box units left and 7 down from the unit now in its province (from its own anchor when none is), inside a dashed ring in `danger`, above everything else. That direction covers the fewest supply centers and labels over all the anchors.
+- **Dislodged.** A dislodged unit stands 12 view-box units left and 7 down from the unit now in its province (from its own anchor when none is), inside a dashed ring in `danger`, above everything else. That direction covers the fewest supply centers and labels over all the anchors. In Albania, Apulia, Edinburgh, Liverpool and Naples it would put the mark in another province or the sea, so each has a direction of its own; a spec checks against the base map's outlines that every anchor's mark is inside its own province.
 - **Limits.** No `url(`, opacity, filter or blend mode.
 
 ## Stylesheet rules

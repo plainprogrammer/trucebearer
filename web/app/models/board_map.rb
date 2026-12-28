@@ -10,7 +10,8 @@ class BoardMap
            tokens: Rails.root.join("app/assets/stylesheets/tokens.css") }.freeze
   # Every file the drawing is made from: its own code and the code it calls, the engine's version (Gemfile.lock) and the data
   # files, which are read only through DATA. A file left out would let a release serve an old board from phones for a year.
-  FILES = [ __FILE__, Rails.root.join("app/helpers/icon_helper.rb"), Rails.root.join("app/helpers/power_badge_helper.rb"),
+  FILES = [ __FILE__, Rails.root.join("app/models/rules_engine.rb"), Rails.root.join("app/helpers/icon_helper.rb"),
+            Rails.root.join("app/helpers/power_badge_helper.rb"),
             Rails.root.join("Gemfile.lock"), *DATA.values,
             *%w[army-small fleet-small supply-center].map { |name| IconHelper::ICON_DIR.join("#{name}.svg") } ].freeze
 
@@ -20,8 +21,10 @@ class BoardMap
   UNIT_SIZE = 20 # below 24, so the artwork's small drawings are used
   CENTER_SIZE = 12
   # Down and to the left of the unit that took the province: more than a unit's width, so the two do not overlap, and the way
-  # that covers the fewest supply centers and labels over all the anchors.
+  # that covers the fewest supply centers and labels over all the anchors. Where that would put the mark in another province,
+  # it goes another way that stays inside and covers neither.
   DISLODGED_OFFSET = [ -12, 7 ].freeze
+  DISLODGED_EXCEPTIONS = { "alb" => [ 0, -11 ], "apu" => [ 11, 0 ], "edi" => [ -11, 1 ], "lvp" => [ 0, 11 ], "nap" => [ 11, -3 ] }.freeze
   RING_RADIUS = 7.2
   TINT = 0.2 # the owner's share of a tinted province; the rest is the land color
 
@@ -48,6 +51,9 @@ class BoardMap
     owner, land = [ colors.fetch("power-#{power}"), colors.fetch("ice-pale") ].map { |hex| hex.delete("#").scan(/../).map { |pair| pair.to_i(16) } }
     "#" + owner.zip(land).map { |o, l| format("%02x", ((TINT * o) + ((1 - TINT) * l)).round) }.join
   end
+
+  # @return [Array(Integer, Integer)] where a dislodged unit stands from the unit anchor of that name, in the map's units
+  def self.dislodged_offset(place) = DISLODGED_EXCEPTIONS.fetch(place, DISLODGED_OFFSET)
 
   # @return [Object] the position drawn
   attr_reader :position
@@ -131,9 +137,10 @@ class BoardMap
     end
   end
 
-  def unit_point(unit)
-    @anchors.fetch([ unit.location.province, unit.location.coast ].compact.join("-")).fetch("unit")
-  end
+  # The name of the anchor a unit stands on: its province, or its province and coast.
+  def place_of(unit) = [ unit.location.province, unit.location.coast ].compact.join("-")
+
+  def unit_point(unit) = @anchors.fetch(place_of(unit)).fetch("unit")
 
   def unit_mark(unit, point)
     power = unit.power.to_s
@@ -146,7 +153,8 @@ class BoardMap
   def dislodged_marks
     standing = position.units.index_by { |unit| unit.location.province }
     marks = position.dislodged_units.map(&:unit).map do |unit|
-      x, y = unit_point(standing.fetch(unit.location.province, unit)).zip(DISLODGED_OFFSET).map { |pair| pair.sum.round(2) }
+      beside = standing.fetch(unit.location.province, unit)
+      x, y = unit_point(beside).zip(self.class.dislodged_offset(place_of(beside))).map { |pair| pair.sum.round(2) }
       %(<circle class="map-dislodged__ring" cx="#{x}" cy="#{y}" r="#{RING_RADIUS}" fill="none" stroke="#{@colors.fetch('danger')}" ) +
         %(stroke-width="1.2" stroke-dasharray="2.5 1.8"/>) + unit_mark(unit, [ x, y ])
     end

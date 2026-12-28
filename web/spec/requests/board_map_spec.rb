@@ -55,7 +55,7 @@ RSpec.describe "The board map", type: :request do
       expect(main.at_css(".phase-header__title").text).to eq("Spring 1901 · Movement")
       order = main.css("h1, .phase-header, img.board-map, h2#board-legend, details.board-words").map(&:name)
       expect(order).to eq(%w[h1 div img h2 details])
-      expect(main.css("h2#board-legend ~ * .power-badge, .board-legend .power-badge").map(&:text).uniq.size).to eq(7)
+      expect(main.css("h2#board-legend + p .power-badge").map(&:text)).to eq(PowerBadgeHelper::POWER_NAMES.values)
       expect(main.text).to include("A ringed dot is a supply center: it takes the color of the power that owns it, and is white when nobody does.")
       expect(page.css(".app-actions a").map { |a| [ a.text.strip, a["href"] ] }).to eq([ [ "Back to your orders", orders_path ] ])
     end
@@ -123,6 +123,17 @@ RSpec.describe "The board map", type: :request do
       expect(part("russia").css(".unit-row__unit").map(&:text)).to eq([ "Fleet in St Petersburg (STP), north coast" ])
       expect(part("germany").text.squish).to include("Army in Munich (MUN)", "Supply centers: Berlin (BER), Munich (MUN)")
       expect(part("italy").text.squish).to include("No units or supply centers.")
+    end
+
+    it "says when a power with units owns no supply center" do
+      expect(part("russia").css("p").map(&:text)).to include("No supply centers.")
+    end
+
+    it "leaves out the unowned line when every supply center has an owner" do
+      game.open_phase.update_columns(position: rules_position(units: [], ownership: RulesEngine.supply_centers.to_h { |c| [ c.to_s, "italy" ] }))
+      host.get path
+
+      expect(words.at_css("section[data-unowned]")).to be_nil
     end
 
     it "then lists the supply centers nobody owns" do
@@ -260,13 +271,16 @@ RSpec.describe "The board map", type: :request do
   describe "who may have them" do
     let(:missing) { GameFlow::MISSING_ID }
     let(:seatless_host) { sign_in_session(created.account).first }
-    let(:reissued) do
-      phone_for(france_and_token.last).tap { game.reissue_seat!(france) }
-    end
-
+    # A refusal deletes a failing cookie, so each request with one is made by a fresh phone.
     def strangers
-      { "no cookie" => open_session, "a junk cookie" => junk_session(id), "another game's seat" => create_game.session,
-        "a reissued seat's old cookie" => reissued, "a signed-in host with no seat" => seatless_host }
+      old = france_and_token.last
+      game.reissue_seat!(france)
+      other = create_game.session
+      { "no cookie" => -> { open_session }, "a junk cookie" => -> { junk_session(id) }, "another game's seat" => -> { other },
+        "a reissued seat's old cookie" => lambda do
+          open_session.tap { |phone| phone.cookies["seat_#{id}"] = signed_cookie_value("seat_#{id}", old) }
+        end,
+        "a signed-in host with no seat" => -> { seatless_host } }
     end
 
     it "answers everyone with no right to the seat page as a stranger, whatever they accept, and draws and reads nothing" do
@@ -277,13 +291,13 @@ RSpec.describe "The board map", type: :request do
       expect(BoardMap).not_to receive(:new)
       expect(Rails.cache).not_to receive(:read)
 
-      people.each do |who, person|
+      people.each do |who, phone|
         addresses.product([ "image/svg+xml", "text/html" ]).each do |address, accept|
-          person.get address, headers: { "Accept" => accept }
-          expect(stranger_page?(person.response)).to be(true), "#{who} #{accept} #{address} got #{person.response.status}"
-
-          person.get address.sub(id, missing), headers: { "Accept" => accept }
-          expect(stranger_page?(person.response)).to be(true), "#{who} at a missing game"
+          [ address, address.sub(id, missing) ].each do |asked|
+            person = phone.call
+            person.get asked, headers: { "Accept" => accept }
+            expect(stranger_page?(person.response)).to be(true), "#{who} #{accept} #{asked} got #{person.response.status}"
+          end
         end
       end
     end
