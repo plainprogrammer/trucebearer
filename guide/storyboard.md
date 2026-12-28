@@ -7,7 +7,7 @@ Filming: the real app through its system-spec harness, at phone width (390 CSS p
 ## Opening
 
 - **What Trucebearer does.** Your group plays on a real board. Everyone enters orders secretly on their phone, the host reveals them all at once, and the app works out what happened. No map on screen: the board on the table stays the truth.
-- **What you need.** One phone per player, a physical board, and one person with an account to host.
+- **What you need.** One phone per player, a physical board, and one person whose account can create games. Some servers create games by invitation only.
 - Video 0 (about 10 s): montage of join by QR, an order, the reveal and the results.
 
 ## Part 1 - For everyone
@@ -29,7 +29,7 @@ Filming: the real app through its system-spec harness, at phone width (390 CSS p
 
 ## Part 2 - Hosting
 
-8. **Create a game.** Sign in, tap "Create a game", optionally name it, take your own power. You land on the host page.
+8. **Create a game.** Sign in, tap "Create a game", optionally name it, take your own power. You land on the host page. On an invite-only server, first accept an invitation (by email, or a link or QR code someone sends you): open it, sign in if asked, tap "Accept invitation". Without one the app says "Creating games is by invitation"; joining and playing need none.
    - Video: home → Create a game → power tile → host page.
 9. **Get everyone in.** Show the QR code on your phone (or the shared display). Close joining when the table is full; powers nobody took stay open for stepping in.
    - Video: host page QR card → seats filling → Close joining.
@@ -54,3 +54,4 @@ Filming: the real app through its system-spec harness, at phone width (390 CSS p
 - The demo game is "Friday Night", and the host plays England. The opening montage stays.
 - The board-flag chapter shows the seat's and the host's phones side by side, so the live banner is visible.
 - Retreat and build clips use fixture positions, so they follow whichever power the fixture needs.
+- Accepting an invitation is told in words, with no clip of its own: it is one button after signing in.
