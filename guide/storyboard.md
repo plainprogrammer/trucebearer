@@ -29,13 +29,13 @@ Filming: the real app through its system-spec harness, at phone width (390 CSS p
 
 ## Part 2 - Hosting
 
-8. **Create a game.** Sign in, tap "Create a game", optionally name it, take your own power. You land on the host page. On an invite-only server, first accept an invitation (by email, as a link someone sends you, or as a QR code they show you): open it, sign in if asked, tap "Accept invitation". Without one the app says "Creating games is by invitation"; joining and playing need none.
+8. **Create a game.** Sign in, tap "Create a game", optionally name it, take your own power. You land on the host page. On an invite-only server, first accept an invitation (by email, as a link someone sends you, or as a QR code they show you): open it, sign in if asked, tap "Accept invitation". Without one the app says "Creating games is by invitation"; joining and playing need none. The host plays from their own seat; when it isn't open on this phone, claim it where it is and check again, or reissue it.
    - Video: home → Create a game → power tile → host page.
 9. **Get everyone in.** Show the QR code on your phone (or the shared display). Close joining when the table is full; powers nobody took stay open for stepping in.
    - Video: host page QR card → seats filling → Close joining.
 10. **Run a phase.** Watch the status list. When nobody is left to submit the page says "The table is waiting for you". Reveal: a warning appears if a board flag is open. Results go to every phone at once.
     - Video: host status list → "Review and reveal" → confirmation → results on the host page.
-11. **Help a player.** If another browser or app still has the seat, the player claims it there. Otherwise reissue it, which deletes this phase's saved orders and removes any claim. Or step in to enter orders. A server with no email writes sign-in codes to its log: say so as a risk, never as a way in.
+11. **Help a player.** If another browser or app still has the seat, the player claims it there. Otherwise reissue it, which deletes this phase's saved orders and removes any claim. Or step in to enter orders. A server with no email writes sign-in codes to its log: say so as a risk, never as a way in. A player who joined twice: reissue the power taken by mistake, never the claimed one.
     - Video: seat row → Reissue → new QR; step-in banner.
 12. **Fix the board.** Dismiss a flag, or use the position editor to correct a unit, an owner or the date when the table and the app disagree.
     - Video: flag banner → Edit the board → move the unit → saved. The fix clears the flag, so Dismiss is not filmed.
