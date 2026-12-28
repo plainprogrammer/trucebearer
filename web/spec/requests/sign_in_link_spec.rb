@@ -123,6 +123,8 @@ RSpec.describe "Signing in by emailed link", type: :request do
         elsewhere.get link_in(mail)
 
         expect(warnings(elsewhere)).to eq([ warning ])
+        parts = Nokogiri::HTML5(elsewhere.response.body).css(".notice-page > *").map { |node| node.name == "form" ? "form" : node["class"].to_s }
+        expect(parts.index { |part| part.include?("banner--warning") }).to be < parts.index("form") # read before the button
         expect(SignInLink.last.consumed_at).to be_nil
         expect([ Account.count, Session.count ]).to eq([ 0, 0 ])
         %w[sign_in_pending account_session].each { |name| expect(cookie_line(elsewhere.response, name)).to be_nil, name }
