@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Created:** 2026-12-28
 **Last Updated:** 2026-12-28
 **Branch:** `web/381-reference-map`
@@ -131,7 +131,7 @@ A player who steps away from the table to think, or checks a move on their phone
 - Draw units and centers at the sizes the anchors are made for (a 20-point icon and a 12-point marker at five times a 390-point-wide board: 10.3 and 6.2 units of the map's view box). The helpers take whole sizes and return an `svg` with no place, so the drawing asks for a unit at 20 (which gives the small-size drawing) and a center at 12, and places and scales each in a group around it. A unit's power-initial tag is set in the system monospace, because an image cannot load the web font.
 - Give every unit silhouette a thin white outline, painted behind its fill, which keeps it clear of tints and sea.
 - Tint an owned center's province with 20 parts of the owner's color to 80 of the map's land color. A spec computes that the labels' Iron is at least 4.5:1 on every tint, each power color at least 3:1 on its own tint and at least 4.5:1 against the white outline.
-- Draw a dislodged unit 11 view-box units right and 7 down from the unit anchor of the unit now standing in its province (its own anchor when none stands there), inside a dashed ring in the danger color, over everything else.
+- Draw a dislodged unit 12 view-box units left and 7 down from the unit anchor of the unit now standing in its province (its own anchor when none stands there), inside a dashed ring in the danger color, over everything else.
 - Mark each drawn unit and center with its province, power and type, so a test can read the board from the image.
 
 **Must not:**
@@ -235,3 +235,4 @@ None. The maintainer settled on 28 December 2026: the words and the link's place
 | Version | Date | Change |
 |---------|------|--------|
 | 1.0.0 | 2026-12-28 | Initial approved spec |
+| 1.0.1 | 2026-12-28 | The dislodged unit goes left and down, where it covers fewer supply centers and labels |

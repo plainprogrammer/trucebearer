@@ -5,3 +5,5 @@ Phase: plan — started — 2026-12-28
 Ruling: Execution mode Native — the waves are sequential and one task per wave in most, inline by this session as the brief sets — cost if wrong: slower, nothing else
 Phase: plan — complete — 2026-12-28
 Phase: execute — started — 2026-12-28
+Task T0: complete — commits df46b6ee..d63949ce — tests: map copy spec 4/4 and spec/docs green; contract test fails as intended
+Ruling: the dislodged offset is 12 left and 7 down, not 11 right and 7 down (spec 1.0.1) — measured over every anchor, the old offset hid the province own center in 11 places and the new one in 3 — cost if wrong: a two-number change
