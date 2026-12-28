@@ -58,6 +58,6 @@
   <% if own_seat_target(@game) == game_path(@game.public_id) %>
     <%= link_to "Your own seat", game_path(@game.public_id), class: "button button--secondary" %>
   <% elsif !@over %>
-    <p class="text-muted">This phone doesn't hold your seat. To play here, reissue your own seat from the Seats list. That clears its saved orders for this phase.</p>
+    <p class="text-muted">Your seat isn't open here. If another browser or app has it, claim it there with this account, then <%= link_to "check again", game_host_path(@game.public_id) %>. It then opens wherever you are signed in, a shared screen included. Otherwise reissue your own seat from the Seats list: that clears its saved orders for this phase. The new code may open in a different browser or app; to use it on this phone, copy the link under the code into your browser.</p>
   <% end %>
 </div>

@@ -5,7 +5,12 @@ RSpec.describe "The host page's way to the host's own seat", type: :request do
   let(:started) { Game.start!(host: host_account, power: "england") }
   let(:game) { started.game }
   let(:id) { game.public_id }
-  let(:sentence) { "This phone doesn't hold your seat. To play here, reissue your own seat from the Seats list. That clears its saved orders for this phase." }
+  let(:sentence) do
+    "Your seat isn't open here. If another browser or app has it, claim it there with this account, then check again. It then " \
+      "opens wherever you are signed in, a shared screen included. Otherwise reissue your own seat from the Seats list: that " \
+      "clears its saved orders for this phase. The new code may open in a different browser or app; to use it on this phone, " \
+      "copy the link under the code into your browser."
+  end
 
   # A phone that is signed in as the host account ("host") and holds a seat cookie from a seat link ("seat", token), in the order given.
   def phone(*links)
@@ -47,6 +52,7 @@ RSpec.describe "The host page's way to the host's own seat", type: :request do
     expect(own_seat_links(page)).to be_empty
     expect(page.css("a[href='/games/#{id}']")).to be_empty
     expect(sentence_nodes(page).size).to eq(1)
+    expect(sentence_nodes(page).first.css("a").map { |a| [ a.text, a["href"] ] }).to eq([ [ "check again", "/games/#{id}/host" ] ])
   end
 
   it "does the same for a browser whose seat cookie is another seat's, a junk one or a reissued one" do
