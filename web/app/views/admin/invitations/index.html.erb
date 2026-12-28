@@ -1,0 +1,21 @@
+<% content_for :title, "Invitations" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<div class="stack">
+  <h1>Invitations</h1>
+  <%= link_to "Invite a host", new_admin_invitation_path, class: "button" %>
+  <% if @invitations.empty? %>
+    <p class="empty-state">No invitations yet.</p>
+  <% end %>
+  <% @invitations.each do |invitation| %>
+    <% title = invitation.email || "Link" %>
+    <div class="stack" data-invitation="<%= invitation.id %>">
+      <p><%= title %> <%= invitation_state_line(invitation) %> Sent by <%= invitation.sent_by.email %>.</p>
+      <% if invitation.state == :pending %>
+        <%= link_to "Withdraw", admin_invitation_withdraw_path(invitation), class: "button button--secondary", "aria-label": "Withdraw the invitation: #{title}" %>
+      <% else %>
+        <%= link_to "Delete", delete_admin_invitation_path(invitation), class: "button button--secondary", "aria-label": "Delete the record: #{title}" %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

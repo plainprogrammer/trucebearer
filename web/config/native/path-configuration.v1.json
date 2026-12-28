@@ -30,7 +30,9 @@
         "^/games/[^/]+/host/phases/[^/]+/position/units/new/?(\\?.*)?$",
         "^/account/passkeys/new/?(\\?.*)?$",
         "^/account/passkeys/[^/]+/(remove|rename)/?(\\?.*)?$",
-        "^/account/seats/[^/]+/release/?(\\?.*)?$"
+        "^/account/seats/[^/]+/release/?(\\?.*)?$",
+        "^/admin/invitations/new/?(\\?.*)?$",
+        "^/admin/invitations/[^/]+/(withdraw|delete)/?(\\?.*)?$"
       ],
       "properties": {
         "context": "modal",

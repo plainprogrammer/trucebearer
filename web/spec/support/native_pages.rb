@@ -30,9 +30,13 @@ module NativePages
     "GET /account/passkeys/:id/remove" => :sheet,
     "GET /account/passkeys/:id/rename" => :sheet,
     "GET /account/seats/:public_id/release" => :sheet,
+    "GET /admin/invitations/new" => :sheet,
+    "GET /admin/invitations/:id/withdraw" => :sheet,
+    "GET /admin/invitations/:id/delete" => :sheet,
     # pushes
     "GET /about" => :push, "GET /join" => :push, "GET /join/:code" => :push, "GET /sign-in" => :push, "GET /sign-in/check" => :push,
     "GET /invitation" => :push,
+    "GET /admin" => :push, "GET /admin/invitations" => :push, "GET /admin/invitations/link" => :push,
     "GET /sign-in/link" => :push, "GET /account" => :push,
     "GET /games/:public_id" => :push, "GET /games/:public_id/host" => :push, "GET /games/:public_id/history" => :push,
     "GET /games/:public_id/host-link" => :push, "GET /games/:public_id/seat-link" => :push,

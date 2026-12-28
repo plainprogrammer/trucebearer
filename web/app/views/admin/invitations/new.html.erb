@@ -1,0 +1,21 @@
+<% content_for :title, "Invite a host" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<div class="stack">
+  <h1>Invite a host</h1>
+  <% if @error %>
+    <p role="alert"><%= @error %></p>
+  <% end %>
+  <% if SignInSettings.mail_on? %>
+    <%= form_with url: admin_invitation_email_path, class: "stack" do %>
+      <div class="field">
+        <label class="field__label" for="invitation-email">Email address</label>
+        <%= email_field_tag :email, @email, id: "invitation-email", class: "control", autocomplete: "off", required: true, maxlength: Account::EMAIL_LIMIT %>
+      </div>
+      <button type="submit" class="button">Email an invitation</button>
+    <% end %>
+  <% else %>
+    <p>This server sends no email. Make a link and send it yourself.</p>
+  <% end %>
+  <%= button_to "Make a link to send yourself", admin_invitation_link_path, class: "button button--secondary" %>
+</div>

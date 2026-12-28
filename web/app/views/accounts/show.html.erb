@@ -4,6 +4,9 @@
 <div class="stack">
   <h1>Your account</h1>
   <p>Signed in as <%= Current.account.name ? "#{Current.account.name} (#{Current.account.email})" : Current.account.email %>.</p>
+  <% if Current.account.admin? %>
+    <%= link_to "Admin", admin_path, class: "button button--secondary" %>
+  <% end %>
 
   <%= form_with url: account_path, method: :patch, class: "stack" do %>
     <div class="field">
