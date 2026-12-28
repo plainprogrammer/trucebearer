@@ -6,16 +6,24 @@
   <%= link_to "Invite a host", new_admin_invitation_path, class: "button" %>
   <% if @invitations.empty? %>
     <p class="empty-state">No invitations yet.</p>
-  <% end %>
-  <% @invitations.each do |invitation| %>
-    <% title = invitation.email || "Link" %>
-    <div class="stack" data-invitation="<%= invitation.id %>">
-      <p><%= title %> <%= invitation_state_line(invitation) %> Sent by <%= invitation.sent_by.email %>.</p>
-      <% if invitation.state == :pending %>
-        <%= link_to "Withdraw", admin_invitation_withdraw_path(invitation), class: "button button--secondary", "aria-label": "Withdraw the invitation: #{title}" %>
-      <% else %>
-        <%= link_to "Delete", delete_admin_invitation_path(invitation), class: "button button--secondary", "aria-label": "Delete the record: #{title}" %>
-      <% end %>
+  <% else %>
+    <div>
+      <dl class="key-value">
+        <% @invitations.each do |invitation| %>
+          <% title = invitation.email || "Link" %>
+          <div data-invitation="<%= invitation.id %>">
+            <dt><%= title %></dt>
+            <dd class="stack">
+              <p><%= invitation_state_line(invitation) %> Sent by <%= invitation.sent_by.email %>.</p>
+              <% if invitation.state == :pending %>
+                <%= link_to "Withdraw", admin_invitation_withdraw_path(invitation), class: "button button--secondary", "aria-label": "Withdraw the invitation: #{title}" %>
+              <% else %>
+                <%= link_to "Delete", delete_admin_invitation_path(invitation), class: "button button--secondary", "aria-label": "Delete the record: #{title}" %>
+              <% end %>
+            </dd>
+          </div>
+        <% end %>
+      </dl>
     </div>
   <% end %>
 </div>

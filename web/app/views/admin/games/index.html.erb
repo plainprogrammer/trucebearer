@@ -5,11 +5,16 @@
   <h1>Games</h1>
   <% if @games.empty? %>
     <p class="empty-state">No games yet.</p>
-  <% end %>
-  <% @games.each do |game| %>
-    <div class="stack" data-admin-game="<%= game.id %>">
-      <p><strong><%= seat_game_title(game) %></strong></p>
-      <p>Host: <%= game.host_account&.email || "No host yet" %>. Created <%= admin_date(game.created_at) %>. <%= @phases[game.id]&.title %>. <%= admin_game_state(@phases[game.id]) %>.</p>
+  <% else %>
+    <div>
+      <dl class="key-value">
+        <% @games.each do |game| %>
+          <div data-admin-game="<%= game.id %>">
+            <dt><%= seat_game_title(game) %></dt>
+            <dd>Host: <%= game.host_account&.email || "No host yet" %>. Created <%= admin_date(game.created_at) %>. <%= @phases[game.id]&.title %>. <%= admin_game_state(@phases[game.id]) %>.</dd>
+          </div>
+        <% end %>
+      </dl>
     </div>
   <% end %>
 </div>
