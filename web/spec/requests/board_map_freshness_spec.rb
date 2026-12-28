@@ -50,6 +50,21 @@ RSpec.describe "The board map after the board changes", type: :request do
     expect_a_new_board(before)
   end
 
+  it "shows a center's new owner in the adjustment phase after the fall in which it changed hands" do
+    game.open_phase.update_columns(position: rules_position(season: "fall", units: [ %i[germany army ruh] ],
+                                                           ownership: { mun: :germany, ber: :germany, bel: :france }))
+    germany = game.seats.find_by(power: "germany")
+    germany.save_orders!(game.open_phase, { "ruh" => json_of(move(:germany, :ruh, :bel)) }, submit: true)
+    before = look
+    game.open_phase.reveal!
+    expect(Game.find(game.id).current_phase.position.to_h.fetch("phase")).to eq("adjustment")
+
+    after = expect_a_new_board(before)
+
+    bel = ->(body) { Nokogiri::XML(body).remove_namespaces!.at_css("g.map-center[data-center='bel']")["data-power"] }
+    expect([ bel.call(before.last), bel.call(after.last) ]).to eq(%w[france germany])
+  end
+
   it "draws the reopened phase's board after a reopening" do
     reveal_with_a_move!
     after_reveal = look
