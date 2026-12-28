@@ -1,2 +1,3 @@
 <%# The line every page of a retired game carries, written through the banner so its glyph is. locals: game %>
-<%= render "shared/banner", kind: "info", marker: "retired", text: retired_text(game) %>
+<%# The wrapper lets a .stack space the banner: .banner sets its own margin to 0, which would beat the stack's rule. %>
+<div><%= render "shared/banner", kind: "info", marker: "retired", text: retired_text(game) %></div>
