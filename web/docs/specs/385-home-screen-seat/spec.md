@@ -1,7 +1,7 @@
 # Feature 385: Carrying on in a Home Screen web app
 
 **Type:** architectural
-**Status:** Draft
+**Status:** Approved
 **Version:** 1.0.0
 **Created:** 2026-12-28
 **Last Updated:** 2026-12-28
