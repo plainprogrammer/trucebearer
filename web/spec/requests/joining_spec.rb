@@ -41,6 +41,46 @@ RSpec.describe "Joining a game by code or QR", type: :request do
     end
   end
 
+  # A player whose seat is in another browser or app would otherwise take a second power here.
+  describe "the warning not to join again" do
+    let(:warning) do
+      "Already playing this game in another browser or app? Don't join again here. Claim your seat there, then sign in here."
+    end
+
+    # The names of main's paragraphs and forms in page order, with the warning marked.
+    def order_of(response)
+      page_of(response).css("main p, main form").map do |node|
+        next "form" if node.name == "form"
+
+        node.text.squish == warning ? "warning" : "paragraph"
+      end
+    end
+
+    def expect_warning_before_the_form(response)
+      order = order_of(response)
+      expect(order.count("warning")).to eq(1)
+      expect(order.index("warning")).to eq(order.index("form") - 1)
+      expect(page_of(response).css("main p").find { |p| p.text.squish == warning }["role"]).to be_nil
+    end
+
+    it "is on the code page, before the form" do
+      get "/join"
+      expect_warning_before_the_form(response)
+    end
+
+    it "is in the body a refused code gets too" do
+      post "/join", params: { code: "nosuch" }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect_warning_before_the_form(response)
+    end
+
+    it "is above the power tiles for a browser with no seat" do
+      get "/join/#{code}"
+      expect_warning_before_the_form(response)
+    end
+  end
+
   describe "the code form" do
     it "has a labelled code field and a Join button" do
       get "/join"
