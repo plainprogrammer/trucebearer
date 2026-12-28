@@ -1,0 +1,19 @@
+<% content_for :title, "Retire this game" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<%= render layout: "shared/confirm", locals: { title: "Retire this game", confirm_label: "Retire the game", danger: true,
+      confirm_path: game_retire_path(@game.public_id), cancel_path: game_host_path(@game.public_id) } do %>
+  <% if @game.finished? %>
+    <p>The game is already over, and how it ended stays.</p>
+  <% else %>
+    <p>Retiring ends the game for everyone, with no winner and no draw.</p>
+  <% end %>
+  <p>It leaves Your games on every phone. Nothing is deleted: the results and the history stay.</p>
+  <% if @phase.open? %>
+    <p><%= @phase.title %> will never be revealed. Its orders are never shown to anyone.</p>
+  <% end %>
+  <% if @game.open? %>
+    <p>Joining closes, and the join code stops working.</p>
+  <% end %>
+  <p>Every phone is told. This can't be undone.</p>
+<% end %>

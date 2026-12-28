@@ -10,11 +10,13 @@ class SeatOrdersController < ApplicationController
 
   def show
     return revealed_get unless @phase.open?
+    return retired_get if @game.retired?
 
     load_page
   end
 
   def update
+    return render_retired if @game.retired? # first: any phase, and a body that cannot be read
     return render_revealed unless @phase.open?
 
     entries = order_entries
@@ -30,6 +32,8 @@ class SeatOrdersController < ApplicationController
     render_revealed
   rescue Phase::Revealed
     render_revealed
+  rescue Game::Retired
+    render_retired
   rescue Seat::Stale
     @game.seats.reset # the seat list cached for this request still has the old digest; the dead cookie must fail against the new one
     stranger!(@game)

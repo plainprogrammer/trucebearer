@@ -30,6 +30,7 @@ class DrawsController < ApplicationController
   def find_target
     @phase = find_phase(@game)
     return stranger!(@game) unless @phase && @phase.number <= @game.current_phase.number
+    return game_over! if @game.retired? # no banner: the host page says it
 
     reason = @game.draw_refusal(@phase.number)
     refuse(reason) if reason

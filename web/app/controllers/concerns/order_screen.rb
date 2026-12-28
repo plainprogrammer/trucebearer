@@ -30,6 +30,15 @@ module OrderScreen
     redirect_to game_seat_results_path(@game.public_id, @phase.number), status: :see_other
   end
 
+  # A retired game's unrevealed phase has no order screen: the seat goes to its seat page (docs/behavior/secrecy.md, "A retired game").
+  def retired_get = redirect_to(game_path(@game.public_id), status: :see_other)
+
+  # The answer to a save the game no longer takes. It draws no order, stored or sent.
+  def render_retired
+    @step_in = nil # as on the revealed page
+    render("seat_orders/retired", status: :conflict)
+  end
+
   def render_revealed
     @step_in = nil # a refusal page has no bar; its link still follows the stepped-in URLs
     render("seat_orders/revealed", status: :conflict)

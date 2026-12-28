@@ -27,6 +27,8 @@ Rails.application.routes.draw do
     post "seat/claim", to: "seat_claims#create", as: :game_seat_claim # a guest claims the seat their cookie holds, with their account
     get "host/close", to: "closings#show", as: :game_close
     post "host/close", to: "closings#create"
+    get "host/retire", to: "retirements#show", as: :game_retire
+    post "host/retire", to: "retirements#create"
     get "host/seats/:power/reissue", to: "reissues#show", as: :game_reissue
     post "host/seats/:power/reissue", to: "reissues#create"
     get "host/seats/:power/qr", to: "reissues#qr", as: :game_seat_qr

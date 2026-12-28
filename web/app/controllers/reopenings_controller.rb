@@ -30,6 +30,7 @@ class ReopeningsController < ApplicationController
   def find_target
     @phase = find_phase(@game)
     return stranger!(@game) unless @phase && @phase.number <= @game.current_phase.number
+    return game_over! if @game.retired? # no banner: the host page says it
 
     reason = if @phase.open? then :not_revealed
     elsif @game.open_phase&.reopened? then :chain

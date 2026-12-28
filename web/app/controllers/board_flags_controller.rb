@@ -4,10 +4,13 @@ class BoardFlagsController < ApplicationController
   before_action :no_store
 
   TOO_LONG = "Keep the note to #{BoardFlag::NOTE_LIMIT} characters.".freeze
+  RETIRED = "This game was retired. Nothing was sent to the host.".freeze
 
   def create
     phase = find_phase(@game)
     return stranger!(@game) unless phase && phase.number <= @game.current_phase.number
+
+    return back("info", RETIRED) if @game.retired? # before the note is looked at, so a long one gets the same answer
 
     note = BoardFlag.clean_note(note_param)
     return back("danger", TOO_LONG) if note && note.length > BoardFlag::NOTE_LIMIT
@@ -16,6 +19,8 @@ class BoardFlagsController < ApplicationController
     back
   rescue Phase::Gone
     back("info", "That phase was taken back. Nothing was sent to the host.")
+  rescue Game::Retired # before Game::Over, its superclass
+    back("info", RETIRED)
   rescue Phase::Revealed, Game::Over
     back("info", "That phase was already revealed. Nothing was sent to the host.")
   rescue Game::AlreadyFlagged => error

@@ -49,6 +49,7 @@
       <p>A player who can't come can be replaced by a stand-in: reissue their seat to the stand-in, and reissue it again to the player when they return. A reissue deletes the seat's saved orders for this phase.</p>
     <% end %>
     <%= render "step_ins/entry", game: @game, seats: @seats, phase: @phase unless @over %>
+    <%= link_to "Retire this game", game_retire_path(@game.public_id), class: "button button--secondary" unless @game.retired? %>
   </section>
 
   <% if own_seat_target(@game) == game_path(@game.public_id) %>

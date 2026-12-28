@@ -1,0 +1,8 @@
+<% content_for :title, "Game retired" %>
+
+<div class="stack">
+  <h1><%= @stepped_in_page ? "#{power_name(@seat.power)}'s orders" : "Your orders" %></h1>
+  <%= render "phases/header", phase: @phase, power: @seat.power %>
+  <%= render "shared/banner", kind: "danger", text: "This game was retired. Your orders were not saved." %>
+  <%= link_to "Go to your seat", (@stepped_in_page ? game_host_path(@game.public_id) : game_path(@game.public_id)), class: "button" %>
+</div>
