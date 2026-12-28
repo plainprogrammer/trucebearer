@@ -13,6 +13,10 @@ Until the first release the list below is everything the app does, written as th
 
 ### Fixed
 
+## 0.5.1 (2026-12-28)
+
+### Fixed
+
 - In an installed web app, such as an icon on the iPhone Home Screen, the action buttons now follow the page's content instead of staying at the bottom of the screen. There the stuck bar could cover the last unit rows on the order screen, with no way to scroll to them (#378).
 
 - Operators no longer see a warning that `image_processing` is missing in front of every `bin/rails` command (#382). The app stores no files, so it no longer loads Active Storage, Action Mailbox or Action Text, and their `/rails/active_storage`, `/rails/action_mailbox` and `/rails/conductor` routes are gone. The `storage/` volume, which holds the databases, is unchanged. No visible change for players.
