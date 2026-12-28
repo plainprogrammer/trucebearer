@@ -43,7 +43,7 @@ stays under the license note inside the document itself. In short, that
 note says anyone may copy and use the document, and anyone who changes it
 must keep the note and maintain its change log.
 
-Four kinds of file inside web/ are not under that folder's license. The
+Five kinds of file inside web/ are not under that folder's license. The
 first is web/app/assets/fonts/IBMPlexMono-Medium-Latin1.woff2, IBM Plex Mono
 Medium (Latin subset), (C) 2017 IBM Corp. with Reserved Font Name "Plex",
 under the SIL Open Font License 1.1. Its license text is beside it in
@@ -63,6 +63,10 @@ chevron-right.svg, crown.svg and history.svg). They are unchanged copies of
 files from Tabler Icons release v3.53.0, (C) 2020-2026 Paweł Kuna, and stay
 under the MIT License. The license text is beside them in
 web/app/assets/images/glyphs/LICENSE.
+The fifth is the Realistic base map and its anchors file in
+web/app/assets/images/map/ (classic-realistic.svg and
+classic-realistic.anchors.json). They are unchanged copies of the masters
+in assets/map/ and stay under CC BY-SA 4.0 (see assets/LICENSE).
 See web/NOTICE for the details.
 
 Two kinds of file inside mobile/ are not under that folder's license. The
