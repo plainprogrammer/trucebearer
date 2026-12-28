@@ -32,7 +32,8 @@
         "^/account/passkeys/[^/]+/(remove|rename)/?(\\?.*)?$",
         "^/account/seats/[^/]+/release/?(\\?.*)?$",
         "^/admin/invitations/new/?(\\?.*)?$",
-        "^/admin/invitations/[^/]+/(withdraw|delete)/?(\\?.*)?$"
+        "^/admin/invitations/[^/]+/(withdraw|delete)/?(\\?.*)?$",
+        "^/admin/hosts/[^/]+/remove/?(\\?.*)?$"
       ],
       "properties": {
         "context": "modal",

@@ -39,6 +39,13 @@ class Account < ApplicationRecord
   # @return [Boolean]
   def removable_host_right? = host_invited_at.present? && !admin? && !has_hosted?
 
+  # Every account for which host_right? is true.
+  #
+  # @return [ActiveRecord::Relation<Account>]
+  def self.with_host_right
+    where(admin: true).or(where.not(host_invited_at: nil)).or(where(hosted_a_game: true)).or(where(id: Account.joins(:hosted_games).select(:id)))
+  end
+
   # Clears the invited mark in one conditional write, so a game made at the same moment keeps the account's right.
   #
   # @param id [Integer, String] the account

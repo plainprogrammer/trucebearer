@@ -68,13 +68,11 @@ module ResumableGames
         .map { |game| [ game, false, game.seats.find { |seat| seat.account_id == account_id } ] }
   end
 
-  # Each game's latest phase in one query: the open phase, or, for a game that is over, the last one revealed. A reveal always opens the
-  # phase after it, so the latest phase is the one with the highest number. For the rows [game, host, seat]; no rows, no query.
+  # For the rows [game, host, seat], each with its latest phase (Phase.latest_by_game); no rows, no query.
   def entries_for(rows, claim: false)
     return [] if rows.empty?
 
-    phases = Phase.where(game_id: rows.map { |game, *| game.id })
-                  .where("phases.number = (SELECT MAX(latest.number) FROM phases latest WHERE latest.game_id = phases.game_id)").index_by(&:game_id)
+    phases = Phase.latest_by_game(rows.map { |game, *| game.id })
     rows.sort_by { |game, *| [ -game.created_at.to_f, -game.id ] }.filter_map do |game, host, seat|
       phase = phases[game.id]
       next unless phase # a game with no phase at all is dropped, never an error; an over game is listed with its last phase

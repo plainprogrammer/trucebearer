@@ -1,0 +1,7 @@
+<% content_for :title, "Remove host right?" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<%= render layout: "shared/confirm", locals: { title: "Remove host right?", confirm_label: "Remove host right", danger: true, confirm_method: :delete,
+      confirm_path: admin_host_path(@account), cancel_path: admin_hosts_path } do %>
+  <p><%= @account.email %> will not be able to create games on an invite-only server. You can invite them again.</p>
+<% end %>

@@ -113,6 +113,10 @@ Rails.application.routes.draw do
     post "invitations/:id/withdraw", to: "invitation_withdrawals#create", constraints: { id: %r{[^/]+} }
     get "invitations/:id/delete", to: "invitations#delete", as: :delete_admin_invitation, constraints: { id: %r{[^/]+} }
     delete "invitations/:id", to: "invitations#destroy", as: :admin_invitation, constraints: { id: %r{[^/]+} }
+    get "hosts", to: "hosts#index", as: :admin_hosts
+    get "hosts/:id/remove", to: "hosts#remove", as: :remove_admin_host, constraints: { id: %r{[^/]+} }
+    delete "hosts/:id", to: "hosts#destroy", as: :admin_host, constraints: { id: %r{[^/]+} }
+    get "games", to: "games#index", as: :admin_games
   end
 
   # The page an invitation link opens, and the accept it posts.
