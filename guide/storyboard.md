@@ -54,4 +54,4 @@ Filming: the real app through its system-spec harness, at phone width (390 CSS p
 - The demo game is "Friday Night", and the host plays England. The opening montage stays.
 - The board-flag chapter shows the seat's and the host's phones side by side, so the live banner is visible.
 - Retreat and build clips use fixture positions, so they follow whichever power the fixture needs.
-- Accepting an invitation is told in words, with no clip of its own: it is one button after signing in.
+- Accepting an invitation and retiring a game are told in words, with no clip of their own: each is a button or two.
