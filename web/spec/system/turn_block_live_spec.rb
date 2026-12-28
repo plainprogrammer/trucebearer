@@ -239,7 +239,12 @@ RSpec.describe "The turn block, live", type: :system do
       click_button "This doesn't match the table"
       expect(page).to have_css(".banner--danger", text: "Keep the note to 140 characters.")
       connected(2)
-      sleep 0.5 # the snapshot sent on subscribing has arrived, so it cannot land after the change it predates
+      # The redirect morphs the page, which takes the stream elements out and puts them back. Action Cable can act on the unsubscribes and
+      # subscribes that sends out of order and keep no subscription, whatever the page shows. A new socket subscribes them afresh, and the
+      # snapshot sent on subscribing arrives before the confirmation, so it cannot land after the change it predates.
+      disconnect
+      socket("connect")
+      connected(2)
       unfold_board_check
       find_field("What looks wrong? (optional)").fill_in(with: "My fleet is in")
       execute_script("document.querySelector('[name=\"flag[note]\"]').scrollIntoView({ block: 'center' })")
