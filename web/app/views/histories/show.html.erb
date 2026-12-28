@@ -24,6 +24,12 @@
       <%= render "histories/event_log", entries: @history.open_block, host: true, game: @game %>
     </section>
   <% end %>
+  <% if @history.reopened_block.any? %>
+    <section class="stack" data-reopened-block aria-labelledby="reopened-block-heading">
+      <h2 id="reopened-block-heading"><%= @history.reopened_block.first.phase.title %></h2>
+      <%= render "histories/event_log", entries: @history.reopened_block, host: false, game: @game %>
+    </section>
+  <% end %>
   <% if @history.empty? %>
     <p>No phase has been revealed yet.</p>
   <% end %>

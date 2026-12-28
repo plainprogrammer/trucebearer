@@ -286,15 +286,27 @@ class Game < ApplicationRecord
   #
   # @!attribute [r] flag
   #   @return [BoardFlag] the flag the entry wraps
-  BoardFlagEntry = Data.define(:flag) do
-    delegate :id, :phase, :created_at, :cleared_at, :cleared_by, :kind, to: :flag
+  # @!attribute [r] as_of
+  #   @return [Time, nil] when given, the entry tells the flag as it stood then: an ending that came later does not show
+  BoardFlagEntry = Data.define(:flag, :as_of) do
+    delegate :id, :phase, :created_at, :kind, to: :flag
 
+    def initialize(flag:, as_of: nil) = super
+
+    # @return [Time, nil] when the flag ended, if this entry tells that
+    def cleared_at = (flag.cleared_at if ending_shows?)
+    # @return [String, nil] what ended the flag, if this entry tells that
+    def cleared_by = (flag.cleared_by if ending_shows?)
     # @return [String] the id of the power that raised the flag
     def power = flag.seat.power
     # @return [nil] a flag's note is never part of a history entry
     def note = nil
     def host_only? = false
-    def left_open? = cleared_at.nil? && !phase.open?
+    def left_open? = as_of ? !ending_shows? : cleared_at.nil? && !phase.open?
+
+    private
+
+    def ending_shows? = as_of.nil? || (!flag.cleared_at.nil? && flag.cleared_at < as_of)
   end
 
   # Every board flag of this game, oldest first. Read through the phases, as the other histories are. It is a

@@ -1,5 +1,6 @@
 # The results a reopening replaced, for the host's reading view or a seat's. They were public once, so anyone who can read the history can read
-# them; an open phase, a number that is not plain, a missing reopening and anyone else get the stranger response, and the no-store header is set after that check.
+# them; an open phase (unless the game was retired, which gives that record back), a number that is not plain, a missing reopening and anyone else get the
+# stranger response, and the no-store header is set after that check.
 class ReplacedResultsController < ApplicationController
   include ReadingAccess
 
@@ -18,7 +19,7 @@ class ReplacedResultsController < ApplicationController
   def find_record_or_stranger
     @phase = find_phase(@game)
     index = params[:reopening].to_s.match?(/\A[1-9]\d{0,8}\z/) ? params[:reopening].to_i : nil
-    @record = @phase && !@phase.open? && index && @phase.replaced_by(index)
+    @record = @phase && (!@phase.open? || @game.retired?) && index && @phase.replaced_by(index)
     stranger!(@game) unless @record
   end
 end
