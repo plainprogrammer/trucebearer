@@ -113,6 +113,8 @@ RSpec.describe "The pages of a retired game", type: :request do
     end
 
     it "keeps the results, the history link and the seats, with no control left" do
+      before = host_page
+      expect(before.css(".qr-card, .join-code").size).to eq(2) # so the absence below would notice them
       retire!
       page = host_page
 
@@ -123,9 +125,9 @@ RSpec.describe "The pages of a retired game", type: :request do
       expect(page.css(".host-section .list a")).to be_empty
       expect(links(page).grep(%r{/(reveal|reopen|draw|retire|close|reissue|step-in|position)})).to be_empty
       expect(page.css("main form").map { |form| form["action"] }).to all(end_with("/step-in"))
-      expect(page.css(".qr, svg.qr-code, [data-qr]")).to be_empty
+      expect(page.css(".qr-card, .join-code")).to be_empty
       expect(page.text).to include("Joining is closed.")
-      expect(page.text).not_to include(game.join_code, "Submitted", "Belgium", "Step into a seat")
+      expect(page.text).not_to include("/join/", "Submitted", "Belgium", "Step into a seat", "Who has submitted")
     end
   end
 
