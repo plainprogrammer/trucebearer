@@ -4,6 +4,9 @@
 <div class="notice-page stack">
   <h1>Sign in as <%= @email %></h1>
   <p>If that isn't you, don't tap the button. Nothing changes until you do.</p>
+  <% if @elsewhere %>
+    <%= render "shared/banner", kind: "warning", text: "Did you ask somewhere else, such as another app or device? This button signs you in here only, and the code stops working. To sign in there, don't tap it: type the code there." %>
+  <% end %>
   <%= form_with url: sign_in_link_path, class: "stack", data: { session_change: true } do %>
     <%= hidden_field_tag :token, @token, id: nil %>
     <button type="submit" class="button">Sign in</button>

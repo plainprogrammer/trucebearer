@@ -8,6 +8,7 @@
   <% if @taken.size == RulesEngine.powers.size %>
     <p>Every seat is taken.</p>
   <% end %>
+  <p>Already playing this game in another browser or app? Don't join again here. Claim your seat there, then sign in here.</p>
   <%= form_with url: join_seat_path(@game.join_code), class: "stack" do %>
     <%= power_tiles(taken: @taken) %>
   <% end %>

@@ -147,17 +147,23 @@ RSpec.describe "Resuming a game", type: :request do
   end
 
   describe "the lost-seat line" do
-    let(:line) { "Lost your seat? Ask the host for a new QR code." }
+    let(:line) do
+      "Lost your seat? If another browser or app has it, claim it there (at the bottom of your seat's page), then sign in here " \
+        "and check again. Otherwise ask the host for a new QR code. A new code clears your saved orders for this phase."
+    end
+    let(:links) { [ [ "sign in here", "/sign-in" ], [ "check again", "/" ] ] }
 
-    def occurrences(phone) = phone.response.body.scan(line).size
+    def lines(phone) = Nokogiri::HTML5(phone.response.body).css("main p").select { |p| p.text.squish == line }
+    def occurrences(phone) = lines(phone).size
+    def links_in(phone) = lines(phone).first.css("a").map { |a| [ a.text, a["href"] ] }
 
     it "is on the home page once, below the buttons, for everyone" do
       [ open_session, england_phone ].each do |phone|
         phone.get "/"
         main = Nokogiri::HTML5(phone.response.body).at_css("main")
         expect(occurrences(phone)).to eq(1)
-        expect(main.css("a.button, p").map(&:text).last).to eq(line)
-        expect(main.css("p").find { |p| p.text == line }.css("a")).to be_empty
+        expect(main.css("a.button, p").map { |node| node.text.squish }.last).to eq(line)
+        expect(links_in(phone)).to eq(links)
       end
     end
 
@@ -166,6 +172,7 @@ RSpec.describe "Resuming a game", type: :request do
       phone.get "/games/#{id}"
       expect(phone.response).to have_http_status(:not_found)
       expect(occurrences(phone)).to eq(1)
+      expect(links_in(phone)).to eq(links)
 
       existing, missing = [ id, GameFlow::MISSING_ID ].map do |game_id|
         open_session.tap { |s| s.get "/games/#{game_id}" }.then { |s| comparable(s.response, game_id) }

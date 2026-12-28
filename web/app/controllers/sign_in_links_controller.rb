@@ -1,6 +1,8 @@
 # The link of the email: a page that names the address and a button that spends the link. Opening the link changes
 # nothing, because mail scanners and previewers open links before the person does.
 class SignInLinksController < ApplicationController
+  include SignInPending
+
   before_action :no_store
 
   def show
@@ -9,6 +11,8 @@ class SignInLinksController < ApplicationController
 
     @email = row.email
     @token = params[:token].to_s
+    # Whoever asked from somewhere else may want to type the code there, which the button would spend.
+    @elsewhere = row.code_digest.present? && !pending_ids.include?(row.id)
   end
 
   # Consuming the row, making the account when there is none, and starting the session are one transaction.

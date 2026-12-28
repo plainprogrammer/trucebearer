@@ -86,6 +86,15 @@ RSpec.describe "The sign-in pages on a phone", type: :system do
       expect(page).to have_css("h1", text: "Sign in as #{long}")
       check_page("03-confirm-link")
 
+      # Where the link was not asked for, the page also carries the warning, which has to fit as well.
+      using_session(:elsewhere) do
+        with_viewport(360, 900) do
+          visit path
+          expect(page).to have_css(".banner--warning")
+          check_page("03-confirm-link-elsewhere")
+        end
+      end
+
       visit "/sign-in/link?token=junk"
       expect(page).to have_content("That link didn't work")
       check_page("04-link-did-not-work")

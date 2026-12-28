@@ -15,7 +15,7 @@
     <div class="field">
       <label class="field__label" for="sign-in-code">Code from the email</label>
       <%= text_field_tag :sign_in_code, nil, id: "sign-in-code", class: "control", inputmode: "numeric", autocomplete: "one-time-code", autocapitalize: "off", required: true, "aria-describedby": "sign-in-code-hint" %>
-      <span class="field__hint" id="sign-in-code-hint">Eight digits. Use it on this phone or computer, if you'd rather not open the link.</span>
+      <span class="field__hint" id="sign-in-code-hint">Eight digits. The link may open a different browser or app, so type the code to sign in here.</span>
     </div>
     <button type="submit" class="button">Sign in</button>
   <% end %>

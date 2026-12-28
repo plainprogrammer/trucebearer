@@ -30,7 +30,7 @@ RSpec.describe "The claim callout", type: :request do
       box = callout(phone)
 
       expect(box.at_css("h2").text).to eq("Keep this seat")
-      expect(box.text.squish).to include("Claim it with your account, ann@example.org, to open it on any phone you sign in on. This phone keeps working too.")
+      expect(box.text.squish).to include("Claim it with your account, ann@example.org, then sign in with it on another phone, or in an app on your Home Screen, to open it there. This phone keeps working too.")
       expect(box.css("button, a.button").map { |c| c.text.strip }).to eq([ "Claim this seat" ])
       expect(box.at_css("form")["action"]).to eq("/games/#{id}/seat/claim")
       expect(box["aria-labelledby"]).to eq(box.at_css("h2")["id"])
@@ -57,7 +57,7 @@ RSpec.describe "The claim callout", type: :request do
       expect(box.css("button").map { |c| c.text.strip }).to eq([ "Sign in to claim this seat" ])
       expect(box.at_css("form")["action"]).to eq("/games/#{id}/seat/claim")
       expect(box.text).not_to include("@")
-      expect(box.text.squish).to include("Claim it with your account to open it on any phone you sign in on. This phone keeps working too.")
+      expect(box.text.squish).to include("Claim it with your account, then sign in with it on another phone, or in an app on your Home Screen, to open it there. This phone keeps working too.")
     end
   end
 
@@ -68,7 +68,7 @@ RSpec.describe "The claim callout", type: :request do
       box = callout(seat_page(france_phone(ann)))
 
       expect(box.at_css("h2").text).to eq("Your account holds this seat")
-      expect(box.text.squish).to include("Sign in on another phone to open it there.")
+      expect(box.text.squish).to include("Sign in on another phone, or in an app on your Home Screen, to open it there.")
       expect(box.css("button, a")).to be_empty
     end
 
@@ -85,7 +85,7 @@ RSpec.describe "The claim callout", type: :request do
         box = callout(phone)
 
         expect(box.at_css("h2").text).to eq("An account holds this seat")
-        expect(box.text.squish).to include("Sign in with it to open this seat on another phone.")
+        expect(box.text.squish).to include("Sign in with it to open this seat on another phone, or in an app on your Home Screen.")
         expect(box.css("button, a")).to be_empty
         expect(phone.response.body).not_to include("ann@example.org")
       end
