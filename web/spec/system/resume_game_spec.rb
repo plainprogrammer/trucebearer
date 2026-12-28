@@ -2,6 +2,11 @@ require "rails_helper"
 
 # Leaving and resuming in real browsers, at 360 pixels. SCREENSHOTS=<dir> also writes the screenshots of the three pages.
 RSpec.describe "Resuming a game", type: :system do
+  let(:lost_seat_line) do
+    "Lost your seat? If another browser or app has it, claim it there (at the bottom of your seat's page), then sign in here " \
+      "and check again. Otherwise ask the host for a new QR code. A new code clears your saved orders for this phase."
+  end
+
   def screenshot(name)
     dir = ENV["SCREENSHOTS"]
     page.save_screenshot(File.join(dir, "#{name}.png")) if dir
@@ -85,6 +90,7 @@ RSpec.describe "Resuming a game", type: :system do
         sign_in_browser(host_account)
         visit "/games/#{id}/host"
         expect(page).to have_link("Reveal orders")
+        no_sideways_scroll # the host page's note for a browser without the host's seat
         visit "/"
         expect(page).to have_css("a.game-card[href='/games/#{id}/host']", text: "You host this game")
         visit "/games/#{id}/host"
@@ -110,7 +116,7 @@ RSpec.describe "Resuming a game", type: :system do
       with_viewport(360) do
         visit "/"
         expect(page).to have_no_css("a.game-card")
-        expect(page).to have_text("Lost your seat? Ask the host for a new QR code.")
+        expect(page).to have_text(lost_seat_line)
         no_sideways_scroll
       end
     end
@@ -142,7 +148,7 @@ RSpec.describe "Resuming a game", type: :system do
     with_viewport(360) do
       visit "/"
       expect(page).to have_no_css("a.game-card")
-      expect(page).to have_text("Lost your seat? Ask the host for a new QR code.")
+      expect(page).to have_text(lost_seat_line)
       no_sideways_scroll
       screenshot("01-home-empty")
 
@@ -162,7 +168,7 @@ RSpec.describe "Resuming a game", type: :system do
       screenshot("02-home-three-cards")
 
       visit "/games/zzzzzzzzzzzz"
-      expect(page).to have_text("Lost your seat? Ask the host for a new QR code.")
+      expect(page).to have_text(lost_seat_line)
       no_sideways_scroll
       screenshot("03-stranger")
     end

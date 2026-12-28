@@ -1,2 +1,3 @@
-<%# The one line for a player whose cookie is gone. The same words for everyone, so it says nothing about any game. %>
-<p class="text-muted">Lost your seat? Ask the host for a new QR code.</p>
+<%# The one line for a player whose seat is not here: the cookie is gone, or it is in another browser or app, which keeps its own.
+    The same words for everyone, so it says nothing about any game. %>
+<p class="text-muted">Lost your seat? If another browser or app has it, claim it there (at the bottom of your seat's page), then <%= link_to "sign in here", sign_in_path %> and <%= link_to "check again", root_path %>. Otherwise ask the host for a new QR code. A new code clears your saved orders for this phase.</p>

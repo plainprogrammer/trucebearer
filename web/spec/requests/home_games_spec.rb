@@ -53,7 +53,7 @@ RSpec.describe "Your games", type: :request do
     expect(body.at_css("main a.button[href='/sign-in']")).to be_nil
     expect(body.css("main a.button").map(&:text)).to eq([ "Sign in to host a game", "Join a game" ])
     expect(body.at_css("main a.button.button--secondary[href='/join']").text).to eq("Join a game")
-    expect(body.text).to include("Lost your seat? Ask the host for a new QR code.")
+    expect(body.text.squish).to include("Lost your seat? If another browser or app has it, claim it there")
   end
 
   it "keeps the seat cards of a signed-in browser, without the host line" do
