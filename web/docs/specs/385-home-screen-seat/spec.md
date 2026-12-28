@@ -11,7 +11,7 @@
 
 ## Problem Statement
 
-On an iPhone, an app added to the Home Screen from Safari keeps its own cookies. A player who joined in Safari and then opens the icon finds no seat and no session, and the app's only advice there ("Lost your seat? Ask the host for a new QR code.") leads to a reissue that clears their saved orders and whose QR code opens Safari again, not the icon. The player needs to be told plainly how to get their seat into the Home Screen app without losing anything.
+On an iPhone, an app added to the Home Screen from Safari keeps its own cookies. A player who joined in Safari and then opens the icon finds no seat and no session, and the app's only advice there ("Lost your seat? Ask the host for a new QR code.") leads to a reissue that clears their saved orders and whose QR code, scanned on that phone, does not open the icon. The player needs to be told plainly how to get their seat into the Home Screen app without losing anything.
 
 ## Device check
 
@@ -42,7 +42,7 @@ Also seen: reopening the web app resumes the old page without loading it again.
 
 ## Options
 
-**Pending the maintainer's answer** (asked through the coordinator). The requirements below assume option A.
+**The maintainer chose option A** (28 December 2026).
 
 The claim already moves a seat without losing anything: it changes no order or submission (`docs/behavior/access.md`, "Seat claims"), and the app opened the claimed seat on the simulator. What is missing is that nobody is told.
 
@@ -132,7 +132,7 @@ The claim already moves a seat without losing anything: it changes no order or s
 
 ### FR-1: The words
 
-All strings are **pending the maintainer's answer**. Each is shown in every browser, installed app and native shell.
+The maintainer approved the wording (28 December 2026). Two changes that came from the second review were accepted too: the host page's last sentence (it had said the new code opens in your browser, which is not true on a phone with a native app), and "sign in here" becoming a link. Each string is shown in every browser, installed app and native shell.
 
 | Page | When | Words | Drawn as |
 |---|---|---|---|
@@ -215,8 +215,7 @@ A browser that asked still sees the warning if it has since asked for another ad
 
 ## Open Questions
 
-- [NEEDS CLARIFICATION: option A, B or C? Recommended: A. Asked of the maintainer through the coordinator.]
-- [NEEDS CLARIFICATION: approve the FR-1 wording? Asked in the same message.]
+None.
 
 ## Out of Scope (Future Considerations)
 
@@ -228,7 +227,7 @@ A browser that asked still sees the warning if it has since asked for another ad
 
 ## Manual checks owed
 
-On a real iPhone, by the maintainer: a QR code read by the Camera app and a link tapped in Mail both open Safari and not the icon; a passkey made in Safari signs the icon in.
+On a real iPhone, by the maintainer: with no native app installed, a QR code read by the Camera app and a link tapped in Mail both open Safari and not the icon; a passkey made in Safari signs the icon in.
 
 ## Changelog
 
