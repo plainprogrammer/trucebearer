@@ -9,6 +9,14 @@ Until the first release the list below is everything the app does, written as th
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## 0.6.0 (2026-12-28)
+
+### Added
+
 - The seat page now says what is asked of you, in one block under the phase: your turn to order, orders submitted, nothing to order, or waiting for the host, and it follows the list of who has submitted without a reload (#379).
 - When no one is left to submit, a host who plays a seat is told on their seat page that the table is waiting, with one tap to the host page, which says so too and leads to the reveal (#379).
 - A seat's results page leads back to the seat page while a phase is open (#379).
