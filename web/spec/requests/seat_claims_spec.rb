@@ -87,6 +87,21 @@ RSpec.describe "Claiming a seat", type: :request do
     end
   end
 
+  # The claim is how a player carries a seat into another browser or an app on the Home Screen, with its orders.
+  it "opens the claimed seat's saved orders in a session with no cookies, signed in as the same account" do
+    france.save_orders!(game.current_phase, { "par" => json_of(move(:france, :par, :bur)) }, submit: false)
+    france_phone(ann).post path
+
+    elsewhere = sign_in_session(ann).first
+    elsewhere.get "/games/#{id}/phases/1/orders"
+
+    expect(elsewhere.response).to have_http_status(:ok)
+    paris = page(elsewhere).css(".unit-row").find { |row| row.text.include?("Paris") }
+    order = paris.at_css(".unit-row__order")
+    expect(order.text).to include("Burgundy")
+    expect(order["class"].split).not_to include("unit-row__order--none")
+  end
+
   describe "the order of answers" do
     it "gives the stranger page to a request with no valid seat cookie, signed in or not, and writes nothing" do
       before = seat_rows
