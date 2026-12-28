@@ -108,6 +108,70 @@ RSpec.describe "Signing in by emailed link", type: :request do
     end
   end
 
+  describe "the warning where the link was not asked for" do
+    let(:warning) do
+      "Warning: Did you ask somewhere else, such as another app or device? This button signs you in here only, and the code stops " \
+        "working. To sign in there, don't tap it: type the code there."
+    end
+
+    def warnings(browser) = Nokogiri::HTML5(browser.response.body).css(".banner--warning").map { |banner| banner.text.squish }
+
+    it "warns where the link was not asked for, and changes nothing" do
+      with_mail_on do
+        ask
+        elsewhere = open_session
+        elsewhere.get link_in(mail)
+
+        expect(warnings(elsewhere)).to eq([ warning ])
+        expect(SignInLink.last.consumed_at).to be_nil
+        expect([ Account.count, Session.count ]).to eq([ 0, 0 ])
+        %w[sign_in_pending account_session].each { |name| expect(cookie_line(elsewhere.response, name)).to be_nil, name }
+        expect(cookie_lines(elsewhere.response).grep(/\Aseat_/)).to be_empty
+      end
+    end
+
+    it "shows no warning where the link was asked for" do
+      with_mail_on do
+        ask
+        get link_in(mail)
+
+        expect(response).to have_http_status(:ok)
+        expect(warnings(self)).to be_empty
+      end
+    end
+
+    it "shows no warning where an earlier link of the same address was asked for" do
+      with_mail_on do
+        ask
+        first = link_in(mail)
+        ask
+        get first
+
+        expect(warnings(self)).to be_empty
+      end
+    end
+
+    it "warns where the browser has since asked for another address, and leaves the pending cookie alone" do
+      with_mail_on do
+        ask
+        first = link_in(mail)
+        ask("bob@example.org")
+        get first
+
+        expect(warnings(self)).to eq([ warning ])
+        expect(cookie_line(response, "sign_in_pending")).to be_nil
+      end
+    end
+
+    it "shows no warning for a link with no code, as the sign-in task makes" do
+      _row, token, _code = SignInLink.issue!("ann@example.org", with_code: false)
+      get "/sign-in/link", params: { token: token }
+
+      expect(response).to have_http_status(:ok)
+      expect(warnings(self)).to be_empty
+    end
+  end
+
   it "does not spend a link on a GET, however many times a scanner opens it" do
     with_mail_on do
       ask

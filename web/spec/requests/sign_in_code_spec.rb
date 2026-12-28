@@ -14,6 +14,14 @@ RSpec.describe "Signing in with a typed code", type: :request do
   def wrong(code) = (code.to_i + 1).to_s.rjust(8, "0")
   def didnt_work?(browser = self) = browser.response.status == 422 && Nokogiri::HTML5(browser.response.body).at_css("[role=alert]")&.text == "That code didn't work."
 
+  it "says in the code's hint that the link may open somewhere else" do
+    with_mail_on { ask }
+    get "/sign-in/check"
+
+    hint = Nokogiri::HTML5(response.body).at_css("#sign-in-code-hint")
+    expect(hint.text.squish).to eq("Eight digits. The link may open a different browser or app, so type the code to sign in here.")
+  end
+
   it "signs in as the link does, from the browser that asked" do
     with_mail_on do
       ask
