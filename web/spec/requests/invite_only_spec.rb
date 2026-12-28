@@ -100,7 +100,6 @@ RSpec.describe "Invite-only game creation", type: :request do
   it "names the old passphrase setting nowhere but in the change log" do
     name = "TRUCEBEARER_" + "PASSPHRASE"
     files = `git ls-files --cached --others --exclude-standard`.split("\n") - [ "CHANGELOG.md" ]
-    files.reject! { |path| path.start_with?("docs/") }
 
     expect(files.select { |path| File.file?(path) && File.binread(path).include?(name) }).to be_empty
   end
