@@ -172,6 +172,16 @@ class Game < ApplicationRecord
     Victory.new(power: step.winner.to_s, centers: step.position.ownership.count { |_, owner| owner == step.winner })
   end
 
+  # The board the map draws: its position, the open phase or else the latest (never nil, as current_phase), and whether it is final,
+  # which is to say no phase is open for play.
+  MapBoard = Data.define(:position, :phase, :final)
+
+  # The board as the map shows it: the open phase's, or else the one the game ended on. A game ended by play shows the board its
+  # standings count, without dislodged units; a game retired before it ended shows the board of the phase that was never revealed.
+  #
+  # @return [MapBoard]
+  def map_board = raise(NotImplementedError)
+
   Standing = Data.define(:power, :centers, :units) # one power's row of the final standings: its id and what it holds
 
   # The final standings of a game that has ended, or nil: one row for each of the seven powers, most centers first and then in the gem's
