@@ -122,10 +122,22 @@ RSpec.describe "Order secrecy", type: :request do
     let(:phase) { game.current_phase }
     let(:open_number) { 1 } # the number of the open phase the viewers are built for (2 after a reveal)
     let(:context) do
-      SecrecyRoutes::Context.new(id: id, code: game.join_code, host_account: created.account, france_token: france_seat_and_token.last)
+      SecrecyRoutes::Context.new(id: id, code: game.join_code, host_account: created.account, france_token: france_seat_and_token.last, pending_invitation: invitations.first.id, finished_invitation: invitations.last.id, account: invited.id)
+    end
+
+    # An admin who holds no seat and hosts nothing, with a pending invitation, a finished one and an invited account, so
+    # every admin page shows a real record to the one viewer who may see it.
+    let(:invited) { make_account(email: unique_email, host_invited_at: Time.current) }
+    let(:admin) { make_account(email: unique_email, admin: true) }
+    let(:invitations) do
+      pending_one, = Invitation.make!(sent_by: admin, email: unique_email)
+      finished, = Invitation.make!(sent_by: admin)
+      finished.withdraw!
+      [ pending_one, finished ]
     end
 
     let(:viewers) do
+      invitations && invited
       host_without_seat = sign_in_session(created.account).first
       france = open_session.tap { |session| session.get "/games/#{id}/seat-link", params: { token: france_seat_and_token.last } }
       # The host with France's seat cookie is sent away, and its first own-seat request deletes that cookie, so the
@@ -146,9 +158,10 @@ RSpec.describe "Order secrecy", type: :request do
       legacy_cookie = legacy_cookie_session(legacy_game)
       { "another seat" => france, "the host, with a seat of its own" => created.session, "the host, with no seat" => host_without_seat,
         "a stranger" => open_session, "the host, with France's seat cookie" => wearing_france, "the host, stepped into France" => stepped_in,
-        "a non-host account" => non_host, "a valid legacy host cookie" => legacy_cookie }
+        "a non-host account" => non_host, "a valid legacy host cookie" => legacy_cookie, "an admin" => sign_in_session(admin).first }
     end
     let(:england_phone) do
+      Rails.cache.clear # the sweep's viewers can use up the link routes' per-client limit
       open_session.tap { |session| session.get "/games/#{id}/seat-link", params: { token: england_seat_and_token.last } }
     end
 
@@ -168,7 +181,7 @@ RSpec.describe "Order secrecy", type: :request do
       expect(history.css("[data-event-log] > li").map { |row| reading_text(row) }.join(" ")).to include("The host changed the board: BEL given to Germany")
     end
 
-    it "serves the About page identically to all eight viewers and to one with no cookie, setting no game cookie" do
+    it "serves the About page identically to all nine viewers and to one with no cookie, setting no game cookie" do
       pages = viewers.to_h do |name, session|
         session.get "/about"
         [ name, normalized(session.response) ]
@@ -182,7 +195,7 @@ RSpec.describe "Order secrecy", type: :request do
       expect(pages.values.first[3]).to be_empty # no host_, seat_ or step_in_ cookie line (comparable reads only those)
     end
 
-    it "draws the footer link once, after main, on every layout page each of the eight viewers is sent" do
+    it "draws the footer link once, after main, on every layout page each of the nine viewers is sent" do
       checked = 0
       viewers.each do |name, session|
         SecrecyRoutes.sweeps(context).each do |label, item|
@@ -200,7 +213,7 @@ RSpec.describe "Order secrecy", type: :request do
         end
       end
 
-      expect(checked).to be >= 8 * 12
+      expect(checked).to be >= 9 * 12
     end
 
     it "lists on the home page exactly what each viewer's cookies verify for" do
@@ -226,7 +239,7 @@ RSpec.describe "Order secrecy", type: :request do
       expect(listed["a valid legacy host cookie"].map(&:first)).not_to include("/games/#{id}", "/games/#{id}/host")
     end
 
-    it "shows the game's name only to a browser that belongs to the game" do
+    it "shows the game's name only to a browser that belongs to the game, and on an admin's lists of hosts and games" do
       set_orders(:none)
       name_in_exactly_the_allowed_pages(snapshot)
     end
@@ -284,9 +297,10 @@ RSpec.describe "Order secrecy", type: :request do
       end
     end
 
-    # The game's name is in a response if and only if it is the home page for a viewer whose cookies verify, or the host
-    # page for a viewer who is the host account. An exact set: no other pair may hold it and every allowed pair must. (The home page lists
-    # the account's own games, so the two hosts without a seat cookie are on the home list too.)
+    # The game's name is in a response if and only if it is the home page for a viewer whose cookies verify, the host
+    # page for a viewer who is the host account, or the admin's list of hosts or of games. An exact set: no other pair may
+    # hold it and every allowed pair must. (The home page lists the account's own games, so the two hosts without a seat
+    # cookie are on the home list too.)
     def name_home_viewers = [ "another seat", "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ]
 
     def name_host_viewers = [ "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ]
@@ -295,6 +309,7 @@ RSpec.describe "Order secrecy", type: :request do
       expect(game_name).not_to eq("Friday group") # the style guide's sample name, which every viewer sees on GET /styleguide
       holding = shot.flat_map { |viewer, routes| routes.select { |_label, response| response[1].include?(game_name) }.keys.map { |label| [ viewer, label ] } }
       allowed = name_home_viewers.map { |viewer| [ viewer, "GET /" ] } + name_host_viewers.map { |viewer| [ viewer, "GET /games/:public_id/host" ] }
+      allowed += [ [ "an admin", "GET /admin/hosts" ], [ "an admin", "GET /admin/games" ] ]
 
       expect(shot.fetch("a stranger")).to include("GET /styleguide")
       expect(holding).to match_array(allowed)
@@ -336,13 +351,18 @@ RSpec.describe "Order secrecy", type: :request do
       expect(baseline.values.flat_map(&:keys).uniq.size).to eq(SecrecyRoutes.sweeps(context).size)
       # The sweep must be comparing real pages, not four copies of the stranger page: the viewers that have a right to a page got it.
       status = ->(viewer, key) { baseline.fetch(viewer).fetch(key).first }
+      [ "GET /admin", "GET /admin/invitations", "GET /admin/invitations/:id/withdraw", "GET /admin/invitations/:id/delete",
+        "GET /admin/hosts", "GET /admin/hosts/:id/remove", "GET /admin/games" ].each do |key|
+        expect(status.call("an admin", key)).to eq(200), key
+        expect(status.call("a non-host account", key)).to eq(404), key
+      end
       orders = "GET /games/:public_id/phases/:number/orders"
       expect(status.call("another seat", orders)).to eq(200)
       expect(status.call("another seat", "GET /games/:public_id")).to eq(200)
       expect(status.call("the host, with a seat of its own", "GET /games/:public_id")).to eq(200)
       expect(status.call("a stranger", orders)).to eq(404)
-      # An account that is not the host, and a legacy host cookie, are strangers on every page of the game.
-      [ "a non-host account", "a valid legacy host cookie" ].each do |viewer|
+      # An account that is not the host, admin or not, and a legacy host cookie are strangers on every page of the game.
+      [ "a non-host account", "a valid legacy host cookie", "an admin" ].each do |viewer|
         [ orders, "GET /games/:public_id", "GET /games/:public_id/host", "GET /games/:public_id/host/phases/:number/reveal",
           "GET /games/:public_id/host/phases/:number/position" ].each { |key| expect(status.call(viewer, key)).to eq(404), "#{viewer} on #{key}" }
       end
@@ -600,7 +620,7 @@ RSpec.describe "Order secrecy", type: :request do
         first.reload
       end
       let(:context) do
-        SecrecyRoutes::Context.new(id: id, code: game.join_code, host_account: created.account, france_token: france_seat_and_token.last, open: 2, revealed: 1)
+        SecrecyRoutes::Context.new(id: id, code: game.join_code, host_account: created.account, france_token: france_seat_and_token.last, pending_invitation: invitations.first.id, finished_invitation: invitations.last.id, account: invited.id, open: 2, revealed: 1)
       end
       let(:hosts) { [ "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ] }
 
@@ -792,7 +812,7 @@ RSpec.describe "Order secrecy", type: :request do
         first.reload
       end
       let(:context) do
-        SecrecyRoutes::Context.new(id: id, code: game.join_code, host_account: created.account, france_token: france_seat_and_token.last, open: 2, revealed: 1)
+        SecrecyRoutes::Context.new(id: id, code: game.join_code, host_account: created.account, france_token: france_seat_and_token.last, pending_invitation: invitations.first.id, finished_invitation: invitations.last.id, account: invited.id, open: 2, revealed: 1)
       end
       let(:hosts) { [ "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ] }
       let(:seats) { [ "another seat", "the host, with a seat of its own" ] }
@@ -902,7 +922,7 @@ RSpec.describe "Order secrecy", type: :request do
       include_context "a game with events and a reopening revealed again"
 
       let(:open_number) { 1 } # the reopening that withdraws the draw leaves phase 1 open
-      let(:context) { SecrecyRoutes::Context.new(id: id, code: game.join_code, host_account: created.account, france_token: france_seat_and_token.last) }
+      let(:context) { SecrecyRoutes::Context.new(id: id, code: game.join_code, host_account: created.account, france_token: france_seat_and_token.last, pending_invitation: invitations.first.id, finished_invitation: invitations.last.id, account: invited.id) }
       let!(:withdrawn_world) do
         england_seat.save_orders!(game.phases.find_by(number: 2), { "lon" => json_of(move(:england, :lon, :nth)) }, submit: true) # held by the phase the draw removes
         created.session.post "/games/#{id}/host/phases/1/draw"
