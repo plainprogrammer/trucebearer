@@ -40,10 +40,10 @@ module ResumableGames
   end
 
   # A seat cookie is only a claim: a game is listed only when seat_of accepts it. A game whose host_ cookie still proves a
-  # claim is listed under "Claim your games" instead.
+  # claim is listed under "Claim your games" instead. A retired game is on no list, from any source.
   def cookie_games
     cookie_loaded.filter_map do |game|
-      next if cookie_proof(game)
+      next if game.retired? || cookie_proof(game)
 
       seat = seat_of(game)
       [ game, host?(game), seat ] if seat
@@ -53,7 +53,7 @@ module ResumableGames
   def account_games
     return [] unless Current.account
 
-    Current.account.hosted_games.includes(:seats).order(created_at: :desc, id: :desc).limit(LIMIT).map { |game| [ game, true, seat_of(game) ] }
+    Current.account.hosted_games.listed.includes(:seats).order(created_at: :desc, id: :desc).limit(LIMIT).map { |game| [ game, true, seat_of(game) ] }
   end
 
   # The games the signed-in account holds a claimed seat in, newest first, at most LIMIT, read as the claim is now, so a
@@ -63,7 +63,7 @@ module ResumableGames
     return [] unless Current.account
 
     account_id = Current.account.id
-    Game.where(id: Current.account.claimed_seats.select(:game_id)).where.not(id: claim_proof_games.map(&:id))
+    Game.listed.where(id: Current.account.claimed_seats.select(:game_id)).where.not(id: claim_proof_games.map(&:id))
         .includes(:seats).order(created_at: :desc, id: :desc).limit(LIMIT)
         .map { |game| [ game, false, game.seats.find { |seat| seat.account_id == account_id } ] }
   end

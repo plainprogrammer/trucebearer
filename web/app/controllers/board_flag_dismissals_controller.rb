@@ -8,6 +8,8 @@ class BoardFlagDismissalsController < ApplicationController
   def create
     return stranger!(@game) unless params[:id].to_s.match?(/\A[1-9]\d*\z/)
 
+    return game_over! if @game.retired? # before the number, which may be one a reopening removed
+
     phase = find_phase(@game)
     return stranger!(@game) unless phase && phase.number <= @game.current_phase.number
     return game_over! if @game.over?

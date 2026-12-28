@@ -21,7 +21,7 @@
     {
       "patterns": [
         "^/games/new/?(\\?.*)?$",
-        "^/games/[^/]+/host/close/?(\\?.*)?$",
+        "^/games/[^/]+/host/(close|retire)/?(\\?.*)?$",
         "^/games/[^/]+/host/phases/[^/]+/(reveal|reopen|draw)/?(\\?.*)?$",
         "^/games/[^/]+/host/seats/[^/]+/phases/[^/]+/step-in/?(\\?.*)?$",
         "^/games/[^/]+/host/seats/[^/]+/reissue/?(\\?.*)?$",

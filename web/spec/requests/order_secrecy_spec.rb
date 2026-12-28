@@ -273,9 +273,9 @@ RSpec.describe "Order secrecy", type: :request do
     end
 
     # { viewer => { route key => normalized response } } for every readable route.
-    def snapshot
+    def snapshot(sessions = viewers)
       Rails.cache.clear
-      viewers.to_h do |name, session|
+      sessions.to_h do |name, session|
         responses = SecrecyRoutes.sweeps(context).to_h do |label, item|
           requester = item[:entry][:fresh] ? open_session : session
           requester.cookies["seat_#{id}"] = @wearing_france_cookie if name == "the host, with France's seat cookie" && !item[:entry][:fresh]
@@ -1133,6 +1133,131 @@ RSpec.describe "Order secrecy", type: :request do
         expect(carrying).to match_array(entitled.flat_map { |label, readers| readers.map { |viewer| [ viewer, label, [ ending ] ] } })
         expect(shot.fetch("another seat").fetch("GET /games/:public_id")[1]).to include("Game over: Germany won with 18 supply centers")
         expect(shot.fetch("the host, with no seat").fetch("GET /games/:public_id/host")[1]).to include("Game over: Germany won with 18 supply centers")
+      end
+    end
+
+    # A retired game shows nothing that was never public, to anyone, the seat that entered it included
+    # (docs/behavior/secrecy.md, "A retired game"). Its own orders cannot be saved, so each state is written while the game is unretired and
+    # retired again at one instant.
+    describe "a retired game" do
+      include ActiveSupport::Testing::TimeHelpers
+
+      let(:instant) { Time.current.change(usec: 0) }
+      let(:everyone) { viewers.merge("England" => england_phone) }
+      let(:states) { [ [ :one, false ], [ :all, false ], [ :other, false ], [ :all, true ], [ :none, true ] ] }
+      let(:history) { "GET /games/:public_id/history" }
+      let(:orders_route) { "GET /games/:public_id/phases/:number/orders" }
+
+      def retired_snapshot(name, submit: false)
+        game.update_columns(retired_at: nil)
+        set_orders(name, submit: submit)
+        travel_to(instant) { game.retire! }
+        snapshot(everyone)
+      end
+
+      def saved_texts = ENTRIES.values_at(:one, :all, :other).flat_map(&:values).uniq.map { |spec| ERB::Util.html_escape(json_of(order_for(spec))) }
+
+      # The words of a page as they are read: an order's words are split over several elements.
+      def reading(body) = Nokogiri::HTML5(body).text.squish
+
+      # No response but the style guide's samples reads any of the words or holds any order's JSON.
+      def expect_nowhere(shot, words)
+        shot.each do |viewer, routes|
+          routes.each do |label, (_status, body)|
+            next if label == "GET /styleguide"
+
+            saved_texts.each { |json| expect(body).not_to include(json), "#{viewer} on #{label}" }
+            read = reading(body)
+            words.each { |text| expect(read).not_to include(text), "#{viewer} on #{label}" }
+          end
+        end
+      end
+
+      def answers_the_same_in_every_state
+        everyone # built while the game is in play: the step-in among them is refused once it is retired
+        baseline = retired_snapshot(:none)
+        expect(baseline.values.flat_map(&:keys).uniq.size).to eq(SecrecyRoutes.sweeps(context).size)
+        states.each do |name, submit|
+          changed = differences(baseline, retired_snapshot(name, submit: submit))
+          expect(changed).to be_empty, "the pages of the retired game changed when England's orders became #{name}#{', submitted' if submit}: #{changed.join('; ')}"
+        end
+        baseline
+      end
+
+      it "answers every viewer, England included, the same whatever England had ordered" do
+        baseline = answers_the_same_in_every_state
+        status = ->(viewer, key) { baseline.fetch(viewer).fetch(key).first }
+
+        # Real pages are compared: the seats and the host reach theirs, and the order screen goes to the seat page.
+        expect([ status.call("England", "GET /games/:public_id"), status.call("another seat", history), status.call("the host, with no seat", "GET /games/:public_id/host") ]).to eq([ 200, 200, 200 ])
+        expect([ status.call("England", orders_route), status.call("another seat", orders_route), status.call("a stranger", orders_route) ]).to eq([ 303, 303, 404 ])
+        expect(status.call("the host, stepped into France", "GET /games/:public_id/host/seats/:power/phases/:number/orders [france]")).to eq(404)
+        expect(status.call("England", "GET /games/:public_id/phases/:number/results")).to eq(404) # the phase is never revealed
+        expect_nowhere(retired_snapshot(:all, submit: true), [ "Move to North Sea (NTH)", "Move to Yorkshire (YOR)" ])
+      end
+
+      describe "retired with the phase after a reveal open" do
+        let(:open_number) { 2 }
+        # Phase 1 is revealed (England lvp to yor, France mar to pie); what England saves in phase 2 is never revealed.
+        let!(:revealed_phase) do
+          first = game.current_phase
+          england_seat.save_orders!(first, { "lvp" => json_of(move(:england, :lvp, :yor)) }, submit: true)
+          france_seat_and_token.first.save_orders!(first, { "mar" => json_of(move(:france, :mar, :pie)) }, submit: true)
+          created.session.post "/games/#{id}/host/phases/1/reveal"
+          created.session.get "/games/#{id}/host" # consumes the "was revealed" flash, which no sweep request would repeat
+          first.reload
+        end
+        let(:context) do
+          SecrecyRoutes::Context.new(id: id, code: game.join_code, host_account: created.account, france_token: france_seat_and_token.last, open: 2, revealed: 1)
+        end
+
+        def set_orders(name, submit: false) = set_orders2(name, submit: submit)
+
+        def saved_texts
+          ORDERS2.values.flat_map(&:values).uniq.map { |spec| ERB::Util.html_escape(json_of(move(:england, *spec))) }
+        end
+
+        it "answers every viewer, England included, the same whatever England had ordered in the open phase" do
+          baseline = answers_the_same_in_every_state
+          status = ->(viewer, key) { baseline.fetch(viewer).fetch(key).first }
+          results = "GET /games/:public_id/phases/:number/results (revealed)"
+
+          expect([ status.call("another seat", results), status.call("England", history), status.call("a stranger", results) ]).to eq([ 200, 200, 404 ])
+          shot = retired_snapshot(:other, submit: true)
+          expect_nowhere(shot, WORDS2)
+          expect(reading(shot.fetch("another seat").fetch(results)[1])).to include("Move to Yorkshire (YOR)") # the revealed phase reads as before
+        end
+      end
+
+      describe "retired while a reopened phase was open" do
+        # Phase 1: England lvp to yor and France mar to pie, revealed, then reopened. What England saves after that was never revealed.
+        let!(:reopened) do
+          england_seat.save_orders!(phase, { "lvp" => json_of(move(:england, :lvp, :yor)) }, submit: true)
+          france_seat_and_token.first.save_orders!(phase, { "mar" => json_of(move(:france, :mar, :pie)) }, submit: true)
+          phase.reveal!
+          game.reopen_latest!(1)
+          phase.reload
+        end
+
+        it "answers every viewer, England included, the same whatever England had ordered since the reopening" do
+          baseline = answers_the_same_in_every_state
+          status = ->(viewer, key) { baseline.fetch(viewer).fetch(key).first }
+          replaced = "GET /games/:public_id/phases/:number/replaced/:reopening"
+
+          expect([ status.call("another seat", replaced), status.call("England", history), status.call("a stranger", replaced) ]).to eq([ 200, 200, 404 ])
+          expect(Nokogiri::HTML5(baseline.fetch("another seat").fetch(history)[1]).at_css("[data-reopened-block]")).to be_present
+          shot = retired_snapshot(:other, submit: true)
+          expect_nowhere(shot, [ "Move to English Channel (ENG)", "Move to Norwegian Sea (NWG)", "Move to Wales (WAL)" ])
+          expect(reading(shot.fetch("another seat").fetch(replaced)[1])).to include("Move to Yorkshire (YOR)") # public once, so still readable
+        end
+      end
+
+      it "shows the game's name on the host page and the host's account page only" do
+        everyone
+        shot = retired_snapshot(:none)
+        holding = shot.flat_map { |viewer, routes| routes.select { |_label, response| response[1].include?(game_name) }.keys.map { |label| [ viewer, label ] } }
+
+        expect(holding).to match_array(name_host_viewers.product([ "GET /games/:public_id/host", "GET /account" ]))
       end
     end
 

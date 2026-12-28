@@ -55,6 +55,19 @@
     <% end %>
   </section>
 
+  <% if @retired.any? %>
+    <section class="stack" aria-labelledby="retired-heading" data-retired-games>
+      <h2 id="retired-heading">Retired games</h2>
+      <% @retired.each do |game| %>
+        <% title = seat_game_title(game) %>
+        <div class="stack" data-retired-game="<%= game.public_id %>">
+          <p><%= title %>. Retired <%= table_date(game.retired_at) %>.</p>
+          <%= link_to "Open", game_host_path(game.public_id), class: "button button--secondary", "aria-label": "Open #{title}" %>
+        </div>
+      <% end %>
+    </section>
+  <% end %>
+
   <%= button_to "Sign out", session_path, method: :delete, class: "button button--secondary", form: { data: { session_change: true } } %>
   <%= button_to "Sign out of other devices", other_sessions_path, method: :delete, class: "button button--secondary" %>
 </div>

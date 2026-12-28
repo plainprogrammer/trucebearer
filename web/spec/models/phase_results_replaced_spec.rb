@@ -92,4 +92,12 @@ RSpec.describe PhaseResults, "built from a replaced set" do
       expect(phase.replaced_by(3)).to be_nil
     end
   end
+
+  it "draws the replaced set of a phase that is open again, and still refuses that phase's own results" do
+    reveal_reopen_reveal!
+    game.reopen_latest!(1)
+
+    expect(described_class.new(phase.reload, replaced: phase.replaced_by(1)).groups).not_to be_empty
+    expect { described_class.new(phase) }.to raise_error(ArgumentError)
+  end
 end

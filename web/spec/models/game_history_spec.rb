@@ -222,4 +222,35 @@ RSpec.describe GameHistory do
       expect(game.host_history).to eq(game.history_entries)
     end
   end
+
+  describe "the reopened block of a retired game" do
+    before do
+      travel_to(instant) { game.flag_board!(france, 1, "Belgium") }
+      travel_to(instant + 1.minute) { phase(1).reveal! }
+      travel_to(instant + 2.minutes) { game.reopen_latest!(1) }
+    end
+
+    it "is empty for the host and while the game goes on, and counts for a seat once retired" do
+      expect([ seat_view.reopened_block, host_view.reopened_block ]).to all(be_empty)
+
+      game.retire!
+
+      expect(host_view.reopened_block).to be_empty
+      expect(kinds(seat_view.reopened_block)).to eq(%i[board_flag reopening])
+      expect(seat_view).not_to be_empty
+    end
+
+    it "gives a flag entry as of a moment only an ending that came before it" do
+      travel_to(instant + 3.minutes) { game.dismiss_board_flag!(1, BoardFlag.sole.id) }
+      row = BoardFlag.sole
+
+      plain = Game::BoardFlagEntry.new(row)
+      earlier = Game::BoardFlagEntry.new(flag: row, as_of: instant + 1.minute)
+      later = Game::BoardFlagEntry.new(flag: row, as_of: instant + 4.minutes)
+
+      expect([ plain.cleared_by, later.cleared_by ]).to all(eq("dismissed"))
+      expect([ earlier.cleared_at, earlier.cleared_by ]).to all(be_nil)
+      expect([ plain.left_open?, earlier.left_open?, later.left_open? ]).to eq([ false, true, false ])
+    end
+  end
 end

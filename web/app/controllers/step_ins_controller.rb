@@ -45,6 +45,8 @@ class StepInsController < ApplicationController
 
   # A later, unknown or malformed number is a stranger; a revealed one goes to the open phase's confirmation.
   def find_phase_or_redirect
+    return game_over! if @game.retired? # before the number, which may be one a reopening removed
+
     @phase = find_phase(@game)
     current = @game.current_phase
     return stranger!(@game) unless @phase && @phase.number <= current.number

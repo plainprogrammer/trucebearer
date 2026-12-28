@@ -33,9 +33,29 @@ class GameHistory
     end
   end
 
-  def empty? = timeline.empty? && open_block.empty? && standing_draw.nil?
+  # A seat's block of the phase a retired game will never reveal again after reopening it: the record that was public until the reopening took
+  # it back (docs/behavior/secrecy.md, "A retired game"). That is every reopening and draw of it, and what was done in it before the latest
+  # reveal a reopening replaced. Empty for the host, whose own block holds everything, while the game goes on, and for a phase never reopened.
+  def reopened_block
+    @reopened_block ||= host? || !game.retired? ? [] : public_record(game.history_entries.select { |entry| entry.phase.open? && !entry.host_only? })
+  end
+
+  def empty? = timeline.empty? && open_block.empty? && reopened_block.empty? && standing_draw.nil?
 
   private
+
+  def public_record(entries)
+    replaced_at = entries.filter_map { |entry| entry.revealed_at if entry.kind == :reopening }.max
+    return [] unless replaced_at
+
+    entries.filter_map do |entry|
+      next entry if %i[reopening draw].include?(entry.kind)
+      next unless entry.created_at < replaced_at
+
+      # A flag left open can be ended after a reopening: it reads as it stood at that reveal.
+      entry.kind == :board_flag ? entry.with(as_of: replaced_at) : entry
+    end
+  end
 
   # `Game#draw` and `Game#history_entries` each load the draws, so the standing draw is matched by id, never by identity (a spec proves it is listed once).
   def standing?(entry) = entry.kind == :draw && entry.id == standing_draw&.id

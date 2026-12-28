@@ -11,6 +11,10 @@ module OrderScreen
     @phase = find_phase(@game)
     return if @phase && @phase.number <= @game.current_phase.number
 
+    # A retired game answers a save left open for any phase number, one a reopening removed included: the retired page, drawn under the
+    # latest phase (docs/behavior/phase-lifecycle.md, "Retiring a game").
+    return @phase = @game.current_phase if request.put? && !@stepped_in_page && @game.retired? && beyond_latest?
+
     if request.get? && !@stepped_in_page && beyond_latest?
       own_orders_headers # the redirect is about a seat's own orders too
       return redirect_to(game_path(@game.public_id), status: :see_other)
@@ -28,6 +32,15 @@ module OrderScreen
     return render_revealed if @stepped_in_page
 
     redirect_to game_seat_results_path(@game.public_id, @phase.number), status: :see_other
+  end
+
+  # A retired game's unrevealed phase has no order screen: the seat goes to its seat page (docs/behavior/secrecy.md, "A retired game").
+  def retired_get = redirect_to(game_path(@game.public_id), status: :see_other)
+
+  # The answer to a save the game no longer takes. It draws no order, stored or sent.
+  def render_retired
+    @step_in = nil # as on the revealed page
+    render("seat_orders/retired", status: :conflict)
   end
 
   def render_revealed

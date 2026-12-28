@@ -9,6 +9,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Added
 
+- The host can retire a game at any stage from the host page, behind a confirmation (#364). A retired game is kept whole and takes no further play: no orders, reveal, step-in, reissue, board edit, draw, reopening, board flag or join. Its pages say the host retired it, its unrevealed orders are never shown to anyone, and it leaves "Your games" for everyone; the host finds it under "Retired games" on the account page. It cannot be undone. A migration adds `games.retired_at`.
+
 ### Changed
 
 ### Fixed

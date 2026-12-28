@@ -20,6 +20,8 @@ module PositionEditing
 
   # A revealed phase goes to the host page like the reveal does; a later, unknown or malformed number is the stranger response.
   def find_open_phase
+    return game_over! if @game.retired? # before the number, which may be one a reopening removed
+
     @phase = find_phase(@game)
     return stranger!(@game) unless @phase && @phase.number <= @game.current_phase.number
     return game_over! if @game.over?

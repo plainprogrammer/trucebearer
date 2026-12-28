@@ -8,4 +8,9 @@ module StepInsHelper
   def table_time(time)
     tag.time(time.in_time_zone(table_zone).strftime("%-l:%M %p %Z"), datetime: time.utc.iso8601)
   end
+
+  # The date of a moment, as the table reads it, in the same zone.
+  def table_date(time)
+    tag.time(time.in_time_zone(table_zone).strftime("%-d %b %Y"), datetime: time.utc.iso8601)
+  end
 end
