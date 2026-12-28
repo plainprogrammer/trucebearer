@@ -22,6 +22,7 @@ RSpec.describe "Pull request media: inviting a host", type: :system, media: true
     make_account(email: "bea@example.org", host_invited_at: 3.days.ago)
     host = make_account(email: "cal@example.org")
     Game.start!(power: "england", host: host, name: "Friday group")
+    Game.start!(power: "england", host: host, name: "Last winter").game.retire!
     Invitation.make!(sent_by: admin, email: "dee@example.org")
     used, used_token = Invitation.make!(sent_by: admin, email: "eve@example.org")
     used.accept!(make_account(email: "eve@example.org"))
