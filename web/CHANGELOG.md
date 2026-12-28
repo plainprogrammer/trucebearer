@@ -15,7 +15,7 @@ Until the first release the list below is everything the app does, written as th
 
 ### Fixed
 
-- The system spec for "Sign out of other devices" no longer fails now and then on a busy machine (#369): it waits for the account page to load before it listens for the load that follows the button. No visible change.
+- The system spec for "Sign out of other devices" waits for the account page to load before it listens for the load that follows the button (#369), so on a busy machine it cannot mistake the page's own load for the button's. No visible change.
 
 ## 0.4.0 (2026-12-27)
 
