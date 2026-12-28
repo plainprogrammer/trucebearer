@@ -42,6 +42,7 @@ module NativePages
     "GET /admin/hosts" => :push, "GET /admin/games" => :push,
     "GET /sign-in/link" => :push, "GET /account" => :push,
     "GET /games/:public_id" => :push, "GET /games/:public_id/host" => :push, "GET /games/:public_id/history" => :push,
+    "GET /games/:public_id/board" => :push, "GET /games/:public_id/board/:fingerprint.svg" => :not_a_page,
     "GET /games/:public_id/host-link" => :push, "GET /games/:public_id/seat-link" => :push,
     "GET /games/:public_id/host/seats/:power/qr" => :push,
     "GET /games/:public_id/host/seats/:power/phases/:number/orders" => :push,

@@ -1,0 +1,34 @@
+<%# The board in words: every power's units and supply centers, then the centers nobody owns. The picture's alternative text
+    points here, and it is the only text for other powers' pieces. locals: position %>
+<details class="board-words">
+  <summary>The board in words</summary>
+  <div class="stack">
+    <% PowerBadgeHelper::POWER_NAMES.each_key do |power| %>
+      <% units = units_of(position, power) %>
+      <% dislodged = position.dislodged_units.map(&:unit).select { |unit| unit.power.to_s == power } %>
+      <% centers = centers_of(position, power) %>
+      <section data-power="<%= power %>" class="stack">
+        <h3><%= power_badge(power) %></h3>
+        <% if units.empty? && dislodged.empty? && centers.empty? %>
+          <p>No units or supply centers.</p>
+        <% else %>
+          <% unless units.empty? && dislodged.empty? %>
+            <ul class="list">
+              <% units.each do |unit| %>
+                <li><div class="list__row unit-row unit-row--static"><%= unit_icon(power, unit.type, size: 32, decorative: true) %><span class="unit-row__body"><span class="unit-row__unit"><%= board_unit_words(unit) %></span></span></div></li>
+              <% end %>
+              <% dislodged.each do |unit| %>
+                <li><div class="list__row unit-row unit-row--static"><%= unit_icon(power, unit.type, size: 32, decorative: true) %><span class="unit-row__body"><span class="unit-row__unit"><%= board_unit_words(unit, dislodged: true) %></span></span></div></li>
+              <% end %>
+            </ul>
+          <% end %>
+          <p><%= centers.empty? ? "No supply centers." : safe_join([ "Supply centers: ", board_centers_words(centers) ]) %></p>
+        <% end %>
+      </section>
+    <% end %>
+    <% unowned = unowned_centers(position).sort %>
+    <% unless unowned.empty? %>
+      <section data-unowned><p><%= safe_join([ "Supply centers nobody owns: ", board_centers_words(unowned) ]) %></p></section>
+    <% end %>
+  </div>
+</details>

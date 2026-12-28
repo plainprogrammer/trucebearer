@@ -483,14 +483,16 @@ RSpec.describe "Order secrecy", type: :request do
       both = [ "results:#{id}:1", "seat_status:#{id}" ]
       host_page = [ "host_flags:#{id}:0", *both ] # the host page also carries the host-flag name, with no flag open
       results_only = [ "results:#{id}:1" ]
-      # The seat page holds both names, a seat's own order screen and picker the results name only, the host page all three. The host (Germany) has
+      # The seat page holds both names, a seat's own order screen, picker and board map the results name only, the host page all three. The host (Germany) has
       # no unit in LON or PAR, so both of its pickers are its stranger page; France's PAR picker is the one picker that carries a name.
       # A stepped-in screen carries none, and a stranger's page none.
       expect(carrying).to match_array([
         [ "another seat", "GET /games/:public_id", both ],
+        [ "another seat", "GET /games/:public_id/board", results_only ],
         [ "another seat", "GET /games/:public_id/phases/:number/orders", results_only ],
         [ "another seat", "GET /games/:public_id/phases/:number/orders/:province [par]", results_only ],
         [ "the host, with a seat of its own", "GET /games/:public_id", both ],
+        [ "the host, with a seat of its own", "GET /games/:public_id/board", results_only ],
         [ "the host, with a seat of its own", "GET /games/:public_id/host", host_page ],
         [ "the host, with a seat of its own", "GET /games/:public_id/phases/:number/orders", results_only ],
         [ "the host, with no seat", "GET /games/:public_id/host", host_page ],
@@ -782,12 +784,12 @@ RSpec.describe "Order secrecy", type: :request do
         end
       end
 
-      it "shows a stranger no result and puts a signed name only on the four pages that subscribe" do
+      it "shows a stranger no result and puts a signed name only on the five pages that subscribe" do
         set_orders2(:none)
         shot = snapshot
         stranger_pages = shot.fetch("a stranger").reject { |label, _| label == "GET /styleguide" }.values.map { |_status, body| body }
         carrying = shot.flat_map { |viewer, routes| routes.filter_map { |label, (_status, body)| [ viewer, label ] if stream_names(body).any? } }
-        allowed = [ "GET /games/:public_id", "GET /games/:public_id/host", "GET /games/:public_id/phases/:number/orders",
+        allowed = [ "GET /games/:public_id", "GET /games/:public_id/board", "GET /games/:public_id/host", "GET /games/:public_id/phases/:number/orders",
                     "GET /games/:public_id/phases/:number/orders/:province [par]" ]
 
         expect(stranger_pages.grep(/result-row|outcome-tag/)).to be_empty
@@ -1143,7 +1145,7 @@ RSpec.describe "Order secrecy", type: :request do
         # Exactly the pages that say how the game ended, to the viewers who may read them, carry the results name of this ending and no other.
         seats = [ "another seat", "the host, with a seat of its own" ]
         hosts = [ "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ]
-        entitled = { "GET /games/:public_id" => seats, "GET /games/:public_id/phases/:number/results" => seats,
+        entitled = { "GET /games/:public_id" => seats, "GET /games/:public_id/board" => seats, "GET /games/:public_id/phases/:number/results" => seats,
                      "GET /games/:public_id/host" => hosts, "GET /games/:public_id/host/phases/:number/results" => hosts,
                      "GET /games/:public_id/history" => seats | hosts }
         ending = "results:#{id}:over:#{game.phases.last.revealed_at.to_i}"

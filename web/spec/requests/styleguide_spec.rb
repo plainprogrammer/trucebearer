@@ -3,7 +3,7 @@ require_relative "../support/stylesheets"
 
 RSpec.describe "Style guide", type: :request do
   components = %w[button link list field choice power-badge heading-text unit-icon supply-center-icon mono-text
-                join-code qr-card power-tile host-section callout phase-header banner confirm adjust-count unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer board-check drift-flag notice-page glyph changed-marker timeline event-log sc-table empty-state app-frame]
+                join-code qr-card power-tile host-section callout phase-header banner confirm adjust-count unit-row picker submit-bar seat-status results segmented game-card prose key-value app-footer board-check drift-flag notice-page glyph changed-marker timeline event-log sc-table empty-state app-frame board-map board-words]
   # The documented pairs other than the power pairs.
   non_power_pair_count = Contrast::DOCUMENTED_PAIRS.size
 

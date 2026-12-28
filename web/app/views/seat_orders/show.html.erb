@@ -13,10 +13,12 @@
   <% if @refusal %><%= render "shared/banner", kind: "danger", text: @refusal %><% end %>
   <% if @duties.idle? %>
     <% duty_reasons(@duties).each do |reason| %><p><%= reason %></p><% end %>
+    <%= render "seat_orders/map_link", game: @game unless @stepped_in_page %>
   <% else %>
     <p><%= order_lead(@duties.order_kind) %></p>
     <%= adjust_count(@duties, @ordered) %>
     <% if @duties.order_kind == :disband %><p><%= disband_default_words %></p><% end %>
+    <%= render "seat_orders/map_link", game: @game unless @stepped_in_page %>
     <ul class="list">
       <% @duties.build_provinces.each do |province| %>
         <%= render "seat_orders/build_row", province: province, order: @stored[province], game: @game, phase: @phase %>

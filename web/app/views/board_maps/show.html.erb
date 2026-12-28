@@ -1,0 +1,32 @@
+<%# The board map's page: the picture, what its marks mean, and the same board in words. It reads the position only: no order,
+    no count and no submitted state. The words are closed, so the picture and the way back come first. %>
+<% content_for :title, "Board map" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<%= render "results/live", game: @game, phase: @board.phase %>
+<div class="stack">
+  <h1>Board map</h1>
+  <% if @board.final %>
+    <div class="phase-header">
+      <p class="phase-header__title mono">Final board</p>
+      <%= power_badge(@seat.power) %>
+    </div>
+  <% else %>
+    <%= render "phases/header", phase: @board.phase, power: @seat.power %>
+  <% end %>
+  <%= image_tag game_board_image_path(@game.public_id, @map.fingerprint), class: "board-map", width: 1000, height: 938,
+                alt: "#{@board.final ? 'The final board' : "The board, #{@board.phase.title}"}. The same board is written in words below." %>
+  <h2 id="board-legend">Powers</h2>
+  <p><% PowerBadgeHelper::POWER_NAMES.each_key do |power| %><%= power_badge(power) %> <% end %></p>
+  <p><%= supply_center_icon(nil, size: 20, decorative: true) %> A ringed dot is a supply center: it takes the color of the power that owns it, and is white when nobody does.</p>
+  <% unless @board.position.dislodged_units.empty? %><p>A dashed red ring marks a dislodged unit.</p><% end %>
+  <%= render "board_maps/words", position: @board.position %>
+</div>
+
+<% content_for :actions do %>
+  <% if @board.final %>
+    <%= link_to "Back to your seat", game_path(@game.public_id), class: "button button--secondary" %>
+  <% else %>
+    <%= link_to "Back to your orders", game_seat_orders_path(@game.public_id, @board.phase.number), class: "button button--secondary" %>
+  <% end %>
+<% end %>

@@ -646,6 +646,17 @@
     transform: rotate(45deg);
   }
 
+  /* ---- Board map (#381): the picture at the column's width, the words behind a full tap target ---- */
+  .board-map {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .board-words summary {
+    padding-block: var(--space-3);
+  }
+
   /* ---- Board check (#49): a unit row that is not a link draws no chevron ---- */
   .unit-row--static::after {
     content: none;

@@ -21,6 +21,10 @@ Rails.application.routes.draw do
     get "/", to: "games#show", as: :game
     get "host", to: "hosts#show", as: :game_host
     get "history", to: "histories#show", as: :game_history # every seat and the host, never a stepped-in page
+    # The board map, a seat's alone. The image's address carries the fingerprint of what it draws, matched in the controller,
+    # so a stale or made-up one reaches the same access check as any other.
+    get "board", to: "board_maps#show", as: :game_board
+    get "board/:fingerprint.svg", to: "board_maps#image", as: :game_board_image, constraints: { fingerprint: %r{[^/]+} }
     get "host-link", to: "host_links#show", as: :game_host_link
     post "host-link", to: "host_links#create"
     get "seat-link", to: "seat_links#show", as: :game_seat_link
