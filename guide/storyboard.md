@@ -39,7 +39,7 @@ Filming: the real app through its system-spec harness, at phone width (390 CSS p
     - Video: seat row → Reissue → new QR; step-in banner.
 12. **Fix the board.** Dismiss a flag, or use the position editor to correct a unit, an owner or the date when the table and the app disagree.
     - Video: flag banner → Edit the board → move the unit → saved. The fix clears the flag, so Dismiss is not filmed.
-13. **Undo and end.** Reopen the last revealed phase if something went wrong. When the table agrees on a draw, declare it; a solo win ends the game on its own. Everyone sees final standings and the full history.
+13. **Undo and end.** Reopen the last revealed phase if something went wrong. When the table agrees on a draw, declare it; a solo win ends the game on its own. Everyone sees final standings and the full history. The host can also retire a game, from the host page at any stage and behind a confirmation: it can't be undone, every seat page and the host page say "The host retired this game on" with the date, and it is not a win or a draw.
     - Video: reopen confirmation; draw → final standings; history page.
 
 ## Closing
