@@ -10,6 +10,8 @@ RSpec.describe "Guide: hosts", type: :system do
   def host!
     phone!
     sign_in_browser(host_account)
+    # The host's phone holds the host's own seat, as it does after creating a game.
+    visit "/games/#{id}/seat-link?token=#{started.seat_token}"
     visit "/games/#{id}/host"
   end
 
@@ -44,7 +46,7 @@ RSpec.describe "Guide: hosts", type: :system do
     cam.shot("Powers nobody took can be stepped into later")
     tap_link(cam, "Close joining", "Confirm")
     expect(page).to have_text("Joining is closed")
-    cam.shot("Joining is closed", hold: 2.2)
+    cam.shot("Joining is closed", scroll_to: find("p", exact_text: "Joining is closed."), hold: 2.2)
   end
 
   it "10 runs a phase" do
@@ -59,8 +61,9 @@ RSpec.describe "Guide: hosts", type: :system do
       seat.save_orders!(game.open_phase, {}, submit: true)
       expect(page).to have_css(".seat-status__state", exact_text: "Submitted", count: submitted, wait: 5)
     end
-    cam.shot("Everyone is in", scroll_to: find("h2", text: "Host"))
-    tap_link(cam, "Reveal orders", "Tap Reveal orders when the table is ready")
+    expect(page).to have_css("#turn h2", text: "The table is waiting for you", wait: 5)
+    cam.shot("Everyone is in: the table is waiting for you", scroll_to: find("#turn h2"))
+    tap_link(cam, "Review and reveal", "Tap Review and reveal")
     expect(page).to have_css("h1", text: /Reveal/)
     cam.shot("Check, then confirm")
     btn = find(:button, "Reveal orders")
@@ -94,7 +97,8 @@ RSpec.describe "Guide: hosts", type: :system do
     fr = game.take_seat!("france")
     game.flag_board!(fr.first, 1, "My fleet is in Gascony, not Brest")
     host!
-    cam.shot("A player flagged the board", scroll_to: find(".drift-flag"), hold: 2.4)
+    expect(page).to have_css(".drift-flag")
+    cam.shot("A player flagged the board", hold: 2.4)
     tap_link(cam, "Edit the board", "Open the position editor")
     expect(page).to have_css("h1", text: "Edit the board")
     tap_link(cam, "F Fleet in Brest (BRE)", "Tap the unit that's wrong")
