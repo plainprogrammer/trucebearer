@@ -18,3 +18,4 @@ Task T6: complete — commits dfe7387a..7e6c9779 — tests: turn_block_live_spec
 Task T7: complete — commits 7e6c9779..dbd4ca1c — tests: 3343 non-system examples and the submit system specs, 0 failures
 Task T8: complete — commits dbd4ca1c..251d9ede — tests: 3347 non-system examples, 0 failures
 Ruling: The live spec opens a new socket after the flag redirect — the redirect's morph can leave a page with no subscription, which happens on main too — the spec would not catch a lost subscription on that path
+Ruling: Spec 1.0.3, a failed fetch is also made again when a stream reconnects — the final review showed a woken phone could keep the old block against AC-3.3 — one extra request after a failure, a few lines to undo

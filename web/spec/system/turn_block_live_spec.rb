@@ -260,6 +260,8 @@ RSpec.describe "The turn block, live", type: :system do
       block_says("Everyone has submitted")
 
       after = place.call
+      # The block above the field may change height. The browser then keeps one of the two where it was: the scroll position, or, by
+      # anchoring, the field's place on the screen. A redraw that moved the reader would move both.
       expect([ after["scroll"] - before["scroll"], after["top"] - before["top"] ].map(&:abs).min).to be < 2
       expect(page).to have_css(".board-check details[open]")
       expect(find_field("What looks wrong? (optional)").value).to eq("My fleet is in")
@@ -359,6 +361,30 @@ RSpec.describe "The turn block, live", type: :system do
       withdraw(england, "lon", :nth)
 
       block_says("Everyone else has submitted")
+    end
+  end
+
+  # The last submission can be the one whose fetch fails, on a phone just woken, and then no further change of the list comes.
+  it "asks again after a failed fetch when the stream reconnects, though the list has not changed since" do
+    submit(england)
+    with_viewport(390) do
+      open_seat_page
+      stand_in_for_fetch
+      block_says("Orders submitted")
+
+      break_fetch("offline")
+      submit(france)
+      row_says("france", "Submitted")
+      submit(germany)
+      row_says("germany", "Submitted")
+      await("asked", 2)
+      disconnect
+      block_says("Orders submitted")
+
+      break_fetch(nil)
+      socket("connect")
+      connected(2)
+      block_says("Everyone has submitted")
     end
   end
 

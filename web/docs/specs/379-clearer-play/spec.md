@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.0.2
+**Version:** 1.0.3
 **Created:** 2026-12-28
 **Last Updated:** 2026-12-28
 **Branch:** `web/379-clearer-play`
@@ -268,7 +268,7 @@ Drawn on the real pages at 390 × 844 with the real stylesheet, in `web/tmp/379-
 | Scenario | Expected Behavior |
 |----------|-------------------|
 | The status message is missed | The page stays as it was; the next message or a reload corrects it |
-| The fetch fails | The list shows the new rows and the block the old state until the next change or a reload |
+| The fetch fails | The list shows the new rows and the block the old state until the next change, a reconnected stream or a reload |
 | The host's account is signed out on the seat page | No host block; the seat's own states show |
 | Submit after the reveal | The "already revealed" page, as today |
 | Submit after the game is retired | The retired page, as today |
@@ -314,3 +314,4 @@ Follow-up issues, filed when the pull request is drafted:
 | 1.0.0 | 2026-12-28 | Approved |
 | 1.0.1 | 2026-12-28 | AC-3.9 also needs another row that reads "Submitted", so a table with one player is not told that everyone else has submitted |
 | 1.0.2 | 2026-12-28 | A host with nothing to order keeps the reason in the waiting block (AC-3.1), which the state table had dropped against AC-1.4 |
+| 1.0.3 | 2026-12-28 | A failed fetch is also made again when a stream reconnects, or a phone that woke after the last submission could keep the old block against AC-3.3 |
