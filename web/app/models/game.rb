@@ -21,6 +21,7 @@ class Game < ApplicationRecord
   # Raised when joining is closed.
   class NotOpen < StandardError; end
   class Over < StandardError; end # the game has no open phase
+  class Retired < Over; end # the host retired the game: nothing plays on it again (docs/behavior/phase-lifecycle.md, "Retiring a game")
 
   class AlreadyFlagged < StandardError # the seat has a flag that has not ended; `flag` is that flag, or nil if it ended since
     attr_reader :flag
@@ -66,6 +67,20 @@ class Game < ApplicationRecord
   # parameter first.
   normalizes :name, with: ->(value) { clean_name(value) }
   validates :name, length: { maximum: NAME_LIMIT }
+
+  scope :retired, -> { where.not(retired_at: nil) }
+  scope :listed, -> { where(retired_at: nil) } # the games the home page lists
+
+  # Whether the host has retired the game, read from the database and not from any object: what a writer asks inside its transaction.
+  #
+  # @param id [Integer] a game's id
+  # @return [Boolean]
+  def self.retired_now?(id) = uncached { retired.where(id: id).exists? }
+
+  def retired? = !retired_at.nil?
+
+  # True once the game ended by play, a solo victory or a draw: it has no unrevealed phase. A game retired before that is not finished.
+  def finished? = !phases.exists?(revealed_at: nil)
 
   def claimable? = host_account_id.nil? && host_token_digest.present?
 
