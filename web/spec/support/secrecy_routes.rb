@@ -42,6 +42,8 @@ module SecrecyRoutes
     "PATCH /account/passkeys/:id" => { shows: :none, revealed: :none, why: "sets the label of the signed-in account's own passkey, or restores the default; ends no session" },
     "GET /sign-in/link" => { shows: :none, revealed: :none, sweep: ->(_c) { "/sign-in/link?token=sweep" }, why: "a page that names the address of a sign-in link and changes nothing; an unknown token is the same page for everyone" },
     "POST /sign-in/link" => { shows: :none, revealed: :none, why: "spends a sign-in link: makes the account if there is none and starts the session" },
+    "GET /invitation" => { shows: :none, revealed: :none, sweep: ->(_c) { "/invitation?token=sweep" }, why: "the page an invitation link opens: it names the signed-in account's own address, or asks a signed-out browser to sign in, and writes nothing; an unknown token is the same page for everyone; no game data" },
+    "POST /invitation" => { shows: :none, revealed: :none, why: "accepts an invitation for the signed-in account, once; shows no game data" },
     "GET /games/new" => { shows: :none, revealed: :none, sweep: ->(_c) { "/games/new" }, why: "a form" },
     "POST /games" => { shows: :none, revealed: :none, why: "creates a game with an optional name, redirects to the host page" },
     "GET /join" => { shows: :none, revealed: :none, sweep: ->(_c) { "/join" }, why: "a form" },

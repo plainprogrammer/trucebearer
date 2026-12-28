@@ -100,6 +100,9 @@ Rails.application.routes.draw do
     get "link", to: "sign_in_links#show", as: :sign_in_link
     post "link", to: "sign_in_links#create"
   end
+  # The page an invitation link opens, and the accept it posts.
+  get "invitation", to: "invitation_acceptances#show", as: :invitation, format: false
+  post "invitation", to: "invitation_acceptances#create", format: false
   get "account", to: "accounts#show", as: :account, format: false
   patch "account", to: "accounts#update", format: false
   scope "account", format: false do
