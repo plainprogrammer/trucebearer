@@ -107,7 +107,7 @@ module RulesEngine
     #
     # @param position [Object] a position
     # @return [Object] the position without its dislodged units
-    def without_dislodged(position) = raise(NotImplementedError)
+    def without_dislodged(position) = rebuilt(position, dislodged_units: []) { :other }
 
     # The builds a power may legally give in an adjustment position, as the gem's order objects.
     #

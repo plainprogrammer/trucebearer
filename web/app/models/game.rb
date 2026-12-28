@@ -180,7 +180,13 @@ class Game < ApplicationRecord
   # standings count, without dislodged units; a game retired before it ended shows the board of the phase that was never revealed.
   #
   # @return [MapBoard]
-  def map_board = raise(NotImplementedError)
+  def map_board
+    phase = current_phase
+    return MapBoard.new(position: phase.position, phase: phase, final: false) if phase.revealed_at.nil? && !retired?
+
+    ended = final_position
+    MapBoard.new(position: ended ? RulesEngine.without_dislodged(ended) : phase.position, phase: phase, final: true)
+  end
 
   Standing = Data.define(:power, :centers, :units) # one power's row of the final standings: its id and what it holds
 
@@ -191,9 +197,7 @@ class Game < ApplicationRecord
   def standings
     return nil unless over?
 
-    result = phases.last&.adjudication
-    ended_by = draw
-    position = ended_by ? position_of_draw(ended_by) : (result && RulesEngine.next_phase(result.position).position)
+    position = final_position
     return nil unless position
 
     hash = position.to_h
@@ -693,6 +697,16 @@ class Game < ApplicationRecord
   def position_of_draw(draw)
     position = draw.position
     position.phase == :retreat ? RulesEngine.capture_centers(position) : position
+  end
+
+  # The position a game ended by play is counted and shown from, or nil for a game that did not end that way: a draw's, else the
+  # one the next-phase step gives for the last revealed phase.
+  def final_position
+    ended_by = draw
+    return position_of_draw(ended_by) if ended_by
+
+    result = phases.last&.adjudication
+    result && RulesEngine.next_phase(result.position).position
   end
 
   # Removes the open phase with everything in it and returns the snapshot of its append-only records. The rows of those
