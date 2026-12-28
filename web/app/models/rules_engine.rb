@@ -102,6 +102,13 @@ module RulesEngine
     # @return [Object] the position after the change of ownership
     def capture_centers(position) = TA.capture_centers(position)
 
+    # The same position with no dislodged units, for a board that is final: the standings do not count them and no retreat
+    # will be ordered.
+    #
+    # @param position [Object] a position
+    # @return [Object] the position without its dislodged units
+    def without_dislodged(position) = rebuilt(position, dislodged_units: []) { :other }
+
     # The builds a power may legally give in an adjustment position, as the gem's order objects.
     #
     # @param position [Object] an adjustment position

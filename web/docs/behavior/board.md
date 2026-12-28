@@ -1,6 +1,6 @@
 # The board
 
-The host's position editor, the board-drift flags players raise, and the warning on the reveal screen.
+The host's position editor, the board-drift flags players raise, the warning on the reveal screen and the map of the board.
 
 ## The position editor
 
@@ -56,12 +56,29 @@ The reveal screen is the last place to stop: after it the phase is adjudicated a
 - **The note stays on host-only pages.** The section holds a power, a time and the player's note, and no order, province, count or submitted state, so it is the same whatever any seat has ordered. The note's reach is the host page, this host-only reveal screen and the flagging seat's own page (`Board drift flags`). Because the page can now hold a note, it sends `Cache-Control: no-store` and the Turbo no-cache tag, so neither the browser nor Turbo's snapshot cache keeps a note or a block whose flag has just been dismissed; the header is set after the host check and the open-phase check, so the stranger response and the redirects stay byte for byte as they are, and it covers every action that reaches it (the page, the reveal, and the 422 page).
 - **Nowhere else.** The seat pages, the results pages and the reopening and draw confirmations are unchanged; the warning is a section of the reveal screen only.
 
+## The board map
+
+A picture of the current board, for looking only, so a player who is away from the table or unsure of it can check where the pieces stand. It shows no orders, not even the seat's own, and nothing on it is tapped; the player pinches to zoom. The page needs no script of its own.
+
+- **Where it is opened from.** "See the board map", a secondary button on a seat's own order screen of an open phase (`orders.md`, "Order pickers"). A stepped-in order screen has no link, because that screen is the host acting for another power, and neither does the seat page, so an ended game's final board is reached by its address alone.
+- **The page** (`GET /games/<id>/board`), for a seat only: the heading "Board map"; the phase header of the open phase, or "Final board" with the power's badge; the image, as wide as the column; a legend headed "Powers" with the seven badges, "A ringed dot is a supply center: it takes the color of the power that owns it, and is white when nobody does." and, when the board has a dislodged unit, "A dashed red ring marks a dislodged unit."; the closed section "The board in words"; and in the action area "Back to your orders", or "Back to your seat" when no phase is open. It draws the step-in bar as the seat page does, and it holds no order, count or submitted state.
+- **The words** are the board the image shows, for a screen reader or a player who cannot make out a small piece: for each power in order its units (the place in full, as "Check the board" words it, dislodged ones marked) and its supply centers, "No units or supply centers." for a power with neither, then the centers nobody owns. The image's text alternative says which board it is and points to these words.
+- **Which board.** While a phase is open, its position. For a game ended by play, the position the final standings are counted from (one `Game` method serves both), with the dislodged units taken out of the position itself, because the standings do not count them. For a game retired before it ended, the position of the phase that was never revealed: it was the board open for play, it holds no order, and the board is public.
+- **One reading for everything.** The address, the cache key, the drawing and the words are made from one position object for each request, and the drawing holds nothing that object does not, so two different pictures cannot share an address. A draw declared in a retreat phase can keep the stored position byte for byte: only the taken-out dislodged units tell its board from the open phase's.
+- **The drawing** is an SVG made on request from the position, the copies of the base map and its anchors, the unit and supply-center icons and the color tokens (`design-system.md`, "The board map"). It draws nothing the position does not hold, standoffs included, and it has no script, external reference or web font.
+- **Its address** is `GET /games/<id>/board/<fingerprint>.svg`. The fingerprint is the SHA-256 of the drawing version and the position drawn. The drawing version is a digest of every file the drawing is made from (the drawing code, the rules engine wrapper, the icon and badge helpers, `Gemfile.lock` for the engine's version, the base map, the anchors, the three icon drawings and the token file), taken once per boot and on each use in development. A number bumped by hand was rejected: a forgotten bump would serve an old board from phones for a year, and no test could see it. So a new board or a new drawing is a new address, and the image is sent `Cache-Control: private, max-age=31536000, immutable`: a phone fetches each board once. A request for any other fingerprint from a seat is a 303 to the current one with `no-store`, and the cache is never read under a name taken from the request.
+- **The page is never kept** (`Cache-Control: no-store` and the Turbo no-cache tag), because it alone names the current address. It subscribes to the results refresh (`live-updates.md`, "The reveal refresh"), so a reveal, a reopening or a draw redraws an open map. A board edit sends no message: an open map keeps the board it loaded until it is reloaded or left.
+- **Access** is the seat page's own check for both routes (`secrecy.md`, "The board map").
+- **The cache.** The drawing is kept in the app's cache under its fingerprint, with no expiry (the cache's size limit ages entries out). An entry holds nothing of any game, seat or order, so two games with the same board share it. A cache that raises on read or write costs only a fresh drawing and one warning with the exception's class; an error in the drawing itself is not caught.
+
 ## Pages and URLs
 
 All under `/games/<id>`.
 
 | Method and path | Who | What |
 |---|---|---|
+| `GET /board` | seat | The board map |
+| `GET /board/<fingerprint>.svg` | seat | The image of the current board; any other fingerprint is a 303 to the current one |
 | `GET /host/phases/<n>/position` | host | The board: the position, links to the forms, the sentence about clearing orders |
 | `GET /host/phases/<n>/position/units/new`, `POST /host/phases/<n>/position/units` | host | The add-a-unit form, and adds it |
 | `GET`, `PATCH`, `DELETE /host/phases/<n>/position/units/<province>` | host | A unit's page; moves it; removes it. The province must be a province of the map and hold a unit, or the stranger response |

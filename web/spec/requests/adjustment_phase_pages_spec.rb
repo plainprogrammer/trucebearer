@@ -133,7 +133,7 @@ RSpec.describe "The pages of an adjustment phase", type: :request do
       sentence = "If you don't choose, your unit farthest from your supply centers goes first. At the same distance, a fleet goes before an army."
       expect(page.text.squish).to include(sentence)
       list = page.at_css("ul.list")
-      expect(page.at_css("p:has(+ ul.list)").text).to include("If you don't choose")
+      expect(page.at_css("p:has(+ a.board-map-link + ul.list)").text).to include("If you don't choose") # only the board map's link comes between
       expect(list).to be_present
     end
 

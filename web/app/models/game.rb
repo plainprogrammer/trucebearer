@@ -172,6 +172,22 @@ class Game < ApplicationRecord
     Victory.new(power: step.winner.to_s, centers: step.position.ownership.count { |_, owner| owner == step.winner })
   end
 
+  # The board the map draws: its position, the open phase or else the latest (never nil, as current_phase), and whether it is final,
+  # which is to say no phase is open for play.
+  MapBoard = Data.define(:position, :phase, :final)
+
+  # The board as the map shows it: the open phase's, or else the one the game ended on. A game ended by play shows the board its
+  # standings count, without dislodged units; a game retired before it ended shows the board of the phase that was never revealed.
+  #
+  # @return [MapBoard]
+  def map_board
+    phase = current_phase
+    return MapBoard.new(position: phase.position, phase: phase, final: false) if phase.revealed_at.nil? && !retired?
+
+    ended = final_position
+    MapBoard.new(position: ended ? RulesEngine.without_dislodged(ended) : phase.position, phase: phase, final: true)
+  end
+
   Standing = Data.define(:power, :centers, :units) # one power's row of the final standings: its id and what it holds
 
   # The final standings of a game that has ended, or nil: one row for each of the seven powers, most centers first and then in the gem's
@@ -181,9 +197,7 @@ class Game < ApplicationRecord
   def standings
     return nil unless over?
 
-    result = phases.last&.adjudication
-    ended_by = draw
-    position = ended_by ? position_of_draw(ended_by) : (result && RulesEngine.next_phase(result.position).position)
+    position = final_position
     return nil unless position
 
     hash = position.to_h
@@ -231,7 +245,7 @@ class Game < ApplicationRecord
     Turbo::StreamsChannel.turbo_stream_action_tag(:update, target: "seat-status", template: html, method: :morph)
   end
 
-  # Tells every open seat page, host page, order screen and picker, and every page of a finished game that says how it ended, that a phase was
+  # Tells every open seat page, host page, board map, order screen and picker, and every page of a finished game that says how it ended, that a phase was
   # revealed or reopened, the game drawn or the game retired, so each reloads itself through its own
   # authorized request. The message is a refresh with no content and no request id: it carries nothing about any order,
   # and the pages' access checks decide what each phone then sees. Only Phase#reveal!, Game#reopen_latest!, Game#declare_draw! and Game#retire! call it, and
@@ -689,6 +703,16 @@ class Game < ApplicationRecord
   def position_of_draw(draw)
     position = draw.position
     position.phase == :retreat ? RulesEngine.capture_centers(position) : position
+  end
+
+  # The position a game ended by play is counted and shown from, or nil for a game that did not end that way: a draw's, else the
+  # one the next-phase step gives for the last revealed phase.
+  def final_position
+    ended_by = draw
+    return position_of_draw(ended_by) if ended_by
+
+    result = phases.last&.adjudication
+    result && RulesEngine.next_phase(result.position).position
   end
 
   # Removes the open phase with everything in it and returns the snapshot of its append-only records. The rows of those

@@ -651,6 +651,21 @@
     transform: rotate(45deg);
   }
 
+  /* ---- Board map (#381) ---- */
+  .board-map {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .board-words summary {
+    padding-block: var(--space-3);
+  }
+
+  .board-map-link {
+    margin-block-end: var(--space-3);
+  }
+
   /* ---- Board check (#49): a unit row that is not a link draws no chevron ---- */
   .unit-row--static::after {
     content: none;

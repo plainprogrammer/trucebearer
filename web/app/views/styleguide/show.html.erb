@@ -378,6 +378,18 @@
     <% end %>
   </section>
 
+  <section data-component="board-map" class="stack" aria-labelledby="sg-board-map">
+    <h2 id="sg-board-map">Board map</h2>
+    <p>The board map's picture, at the column's width. This sample is the base map alone, with no units or owners.</p>
+    <%= image_tag "map/classic-realistic.svg", class: "board-map", width: 1000, height: 938, alt: "Sample: the base map" %>
+  </section>
+
+  <section data-component="board-words" class="stack" aria-labelledby="sg-board-words">
+    <h2 id="sg-board-words">The board in words</h2>
+    <p>The closed section under the picture: every power's units and supply centers, then the centers nobody owns.</p>
+    <%= render "board_maps/words", position: sample_position %>
+  </section>
+
   <section data-component="drift-flag" class="stack" aria-labelledby="sg-drift-flag">
     <h2 id="sg-drift-flag">Drift flag</h2>
     <p>The host page's block for one open flag: a warning that names the power, the player's note when there is one, what ends the flag, and the two controls.</p>

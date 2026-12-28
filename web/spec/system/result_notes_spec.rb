@@ -71,8 +71,10 @@ RSpec.describe "Order and result notes on a narrow phone", type: :system do
       game.open_phase.update_columns(position: rules_position(units: [ %i[england army lon], %i[england army edi] ],
                                                              ownership: { lon: :england }, season: "fall", phase: "adjustment"))
       open_orders
-      expect(page).to have_text("If you don't choose, your unit farthest from your supply centers goes first.")
-      expect_fits("p:has(+ ul.list)", "the disband sentence")
+      # The sentence stays with the unit list: only the board map's link comes between them.
+      sentence = "p:has(+ a.board-map-link + ul.list)"
+      expect(page).to have_css(sentence, text: "If you don't choose, your unit farthest from your supply centers goes first.")
+      expect_fits(sentence, "the disband sentence")
     end
   end
 end
