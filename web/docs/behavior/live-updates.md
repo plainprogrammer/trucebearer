@@ -30,7 +30,14 @@ Every phone on the seat page or the host page sees who has submitted change as i
 
 ## The turn block
 
-The turn block of a seat page (`orders.md`, "The turn block") stands in `div#turn`, a polite live region that the page keeps while the block in it changes. It carries the number of the phase it belongs to, the page's own address, and the seven rows the block was made from as one string. That string is a second copy of what the status list on the same page shows, and nothing else.
+The turn block of a seat page (`orders.md`, "The turn block") stands in `div#turn`, a polite live region that the page keeps while the block in it changes. It carries the number of the phase it belongs to, the page's own address, and the seven rows the block was made from as one string. That string is a second copy of what the status list on the same page shows, and nothing else. The host page of an open game has the same place, empty until no one is left to submit.
+
+- **What redraws it.** A Stimulus controller, `turn-block`, watches the status list. When the rows differ from the last ones it saw, it fetches the page's own address and replaces the inside of `div#turn` with the one in the answer, by a morph, so a screen reader is told the new heading and nothing else on the page moves: not the scroll position, a half-typed note, the focus, the board check's fold or a banner. It adds no stream, message, route or timer, and it compares the list rather than listening for messages, so a catch-up that brings the rows the page already has fetches nothing.
+- **Why it fetches.** The count, the reason for nothing to order and the order link come from the server, and a board edit can change each of them while sending only the seven rows.
+- **Why it does not reload.** A reload on every change can be dropped while another is in flight, which would leave an old state for good; it cancels a tap or a form the player has started, shows an error page when the network drops for a moment, and clears a half-typed note.
+- **The latest change wins.** A new change of the list aborts the fetch in flight, and an aborted fetch's answer is never applied. An answer is applied only when it is successful and holds `div#turn` for the phase the page shows, so a reissued seat, a step-in page or the next phase changes nothing here; a reveal, a reopening, a draw or a retirement refreshes the whole page ("The reveal refresh"). A fetch that fails or hangs is left, and the next change asks again.
+- **A movement-phase board edit that changes no row redraws nothing,** so the count in the block can be out of date until the next load.
+- **Without JavaScript** the block says what was true when the page was loaded.
 
 ## The host-flag stream
 

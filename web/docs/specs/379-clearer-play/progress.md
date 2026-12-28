@@ -13,3 +13,4 @@ Task T2: complete — commits 3dd42782..f8064733 — tests: turn_block and phase
 Ruling: Spec 1.0.2 (coordinator, answer A) — a host with nothing to order reads the reason before the waiting sentence — the table had dropped it against AC-1.4
 Task T3: complete — commits f8064733..bdb88aa9 — tests: 3334 non-system examples, 0 failures
 Task T4: complete — commits bdb88aa9..388af474 — tests: 3339 non-system examples and the affected system specs, 0 failures
+Task T5: complete — commits 388af474..dfe7387a — tests: 3344 non-system examples, 0 failures
