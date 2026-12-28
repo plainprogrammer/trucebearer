@@ -88,12 +88,14 @@ RSpec.describe "Results after the reveal", type: :request do
     expect(page(host).css("[data-timeline] li, [data-event-log] li")).to be_empty
   end
 
-  it "starts the seat page's results with a Skip to orders link that reaches the Enter orders button" do
+  it "puts the Enter orders button above the seat page's results, so no skip link is needed" do
     reveal
     france_phone.get "/games/#{id}"
+    nodes = page(france_phone).css("#turn a.button, section[data-results]")
 
-    expect(page(france_phone).at_css("section[data-results] a.button[href='#enter-orders']").text).to eq("Skip to orders")
-    expect(page(france_phone).at_css("a#enter-orders").text).to eq("Enter orders")
+    expect(nodes.map(&:name)).to eq(%w[a section])
+    expect(nodes.first.text).to eq("Enter orders")
+    expect(page(france_phone).css("section[data-results] a.button")).to be_empty
   end
 
   it "lists earlier phases newest first with links that work, and none with one revealed phase" do

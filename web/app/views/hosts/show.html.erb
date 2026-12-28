@@ -20,12 +20,12 @@
     <%= turbo_stream_from :host_flags, @game.public_id, Game.flag_marker(@flags.map(&:id)), channel: HostFlagsChannel %>
     <% @flags.each do |flag| %><%= render "board_flags/drift_flag", flag: flag, game: @game, phase: @phase %><% end %>
   <% end %>
-  <%= render "results/section", results: @results, kind: :host, game: @game, earlier: [], banners: !@over, skip: false, game_over: false if @results %>
+  <%= render "results/section", results: @results, kind: :host, game: @game, earlier: [], banners: !@over, game_over: false if @results %>
 
   <section class="host-section stack" aria-labelledby="host-heading">
     <h2 id="host-heading">Host</h2>
     <% unless @over %>
-      <%= render "phases/status", game: @game, phase: @phase, level: 3 %>
+      <%= render "phases/status", game: @game, statuses: @statuses, level: 3 %>
       <%= link_to "Reveal orders", game_reveal_path(@game.public_id, @phase.number), class: "button" %>
       <%= link_to "Edit the board", game_position_path(@game.public_id, @phase.number), class: "button button--secondary" %>
     <% end %>

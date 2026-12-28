@@ -28,6 +28,12 @@ RSpec.describe "The phase components", type: :request do
     expect(offenders).to be_empty, "callout written outside the partial: #{offenders.join(', ')}"
   end
 
+  it "has one writer of the turn block: no other view writes a .turn-block element" do
+    views = Dir.glob(Rails.root.join("app/{views,helpers,controllers}/**/*.{erb,rb}")).reject { |path| path.end_with?("shared/_turn_block.html.erb") }
+    offenders = views.select { |path| File.read(path).match?(/class(?:=|:\s*)["'\[][^"'\]]*\bturn-block\b/) }
+    expect(offenders).to be_empty, "turn block written outside the partial: #{offenders.join(', ')}"
+  end
+
   describe "the banner in the layout" do
     it "shows what a redirect put in the flash, through the partial" do
       created = create_game(power: "england")

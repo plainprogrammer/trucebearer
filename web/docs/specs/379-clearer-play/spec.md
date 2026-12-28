@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Created:** 2026-12-28
 **Last Updated:** 2026-12-28
 **Branch:** `web/379-clearer-play`
@@ -156,7 +156,7 @@ The playtest was at web-v0.3.3. Its findings on the back link, the fleet's coast
 
 **Acceptance criteria:**
 
-- [ ] **AC-3.1** Given no row of the status list reads "Not submitted" When the host opens their seat page Then the turn block is headed "The table is waiting for you", says no one is left to submit, and holds the primary button "Go to host controls", which opens the host page in one tap
+- [ ] **AC-3.1** Given no row of the status list reads "Not submitted" When the host opens their seat page Then the turn block is headed "The table is waiting for you", says no one is left to submit, and holds the primary button "Go to host controls", which opens the host page in one tap. A host with nothing to order also gets the reason (AC-1.4), above that sentence
 - [ ] **AC-3.2** Given the host's seat page or host page is open while a seat still has to submit When the last one submits Then the block of AC-3.1 or AC-3.6 appears with no action by the host
 - [ ] **AC-3.3** Given the host's phone was asleep when the last seat submitted When it wakes and reconnects Then the block shows AC-3.1
 - [ ] **AC-3.4** Given AC-3.1 holds and the host has orders of their own Then the block also links to their own order screen in running text
@@ -220,7 +220,7 @@ The playtest was at web-v0.3.3. Its findings on the back link, the fleet's coast
 | Some submitted, this seat among them | seat | Orders submitted | "Waiting for the others. You can change your orders until the host reveals. See who has submitted." (the last sentence links down to the list) | Change orders |
 | All submitted | seat, not host | Everyone has submitted | "Waiting for the host to reveal." | Change orders |
 | Nothing to order | seat | Nothing to order | the reason, then "Wait for the host to reveal." | none |
-| All submitted | host, seat page | The table is waiting for you | "No one is left to submit. Reveal when you're ready." plus "Change your own orders" as a link when the seat has orders | Go to host controls (primary) |
+| All submitted | host, seat page | The table is waiting for you | when the seat has nothing to order, the reason first; then "No one is left to submit. Reveal when you're ready." plus "Change your own orders" as a link when the seat has orders | Go to host controls (primary) |
 | All submitted | host page | The table is waiting for you | "No one is left to submit." | Review and reveal (primary) |
 | Host away | host | the sleeping phone is unchanged | on waking, the catch-up's rows differ and the block is redrawn | |
 | Phase revealed | all | | the reveal's refresh draws the block for the new phase, above the new results | |
@@ -313,3 +313,4 @@ Follow-up issues, filed when the pull request is drafted:
 |---------|------|--------|
 | 1.0.0 | 2026-12-28 | Approved |
 | 1.0.1 | 2026-12-28 | AC-3.9 also needs another row that reads "Submitted", so a table with one player is not told that everyone else has submitted |
+| 1.0.2 | 2026-12-28 | A host with nothing to order keeps the reason in the waiting block (AC-3.1), which the state table had dropped against AC-1.4 |

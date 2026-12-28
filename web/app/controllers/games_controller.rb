@@ -33,9 +33,10 @@ class GamesController < ApplicationController
     @over = @game.retired? || !@phase.open?
     unless @over
       @duties = Duties.for(@phase.position, @seat.power)
-      @units = @duties.total
       @ordered = @seat.ordered_count(@phase, among: @duties.order_provinces)
       @flag = BoardFlag.latest_for(@seat, @phase) # the seat's own flag, for the board check
+      @statuses = @phase.seat_statuses # read once: the list and the turn block are drawn from the same seven
+      @turn_block = TurnBlock.for_seat(power: @seat.power, duties: @duties, ordered: @ordered, statuses: @statuses, host: @host)
     end
     no_store # the page can carry the orders of a revealed phase; set after the access checks above
     latest = @game.history.last

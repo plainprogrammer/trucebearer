@@ -16,21 +16,16 @@
       <%= render "shared/game_over", game: @game %>
       <%= render "shared/standings", game: @game %>
     <% end %>
-    <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: @earlier, banners: false, skip: false, game_over: false if @results %>
+    <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: @earlier, banners: false, game_over: false if @results %>
   <% else %>
-    <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: @earlier, banners: false, skip: true if @results %>
-    <% unless @duties.idle? %><p><%= @ordered %> of <%= @units %> <%= @duties.order_kind == :build || @duties.order_kind == :disband ? "#{@duties.order_kind}s chosen" : "units ordered" %>.</p><% end %>
+    <%= render "shared/live_turn_block", phase: @phase, statuses: @statuses, url: game_path(@game.public_id),
+          words: seat_turn_words(@turn_block, duties: @duties, game: @game, phase: @phase, host: @host) %>
+    <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: @earlier, banners: false if @results %>
     <%= render "step_ins/notices", seat: @seat, phase: @phase %>
     <%= render "reopenings/notice", phase: @phase %>
     <%= render "positions/notice", game: @game, phase: @phase %>
     <%= render "phases/skipped_note", game: @game %>
-    <% if @duties.idle? %>
-      <% duty_reasons(@duties).each do |reason| %><p><%= reason %></p><% end %>
-    <% else %>
-      <%= link_to "Enter orders", game_seat_orders_path(@game.public_id, @phase.number), class: "button", id: "enter-orders" %>
-    <% end %>
-    <p>Keep this page. The host reveals each phase when the table is ready.</p>
-    <%= render "phases/status", game: @game, phase: @phase, level: 2 %>
+    <%= render "phases/status", game: @game, statuses: @statuses, level: 2 %>
     <%= link_to "Game history", game_history_path(@game.public_id), class: "button button--secondary" if @game.history.exists? %>
     <%= render "board_flags/check", position: @phase.position, power: @seat.power, title: @phase.title, dislodged: @duties.dislodged_units, flag: @flag, form_path: game_board_flag_path(@game.public_id, @phase.number) %>
   <% end %>

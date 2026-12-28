@@ -5,6 +5,6 @@
   <h1>Results it replaced</h1>
   <%= render "shared/retired", game: @game if @game.retired? %>
   <p data-replaced-times>These are the results revealed at <%= table_time(@record.revealed_at) %> and replaced when the host reopened the phase at <%= table_time(@record.created_at) %>.</p>
-  <%= render "results/section", results: @results, kind: @host ? :host : :seat, game: @game, earlier: [], banners: false, skip: false, game_over: false, history_link: false, notes: false %>
+  <%= render "results/section", results: @results, kind: @host ? :host : :seat, game: @game, earlier: [], banners: false, game_over: false, history_link: false, notes: false %>
   <%= link_to "Game history", game_history_path(@game.public_id), class: "button button--secondary" %>
 </div>

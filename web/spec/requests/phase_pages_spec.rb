@@ -16,7 +16,6 @@ RSpec.describe "The phase on the seat page and the host page", type: :request do
       expect(header.at_css(".phase-header__title").text).to eq("Spring 1901 · Movement")
       expect(header.at_css(".power-badge--england").text).to eq("England")
       expect(page.at_css("#seat-status [data-power='england'] .seat-status__state").text).to eq("Not submitted")
-      expect(page.text).to include("Keep this page. The host reveals each phase when the table is ready.")
       expect(page.text).not_to include("The host will start the game")
       # Another power appears only as a row of the status list: never an order, a count or a link of its own.
       expect(page.css(".power-badge--france").size).to eq(1)
@@ -29,13 +28,13 @@ RSpec.describe "The phase on the seat page and the host page", type: :request do
       created.session.get "/games/#{id}"
       page = Nokogiri::HTML5(created.session.response.body)
       expect(page.at_css("a.button[href='/games/#{id}/phases/1/orders']").text).to eq("Enter orders")
-      expect(page.text).to include("0 of 3 units ordered")
+      expect(page.at_css("#turn p").text).to eq("Order your units, then submit. 0 of 3 ordered.")
 
       england = game.seats.find_by(power: "england")
       england.save_orders!(game.current_phase, { "lon" => JSON.generate({ "format" => 1, "type" => "hold", "power" => "england", "at" => "lon" }) })
       created.session.get "/games/#{id}"
       page = Nokogiri::HTML5(created.session.response.body)
-      expect(page.text).to include("1 of 3 units ordered")
+      expect(page.at_css("#turn p").text).to eq("Order your units, then submit. 1 of 3 ordered.")
       expect(page.text).not_to include("Hold")
       expect(page.at_css("select")).to be_nil
     end

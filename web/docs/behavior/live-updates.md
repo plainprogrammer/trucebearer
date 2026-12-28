@@ -28,6 +28,10 @@ Every phone on the seat page or the host page sees who has submitted change as i
 - **A failed cable call never fails a save, and a broken render is never hidden.** The partial is rendered first, outside any rescue, so a broken template raises in every environment and a spec catches it. The call to the channel after it is rescued: it writes one warning line with the exception's class only (no payload, no message) and carries on. The next flip sends the whole snapshot, so a failure repairs itself.
 - **Back and reconnect.** The seat page, the host page, the history and both results pages send the Turbo no-cache tag, whether or not the game is over, so Turbo never restores them from its snapshot cache on a Back visit and always fetches them fresh. A host can reopen the phase that ended a game (`phase-lifecycle.md`, "Reopening a revealed phase"), and Turbo restores a snapshot without asking the server, so a kept page would go on saying the game is over. The tag does not wait for the game to end, because a host can also reopen a phase in a game that is going on, and a page kept from before would still show the results that were taken back. The home page carries the tag too, for retirement: a kept page would go on showing the card of a game retired since (`games-and-joining.md`, "The home page"). It needs none for a reopening, because its card shows the latest phase and no word of how the game ended.
 
+## The turn block
+
+The turn block of a seat page (`orders.md`, "The turn block") stands in `div#turn`, a polite live region that the page keeps while the block in it changes. It carries the number of the phase it belongs to, the page's own address, and the seven rows the block was made from as one string. That string is a second copy of what the status list on the same page shows, and nothing else.
+
 ## The host-flag stream
 
 A host page of an open game shows a board flag when a seat raises it, and drops the banner when the flag is dismissed or ended by a board edit, without a reload (`board.md`, "Board drift flags").

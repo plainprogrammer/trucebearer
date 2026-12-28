@@ -93,15 +93,15 @@ RSpec.describe "The pages of a retreat phase", type: :request do
       phone.get "/games/#{id}"
 
       expect(page.text).to include("None of your units was dislodged.")
-      expect(page.css("#enter-orders")).to be_empty
-      expect(page.text).not_to match(/units ordered/)
+      expect(page.css("a").map { |a| a["href"] }.grep(%r{/orders})).to be_empty
+      expect(page.text).not_to match(/ordered\./)
     end
 
     it "says why for a unit with nowhere to go when it is the seat's only one" do
       phase.update_columns(position: retreat_position([ [ :england, :army, :edi, :cly ] ]))
       phone.get "/games/#{id}"
       expect(page.text).to include("Your army in EDI has nowhere to retreat, so it will be disbanded.")
-      expect(page.css("#enter-orders")).to be_empty
+      expect(page.css("a").map { |a| a["href"] }.grep(%r{/orders})).to be_empty
     end
   end
 
@@ -110,8 +110,8 @@ RSpec.describe "The pages of a retreat phase", type: :request do
       england.save_orders!(phase, { "lon" => json_of(retreat_to_wal) })
       phone.get "/games/#{id}"
 
-      expect(page.text).to include("1 of 1 units ordered.")
-      expect(page.at_css("#enter-orders")["href"]).to eq(path)
+      expect(page.at_css("#turn p").text).to eq("Order your dislodged units, then submit. 1 of 1 ordered.")
+      expect(page.at_css("#turn a.button")["href"]).to eq(path)
     end
   end
 

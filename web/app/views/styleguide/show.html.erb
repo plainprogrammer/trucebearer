@@ -220,6 +220,16 @@
     <%= render "seats/callout", state: :holds_other, claim_path: "#sg-callout", account_path: "#sg-callout", email: nil, other_power: "Italy", heading_id: "sg-callout-5" %>
   </section>
 
+  <section data-component="turn-block" class="stack" aria-labelledby="sg-turn-block">
+    <h2 id="sg-turn-block">Turn block</h2>
+    <p>What is asked of the viewer now: a heading, one or two sentences and at most one button. Shown here with a primary button, a secondary one and none.</p>
+    <%= render "shared/turn_block", heading: "Your turn to order", lines: [ "Order your units, then submit. 0 of 3 ordered." ],
+          action: { label: "Enter orders", path: "#sg-turn-block", secondary: false }, heading_id: "sg-turn-block-1" %>
+    <%= render "shared/turn_block", heading: "Orders submitted", lines: [ "Waiting for the others. You can change your orders until the host reveals." ],
+          action: { label: "Change orders", path: "#sg-turn-block", secondary: true }, heading_id: "sg-turn-block-2" %>
+    <%= render "shared/turn_block", heading: "Nothing to order", lines: [ "You have no units.", "Wait for the host to reveal." ], action: nil, heading_id: "sg-turn-block-3" %>
+  </section>
+
   <section data-component="phase-header" class="stack" aria-labelledby="sg-phase-header">
     <h2 id="sg-phase-header">Phase header</h2>
     <p>Season, year and phase type in mono capitals. A player's page shows their power's badge at the end.</p>
