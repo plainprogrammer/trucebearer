@@ -39,7 +39,7 @@ RSpec.describe "Order secrecy", type: :request do
     it "would fail for a route nobody classified" do
       expect(SecrecyRoutes.classified?("GET /games/:public_id/standings")).to be(false)
       expect(SecrecyRoutes.classified?("GET /games/:public_id/phases/:number/orders")).to be(true)
-      expect(SecrecyRoutes.classified?("GET /rails/active_storage/blobs/:signed_id/*filename")).to be(true)
+      expect(SecrecyRoutes.classified?("GET /rails/mailers/*path")).to be(true)
       expect(SecrecyRoutes.classified?("MOUNT /cable")).to be(true)
     end
 
@@ -60,8 +60,15 @@ RSpec.describe "Order secrecy", type: :request do
 
     it "does not let a framework prefix swallow a game route" do
       expect(SecrecyRoutes.classified?("GET /rails/games/:public_id/results")).to be(false)
-      expect(SecrecyRoutes.classified?("GET /rails/active_storage/blobs/:signed_id/*filename")).to be(true)
       expect(SecrecyRoutes.classified?("GET /rails/mailers/*path")).to be(true)
+    end
+
+    # The app loads none of these three (config/application.rb), so a route under one of their prefixes would be new and has to be
+    # looked at like any other.
+    it "pre-classifies nothing under Active Storage, Action Mailbox or the conductor" do
+      %w[active_storage/blobs/:signed_id action_mailbox/relay/inbound_emails conductor/action_mailbox/inbound_emails].each do |path|
+        expect(SecrecyRoutes.classified?("GET /rails/#{path}")).to be(false), path
+      end
     end
 
     it "classifies the cable mount among the app's own routes, as showing no order" do
