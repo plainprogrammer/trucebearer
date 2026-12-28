@@ -164,8 +164,19 @@ RSpec.describe Phase do
       phase.reload
     end
 
-    it "does not mark a movement-phase seat idle, whatever it holds" do
+    it "marks no power idle in a movement phase where every power has a unit" do
       expect(phase.seat_statuses.map(&:idle)).to all(be(false))
+    end
+
+    it "reads Nothing to do, not Absent, for a movement power with no units, and does not wait for it" do
+      phase.update_columns(position: rules_position(units: [ [ :england, :army, :lon ] ]))
+      phase.reload
+
+      statuses = phase.seat_statuses.to_h { |status| [ status.power, status ] }
+
+      expect(statuses.fetch("france")).to have_attributes(idle: true, absent: false)
+      expect(statuses.fetch("england")).to have_attributes(idle: false)
+      expect(phase.pending.map(&:power)).to eq([ "england" ])
     end
 
     it "marks the powers with nothing to order idle in a retreat phase, and England with a retreat not" do
