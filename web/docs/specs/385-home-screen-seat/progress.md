@@ -13,3 +13,4 @@ Ruling: the signed-out claim offer keeps a comma before "then" — removing the 
 Task T3: complete — commits 7fe457e7..8d24ee20 — tests: 39 request and 4 system examples, 0 failures
 Task T4: complete — commits 8d24ee20..725bedc0 — tests: 21 request examples, 0 failures
 Task T6: complete — commits 725bedc0..b07bdf69 — tests: 1 media example, 0 failures; guide Issue 387
+Task T7: complete — commits b07bdf69..f1247972 — tests: 165 document and release-tool examples, 0 failures
