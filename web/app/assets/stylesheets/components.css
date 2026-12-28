@@ -652,6 +652,16 @@
     content: none;
   }
 
+  .board-check summary {
+    padding-block: var(--space-2);
+    min-height: var(--tap-min);
+    cursor: pointer;
+  }
+
+  .board-check h2 {
+    display: inline;
+  }
+
   /* ---- Adjust count (#46): body text ---- */
   .adjust-count {
     display: flex;
@@ -837,7 +847,8 @@
   .segmented__label,
   a.list__row,
   button.list__row,
-  a.game-card {
+  a.game-card,
+  .board-check summary {
     -webkit-user-select: none;
     user-select: none;
   }

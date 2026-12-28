@@ -11,3 +11,4 @@ Task T0: complete — commits 02e350ec..ae7ee611 — tests: 9 contract examples 
 Task T1: complete — commits ae7ee611..3dd42782 — tests: 3301 non-system examples, 0 failures
 Task T2: complete — commits 3dd42782..f8064733 — tests: turn_block and phase specs, 32 examples, 0 failures
 Ruling: Spec 1.0.2 (coordinator, answer A) — a host with nothing to order reads the reason before the waiting sentence — the table had dropped it against AC-1.4
+Task T3: complete — commits f8064733..bdb88aa9 — tests: 3334 non-system examples, 0 failures

@@ -48,6 +48,7 @@ RSpec.describe "Signing in and out without leaving the document", type: :system 
       with_viewport(360) do
         visit "/games/#{game_id}/seat-link?token=#{token}"
         visit "/games/#{game_id}"
+        unfold_board_check
         click_button "This doesn't match the table"
         expect(page).to have_css(".banner--info", text: "You told the host at")
       end

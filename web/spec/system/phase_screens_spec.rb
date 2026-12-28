@@ -42,7 +42,7 @@ RSpec.describe "Screens of the phase lifecycle", type: :system do
 
         visit "/games/#{id}"
         expect(page).to have_css(".phase-header__title", text: /spring 1901 · movement/i) # the stylesheet draws capitals
-        expect(page).to have_text("0 of 3 units ordered")
+        expect(page).to have_css("#turn p", text: "0 of 3 ordered.")
         measure_screen("the seat page", width)
 
         click_link "Enter orders"

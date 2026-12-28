@@ -27,6 +27,7 @@ RSpec.describe "Pull request media: board flags on the host page, live", type: :
         with_viewport(360, 720) do
           visit "/games/#{id}/seat-link?token=#{france.last}"
           visit "/games/#{id}"
+          unfold_board_check
           find_field("What looks wrong? (optional)").fill_in(with: "My fleet is in Gascony, not Brest")
           click_button "This doesn't match the table"
           expect(page).to have_css(".banner--info", text: "You told the host at")

@@ -27,7 +27,8 @@
     <%= render "phases/skipped_note", game: @game %>
     <%= render "phases/status", game: @game, statuses: @statuses, level: 2 %>
     <%= link_to "Game history", game_history_path(@game.public_id), class: "button button--secondary" if @game.history.exists? %>
-    <%= render "board_flags/check", position: @phase.position, power: @seat.power, title: @phase.title, dislodged: @duties.dislodged_units, flag: @flag, form_path: game_board_flag_path(@game.public_id, @phase.number) %>
+    <%= render "board_flags/check", position: @phase.position, power: @seat.power, title: @phase.title, dislodged: @duties.dislodged_units, flag: @flag, form_path: game_board_flag_path(@game.public_id, @phase.number),
+          open: @flag.present? || @game.board_cleared_at(@phase).present? %>
   <% end %>
   <%# After the board check, before the host section; never on a stepped-in page, which this view is not drawn for. %>
   <% callout = callout_state(@seat) %>

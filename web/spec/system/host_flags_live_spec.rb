@@ -23,6 +23,7 @@ RSpec.describe "Board flags on the host page, live", type: :system do
       with_viewport(360) do
         visit "/games/#{id}/seat-link?token=#{france.last}"
         visit "/games/#{id}"
+        unfold_board_check
         find_field("What looks wrong? (optional)").fill_in(with: note)
         click_button "This doesn't match the table"
         expect(page).to have_css(".banner--info", text: "You told the host at")

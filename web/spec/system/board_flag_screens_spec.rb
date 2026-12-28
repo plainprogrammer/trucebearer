@@ -20,11 +20,33 @@ RSpec.describe "The board flag screens", type: :system do
     expect(small).to be_empty, "#{label}: controls under 44 by 44: #{small.join(', ')}"
   end
 
+  [ 320, 390 ].each do |width|
+    it "folds the board check behind a summary of at least 44 pixels that unfolds it, at #{width}" do
+      with_viewport(width) do
+        visit "/games/#{id}/seat-link?token=#{france.last}"
+        visit "/games/#{id}"
+        expect(page).to have_css(".board-check summary h2", text: "Check the board")
+        expect(page).to have_no_field("What looks wrong? (optional)")
+        height = evaluate_script("document.querySelector('.board-check summary').getBoundingClientRect().height")
+        expect(height).to be >= 43.5
+        # The browser's own marker says that it folds, and the heading stays on its line.
+        expect(evaluate_script("getComputedStyle(document.querySelector('.board-check summary')).display")).to eq("list-item")
+        expect(height).to be < 66
+
+        unfold_board_check
+
+        expect(page).to have_field("What looks wrong? (optional)")
+        measure("the unfolded board check", width)
+      end
+    end
+  end
+
   it "shows France the list and the form, then each state of its flag, and the host one banner and then two" do
     with_viewport(360) do
       visit "/games/#{id}/seat-link?token=#{france.last}"
       visit "/games/#{id}"
       expect(page).to have_css("section.board-check h2", text: "Check the board")
+      unfold_board_check
       expect(page).to have_css(".board-check .unit-row--static", count: 3)
       expect(page).to have_field("What looks wrong? (optional)")
       measure("the seat page with the form")
@@ -57,6 +79,7 @@ RSpec.describe "The board flag screens", type: :system do
       with_viewport(360) do
         visit "/games/#{id}/seat-link?token=#{england.last}"
         visit "/games/#{id}"
+        unfold_board_check
         click_button "This doesn't match the table"
         expect(page).to have_css(".banner--info", text: "You told the host at")
       end
@@ -93,6 +116,7 @@ RSpec.describe "The board flag screens", type: :system do
     with_viewport(360) do
       visit "/games/#{id}/seat-link?token=#{france.last}"
       visit "/games/#{id}"
+      unfold_board_check
       click_button "This doesn't match the table"
       # The click returns before the form's response; the host's page is opened only once the flag is saved.
       expect(page).to have_css(".banner--info", text: "You told the host at")

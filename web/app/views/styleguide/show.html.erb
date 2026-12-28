@@ -370,11 +370,11 @@
 
   <section data-component="board-check" class="stack" aria-labelledby="sg-board-check">
     <h2 id="sg-board-check">Board check</h2>
-    <p>The seat page's section: where the app has the power's pieces, then the flag form, or what became of the flag. A unit row that is not a link draws no chevron. Shown with the form, an open flag, a flag the host ended by changing the board, and a dismissed one.</p>
+    <p>The seat page's section, shown unfolded: where the app has the power's pieces, then the flag form, or what became of the flag. A unit row that is not a link draws no chevron. Shown with the form, an open flag, a flag the host ended by changing the board, and a dismissed one.</p>
     <% board_samples = { "form" => nil, "open" => StyleguideHelper::SAMPLE_OPEN_FLAG, "edited" => StyleguideHelper::SAMPLE_EDITED_FLAG, "dismissed" => StyleguideHelper::SAMPLE_DISMISSED_FLAG } %>
     <% board_samples.each do |name, flag| %>
       <%= render "board_flags/check", position: sample_position, power: "france", title: "Spring 1901 · Movement", dislodged: [], flag: flag,
-                                      form_path: "#sg-board-check", id_prefix: "sg-board-check-#{name}" %>
+                                      form_path: "#sg-board-check", id_prefix: "sg-board-check-#{name}", open: true %>
     <% end %>
   </section>
 

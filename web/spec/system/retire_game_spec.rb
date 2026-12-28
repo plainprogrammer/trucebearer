@@ -64,7 +64,7 @@ RSpec.describe "Retiring a game in the browser", type: :system do
 
     phone("seat") do
       expect(page).to have_css("[data-retired]", text: line, wait: 5)
-      expect(page).not_to have_css("#enter-orders")
+      expect(page).not_to have_css("#turn")
       expect(same_document?).to be(true)
       no_sideways_scroll
     end
