@@ -28,15 +28,18 @@ class DrawsController < ApplicationController
   # A number that is not plain, or names no phase or one after the current phase, is the stranger response; every other refusal is a banner
   # on the host page (303), in the order the model checks them.
   def find_target
+    return game_over! if @game.retired? # no banner, the host page says it; before the number, which may be one a reopening removed
+
     @phase = find_phase(@game)
     return stranger!(@game) unless @phase && @phase.number <= @game.current_phase.number
-    return game_over! if @game.retired? # no banner: the host page says it
 
     reason = @game.draw_refusal(@phase.number)
     refuse(reason) if reason
   end
 
   def refuse(reason)
+    return game_over! if Game.retired_now?(@game.id) # retired while the request was being checked: no banner, as above
+
     open = @game.open_phase # nil when a reveal or a draw that ended the game landed since the check: then it is no chain, only over
     text = reason == :chain && open ? "Reveal #{open.title} again before declaring a draw." : SENTENCES.fetch(reason == :chain ? :over : reason)
     flash[:banner] = { "kind" => "info", "text" => text }

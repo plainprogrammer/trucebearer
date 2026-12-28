@@ -28,9 +28,10 @@ class ReopeningsController < ApplicationController
   # A later, unknown or malformed number is the stranger response. Every other refusal is a banner on the host page (303), checked in the order
   # the model raises them: not revealed, then the chain, then not the latest, so a request that matches the last two shows the chain.
   def find_target
+    return game_over! if @game.retired? # no banner, the host page says it; before the number, which may be one a reopening removed
+
     @phase = find_phase(@game)
     return stranger!(@game) unless @phase && @phase.number <= @game.current_phase.number
-    return game_over! if @game.retired? # no banner: the host page says it
 
     reason = if @phase.open? then :not_revealed
     elsif @game.open_phase&.reopened? then :chain

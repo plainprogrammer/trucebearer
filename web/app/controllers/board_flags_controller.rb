@@ -7,10 +7,11 @@ class BoardFlagsController < ApplicationController
   RETIRED = "This game was retired. Nothing was sent to the host.".freeze
 
   def create
+    # Before the number and the note are looked at, so a phase a reopening removed and a long note get the same answer.
+    return back("info", RETIRED) if @game.retired?
+
     phase = find_phase(@game)
     return stranger!(@game) unless phase && phase.number <= @game.current_phase.number
-
-    return back("info", RETIRED) if @game.retired? # before the note is looked at, so a long one gets the same answer
 
     note = BoardFlag.clean_note(note_param)
     return back("danger", TOO_LONG) if note && note.length > BoardFlag::NOTE_LIMIT

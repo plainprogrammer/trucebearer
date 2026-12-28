@@ -149,6 +149,63 @@ RSpec.describe "Writing to a retired game over HTTP", type: :request do
     end
   end
 
+  describe "a page left open for a phase that a reopening removed before the retirement" do
+    before do
+      france_phone
+      host
+      game.reopen_latest!(1) # phase 2 goes
+      game.retire!
+    end
+
+    it "gives a seat's save the retired 409 and its board flag the retired sentence" do
+      before = written
+
+      france_phone.put "/games/#{id}/phases/2/orders", params: { orders: { par: "" } }
+
+      expect(france_phone.response).to have_http_status(:conflict)
+      expect(banners(france_phone)).to eq([ "Error: #{retired_sentence}" ])
+
+      france_phone.post "/games/#{id}/phases/2/board-flag", params: { flag: { note: "Holland" } }
+
+      expect(france_phone.response).to have_http_status(:see_other)
+      expect(france_phone.flash[:banner]).to include("text" => "This game was retired. Nothing was sent to the host.")
+      expect(written).to eq(before)
+    end
+
+    it "sends the host to the host page, with no banner" do
+      before = written
+      position = "/games/#{id}/host/phases/2/position"
+      requests = [
+        [ :get, "/games/#{id}/host/phases/2/reveal" ], [ :post, "/games/#{id}/host/phases/2/reveal" ],
+        [ :get, "/games/#{id}/host/phases/2/reopen" ], [ :post, "/games/#{id}/host/phases/2/reopen" ],
+        [ :get, "/games/#{id}/host/phases/2/draw" ], [ :post, "/games/#{id}/host/phases/2/draw" ],
+        [ :get, "/games/#{id}/host/seats/france/phases/2/step-in" ], [ :post, "/games/#{id}/host/seats/france/phases/2/step-in" ],
+        [ :get, position ], [ :post, "#{position}/units" ], [ :put, "#{position}/owners" ], [ :put, "#{position}/date" ],
+        [ :post, "/games/#{id}/host/phases/2/board-flags/1/dismiss" ]
+      ]
+
+      requests.each do |verb, path|
+        host.public_send(verb, path)
+
+        expect(host.response).to have_http_status(:see_other), "#{verb} #{path}: #{host.response.status}"
+        expect(host.response.location).to eq(url("/games/#{id}/host")), "#{verb} #{path}"
+        expect(host.flash[:banner]).to be_nil, "#{verb} #{path}"
+      end
+      expect(written).to eq(before)
+    end
+  end
+
+  it "sends a reload of a reissue's one-time page, its code already shown, to the host page with no advice to reissue" do
+    host.post "/games/#{id}/host/seats/france/reissue"
+    host.follow_redirect!
+    game.retire!
+
+    host.get "/games/#{id}/host/seats/france/qr"
+
+    expect(host.response.location).to eq(url("/games/#{id}/host"))
+    expect(host.flash[:notice]).to be_nil
+  end
+
   it "answers its old join code as unknown on every join route, and takes no seat" do
     code = game.join_code
     game.retire!
@@ -234,8 +291,45 @@ RSpec.describe "Writing to a retired game over HTTP", type: :request do
     it "gives a join the closed-game answer and makes no seat" do
       code = game.join_code
       retire_first(Game, :take_seat!)
+      joiner = open_session
 
-      expect { open_session.post "/join/#{code}/seat", params: { power: "italy" } }.not_to change(Seat, :count)
+      expect { joiner.post "/join/#{code}/seat", params: { power: "italy" } }.not_to change(Seat, :count)
+
+      expect(joiner.response).to have_http_status(:unprocessable_content)
+      expect(joiner.response.body).to include("open for joining")
+    end
+
+    it "gives a stepped-in save the retired 409 and stores nothing" do
+      host.post "/games/#{id}/host/seats/france/phases/2/step-in"
+      before = written
+      retire_first(Seat, :save_orders!)
+
+      host.put "/games/#{id}/host/seats/france/phases/2/orders", params: { orders: { par: "" } }
+
+      expect(host.response).to have_http_status(:conflict)
+      expect(banners).to eq([ "Error: #{retired_sentence}" ])
+      expect(written).to eq(before)
+    end
+
+    it "says only that the phase was revealed when the retirement lands before the banner" do
+      host
+      allow_any_instance_of(Phase).to receive(:reveal!).and_wrap_original do |original|
+        original.call.tap { Game.find(game.id).retire! }
+      end
+
+      host.post "/games/#{id}/host/phases/2/reveal"
+
+      expect(host.flash[:banner]).to include("text" => "#{game.phases.find_by!(number: 2).title} was revealed.")
+    end
+
+    it "gives a draw no banner when the retirement lands as the draw is checked" do
+      host
+      retire_first(Game, :draw_refusal)
+
+      host.post "/games/#{id}/host/phases/1/draw"
+
+      expect(host.response.location).to eq(url("/games/#{id}/host"))
+      expect(host.flash[:banner]).to be_nil
     end
   end
 end

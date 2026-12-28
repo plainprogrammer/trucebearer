@@ -37,6 +37,7 @@ class RevealsController < ApplicationController
   def revealed_text
     open = @game.open_phase
     return "#{@phase.title} was revealed. It is now #{open.title}." if open
+    return "#{@phase.title} was revealed." if Game.retired_now?(@game.id) # retired since the reveal: the host page says the rest
 
     victory = @game.victory
     "#{@phase.title} was revealed. The game is over#{victory ? ": #{helpers.power_name(victory.power)} won" : ""}."
@@ -44,6 +45,8 @@ class RevealsController < ApplicationController
 
   # A later or unknown number is the stranger response. A revealed phase is not an error for the host.
   def find_open_or_redirect
+    return game_over! if @game.retired? # before the number, which may be one a reopening removed
+
     @phase = find_phase(@game)
     return stranger!(@game) unless @phase && @phase.number <= @game.current_phase.number
     return game_over! if @game.over?

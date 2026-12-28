@@ -51,6 +51,11 @@ RSpec.describe "Forgery protection", type: :request do
     expect(game.reload.joining_closed_at).to be_nil
   end
 
+  it "refuses retiring a game without a token" do
+    post_without_token "/games/#{id}/host/retire"
+    expect(game.reload).not_to be_retired
+  end
+
   it "refuses reissuing a seat without a token" do
     post_without_token "/games/#{id}/host/seats/england/reissue"
   end
