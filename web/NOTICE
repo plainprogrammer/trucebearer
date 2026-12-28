@@ -54,6 +54,14 @@ are CC BY-SA 4.0 (see assets/LICENSE). The wordmark is set in Fraunces, an
 SIL Open Font License 1.1 typeface by The Fraunces Project Authors,
 outlined to vector shapes.
 
+Map
+---
+The board map is drawn over copies of the master map in the repository
+root's assets/map/ folder, kept byte for byte in app/assets/images/map/ as
+classic-realistic.svg and classic-realistic.anchors.json. They are licensed
+CC BY-SA 4.0 (see assets/LICENSE). Their coastlines are made with Natural
+Earth, which is in the public domain and credited as a courtesy.
+
 Fonts
 -----
 The app serves one font, IBM Plex Mono Medium (Latin subset), (C) 2017 IBM

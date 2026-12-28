@@ -9,6 +9,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Added
 
+- A map of the board. "See the board map" on the order screen opens a picture of where every unit and supply center stands, with the same board in words under it, and takes you back with your orders as you left them (#381).
+
 ### Changed
 
 ### Fixed

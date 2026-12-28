@@ -1,5 +1,5 @@
 # The board map's drawing: an SVG made from one position, the copied base map, its anchors, the unit and supply-center icons
-# and the color tokens (docs/architecture.md, "Reference map"). It holds nothing of any game, seat or order, so one drawing
+# and the color tokens (docs/architecture.md, "Reference map"; the look is in docs/design-system.md, "The board map"). It holds nothing of any game, seat or order, so one drawing
 # serves every seat and every game with the same board. The image is shown on its own, so it gets no page stylesheet: every
 # color is written into it.
 class BoardMap

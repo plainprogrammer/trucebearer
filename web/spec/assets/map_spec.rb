@@ -17,6 +17,15 @@ RSpec.describe "The copied map" do
     expect(Dir.children(copies).sort).to eq(files)
   end
 
+  it "credits the map copies in web/NOTICE, before the paragraph the app shows as its disclaimer" do
+    paragraphs = File.read(File.join(web, "NOTICE")).split(/\n{2,}/)
+    credit = paragraphs.index { |paragraph| paragraph.include?("app/assets/images/map/") }
+
+    expect(credit).not_to be_nil
+    expect(paragraphs[credit]).to include("CC BY-SA 4.0")
+    expect(credit).to be < paragraphs.size - 1
+  end
+
   it "never reads the root map folder at run time" do
     sources = Dir.glob(File.join(web, "{app,lib,config}/**/*")).select { |f| File.file?(f) && File.extname(f) != ".woff2" }
     hits = sources.select { |f| File.binread(f).force_encoding("UTF-8").scrub.include?("assets/map") }

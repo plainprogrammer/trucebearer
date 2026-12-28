@@ -10,3 +10,4 @@ Ruling: the dislodged offset is 12 left and 7 down, not 11 right and 7 down (spe
 Task T1: complete — commits d63949ce..e487dc3e — tests: drawing, style, asset and docs specs 235 examples, 0 failures
 Task T2: complete — commits e487dc3e..aca01881 — tests: board reader and standings specs 182 examples, 0 failures
 Task T3: complete — commits aca01881..43ea0d15 — tests: suite without spec/system 3368 examples, 0 failures, 1 pending; rubocop clean
+Task T4: complete — commits 43ea0d15..cc1175e4 — tests: board map system spec 4/4 and media spec 2/2; 98 examples across system, request and style specs, 0 failures

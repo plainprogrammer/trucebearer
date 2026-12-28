@@ -59,9 +59,9 @@ Native apps come later through Hotwire Native, so build for it from the start:
 
 ## Scope for phase one
 
-In scope: secret order entry on phones, adjudication through the gem, text-only results, host controls, an optional shared display, an optional phase clock, saved games that resume across sessions, and guest seats joined by QR code that can be claimed with an account.
+In scope: secret order entry on phones, adjudication through the gem, text-only results, a reference map of the board that is only looked at (`docs/behavior/board.md`, "The board map"), host controls, an optional shared display, an optional phase clock, saved games that resume across sessions, and guest seats joined by QR code that can be claimed with an account.
 
-Not yet, and don't build towards these: virtual or mixed-mode play, any rendered map, in-app chat, matchmaking or ratings, tournament tools, computer players.
+Not yet, and don't build towards these: virtual or mixed-mode play, a map that is played on (orders drawn on it or given by tapping it), in-app chat, matchmaking or ratings, tournament tools, computer players.
 
 ## Words on screen
 
