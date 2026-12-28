@@ -504,6 +504,8 @@ RSpec.describe "Order secrecy", type: :request do
       headings = ->(viewer) { [ unsubmitted, submitted ].map { |shot| Nokogiri::HTML5(shot.fetch(viewer).fetch(seat_page)[1]).at_css("#turn h2").text } }
       expect(headings.call("another seat")).to eq([ "Orders submitted", "Everyone has submitted" ])
       expect(headings.call(seated_host)).to eq([ "Orders submitted", "The table is waiting for you" ])
+      host_block = [ unsubmitted, submitted ].map { |shot| Nokogiri::HTML5(shot.fetch(seated_host).fetch("#{seat_page}/host")[1]).at_css("#turn h2")&.text }
+      expect(host_block).to eq([ nil, "The table is waiting for you" ])
     end
 
     it "puts a signed stream name only on the pages of the viewers who may see it, each name verified" do

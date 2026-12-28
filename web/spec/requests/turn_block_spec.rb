@@ -208,6 +208,46 @@ RSpec.describe "The turn block", type: :request do
     expect(block["aria-live"]).to eq("polite")
   end
 
+  describe "on the host page" do
+    let(:host_path) { "/games/#{id}/host" }
+
+    it "tells the host the table is waiting, above the results, with Review and reveal" do
+      reveal_position!(game, units: [ %i[england army lon], %i[france army par], %i[germany army ber] ], orders: [])
+      submit(england, france, germany)
+      page = page_of(host, host_path)
+      block = page.at_css("#turn")
+
+      expect(heading(block)).to eq("The table is waiting for you")
+      expect(lines(block)).to eq([ "No one is left to submit." ])
+      expect(buttons(block)).to eq([ [ "Review and reveal", "/games/#{id}/host/phases/2/reveal", "button" ] ])
+      expect(page.css("#turn, section[data-results]").map { |node| node["id"] || "results" }).to eq(%w[turn results])
+      expect(block["data-turn-block-url-value"]).to eq(host_path)
+    end
+
+    it "keeps the block's place, empty, while a row reads Not submitted" do
+      submit(england, france)
+      block = turn(host, host_path)
+
+      expect(block.element_children).to be_empty
+      expect(block["data-turn-block-rows-value"]).to include("germany:Not submitted")
+    end
+
+    it "draws no block for an over game" do
+      host.post "/games/#{id}/host/retire"
+
+      expect(turn(host, host_path)).to be_nil
+    end
+
+    it "reads the submissions once for the list and the block" do
+      reads = []
+      counter = ->(*, payload) { reads << payload[:sql] if payload[:sql].include?(%(FROM "submissions")) && !payload[:cached] }
+
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { host.get host_path }
+
+      expect(reads.size).to eq(1)
+    end
+  end
+
   it "reads the submissions once for the list and the block" do
     reads = []
     counter = ->(*, payload) { reads << payload[:sql] if payload[:sql].include?(%(FROM "submissions")) && !payload[:cached] }

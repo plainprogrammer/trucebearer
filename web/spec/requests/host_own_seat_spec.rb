@@ -46,6 +46,13 @@ RSpec.describe "The host page's way to the host's own seat", type: :request do
     expect(session.response).to have_http_status(:ok)
   end
 
+  it "puts the link above the results, where the host finds it without scrolling past a turn" do
+    game.open_phase.reveal!
+    page = host_page(phone([ "host" ], [ "seat", started.seat_token ]))
+
+    expect(page.css("main a[href='/games/#{id}'], section[data-results]").map(&:name)).to eq(%w[a section])
+  end
+
   it "gives a browser signed in as the host but with no seat no link, and the sentence once" do
     page = host_page(phone([ "host" ]))
 

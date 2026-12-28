@@ -43,6 +43,8 @@ A seat page in an open game says what is asked of the seat now, in one block dir
 | Submitted, and no one is left | Everyone has submitted | "Waiting for the host to reveal." | Change orders |
 | Submitted | Orders submitted | "Waiting for the others. You can change your orders until the host reveals. See who has submitted.", the last sentence a link down to the status list | Change orders |
 
+The host page of an open game has the same block under its phase header, only while no one is left to submit: "The table is waiting for you", "No one is left to submit." and the button "Review and reveal", which opens the reveal confirmation. A browser that holds the host's own seat also has "Your own seat" above the results, so a host who plays reaches their orders without passing the turn's results.
+
 What to do is "Order your units, then submit. 0 of 3 ordered.", with "Order your dislodged units" in a retreat phase and "Choose your builds" or "Choose your disbands", counted as "chosen", in an adjustment phase. "Another reads Submitted" keeps a table with one player from being told that everyone else has submitted.
 
 ## Stepping into a power nobody holds

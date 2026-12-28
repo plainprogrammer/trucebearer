@@ -22,6 +22,12 @@ module TurnBlockHelper
     end
   end
 
+  # The host page's signal, for when no one is left to submit. phase: the open phase, whose reveal the button opens.
+  def host_turn_words(game:, phase:)
+    turn_words("The table is waiting for you", [ "No one is left to submit." ],
+               { label: "Review and reveal", path: game_reveal_path(game.public_id, phase.number), secondary: false })
+  end
+
   private
 
   def turn_words(heading, lines, action = nil) = { heading: heading, lines: lines, action: action }
