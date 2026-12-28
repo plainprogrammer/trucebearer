@@ -22,6 +22,9 @@ class Phase < ApplicationRecord
   # nobody holds the power and it has not submitted; it is false whenever the power is idle or has submitted.
   Status = Data.define(:power, :submitted, :idle, :absent) do
     def initialize(power:, submitted:, idle: false, absent: false) = super
+
+    # The row reads "Not submitted": the one kind of row the table is waiting for.
+    def waited? = !(idle || submitted || absent)
   end
 
   class Revealed < StandardError; end # the phase is no longer open

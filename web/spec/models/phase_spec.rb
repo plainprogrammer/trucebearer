@@ -197,6 +197,13 @@ RSpec.describe Phase do
       expect(statuses.except("england").values.map(&:idle)).to all(be(true))
     end
 
+    it "is waited for exactly when its row reads Not submitted" do
+      rows = [ Phase::Status.new(power: "a", submitted: false), Phase::Status.new(power: "b", submitted: true),
+               Phase::Status.new(power: "c", submitted: false, idle: true), Phase::Status.new(power: "d", submitted: false, absent: true) ]
+
+      expect(rows.map(&:waited?)).to eq([ true, false, false, false ])
+    end
+
     it "builds a status without an idle flag as not idle" do
       expect(Phase::Status.new(power: "england", submitted: true).idle).to be(false)
     end
