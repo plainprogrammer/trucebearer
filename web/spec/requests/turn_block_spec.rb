@@ -185,12 +185,19 @@ RSpec.describe "The turn block", type: :request do
   end
 
   it "gives a seat that is not the host no host words and no link to the host page, in any state" do
-    states = [ -> { }, -> { submit(france, germany) }, -> { submit(england) } ]
+    states = {
+      "Your turn to order" => -> { },
+      "Orders submitted" => -> { submit(england) },
+      "Everyone has submitted" => -> { submit(france, germany) },
+      "Everyone else has submitted" => -> { england.save_orders!(phase, { "lon" => json_of(move(:england, :lon, :nth)) }) },
+      "Nothing to order" => -> { set_position(units: [ [ :france, :army, :par ], [ :germany, :army, :mun ] ]) }
+    }
 
-    states.each do |reach|
+    states.each do |expected, reach|
       reach.call
       page = page_of(phone)
 
+      expect(heading(page.at_css("#turn"))).to eq(expected)
       expect(page.text).not_to include("The table is waiting")
       expect(page.css("a[href='/games/#{id}/host']")).to be_empty
     end

@@ -262,6 +262,11 @@ RSpec.describe "Order secrecy", type: :request do
     end
 
     # England's orders become exactly these (every other unit's order is cleared). Not submitted unless asked.
+    SEAT_PAGE = "GET /games/:public_id"
+    HOST_PAGE = "GET /games/:public_id/host"
+    REVEAL_CONFIRMATION = "GET /games/:public_id/host/phases/:number/reveal"
+    HOSTS = [ "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ].freeze
+
     def set_orders(name, submit: false)
       entries = %w[lon edi lvp].to_h { |province| [ province, ENTRIES[name][province] ? json_of(order_for(ENTRIES[name][province])) : "" ] }
       england_seat.save_orders!(phase, entries)
@@ -349,9 +354,6 @@ RSpec.describe "Order secrecy", type: :request do
     # the same to every other viewer. Status, headers and cookies are compared exactly as for every other page. Both worlds of
     # the sweep use it.
     def only_status_row_differs(listed, unsubmitted, submitted)
-      rows = lambda do |body|
-        Nokogiri::HTML5(body).css("#seat-status li").to_h { |row| [ row["data-power"], row.text.squish ] }
-      end
       listed.each do |viewer, key|
         before = unsubmitted[viewer][key]
         after = submitted[viewer][key]
@@ -359,9 +361,24 @@ RSpec.describe "Order secrecy", type: :request do
         expect(after.values_at(0, 2, 3)).to eq(before.values_at(0, 2, 3)), "#{viewer} on #{key}"
         expect(outside_the_list(after[1])).to eq(outside_the_list(before[1])), "#{viewer} on #{key}"
         expect(turn_block_of(after[1])).to eq(turn_block_of(before[1])), "#{viewer} on #{key}"
-        changed = rows.call(after[1]).reject { |power, text| rows.call(before[1])[power] == text }.keys
-        expect(changed).to eq([ "england" ]), "#{viewer} on #{key}"
-        expect(rows.call(after[1])["england"]).to eq("England Submitted")
+        only_englands_row_changes(viewer, key, before, after)
+      end
+    end
+
+    def only_englands_row_changes(viewer, key, before, after)
+      rows = ->(response) { Nokogiri::HTML5(response[1]).css("#seat-status li").to_h { |row| [ row["data-power"], row.text.squish ] } }
+      changed = rows.call(after).reject { |power, text| rows.call(before)[power] == text }.keys
+
+      expect(changed).to eq([ "england" ]), "#{viewer} on #{key}"
+      expect(rows.call(after)["england"]).to eq("England Submitted")
+    end
+
+    # The viewer and page pairs that get a status list, read from the pages themselves; the others get the stranger page, a
+    # redirect or a step-in page and stay in the strict comparison. Each example names pairs that must be among them, so a list
+    # that stopped showing cannot shrink the set unnoticed.
+    def listed_pages(shot)
+      shot.flat_map do |viewer, routes|
+        routes.select { |key, response| [ SEAT_PAGE, HOST_PAGE ].include?(key) && response[1].include?('id="seat-status"') }.keys.map { |key| [ viewer, key ] }
       end
     end
 
@@ -460,24 +477,15 @@ RSpec.describe "Order secrecy", type: :request do
       set_orders(:all, submit: true)
       submitted = snapshot
 
-      confirm = "GET /games/:public_id/host/phases/:number/reveal"
-      seat_page = "GET /games/:public_id"
-      host_page = "GET /games/:public_id/host"
-      hosts = [ "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ]
-      # The viewer and page pairs that get a status list, read from the pages themselves; the others get the stranger page, a
-      # redirect or a step-in page and stay in the strict comparison. The pairs known to get one must be among them, so a list
-      # that stopped showing cannot shrink the set unnoticed.
-      listed = unsubmitted.flat_map do |viewer, routes|
-        routes.select { |key, response| [ seat_page, host_page ].include?(key) && response[1].include?('id="seat-status"') }.keys.map { |key| [ viewer, key ] }
-      end
-      expect(listed).to include([ "another seat", seat_page ], [ hosts[0], seat_page ], [ hosts[0], host_page ], [ hosts[1], host_page ])
-      expect(listed).not_to include([ "a stranger", seat_page ], [ "a stranger", host_page ], [ "another seat", host_page ], [ hosts[1], seat_page ])
-      expect(differences(unsubmitted, submitted, except: hosts.map { |host| [ host, confirm ] } + listed)).to be_empty
+      listed = listed_pages(unsubmitted)
+      expect(listed).to include([ "another seat", SEAT_PAGE ], [ HOSTS[0], SEAT_PAGE ], [ HOSTS[0], HOST_PAGE ], [ HOSTS[1], HOST_PAGE ])
+      expect(listed).not_to include([ "a stranger", SEAT_PAGE ], [ "a stranger", HOST_PAGE ], [ "another seat", HOST_PAGE ], [ HOSTS[1], SEAT_PAGE ])
+      expect(differences(unsubmitted, submitted, except: HOSTS.map { |host| [ host, REVEAL_CONFIRMATION ] } + listed)).to be_empty
 
       only_status_row_differs(listed, unsubmitted, submitted)
-      hosts.each do |host|
-        expect(unsubmitted[host][confirm][1]).to include("England")
-        expect(submitted[host][confirm][1]).not_to include("England")
+      HOSTS.each do |host|
+        expect(unsubmitted[host][REVEAL_CONFIRMATION][1]).to include("England")
+        expect(submitted[host][REVEAL_CONFIRMATION][1]).not_to include("England")
       end
     end
 
@@ -490,22 +498,30 @@ RSpec.describe "Order secrecy", type: :request do
       set_orders(:all, submit: true)
       submitted = snapshot
 
-      seat_page = "GET /games/:public_id"
-      seated_host = "the host, with a seat of its own"
-      listed = [ [ "another seat", seat_page ], [ seated_host, seat_page ], [ seated_host, "#{seat_page}/host" ] ]
+      listed = listed_pages(unsubmitted)
+      expect(listed).to include([ "another seat", SEAT_PAGE ], [ HOSTS[0], SEAT_PAGE ], [ HOSTS[0], HOST_PAGE ], [ HOSTS[1], HOST_PAGE ])
+      expect(differences(unsubmitted, submitted, except: HOSTS.map { |host| [ host, REVEAL_CONFIRMATION ] } + listed)).to be_empty
+
+      waiting = "Orders submitted Waiting for the others. You can change your orders until the host reveals. See who has submitted. Change orders"
       listed.each do |viewer, key|
         before = unsubmitted.fetch(viewer).fetch(key)
         after = submitted.fetch(viewer).fetch(key)
 
         expect(after.values_at(0, 2, 3)).to eq(before.values_at(0, 2, 3)), "#{viewer} on #{key}"
         expect(outside_the_list(after[1])).to eq(outside_the_list(before[1])), "#{viewer} on #{key}"
+        only_englands_row_changes(viewer, key, before, after)
         [ before, after ].each { |response| turn_block_of(response[1]) } # each block's rows are its own page's list
+
+        expected = if key == HOST_PAGE
+          [ "", "The table is waiting for you No one is left to submit. Review and reveal" ]
+        elsif HOSTS.include?(viewer)
+          [ waiting, "The table is waiting for you No one is left to submit. Reveal when you're ready. Change your own orders Go to host controls" ]
+        else
+          [ waiting, "Everyone has submitted Waiting for the host to reveal. Change orders" ]
+        end
+        words = [ before, after ].map { |response| Nokogiri::HTML5(response[1]).at_css("#turn").text.squish }
+        expect(words).to eq(expected), "#{viewer} on #{key}"
       end
-      headings = ->(viewer) { [ unsubmitted, submitted ].map { |shot| Nokogiri::HTML5(shot.fetch(viewer).fetch(seat_page)[1]).at_css("#turn h2").text } }
-      expect(headings.call("another seat")).to eq([ "Orders submitted", "Everyone has submitted" ])
-      expect(headings.call(seated_host)).to eq([ "Orders submitted", "The table is waiting for you" ])
-      host_block = [ unsubmitted, submitted ].map { |shot| Nokogiri::HTML5(shot.fetch(seated_host).fetch("#{seat_page}/host")[1]).at_css("#turn h2")&.text }
-      expect(host_block).to eq([ nil, "The table is waiting for you" ])
     end
 
     it "puts a signed stream name only on the pages of the viewers who may see it, each name verified" do
