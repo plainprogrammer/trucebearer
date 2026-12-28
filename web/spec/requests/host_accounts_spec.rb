@@ -23,12 +23,9 @@ RSpec.describe "Hosting is the account", type: :request do
   ].freeze
 
   around do |example|
-    original = ENV["TRUCEBEARER_PASSPHRASE"]
     original_forgery = ActionController::Base.allow_forgery_protection
-    ENV.delete("TRUCEBEARER_PASSPHRASE")
     example.run
   ensure
-    ENV["TRUCEBEARER_PASSPHRASE"] = original
     ActionController::Base.allow_forgery_protection = original_forgery
   end
 

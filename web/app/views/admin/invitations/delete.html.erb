@@ -1,0 +1,8 @@
+<% content_for :title, "Delete this record?" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<%= render layout: "shared/confirm", locals: { title: "Delete this record?", confirm_label: "Delete", danger: true, confirm_method: :delete,
+      confirm_path: admin_invitation_path(@invitation), cancel_path: admin_invitations_path } do %>
+  <p><%= @invitation.email || "Link" %></p>
+  <p>The address and the dates are removed. Nobody loses a right they already have.</p>
+<% end %>

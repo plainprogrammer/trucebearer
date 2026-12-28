@@ -30,6 +30,60 @@ class Account < ApplicationRecord
 
   def can_add_passkey? = passkeys.count < PASSKEY_LIMIT
 
+  # Host right: the account is an admin, accepted an invitation, or has hosted a game. It does not depend on the instance's setting.
+  #
+  # @return [Boolean]
+  def host_right? = admin? || host_invited_at.present? || has_hosted?
+
+  # Whether this account may create a game on this instance: anyone may unless the instance is invite-only (InviteOnly).
+  #
+  # @return [Boolean]
+  def may_create_games? = !InviteOnly.on? || host_right?
+
+  # Whether taking the invited mark away would take host right away: an invited account that is no admin and has never hosted.
+  #
+  # @return [Boolean]
+  def removable_host_right? = host_invited_at.present? && !admin? && !has_hosted?
+
+  # Every account for which host_right? is true.
+  #
+  # @return [ActiveRecord::Relation<Account>]
+  def self.with_host_right
+    where(admin: true).or(where.not(host_invited_at: nil)).or(where(hosted_a_game: true)).or(where(id: Account.joins(:hosted_games).select(:id)))
+  end
+
+  # Clears the invited mark in one conditional write, so a game made at the same moment keeps the account's right.
+  #
+  # @param id [Integer, String] the account
+  # @return [Boolean] false when nothing was changed
+  def self.remove_host_right(id)
+    hosting = Game.where("games.host_account_id = accounts.id").arel.exists
+    where(id: id, admin: false, hosted_a_game: false).where.not(host_invited_at: nil).where.not(hosting)
+      .update_all(host_invited_at: nil, updated_at: Time.current) == 1
+  end
+
+  # Marks the account as an admin. Only the admins:add rake task calls this: no page grants it.
+  #
+  # @return [Boolean] false when it already was one
+  def make_admin!
+    return false if admin?
+
+    update!(admin: true)
+  end
+
+  # Takes the admin mark away and withdraws the invitations this admin sent that nobody has used, so none of them can
+  # still let a person in. Only the admins:remove rake task calls this.
+  #
+  # @return [Integer, nil] how many invitations were withdrawn, or nil when the account is no admin
+  def remove_admin!
+    return unless admin?
+
+    transaction do
+      update!(admin: false)
+      Invitation.pending.where(sent_by_id: id).update_all(revoked_at: Time.current)
+    end
+  end
+
   # Only spaces are trimmed, so a newline stays in and email_shaped? refuses it. Not a String is no address.
   def self.normalize_email(value) = value.is_a?(String) ? value.gsub(/\A +| +\z/, "").downcase : nil
 
@@ -37,4 +91,8 @@ class Account < ApplicationRecord
     email = normalize_email(value)
     email.present? && email.length <= EMAIL_LIMIT && email.match?(EMAIL_SHAPE)
   end
+
+  private
+
+  def has_hosted? = hosted_a_game? || hosted_games.any?
 end

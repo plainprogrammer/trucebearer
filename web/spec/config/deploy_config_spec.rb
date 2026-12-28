@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/deploy_config"
 
 # Issue #30: Kamal deploys to a home-lab VM behind a Cloudflare tunnel. The tunnel ends TLS and sends plain http to port 80,
-# so kamal-proxy must not do SSL itself. The host name, the live-update origins and the passphrase come from the
+# so kamal-proxy must not do SSL itself. The host name and the live-update origins come from the
 # environment of the machine that runs bin/kamal, and the SQLite files live on a volume that outlives the container.
 RSpec.describe "The Kamal deploy configuration" do
   let(:host) { "play.example.org" }
@@ -64,15 +64,19 @@ RSpec.describe "The Kamal deploy configuration" do
       expect(deploy.dig("env", "clear")).to include("TRUCEBEARER_TIME_ZONE", "SOLID_QUEUE_IN_PUMA" => true)
     end
 
-    it "keeps the passphrase, the master key and the mail password secret, with no value in the file" do
-      expect(deploy.dig("env", "secret")).to contain_exactly("RAILS_MASTER_KEY", "TRUCEBEARER_PASSPHRASE", "TRUCEBEARER_SMTP_PASSWORD")
-      expect(deploy.dig("env", "clear")).not_to include("TRUCEBEARER_PASSPHRASE", "RAILS_MASTER_KEY", "TRUCEBEARER_SMTP_PASSWORD")
+    it "keeps the master key and the mail password secret, with no value in the file" do
+      expect(deploy.dig("env", "secret")).to contain_exactly("RAILS_MASTER_KEY", "TRUCEBEARER_SMTP_PASSWORD")
+      expect(deploy.dig("env", "clear")).not_to include("RAILS_MASTER_KEY", "TRUCEBEARER_SMTP_PASSWORD")
+    end
+
+    it "passes the invite-only setting in the clear, as the deploy machine has it" do
+      expect(deploy.dig("env", "clear", "TRUCEBEARER_INVITE_ONLY")).to eq("")
+      expect(DeployConfig.load(deploy_env.merge("TRUCEBEARER_INVITE_ONLY" => "true")).dig("env", "clear", "TRUCEBEARER_INVITE_ONLY")).to eq("true")
     end
 
     it "takes the secrets from the deploy machine, never from a literal in .kamal/secrets" do
       lines = File.readlines(Rails.root.join(".kamal/secrets")).reject { |line| line.strip.start_with?("#") }.join
 
-      expect(lines).to match(/^TRUCEBEARER_PASSPHRASE=\$TRUCEBEARER_PASSPHRASE$/)
       expect(lines).to match(/^TRUCEBEARER_SMTP_PASSWORD=\$TRUCEBEARER_SMTP_PASSWORD$/) # Kamal stops on a secret .kamal/secrets does not name
       expect(lines).to match(/^RAILS_MASTER_KEY=\$\(cat config\/master\.key\)$/)
     end

@@ -6,8 +6,6 @@ require_relative "../support/results_fixtures"
 RSpec.describe "Pull request media: order and result notes", type: :system, media: true do
   include ResultsFixtures
 
-  around { |example| with_passphrase { example.run } }
-
   let(:started) { Game.start!(host: host_account, power: "germany") }
   let(:game) { started.game }
   let(:id) { game.public_id }

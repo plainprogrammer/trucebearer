@@ -10,8 +10,6 @@ RSpec.describe "The host page's History moved to the history page", type: :reque
   include ResultsFixtures
   include ActiveSupport::Testing::TimeHelpers
 
-  around { |example| with_passphrase { example.run } }
-
   let(:created) { create_game(power: "england") }
   let(:game) { created.game }
   let(:id) { game.public_id }

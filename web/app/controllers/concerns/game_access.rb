@@ -76,7 +76,7 @@ module GameAccess
   # verifies only while it is still a claim proof.
   def stranger!(game = nil)
     @step_in = @stepped_in_page = nil # a stranger page is one answer for everyone: no bar
-    public_id = params[:public_id].to_s
+    public_id = request.path_parameters[:public_id].to_s # the path's id only: a query could name any game on a page that has none
     KINDS.each do |kind|
       # A path id that is not a public id never names a cookie of ours, and Rack refuses odd cookie names.
       next unless public_id.match?(PUBLIC_ID_SHAPE)

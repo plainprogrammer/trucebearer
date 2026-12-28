@@ -4,8 +4,6 @@ require_relative "../support/secrecy_routes"
 # The flag routes are classified, a flag sends nothing over the cable, and the note reaches only the two pages it
 # may. The seat page's section is the same whatever a seat has ordered (in board_check_spec.rb).
 RSpec.describe "Board flags and secrecy", type: :request do
-  around { |example| with_passphrase { example.run } }
-
   let(:created) { create_game(power: "germany") }
   let(:game) { created.game }
   let(:id) { game.public_id }

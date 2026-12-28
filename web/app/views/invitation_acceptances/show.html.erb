@@ -1,0 +1,8 @@
+<% content_for :title, "You are invited to host" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<div class="stack">
+  <h1>You are invited to host</h1>
+  <p>Accept to create games on this server with your account, <%= Current.account.email %>.</p>
+  <%= button_to "Accept invitation", invitation_path, params: { token: @token }, class: "button" %>
+</div>

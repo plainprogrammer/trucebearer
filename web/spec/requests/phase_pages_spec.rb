@@ -2,8 +2,6 @@ require "rails_helper"
 
 # The seat page and the host page say which phase the game is in.
 RSpec.describe "The phase on the seat page and the host page", type: :request do
-  around { |example| with_passphrase { example.run } }
-
   let(:created) { create_game(power: "england") }
   let(:game) { created.game }
   let(:id) { game.public_id }

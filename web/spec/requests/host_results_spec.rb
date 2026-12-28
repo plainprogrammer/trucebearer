@@ -5,8 +5,6 @@ require_relative "../support/results_fixtures"
 RSpec.describe "The host's reading view", type: :request do
   include ResultsFixtures
 
-  around { |example| with_passphrase { example.run } }
-
   let!(:created) { create_game(power: "england") }
   let(:game) { created.game }
   let(:id) { game.public_id }

@@ -33,9 +33,9 @@ Write the result on Issue #83: pass, or what failed and on which iPhone and iOS 
 
 ## Hosting a game
 
-A game's host is an account. Sign in (the "Sign in to host a game" button on the home page goes to Create a game, which sends a signed-out phone to `/sign-in` and brings it back to Create a game once it has signed in; "Signing in" below has the details), then "Create a game" makes a game that the account hosts. The host controls work on any phone the account signs in on, not only the one that made the game, and they stop on a phone when that phone's session signs out. Signing out ends only that phone's session: the account's other phones stay hosts until they sign out too, or until "Sign out of other devices" ends them. Nothing else grants them: a seat cookie, a step-in cookie, a copied link and the old `host_` cookie are all strangers on the host page. Joining and playing in a game that already exists needs no account and no passphrase.
+A game's host is an account. Sign in (the "Sign in to host a game" button on the home page goes to Create a game, which sends a signed-out phone to `/sign-in` and brings it back to Create a game once it has signed in; "Signing in" below has the details), then "Create a game" makes a game that the account hosts. The host controls work on any phone the account signs in on, not only the one that made the game, and they stop on a phone when that phone's session signs out. Signing out ends only that phone's session: the account's other phones stay hosts until they sign out too, or until "Sign out of other devices" ends them. Nothing else grants them: a seat cookie, a step-in cookie, a copied link and the old `host_` cookie are all strangers on the host page. Joining and playing in a game that already exists needs no account.
 
-**The passphrase is optional.** `TRUCEBEARER_PASSPHRASE` is an extra gate on creating a game, on top of signing in. When it is set and not blank, the new-game form asks for it and a wrong one is refused. When it is unset, blank or only spaces, the form has no passphrase field, a signed-in account can create a game, and the app logs no warning. For Kamal deploys it is listed under `env.secret` in `config/deploy.yml` and read from the deploy machine's environment through `.kamal/secrets`; leave it out of the environment to run without it.
+**Who may create a game.** Any signed-in account may, unless the instance is invite-only. With `TRUCEBEARER_INVITE_ONLY` set to `true` (or `1`, `yes`, `on`), only an admin, an invited account and an account that has already hosted a game may; anyone else is told that creating games is by invitation. Unset, blank or `false` (or `0`, `no`, `off`), the instance is open, and any other value stops the app at start so that a typo never leaves it open. Joining, playing, claiming and hosting a game that already exists are the same either way. For Kamal deploys it is read from the deploy machine's environment into `env.clear` in `config/deploy.yml`. "Admins and invitations" below says how to let people in.
 
 **Claiming a playtest game.** A game made before accounts has no host account, and its host link (`/games/<id>/host-link?token=...`) is the only proof that someone hosted it. The host link no longer grants host rights. Opened by a signed-in account, it shows a page that names the account's email address and has one button, "Claim this game". Pressing it makes that account the host, once: the link is erased in the same step, so after a claim it works for nobody else, and the claimer's old `host_` cookie for the game is removed. Opened signed out, the page says to sign in first and brings the person back to the claim page afterwards (for up to 30 minutes, on that browser). A browser that still holds the host's `host_` cookie for a game needs no link: the home page lists the game under "Claim your games", and the claim page it opens works the same way and carries no token. A cookie that is no longer valid, or belongs to a game that has been claimed, opens nothing. The account that already hosts a game is sent to its host page by the old link instead.
 
@@ -53,6 +53,25 @@ bin/kamal app exec 'bin/rails games:assign GAME=<public id> EMAIL=<address>'   #
 When the host steps into another seat, the seat's owner is told the time ("The host entered your orders at 8:42 PM EST"). Set `TRUCEBEARER_TIME_ZONE` to a zone name such as `America/New_York` to show that time at the table's own clock. It is read each time a page is drawn, an unset or unknown name means UTC, and the zone's abbreviation is always shown. It is not a secret: for Kamal deploys it is under `env.clear` in `config/deploy.yml`.
 
 Seat links carry a secret token in the query string, and a host link that has not been claimed yet carries one too. Proxy and tunnel logs, and browser history, may keep those links. A seat's token can be reissued by the host; share a seat link only with the player it is for.
+
+## Admins and invitations
+
+An admin is an account that can invite hosts and see who hosts and which games there are. Only someone with access to the server makes one; no page does. Ask the person to sign in once first, then:
+
+```sh
+bin/rails admins:add EMAIL=<address>
+bin/kamal app exec 'bin/rails admins:add EMAIL=<address>'   # on a Kamal deploy, from web/ on the deploy machine
+```
+
+`bin/rails admins:remove EMAIL=<address>` takes the mark away and withdraws the invitations that admin sent which nobody has used. Both tasks exit with an error when no account has the address.
+
+**Turning invitations on.** Set `TRUCEBEARER_INVITE_ONLY` to `true` to hold game creation to admins, invited accounts and accounts that have already hosted ("Hosting a game"). With it on and no admin, nobody new can be invited: new accounts are told that creating games is by invitation, and the log says to run `admins:add`. Accounts that have hosted still create games.
+
+**Upgrading from a version with a shared passphrase.** Set `TRUCEBEARER_INVITE_ONLY` with or before the upgrade: the passphrase is no longer read, so without the setting any signed-in account can create a game. Accounts that already host keep that right. The old passphrase secret can go from your environment, and from `env.secret` and `.kamal/secrets` in a private copy of the deploy files.
+
+**Inviting.** An admin's account page links to the admin area, `/admin`. "Invite a host" emails an invitation (with mail set up, "Signing in") or makes a link, shown once with its QR code, to send yourself; the app sends no text messages. An invitation works once, for 14 days, for whoever accepts it first, so treat a link like a key until it is used. The person opens it, signs in (which makes an account if they have none) and presses "Accept invitation". An admin can withdraw an unused invitation and delete the record of a finished one; finished records are deleted 30 days later anyway. One admin can send 20 invitations an hour, and one address gets at most 3 emailed invitations a day.
+
+**Who can host, and which games there are.** "Hosts" lists the accounts that may create games and how each got the right, and can take it from an invited account that has never hosted. "Games" lists every game with its host, date, phase and state. Neither shows a seat, an order, a join code or a player's name, and nothing on them changes a game.
 
 ## The position editor
 
@@ -124,7 +143,7 @@ This is how the playtest runs: one VM, deployed with Kamal, behind a Cloudflare 
 | Variable | Set where | Secret | What it does |
 |---|---|---|---|
 | `TRUCEBEARER_HOST` | Deploy machine's shell, required | No | The public host name the tunnel serves, with no scheme, such as `play.example.org`. It becomes kamal-proxy's `host` and is passed to the container, where `production.rb` allows only that host (and `/up`). Unset or blank, `bin/kamal` stops with a `KeyError`; stray spaces are trimmed. It is also what the emailed sign-in link is built from, and sign-in mail stays off without it. In the app alone, unset or blank means any host is allowed. |
-| `TRUCEBEARER_PASSPHRASE` | Deploy machine's shell, optional | Yes | An extra passphrase that a signed-in host must give to create a game. Leave it out and creating a game needs only an account. See "Hosting a game". |
+| `TRUCEBEARER_INVITE_ONLY` | Deploy machine's shell, optional | No | Set to `true`, only admins, invited accounts and accounts that have already hosted can create games. Unset, any signed-in account can. See "Hosting a game" and "Admins and invitations". |
 | `RAILS_MASTER_KEY` | Read from `config/master.key` by `.kamal/secrets` | Yes | Decrypts `config/credentials.yml.enc`. |
 | `TUNNEL_TOKEN` | Deploy machine's shell, required | Yes | The token of your Cloudflare tunnel. Only the cloudflared accessory gets it, not the app. |
 | `KAMAL_REGISTRY_USERNAME` | Deploy machine's shell, required | No | Your GitHub user name. Kamal logs in to `ghcr.io` with it on the VM. A plain name, read through `.kamal/secrets` like the secrets. |
@@ -163,7 +182,7 @@ The first deploy (`bin/kamal setup --skip-push --version=X.Y.Z`) boots the acces
 
 ```sh
 export TRUCEBEARER_HOST=play.example.org
-export TRUCEBEARER_PASSPHRASE='choose-a-passphrase'   # optional: leave this line out to let any signed-in account create games
+export TRUCEBEARER_INVITE_ONLY=true   # leave this line out to let any signed-in account create games
 export TUNNEL_TOKEN='the token from the Cloudflare dashboard'
 export KAMAL_REGISTRY_USERNAME='your GitHub user name'
 export KAMAL_REGISTRY_PASSWORD='a token with the read:packages scope'

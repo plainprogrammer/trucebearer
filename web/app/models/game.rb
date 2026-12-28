@@ -93,8 +93,19 @@ class Game < ApplicationRecord
       .update_all(host_account_id: account.id, host_token_digest: nil) == 1
   end
 
-  # The maintainer's write: attaches or reassigns a game, whether it has a host account or not.
-  def self.assign_host!(game, account) = game.update_columns(host_account_id: account.id, host_token_digest: nil)
+  # The maintainer's write: attaches or reassigns a game, whether it has a host account or not. It is the one write that takes
+  # a game from an account, so the previous host is marked as having hosted and keeps the right to create games.
+  #
+  # @param game [Game] the game
+  # @param account [Account] its new host
+  # @return [Boolean]
+  def self.assign_host!(game, account)
+    transaction do
+      previous = where(id: game.id).pick(:host_account_id)
+      Account.where(id: previous).update_all(hosted_a_game: true) if previous && previous != account.id
+      game.update_columns(host_account_id: account.id, host_token_digest: nil)
+    end
+  end
 
   # Makes a game hosted by the account, and the host's own seat, in one step. There is no host token. A clash on the
   # join code (or the public id) is retried (docs/behavior/games-and-joining.md, "The join code").

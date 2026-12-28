@@ -6,8 +6,6 @@ require_relative "../support/results_fixtures"
 RSpec.describe "Glyphs on the pages", type: :request do
   include ResultsFixtures
 
-  around { |example| with_passphrase { example.run } }
-
   let!(:created) { create_game(power: "germany") }
   let(:game) { created.game }
   let(:id) { game.public_id }

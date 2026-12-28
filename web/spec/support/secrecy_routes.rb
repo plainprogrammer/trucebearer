@@ -7,9 +7,12 @@
 # own, because the route sets a cookie. A route with `shows: :count` is not swept for equality (its page differs with the number of orders by design):
 # it carries `sweep: :count_page`, a symbol, and has an example of its own in the secrecy spec.
 module SecrecyRoutes
-  # open: the open phase's number; revealed: the revealed phase's, when a sweep also asks for it.
-  Context = Struct.new(:id, :code, :host_account, :france_token, :open, :revealed, keyword_init: true) do
-    def initialize(open: 1, revealed: nil, **rest) = super(open: open, revealed: revealed, **rest)
+  # open: the open phase's number; revealed: the revealed phase's, when a sweep also asks for it. pending_invitation,
+  # finished_invitation and account are record ids for the admin area's pages; a sweep with no admin viewer leaves them at 1.
+  Context = Struct.new(:id, :code, :host_account, :france_token, :open, :revealed, :pending_invitation, :finished_invitation, :account, keyword_init: true) do
+    def initialize(open: 1, revealed: nil, pending_invitation: 1, finished_invitation: 1, account: 1, **rest)
+      super(open: open, revealed: revealed, pending_invitation: pending_invitation, finished_invitation: finished_invitation, account: account, **rest)
+    end
   end
 
   APP = {
@@ -42,6 +45,22 @@ module SecrecyRoutes
     "PATCH /account/passkeys/:id" => { shows: :none, revealed: :none, why: "sets the label of the signed-in account's own passkey, or restores the default; ends no session" },
     "GET /sign-in/link" => { shows: :none, revealed: :none, sweep: ->(_c) { "/sign-in/link?token=sweep" }, why: "a page that names the address of a sign-in link and changes nothing; an unknown token is the same page for everyone" },
     "POST /sign-in/link" => { shows: :none, revealed: :none, why: "spends a sign-in link: makes the account if there is none and starts the session" },
+    "GET /admin" => { shows: :none, revealed: :none, sweep: ->(_c) { "/admin" }, why: "links to the admin lists; anyone but an admin gets the stranger response" },
+    "GET /admin/invitations" => { shows: :none, revealed: :none, sweep: ->(_c) { "/admin/invitations" }, why: "an admin's list of invitations: the address or the word Link, the state and its date, who sent and who accepted; no game data" },
+    "GET /admin/invitations/new" => { shows: :none, revealed: :none, sweep: ->(_c) { "/admin/invitations/new" }, why: "a form" },
+    "POST /admin/invitations/email" => { shows: :none, revealed: :none, why: "an admin emails an invitation; no game data" },
+    "GET /admin/invitations/link" => { shows: :none, revealed: :none, sweep: ->(_c) { "/admin/invitations/link" }, why: "the link an admin just made, once; otherwise a redirect to the list" },
+    "POST /admin/invitations/link" => { shows: :none, revealed: :none, why: "an admin makes an invitation link; no game data" },
+    "GET /admin/invitations/:id/withdraw" => { shows: :none, revealed: :none, sweep: ->(c) { "/admin/invitations/#{c.pending_invitation}/withdraw" }, why: "a confirmation naming the invitation's address" },
+    "POST /admin/invitations/:id/withdraw" => { shows: :none, revealed: :none, why: "withdraws a pending invitation" },
+    "GET /admin/invitations/:id/delete" => { shows: :none, revealed: :none, sweep: ->(c) { "/admin/invitations/#{c.finished_invitation}/delete" }, why: "a confirmation naming the invitation's address" },
+    "DELETE /admin/invitations/:id" => { shows: :none, revealed: :none, why: "deletes a finished invitation record" },
+    "GET /admin/hosts" => { shows: :none, revealed: :none, sweep: ->(_c) { "/admin/hosts" }, why: "the accounts with host right by address, how each got it, and each of their games as name or start date, phase title and state; no seat or order" },
+    "GET /admin/hosts/:id/remove" => { shows: :none, revealed: :none, sweep: ->(c) { "/admin/hosts/#{c.account}/remove" }, why: "a confirmation naming the account's address" },
+    "DELETE /admin/hosts/:id" => { shows: :none, revealed: :none, why: "clears an invited account's mark when it has never hosted" },
+    "GET /admin/games" => { shows: :none, revealed: :none, sweep: ->(_c) { "/admin/games" }, why: "every game as its name or start date, its host's address, its date, phase title and state: each a thing the game's host sees; no seat, code or order" },
+    "GET /invitation" => { shows: :none, revealed: :none, sweep: ->(_c) { "/invitation?token=sweep" }, why: "the page an invitation link opens: it names the signed-in account's own address, or asks a signed-out browser to sign in, and writes nothing; an unknown token is the same page for everyone; no game data" },
+    "POST /invitation" => { shows: :none, revealed: :none, why: "accepts an invitation for the signed-in account, once; shows no game data" },
     "GET /games/new" => { shows: :none, revealed: :none, sweep: ->(_c) { "/games/new" }, why: "a form" },
     "POST /games" => { shows: :none, revealed: :none, why: "creates a game with an optional name, redirects to the host page" },
     "GET /join" => { shows: :none, revealed: :none, sweep: ->(_c) { "/join" }, why: "a form" },

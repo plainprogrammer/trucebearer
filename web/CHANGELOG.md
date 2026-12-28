@@ -9,9 +9,13 @@ Until the first release the list below is everything the app does, written as th
 
 ### Added
 
+- An admin area where an admin invites hosts, by an email the app sends or by a single-use link with a QR code that lasts 14 days, and sees who can host, every game and every invitation (#366). `bin/rails admins:add EMAIL=<address>` makes an admin; no page does. The database gains three columns on accounts and an invitations table; the migration runs at start.
+- `TRUCEBEARER_INVITE_ONLY`: set to `true`, only admins, invited accounts and accounts that have already hosted can create games (#366).
 - The host can retire a game at any stage from the host page, behind a confirmation (#364). A retired game is kept whole and takes no further play: no orders, reveal, step-in, reissue, board edit, draw, reopening, board flag or join. Its pages say the host retired it, its unrevealed orders are never shown to anyone, and it leaves "Your games" for everyone; the host finds it under "Retired games" on the account page. It cannot be undone. A migration adds `games.retired_at`.
 
 ### Changed
+
+- **Before you upgrade:** the shared passphrase for creating games is gone (#366). Set `TRUCEBEARER_INVITE_ONLY` to `true` with or before the upgrade, or any signed-in account can create a game. Then make your admin with `admins:add`. Accounts that already host keep hosting. Delete the old passphrase secret (`TRUCEBEARER_PASSPHRASE`) from your environment, and from `env.secret` and `.kamal/secrets` in a private copy of the deploy files.
 
 ### Fixed
 

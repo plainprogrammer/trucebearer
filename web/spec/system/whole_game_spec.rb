@@ -10,8 +10,6 @@ RSpec.describe "A whole game, played from every seat", type: :system do
   include RulesHelpers
   include WholeGame
 
-  around { |example| with_passphrase { example.run } }
-
   let(:helpers) { ApplicationController.helpers }
 
   def game = Game.order(:id).last
@@ -24,7 +22,6 @@ RSpec.describe "A whole game, played from every seat", type: :system do
     as(WholeGame::HOST) do
       sign_in_browser(host_account)
       visit "/games/new"
-      fill_in "Passphrase", with: Passphrases::PASSPHRASE
       click_button "England"
       expect(page).to have_css("h1", text: "Your game")
       join_code = find(".join-code").text.delete(" ")

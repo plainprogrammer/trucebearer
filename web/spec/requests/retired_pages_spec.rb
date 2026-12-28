@@ -8,8 +8,6 @@ RSpec.describe "The pages of a retired game", type: :request do
   include ResultsFixtures
   include ActiveSupport::Testing::TimeHelpers
 
-  around { |example| with_passphrase { example.run } }
-
   let(:created) { create_game(power: "england") }
   let(:game) { created.game }
   let(:id) { game.public_id }

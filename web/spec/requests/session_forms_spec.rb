@@ -66,7 +66,7 @@ RSpec.describe "Session forms, and where a full page load remains", type: :reque
   end
 
   it "gives the host page's Dismiss button data-turbo=false" do
-    created = with_passphrase { create_game(power: "england") }
+    created = create_game(power: "england")
     france = created.game.take_seat!("france").first
     flag = created.game.flag_board!(france, 1, nil)
     created.session.get "/games/#{created.game.public_id}/host"

@@ -4,8 +4,6 @@ require "rails_helper"
 # sign in or to the account (docs/design-system.md, "Stylesheet rules", the frame inside a native shell). A browser's page does
 # not change.
 RSpec.describe "The native header", type: :request do
-  around { |example| with_passphrase { example.run } }
-
   def page = Nokogiri::HTML5(response.body)
   def native(agent) = { "User-Agent" => agent }
   def buttons(doc = page) = doc.css("main a.button").map { |a| [ a.text.strip, a["href"], a["class"] ] }

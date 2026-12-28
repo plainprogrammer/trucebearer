@@ -3,8 +3,6 @@ require "rails_helper"
 # Every screen of creating and joining a game, at phone width and at 768 pixels, has no sideways
 # scroll and no tappable control under 44 by 44 CSS pixels. Geometry is read in the page, as in the style guide spec.
 RSpec.describe "Screens of creating and joining a game", type: :system do
-  around { |example| with_passphrase { example.run } }
-
   # A link inside a paragraph is running text and exempt; every other link on these screens is a .button or a .list__row.
   def tappable = "a:not(p a), button, input:not([type=hidden]), select, .power-tile:not(.power-tile--taken)"
 
@@ -59,7 +57,7 @@ RSpec.describe "Screens of creating and joining a game", type: :system do
         # Signed in as the host account: its own page, and a seat link, as a seat holder's phone would use.
         sign_in_as_host(started)
         expect(page).to have_css("h1", text: "Your game")
-        check_screen("/games/new", width) { expect(page).to have_field("Passphrase") }
+        check_screen("/games/new", width) { expect(page).to have_button("England") }
         visit "/games/#{id}/seat-link?token=#{started.seat_token}"
 
         check_screen("/games/#{id}", width) { expect(page).to have_css("h1", text: "You hold") }
@@ -77,14 +75,14 @@ RSpec.describe "Screens of creating and joining a game", type: :system do
         expect(page).to have_css("[role=status]", text: "shown once")
         measure_screen("the host page with a note", width)
 
-        # A wrong passphrase shows the form again with a message, and a right one shows the host page.
+        # A refused name shows the form again with a message, and the next post shows the host page.
         visit "/games/new"
-        fill_in "Passphrase", with: "wrong"
+        execute_script("document.getElementById('game-name').removeAttribute('maxlength')")
+        fill_in "Game name (optional)", with: "x" * 41
         click_button "France"
-        expect(page).to have_css("[role=alert]", text: "That passphrase isn't right.")
+        expect(page).to have_css("[role=alert]", text: "Keep the name to 40 characters or fewer.")
         measure_screen("the create form with an error", width)
 
-        fill_in "Passphrase", with: "open sesame"
         click_button "France"
         expect(page).to have_css("h1", text: "Your game")
         measure_screen("the host page of the new game", width)

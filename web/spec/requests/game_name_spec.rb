@@ -2,14 +2,11 @@ require "rails_helper"
 
 # An optional name for a game, from the create form to the host page (docs/behavior/games-and-joining.md, "The game name").
 RSpec.describe "Naming a game", type: :request do
-  # The passphrase variable is set, so the form has the field and the wrong-passphrase examples apply.
-  around { |example| with_passphrase { example.run } }
-
   # Creating a game needs an account: a fresh account signed in on a fresh phone.
   def signed_in_phone = sign_in_session(make_account(email: unique_email)).first
 
-  def post_game(name:, power: "england", passphrase: GameFlow::PASSPHRASE, session: signed_in_phone)
-    session.post "/games", params: { passphrase: passphrase, power: power, name: name }
+  def post_game(name:, power: "england", session: signed_in_phone)
+    session.post "/games", params: { power: power, name: name }
     session
   end
 
@@ -36,7 +33,7 @@ RSpec.describe "Naming a game", type: :request do
 
     before { phone.get "/games/new" }
 
-    it "has one optional name field with its label, limit and hint, between the passphrase and the power tiles" do
+    it "has one optional name field with its label, limit and hint, before the power tiles" do
       doc = Nokogiri::HTML5(phone.response.body)
       input = doc.css("input[name=name]")
 
@@ -50,8 +47,8 @@ RSpec.describe "Naming a game", type: :request do
       expect(label.text.squish).to eq("Game name (optional)")
       hint = doc.at_css("##{input.first['aria-describedby']}")
       expect(hint.text).to include("optional").and include("40")
-      order = doc.css("input[name=passphrase], input[name=name], button.power-tile").map { |node| node["name"] == "passphrase" ? :passphrase : (node["name"] == "name" ? :name : :tile) }
-      expect(order).to eq([ :passphrase, :name ] + [ :tile ] * 7)
+      order = doc.css("input[name=name], button.power-tile").map { |node| node["name"] == "name" ? :name : :tile }
+      expect(order).to eq([ :name ] + [ :tile ] * 7)
     end
   end
 
@@ -131,23 +128,6 @@ RSpec.describe "Naming a game", type: :request do
   end
 
   describe "the order of the refusals" do
-    it "shows the passphrase message and keeps the valid name in the field" do
-      session = signed_in_phone
-      refused(name: "Friday group", passphrase: "wrong", session: session)
-
-      expect(session.response).to have_http_status(:unprocessable_content)
-      expect(session.response.body).to include("That passphrase isn&#39;t right.")
-      expect(field(session)["value"]).to eq("Friday group")
-    end
-
-    it "shows the passphrase message and no name message for a wrong passphrase and a long name" do
-      session = signed_in_phone
-      refused(name: "x" * 41, passphrase: "wrong", session: session)
-
-      expect(session.response.body).to include("That passphrase isn&#39;t right.")
-      expect(session.response.body).not_to include("Keep the name")
-    end
-
     it "shows the power message and keeps the valid name in the field" do
       session = signed_in_phone
       refused(name: "Friday group", power: "", session: session)
@@ -162,21 +142,6 @@ RSpec.describe "Naming a game", type: :request do
 
       expect(session.response.body).to include("Pick one of the seven powers.")
       expect(session.response.body).not_to include("Keep the name")
-    end
-
-    it "still answers every kind of wrong passphrase alike when the same name is posted each time" do
-      without_token = ->(body) { body.gsub(/(authenticity_token|csrf-token)[^>]*>/, "") }
-      session = signed_in_phone
-      post_game(name: "Friday group", passphrase: "wrong", session: session)
-      reference = without_token.call(session.response.body)
-
-      [ "", nil, "open sesam", "open sesamee", "Open sesame" ].each do |guess|
-        post_game(name: "Friday group", passphrase: guess, session: session)
-
-        expect(session.response).to have_http_status(:unprocessable_content)
-        expect(without_token.call(session.response.body)).to eq(reference)
-      end
-      expect(Game.count).to eq(0)
     end
   end
 
@@ -194,14 +159,14 @@ RSpec.describe "Naming a game", type: :request do
 
   describe "a name that is not text" do
     it "is no name when it arrives as an array" do
-      signed_in_phone.post "/games", params: { passphrase: GameFlow::PASSPHRASE, power: "england", name: [ "Friday group" ] }
+      signed_in_phone.post "/games", params: { power: "england", name: [ "Friday group" ] }
 
       expect(Game.count).to eq(1)
       expect(Game.last.name).to be_nil
     end
 
     it "is no name when it arrives as a hash" do
-      signed_in_phone.post "/games", params: { passphrase: GameFlow::PASSPHRASE, power: "england", name: { "a" => "Friday group" } }
+      signed_in_phone.post "/games", params: { power: "england", name: { "a" => "Friday group" } }
 
       expect(Game.count).to eq(1)
       expect(Game.last.name).to be_nil

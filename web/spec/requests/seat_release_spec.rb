@@ -2,8 +2,6 @@ require "rails_helper"
 
 # The account page lists the seats the account holds, and a claim is released from it.
 RSpec.describe "Your seats and releasing one", type: :request do
-  around { |example| with_passphrase { example.run } }
-
   let(:ann) { make_account(email: "ann@example.org") }
   let(:bob) { make_account(email: "bob@example.org") }
   let(:older) { create_game(power: "germany", name: "Friday table") }

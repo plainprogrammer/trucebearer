@@ -4,8 +4,6 @@ require "rails_helper"
 # a signed-in account creating its first game; then the claim page of a playtest game and the home after claiming it. Tagged
 # media: true, so it runs only with MEDIA=1 (bin/pr-media). The same flows are proved on every run in host_accounts_screens_spec.rb.
 RSpec.describe "Pull request media: hosting with an account", type: :system, media: true do
-  around { |example| with_passphrase { example.run } }
-
   it "captures the empty home, then an account creating its first game and finding it on the home page" do
     sign_in_browser(make_account)
 
@@ -16,7 +14,6 @@ RSpec.describe "Pull request media: hosting with an account", type: :system, med
       media.frame("create-first-game")
 
       click_link "Create a game"
-      fill_in "Passphrase", with: Passphrases::PASSPHRASE
       media.frame("create-first-game")
 
       click_button "England"

@@ -4,8 +4,6 @@ require "rails_helper"
 RSpec.describe "The lists and a retired game", type: :request do
   include ActiveSupport::Testing::TimeHelpers
 
-  around { |example| with_passphrase { example.run } }
-
   let(:account) { make_account(email: unique_email) }
   let(:phone) { sign_in_session(account).first }
 

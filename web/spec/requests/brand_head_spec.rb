@@ -3,8 +3,6 @@ require_relative "../support/brand_icons"
 
 # The head links the brand icons, the manifest and the theme color on every page the layout draws, and the static error pages carry the two favicon links.
 RSpec.describe "The brand head", type: :request do
-  around { |example| with_passphrase { example.run } }
-
   def expect_brand_head(response, label)
     head = Nokogiri::HTML5(response.body).at_css("head")
     links = BrandIcons.links(head)
@@ -50,8 +48,8 @@ RSpec.describe "The brand head", type: :request do
 
   it "is on the too-many-tries page" do
     address = { "REMOTE_ADDR" => "203.0.113.52" }
-    10.times { post "/games", params: { passphrase: "wrong", power: "england" }, headers: address }
-    post "/games", params: { passphrase: "wrong", power: "england" }, headers: address
+    10.times { post "/games", params: { power: "england" }, headers: address }
+    post "/games", params: { power: "england" }, headers: address
 
     expect(response).to have_http_status(:too_many_requests)
     expect_brand_head(response, "the too-many page")

@@ -1,23 +1,13 @@
 require "rails_helper"
 
-# Creating a game needs a signed-in account, and the passphrase is an optional setting.
+# Creating a game needs a signed-in account. Who may create on an invite-only instance is in invite_only_spec.rb.
 RSpec.describe "Creating a game", type: :request do
-  around do |example|
-    original = ENV["TRUCEBEARER_PASSPHRASE"]
-    ENV.delete("TRUCEBEARER_PASSPHRASE")
-    example.run
-  ensure
-    ENV["TRUCEBEARER_PASSPHRASE"] = original
-  end
-
   let(:account) { make_account }
   let(:phone) { sign_in_session(account).first }
 
-  def with_passphrase_set(value = "open sesame") = ENV["TRUCEBEARER_PASSPHRASE"] = value
-
   def game_cookie_lines(response) = cookie_lines(response).grep(/\A(?:host|seat)_/)
 
-  describe "with no passphrase set and a signed-in account" do
+  describe "with a signed-in account" do
     it "makes a game hosted by the account, with the host's own seat cookie and no host cookie" do
       expect { phone.post "/games", params: { power: "england" } }
         .to change(Game, :count).by(1).and change(Seat, :count).by(1)
@@ -34,64 +24,32 @@ RSpec.describe "Creating a game", type: :request do
       expect(phone.response.body).not_to include("Your host link")
     end
 
-    it "makes a game when the post carries a passphrase anyway" do
-      expect { phone.post "/games", params: { passphrase: "anything", power: "england" } }.to change(Game, :count).by(1)
-    end
-
-    it "shows the new-game page with no passphrase field and no turned-off page" do
+    it "shows the new-game page with the power tiles" do
       phone.get "/games/new"
 
       page = Nokogiri::HTML5(phone.response.body)
       expect(phone.response).to have_http_status(:ok)
       expect(page.at_css("h1").text).to eq("Create a game")
-      expect(page.css("input[name=passphrase]")).to be_empty
       expect(page.css("button.power-tile").map { |tile| tile.text.strip }).to eq(RulesEngine.powers.map(&:name))
       expect(page.css("button.power-tile").map { |tile| tile["value"] }).to eq(RulesEngine.powers.map { |power| power.id.to_s })
-      expect(phone.response.body).not_to include("turned off")
-    end
-
-    [ "", "  " ].each do |value|
-      it "treats a variable of #{value.inspect} as unset" do
-        with_passphrase_set(value)
-
-        phone.get "/games/new"
-        expect(phone.response).to have_http_status(:ok)
-        expect(Nokogiri::HTML5(phone.response.body).css("input[name=passphrase]")).to be_empty
-        expect { phone.post "/games", params: { power: "england" } }.to change(Game, :count).by(1)
-      end
-    end
-
-    it "has no turned-off view and no log warning" do
-      allow(Rails.logger).to receive(:warn)
-
-      phone.get "/games/new"
-
-      expect(Rails.root.join("app/views/games/turned_off.html.erb")).not_to exist
-      expect(Rails.logger).not_to have_received(:warn).with(/TRUCEBEARER_PASSPHRASE/)
     end
   end
 
   describe "a signed-out browser" do
-    [ [ nil, "no passphrase set" ], [ "open sesame", "a passphrase set" ] ].each do |setting, label|
-      context "with #{label}" do
-        before { with_passphrase_set(setting) if setting }
+    it "is sent to sign in from the new-game page, with nothing made" do
+      expect { get "/games/new" }.not_to change { [ Game.count, Seat.count ] }
 
-        it "is sent to sign in from the new-game page, with nothing made" do
-          expect { get "/games/new" }.not_to change { [ Game.count, Seat.count ] }
+      expect(response).to have_http_status(:see_other)
+      expect(response).to redirect_to("/sign-in")
+    end
 
-          expect(response).to have_http_status(:see_other)
-          expect(response).to redirect_to("/sign-in")
-        end
+    it "is sent to sign in by a post with 303, whatever the form holds, and no game or cookie is made" do
+      [ { power: "england" }, { power: "narnia" }, {} ].each do |form|
+        expect { post "/games", params: form }.not_to change { [ Game.count, Seat.count ] }
 
-        it "is sent to sign in by a post with 303, whatever the form holds, and no game or cookie is made" do
-          [ { power: "england" }, { passphrase: "open sesame", power: "england" }, { passphrase: "wrong", power: "narnia" }, {} ].each do |form|
-            expect { post "/games", params: form }.not_to change { [ Game.count, Seat.count ] }
-
-            expect(response).to have_http_status(:see_other)
-            expect(response).to redirect_to("/sign-in")
-            expect(game_cookie_lines(response)).to be_empty
-          end
-        end
+        expect(response).to have_http_status(:see_other)
+        expect(response).to redirect_to("/sign-in")
+        expect(game_cookie_lines(response)).to be_empty
       end
     end
   end
@@ -113,63 +71,6 @@ RSpec.describe "Creating a game", type: :request do
 
       phone.get link, params: { token: "anything" }
       expect(redirect_path(phone)).to eq("/games/#{game.public_id}")
-    end
-  end
-
-  describe "the passphrase, when it is set" do
-    before { with_passphrase_set }
-
-    it "shows the field on the new-game page and never puts a value in it" do
-      phone.get "/games/new"
-      expect(Nokogiri::HTML5(phone.response.body).css("input[name=passphrase]").size).to eq(1)
-
-      phone.post "/games", params: { passphrase: "wrong guess", power: "england" }
-
-      expect(Nokogiri::HTML5(phone.response.body).at_css("input[name=passphrase]")["value"]).to be_nil
-      expect(phone.response.body).not_to include("wrong guess")
-    end
-
-    it "makes a game with the right passphrase" do
-      expect { phone.post "/games", params: { passphrase: "open sesame", power: "england" } }.to change(Game, :count).by(1)
-
-      expect(Game.last.host_account).to eq(account)
-    end
-
-    it "refuses a wrong or missing passphrase with 422 and the same body, and creates no game" do
-      def without_form_token(body) = body.gsub(/(authenticity_token|csrf-token)[^>]*>/, "")
-
-      phone.post "/games", params: { passphrase: "wrong", power: "england" }
-      reference = without_form_token(phone.response.body)
-
-      [ { passphrase: "" }, {}, { passphrase: "open sesam" }, { passphrase: "open sesamee" }, { passphrase: "Open sesame" } ].each do |guess|
-        expect { phone.post "/games", params: guess.merge(power: "england") }.not_to change(Game, :count)
-
-        expect(phone.response).to have_http_status(:unprocessable_content)
-        expect(phone.response.body).to include("That passphrase isn&#39;t right.")
-        expect(without_form_token(phone.response.body)).to eq(reference)
-      end
-    end
-
-    it "reaches secure_compare with two digests, even for a missing guess" do
-      allow(ActiveSupport::SecurityUtils).to receive(:secure_compare).and_call_original
-
-      phone.post "/games", params: { power: "england" }
-
-      expect(ActiveSupport::SecurityUtils).to have_received(:secure_compare).with(Token.digest(""), Token.digest("open sesame"))
-    end
-
-    it "never writes the passphrase to the log" do
-      io = StringIO.new
-      logger = Logger.new(io)
-      Rails.logger.broadcast_to(logger)
-      begin
-        phone.post "/games", params: { passphrase: "open sesame", power: "england" }
-      ensure
-        Rails.logger.stop_broadcasting_to(logger)
-      end
-
-      expect(io.string).to include("[FILTERED]")
-      expect(io.string).not_to include("open sesame")
     end
   end
 

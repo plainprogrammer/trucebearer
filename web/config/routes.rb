@@ -102,6 +102,28 @@ Rails.application.routes.draw do
     get "link", to: "sign_in_links#show", as: :sign_in_link
     post "link", to: "sign_in_links#create"
   end
+  # The admin area. Only an account the admins:add rake task marked gets anything but the stranger response; an id is any one
+  # segment, so a bad one is answered by the app and not by Rails' own page.
+  scope "admin", module: "admin", format: false do
+    get "/", to: "home#show", as: :admin
+    get "invitations", to: "invitations#index", as: :admin_invitations
+    get "invitations/new", to: "invitations#new", as: :new_admin_invitation
+    post "invitations/email", to: "invitation_emails#create", as: :admin_invitation_email
+    get "invitations/link", to: "invitation_links#show", as: :admin_invitation_link
+    post "invitations/link", to: "invitation_links#create"
+    get "invitations/:id/withdraw", to: "invitation_withdrawals#show", as: :admin_invitation_withdraw, constraints: { id: %r{[^/]+} }
+    post "invitations/:id/withdraw", to: "invitation_withdrawals#create", constraints: { id: %r{[^/]+} }
+    get "invitations/:id/delete", to: "invitations#delete", as: :delete_admin_invitation, constraints: { id: %r{[^/]+} }
+    delete "invitations/:id", to: "invitations#destroy", as: :admin_invitation, constraints: { id: %r{[^/]+} }
+    get "hosts", to: "hosts#index", as: :admin_hosts
+    get "hosts/:id/remove", to: "hosts#remove", as: :remove_admin_host, constraints: { id: %r{[^/]+} }
+    delete "hosts/:id", to: "hosts#destroy", as: :admin_host, constraints: { id: %r{[^/]+} }
+    get "games", to: "games#index", as: :admin_games
+  end
+
+  # The page an invitation link opens, and the accept it posts.
+  get "invitation", to: "invitation_acceptances#show", as: :invitation, format: false
+  post "invitation", to: "invitation_acceptances#create", format: false
   get "account", to: "accounts#show", as: :account, format: false
   patch "account", to: "accounts#update", format: false
   scope "account", format: false do

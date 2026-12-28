@@ -13,6 +13,7 @@ One file for each area. Each states the current rules once, as present-tense fac
 | [Orders](behavior/orders.md) | Entering orders; the host stepping into a seat |
 | [Results and history](behavior/results-and-history.md) | What a reveal shows; the game history |
 | [Access](behavior/access.md) | Accounts, the host, guest seats, seat claims, cookies |
+| [Admins and invitations](behavior/admin.md) | Admins, invitations, who may create a game, the admin area |
 | [Secrecy](behavior/secrecy.md) | Order secrecy, the stranger response, rate limits, what the sweeps prove |
 | [Live updates](behavior/live-updates.md) | Live status and catching up |
 | [The board](behavior/board.md) | The position editor and board drift |
