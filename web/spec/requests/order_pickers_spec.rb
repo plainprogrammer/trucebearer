@@ -41,7 +41,7 @@ RSpec.describe "The picker steps", type: :request do
     expect(phone.response).to have_http_status(:see_other)
     phone.follow_redirect!
     expect(page.css(".unit-row__order").map { |row| row.text.squish }).to eq(%w[holds holds holds])
-    expect(page.at_css(".submit-bar__state").text).to eq("Not submitted")
+    expect(page.at_css(".save-status__rest").text).to eq("Saved, not submitted yet")
     expect(england.orders_for(created.game.current_phase.reload)).to be_empty
   end
 

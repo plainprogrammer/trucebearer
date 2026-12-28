@@ -15,6 +15,7 @@ RSpec.describe "Pull request media: board drift", type: :system, media: true do
     with_viewport(360, 720) do
       visit "/games/#{id}/seat-link?token=#{france.last}"
       visit "/games/#{id}"
+      unfold_board_check
       show_board_check
       media.screenshot("seat-board-check")
       media.frame("flag-and-fix")

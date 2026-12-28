@@ -75,8 +75,8 @@ RSpec.describe "Entering orders with the pickers", type: :system do
       expect(page).to have_css(".submit-bar", text: "5 of 5 ordered")
       click_on "Submit orders" # the last tap
       @taps += 1
-      expect(page).to have_css(".banner--info", text: "Submitted.")
-      measure_step("the submitted list", 360); screenshot("11-submitted")
+      expect(page).to have_css("#turn a.button", text: "Change orders")
+      measure_step("the seat page after submitting", 360); screenshot("11-submitted")
       elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - began
       expect(@taps).to be <= max_taps
       expect(elapsed).to be <= max_seconds
@@ -121,12 +121,12 @@ RSpec.describe "Entering orders with the pickers", type: :system do
     started = start_game_with(RulesEngine.starting_position.units.select { |u| u.power == :england }.map { |u| [ :england, u.type, u.location.province ] })
     with_viewport(360) do
       visit "/games/#{started.game.public_id}/phases/1/orders"
-      expect(page).to have_css(".save-status__rest", text: "Saved")
+      expect(page).to have_css(".save-status__rest", text: "Saved, not submitted yet")
       execute_script("document.querySelector('.submit-bar form').setAttribute('aria-busy', 'true')")
       expect(page).to have_css(".save-status__saving", text: "Saving…", visible: :visible)
       expect(page).to have_no_css(".save-status__rest", visible: :visible)
       execute_script("document.querySelector('.submit-bar form').removeAttribute('aria-busy')")
-      expect(page).to have_css(".save-status__rest", text: "Saved", visible: :visible)
+      expect(page).to have_css(".save-status__rest", text: "Saved, not submitted yet", visible: :visible)
     end
   end
 end

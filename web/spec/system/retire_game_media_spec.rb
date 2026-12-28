@@ -22,7 +22,7 @@ RSpec.describe "Pull request media: retiring a game", type: :system, media: true
     with_viewport(360, 720) do
       visit "/games/#{id}/seat-link?token=#{england.last}"
       visit "/games/#{id}"
-      expect(page).to have_css("#enter-orders")
+      expect(page).to have_css("#turn a.button", text: "Enter orders")
       connected(2)
       mark_document
       media.frame("retire-a-game")

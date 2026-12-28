@@ -25,7 +25,15 @@ RSpec.describe "The skipped adjustment line", type: :request do
     reveal_position!(game, units: [ %i[france army par] ], orders: [], season: "fall", phase: "adjustment", ownership: { par: :france })
   end
 
-  [ [ "the seat page", "/games/%{id}" ], [ "the host page", "/games/%{id}/host" ], [ "the order screen", "/games/%{id}/phases/2/orders" ] ].each do |name, template|
+  it "leaves the line off the order screen, where it is not about the orders being given" do
+    reveal_a_balanced_fall!
+    phone.get "/games/#{id}/phases/2/orders"
+
+    expect(phone.response).to have_http_status(:ok)
+    expect(line_count).to eq(0)
+  end
+
+  [ [ "the seat page", "/games/%{id}" ], [ "the host page", "/games/%{id}/host" ] ].each do |name, template|
     describe name do
       let(:path) { format(template, id: id) }
 
@@ -55,7 +63,7 @@ RSpec.describe "The skipped adjustment line", type: :request do
       end
 
       it "shows none in the first phase of a game" do
-        phone.get format(template, id: id).sub("/phases/2/", "/phases/1/")
+        phone.get format(template, id: id)
 
         expect(line_count).to eq(0)
       end

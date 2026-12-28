@@ -18,10 +18,13 @@ class Phase < ApplicationRecord
     def initialize(power:, seated:, stepped_in: false) = super
   end
   # One power's row in the status list. idle is the third state, "Nothing to do": it is read from the
-  # position alone and is false unless a retreat or adjustment phase leaves the power nothing to order. absent is the fourth:
+  # position alone and is true when the power has nothing to order (Duties). absent is the fourth:
   # nobody holds the power and it has not submitted; it is false whenever the power is idle or has submitted.
   Status = Data.define(:power, :submitted, :idle, :absent) do
     def initialize(power:, submitted:, idle: false, absent: false) = super
+
+    # The row reads "Not submitted": the one kind of row the table is waiting for.
+    def waited? = !(idle || submitted || absent)
   end
 
   class Revealed < StandardError; end # the phase is no longer open

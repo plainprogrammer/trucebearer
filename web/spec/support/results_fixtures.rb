@@ -32,7 +32,7 @@ module ResultsFixtures
   def submit_every_seat!(game, phase)
     RulesEngine.powers.each do |power|
       seat = game.seats.find_by(power: power.id.to_s) || game.take_seat!(power.id.to_s).first
-      seat.save_orders!(phase, {}, submit: true)
+      seat.save_orders!(phase, {}, submit: true) unless Duties.for(phase.position, seat.power).idle? # nothing to order, nothing to submit
     end
   end
 

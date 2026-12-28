@@ -30,7 +30,7 @@ RSpec.describe "The pages of an adjustment phase", type: :request do
       expect(phone.response).to have_http_status(:ok)
       expect(count_line).to eq("Build 2 0 chosen")
       expect(page.css("a.unit-row").map { |a| a["href"] }).to eq([ "#{path}/edi", "#{path}/lon", "#{path}/lvp" ])
-      expect(page.text).to include("Tap a home center to choose a build.")
+      expect(page.text).to include("Tap a home center to choose a build, then submit.")
     end
 
     it "lists each home center with the province and no build yet" do
@@ -74,8 +74,8 @@ RSpec.describe "The pages of an adjustment phase", type: :request do
       expect(bar.text.squish).to include("1 of 2 ordered")
 
       phone.put path, params: { submit: "1" }
-      phone.follow_redirect!
-      expect(page.at_css(".submit-bar__state").text).to eq("Submitted · 1 of 2 ordered")
+      phone.get path
+      expect(page.at_css(".save-status__rest").text).to eq("Submitted · 1 of 2 ordered. If you change an order, submit again.")
       expect(england.submitted?(phase.reload)).to be(true)
     end
 
@@ -174,7 +174,7 @@ RSpec.describe "The pages of an adjustment phase", type: :request do
         phone.get "/games/#{id}"
 
         expect(page.text).to include("You have no builds or disbands due.")
-        expect(page.css("#enter-orders")).to be_empty
+        expect(page.css("a").map { |a| a["href"] }.grep(%r{/orders})).to be_empty
         expect(page.text).not_to match(/chosen|ordered\./)
       end
     end
@@ -190,7 +190,7 @@ RSpec.describe "The pages of an adjustment phase", type: :request do
 
         phone.get "/games/#{id}"
         expect(page.text).to include(sentence)
-        expect(page.css("#enter-orders")).to be_empty
+        expect(page.css("a").map { |a| a["href"] }.grep(%r{/orders})).to be_empty
       end
     end
   end
@@ -200,9 +200,8 @@ RSpec.describe "The pages of an adjustment phase", type: :request do
       england.save_orders!(phase, { "lon" => json_of(army_in_lon) })
       phone.get "/games/#{id}"
 
-      expect(page.text).to include("1 of 2 builds chosen.")
-      expect(page.text).not_to include("units ordered")
-      expect(page.at_css("#enter-orders")["href"]).to eq(path)
+      expect(page.at_css("#turn p").text).to eq("Choose your builds, then submit. 1 of 2 chosen.")
+      expect(page.at_css("#turn a.button")["href"]).to eq(path)
     end
 
     context "when disbands are due" do
@@ -212,7 +211,7 @@ RSpec.describe "The pages of an adjustment phase", type: :request do
         england.save_orders!(phase, { "yor" => json_of(rules_order(:disband, :england, :yor)) })
         phone.get "/games/#{id}"
 
-        expect(page.text).to include("1 of 1 disbands chosen.")
+        expect(page.at_css("#turn p").text).to eq("Choose your disbands, then submit. 1 of 1 chosen.")
       end
     end
   end

@@ -10,7 +10,7 @@ RSpec.describe "a fleet's coast in the results", type: :view do
   def order(type, power, at, **rest) = { "format" => 1, "type" => type, "power" => power, "at" => at }.merge(rest.transform_keys(&:to_s))
 
   def draw(results, kind: :seat, banners: false)
-    html = render(partial: "results/section", locals: { results: results, kind: kind, game: game, earlier: [], banners: banners, skip: false })
+    html = render(partial: "results/section", locals: { results: results, kind: kind, game: game, earlier: [], banners: banners })
     Nokogiri::HTML5.fragment(html)
   end
 

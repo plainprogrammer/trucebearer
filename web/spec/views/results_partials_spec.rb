@@ -10,8 +10,8 @@ RSpec.describe "results partials", type: :view do
   def order(type, power, at, **rest) = { "format" => 1, "type" => type, "power" => power, "at" => at }.merge(rest.transform_keys(&:to_s))
   def move_to(power, at, to) = order("move", power, at, destination: { "province" => to, "coast" => nil })
 
-  def draw(phase, kind: :seat, banners: false, skip: false)
-    html = render(partial: "results/section", locals: { results: PhaseResults.new(phase), kind: kind, game: game, earlier: [], banners: banners, skip: skip })
+  def draw(phase, kind: :seat, banners: false)
+    html = render(partial: "results/section", locals: { results: PhaseResults.new(phase), kind: kind, game: game, earlier: [], banners: banners })
     Nokogiri::HTML5.fragment(html)
   end
 
@@ -112,12 +112,10 @@ RSpec.describe "results partials", type: :view do
     expect(seat.css(".result-group--reading")).to be_empty
   end
 
-  it "heads the section with the phase title and offers a skip link only when asked" do
+  it "heads the section with the phase title" do
     phase = revealed_phase_with(game, outcomes: [])
 
-    expect(draw(phase, skip: true).at_css("h2").text).to eq("Results: Spring 1901 · Movement")
-    expect(draw(phase, skip: true).at_css("a[href='#enter-orders']").text).to eq("Skip to orders")
-    expect(draw(phase).at_css("a[href='#enter-orders']")).to be_nil
+    expect(draw(phase).at_css("h2").text).to eq("Results: Spring 1901 · Movement")
   end
 
   # Over the real engine: a retreat phase's rows say who retreated, where, and what became of it.

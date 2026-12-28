@@ -110,6 +110,53 @@ RSpec.describe "Check the board", type: :request do
     expect(section.to_html).to eq(before)
   end
 
+  describe "the fold" do
+    def open? = section.at_css("> details").key?("open")
+
+    def flag! = france.post("/games/#{id}/phases/1/board-flag", params: { flag: { note: "Gascony" } })
+
+    def add_unit = created.session.post("/games/#{id}/host/phases/1/position/units", params: { unit: { power: "france", type: "army", province: "bur", coast: "" } })
+
+    it "is folded on a page with nothing to say" do
+      france.get "/games/#{id}"
+
+      expect(section.at_css("> details > summary > h2").text).to eq("Check the board")
+      expect(open?).to be(false)
+    end
+
+    it "is unfolded with an open flag" do
+      flag!
+      france.get "/games/#{id}"
+
+      expect(open?).to be(true)
+    end
+
+    it "is unfolded with a dismissed flag" do
+      flag!
+      BoardFlag.last.end!("dismissed", Time.current)
+      france.get "/games/#{id}"
+
+      expect(open?).to be(true)
+    end
+
+    it "is unfolded with a flag ended by an edit" do
+      flag!
+      add_unit
+      france.get "/games/#{id}"
+
+      expect(section.text).to include("after your flag")
+      expect(open?).to be(true)
+    end
+
+    it "is unfolded after the host changed the board, flag or none" do
+      add_unit
+      france.get "/games/#{id}"
+
+      expect(page.text).to include("The host changed the board at")
+      expect(open?).to be(true)
+    end
+  end
+
   it "draws its icons only through unit_icon and supply_center_icon" do
     france.get "/games/#{id}"
 

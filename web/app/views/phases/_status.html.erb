@@ -1,5 +1,5 @@
 <%# The heading, the live status list and the stream source: one line in each page.
-    locals: game, phase, level (2 on the seat page, 3 in the host section) %>
+    locals: game, statuses (seven Phase::Status, read once by the controller), level (2 on the seat page, 3 in the host section) %>
 <%= turbo_stream_from :seat_status, game.public_id, channel: SeatStatusChannel %>
-<%= content_tag "h#{level}", "Who has submitted" %>
-<%= seat_status(phase.seat_statuses) %>
+<%= content_tag "h#{level}", "Who has submitted", id: "who-has-submitted" %>
+<%= seat_status(statuses) %>

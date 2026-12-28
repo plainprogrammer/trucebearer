@@ -44,6 +44,15 @@ module ViewportHelper
   end
 end
 
+# The seat page folds "Check the board" until it has something to say (docs/behavior/board.md, "Board drift flags").
+module BoardCheckSteps
+  # Opens the fold, unless the page drew it open. Waits for the page first, so call it after a visit.
+  def unfold_board_check
+    expect(page).to have_css(".board-check details")
+    find(".board-check summary").click unless page.has_css?(".board-check details[open]", wait: 0)
+  end
+end
+
 # A virtual authenticator for the passkey specs: headless Chrome plays the phone's part, so the browser's own JSON
 # helpers, the Stimulus controller and the routes run together. `overrides` change what it does: user_verified: false (with user
 # verification required) makes the browser raise NotAllowedError at once, as a person cancelling does; user_consenting: false stalls.
@@ -66,6 +75,7 @@ end
 RSpec.configure do |config|
   config.include ViewportHelper, type: :system
   config.include VirtualAuthenticatorHelper, type: :system
+  config.include BoardCheckSteps, type: :system
 
   config.before(:each, type: :system) do
     # Media capture (Issue #162) hides the scrollbar, which headless Chrome would otherwise draw along the right edge of every

@@ -1,6 +1,6 @@
 # What one power has to do in one position, read from the position and the power alone. It reads no order and no
-# submission, stores nothing, and reaches the rules only through RulesEngine. A movement-phase power is never idle (it is
-# waited for); a retreat or adjustment power with nothing it could order is.
+# submission, stores nothing, and reaches the rules only through RulesEngine. A power with nothing it could order is
+# idle and is not waited for: a movement power with no unit, or a retreat or adjustment power with nothing due.
 class Duties
   attr_reader :kind, :power
 
@@ -53,11 +53,10 @@ class Duties
 
   def something_to_order? = orderable_units.any? || build_provinces.any?
 
-  def idle? = kind != :movement && !something_to_order?
+  def idle? = !something_to_order?
 
-  # A power the results can say was in civil disorder when it sent nothing: a movement power needs a unit, any other has
-  # something to order.
-  def expected? = kind == :movement ? own_units.any? : something_to_order?
+  # A power the results can say was in civil disorder when it sent nothing: one that had something to order.
+  def expected? = !idle?
 
   def builds_due = @count&.builds.to_i
 
@@ -90,6 +89,7 @@ class Duties
     return [] unless idle?
 
     case kind
+    when :movement then [ "You have no units." ]
     when :retreat then dislodged.empty? ? [ "None of your units was dislodged." ] : []
     when :adjustment then [ builds_due.positive? ? "You are owed #{pluralize(builds_due, 'build')}, but you have no free home center to build in." : "You have no builds or disbands due." ]
     else []

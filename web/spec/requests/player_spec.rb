@@ -18,7 +18,7 @@ RSpec.describe "The player's page and seat links", type: :request do
       expect(created.session.response).to have_http_status(:ok)
       expect(page.at_css("h1").text).to eq("You hold England")
       expect(page.at_css(".power-badge--england").text).to eq("England")
-      expect(page.text).to include("Keep this page. The host reveals each phase when the table is ready.")
+      expect(page.at_css("#turn h2").text).to eq("Your turn to order")
       expect(page.css(".power-badge--france").size).to eq(1) # France is only a row of the status list
       expect(page.css("#seat-status .power-badge--france").size).to eq(1)
       expect(page.css("a").map { |link| link["href"] }.grep(/france/)).to be_empty

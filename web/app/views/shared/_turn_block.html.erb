@@ -1,0 +1,12 @@
+<%# The one statement of what is asked now. Its only writer.
+    locals: heading, lines (an Array of Strings), action (nil, or { label:, path:, secondary: }), heading_id (optional) %>
+<% heading_id = local_assigns.fetch(:heading_id, "turn-heading") %>
+<section class="turn-block stack" aria-labelledby="<%= heading_id %>">
+  <h2 id="<%= heading_id %>"><%= heading %></h2>
+  <% lines.each do |line| %>
+    <p><%= line %></p>
+  <% end %>
+  <% if action %>
+    <%= link_to action[:label], action[:path], class: action[:secondary] ? "button button--secondary" : "button" %>
+  <% end %>
+</section>

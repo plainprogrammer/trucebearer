@@ -495,7 +495,8 @@
 
   /* ---- Host section: the host's controls, apart from a player's own content; the claim callout (#44) shares its ground ---- */
   .host-section,
-  .callout {
+  .callout,
+  .turn-block {
     padding: var(--space-4);
     background: var(--color-ice-pale);
     border-radius: var(--radius);
@@ -601,6 +602,10 @@
     color: var(--color-text);
   }
 
+  .app-main > .banner {
+    margin-bottom: var(--space-4);
+  }
+
   .banner--info,
   .outcome-tag,
   .changed-marker,
@@ -649,6 +654,16 @@
   /* ---- Board check (#49): a unit row that is not a link draws no chevron ---- */
   .unit-row--static::after {
     content: none;
+  }
+
+  .board-check summary {
+    padding-block: var(--space-2);
+    min-height: var(--tap-min);
+    cursor: pointer;
+  }
+
+  .board-check h2 {
+    display: inline;
   }
 
   /* ---- Adjust count (#46): body text ---- */
@@ -836,7 +851,8 @@
   .segmented__label,
   a.list__row,
   button.list__row,
-  a.game-card {
+  a.game-card,
+  .board-check summary {
     -webkit-user-select: none;
     user-select: none;
   }

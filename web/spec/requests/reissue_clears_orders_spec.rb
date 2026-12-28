@@ -47,7 +47,7 @@ RSpec.describe "Reissuing a seat", type: :request do
     page = Nokogiri::HTML5(phone.response.body)
     expect(phone.response).to have_http_status(:ok)
     expect(page.css(".unit-row__order").map { |row| row.text.squish }).to eq(%w[holds holds holds])
-    expect(page.at_css(".submit-bar__state").text).to eq("Not submitted")
+    expect(page.at_css(".save-status__rest").text).to eq("Saved, not submitted yet")
     expect(page.at_css(".submit-bar").text.squish).to include("0 of 3 ordered")
   end
 

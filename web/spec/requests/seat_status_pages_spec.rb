@@ -123,7 +123,7 @@ RSpec.describe "The status list on the pages", type: :request do
       expect(created.session.response).to have_http_status(:ok), path
       expect(page.css("[data-game-over]")).not_to be_empty, path
       expect(page.css("meta[name='turbo-cache-control']").map { |meta| meta["content"] }).to eq([ "no-cache" ]), path
-      expect(page.css("#seat-status, turbo-cable-stream-source[channel='SeatStatusChannel']")).to be_empty, path
+      expect(page.css("#seat-status, #turn, turbo-cable-stream-source[channel='SeatStatusChannel']")).to be_empty, path
     end
   end
 end

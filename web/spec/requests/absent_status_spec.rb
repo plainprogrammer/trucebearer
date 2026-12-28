@@ -60,11 +60,11 @@ RSpec.describe "Absent in the status list", type: :request do
     expect(rows.values.map { |row| state(row)["class"] }.uniq).to eq([ "seat-status__state" ])
   end
 
-  it "says Absent for an unheld power in a movement phase that has no units" do
+  it "says Nothing to do for an unheld power in a movement phase that has no units" do
     phase.update_columns(position: rules_position(units: [ [ :england, :army, :lon ] ]))
     rows = rows_of("/games/#{id}")
 
-    expect(state(rows.fetch("turkey")).text).to eq("Absent")
+    expect(state(rows.fetch("turkey")).text).to eq("Nothing to do")
     expect(state(rows.fetch("england")).text).to eq("Not submitted")
   end
 

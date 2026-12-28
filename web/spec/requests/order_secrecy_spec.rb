@@ -262,6 +262,11 @@ RSpec.describe "Order secrecy", type: :request do
     end
 
     # England's orders become exactly these (every other unit's order is cleared). Not submitted unless asked.
+    SEAT_PAGE = "GET /games/:public_id"
+    HOST_PAGE = "GET /games/:public_id/host"
+    REVEAL_CONFIRMATION = "GET /games/:public_id/host/phases/:number/reveal"
+    HOSTS = [ "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ].freeze
+
     def set_orders(name, submit: false)
       entries = %w[lon edi lvp].to_h { |province| [ province, ENTRIES[name][province] ? json_of(order_for(ENTRIES[name][province])) : "" ] }
       england_seat.save_orders!(phase, entries)
@@ -328,26 +333,52 @@ RSpec.describe "Order secrecy", type: :request do
       end
     end
 
-    # Where a list shows, the page differs inside #seat-status and nowhere else, and only in England's row. Status, headers and cookies
-    # are compared exactly as for every other page. Both worlds of the sweep use it.
+    # The page outside the status list and the turn block made from it, the two places a submission may show.
+    def outside_the_list(body) = Nokogiri::HTML5(body).tap { |doc| doc.css("#seat-status, #turn").remove }.to_html
+
+    def listed_rows(doc) = doc.css("#seat-status li").map { |row| "#{row['data-power']}:#{row.at_css('.seat-status__state').text}" }.join("|")
+
+    # The turn block's element with the rows it was made from blanked, after checking that they are the page's own list and nothing
+    # more. Nil for a page with no block.
+    def turn_block_of(body)
+      doc = Nokogiri::HTML5(body)
+      block = doc.at_css("#turn")
+      return unless block
+
+      expect(block["data-turn-block-rows-value"]).to eq(listed_rows(doc))
+      block["data-turn-block-rows-value"] = ""
+      block.to_html
+    end
+
+    # Where a list shows, the page differs inside #seat-status and nowhere else, and only in England's row; the turn block says
+    # the same to every other viewer. Status, headers and cookies are compared exactly as for every other page. Both worlds of
+    # the sweep use it.
     def only_status_row_differs(listed, unsubmitted, submitted)
-      # Where a list shows, the page differs inside #seat-status and nowhere else, and only in England's row. Status, headers
-      # and cookies are compared exactly as for every other page.
-      outside = lambda do |body|
-        Nokogiri::HTML5(body).tap { |doc| doc.at_css("#seat-status").remove }.to_html
-      end
-      rows = lambda do |body|
-        Nokogiri::HTML5(body).css("#seat-status li").to_h { |row| [ row["data-power"], row.text.squish ] }
-      end
       listed.each do |viewer, key|
         before = unsubmitted[viewer][key]
         after = submitted[viewer][key]
 
         expect(after.values_at(0, 2, 3)).to eq(before.values_at(0, 2, 3)), "#{viewer} on #{key}"
-        expect(outside.call(after[1])).to eq(outside.call(before[1])), "#{viewer} on #{key}"
-        changed = rows.call(after[1]).reject { |power, text| rows.call(before[1])[power] == text }.keys
-        expect(changed).to eq([ "england" ]), "#{viewer} on #{key}"
-        expect(rows.call(after[1])["england"]).to eq("England Submitted")
+        expect(outside_the_list(after[1])).to eq(outside_the_list(before[1])), "#{viewer} on #{key}"
+        expect(turn_block_of(after[1])).to eq(turn_block_of(before[1])), "#{viewer} on #{key}"
+        only_englands_row_changes(viewer, key, before, after)
+      end
+    end
+
+    def only_englands_row_changes(viewer, key, before, after)
+      rows = ->(response) { Nokogiri::HTML5(response[1]).css("#seat-status li").to_h { |row| [ row["data-power"], row.text.squish ] } }
+      changed = rows.call(after).reject { |power, text| rows.call(before)[power] == text }.keys
+
+      expect(changed).to eq([ "england" ]), "#{viewer} on #{key}"
+      expect(rows.call(after)["england"]).to eq("England Submitted")
+    end
+
+    # The viewer and page pairs that get a status list, read from the pages themselves; the others get the stranger page, a
+    # redirect or a step-in page and stay in the strict comparison. Each example names pairs that must be among them, so a list
+    # that stopped showing cannot shrink the set unnoticed.
+    def listed_pages(shot)
+      shot.flat_map do |viewer, routes|
+        routes.select { |key, response| [ SEAT_PAGE, HOST_PAGE ].include?(key) && response[1].include?('id="seat-status"') }.keys.map { |key| [ viewer, key ] }
       end
     end
 
@@ -446,24 +477,50 @@ RSpec.describe "Order secrecy", type: :request do
       set_orders(:all, submit: true)
       submitted = snapshot
 
-      confirm = "GET /games/:public_id/host/phases/:number/reveal"
-      seat_page = "GET /games/:public_id"
-      host_page = "GET /games/:public_id/host"
-      hosts = [ "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ]
-      # The viewer and page pairs that get a status list, read from the pages themselves; the others get the stranger page, a
-      # redirect or a step-in page and stay in the strict comparison. The pairs known to get one must be among them, so a list
-      # that stopped showing cannot shrink the set unnoticed.
-      listed = unsubmitted.flat_map do |viewer, routes|
-        routes.select { |key, response| [ seat_page, host_page ].include?(key) && response[1].include?('id="seat-status"') }.keys.map { |key| [ viewer, key ] }
-      end
-      expect(listed).to include([ "another seat", seat_page ], [ hosts[0], seat_page ], [ hosts[0], host_page ], [ hosts[1], host_page ])
-      expect(listed).not_to include([ "a stranger", seat_page ], [ "a stranger", host_page ], [ "another seat", host_page ], [ hosts[1], seat_page ])
-      expect(differences(unsubmitted, submitted, except: hosts.map { |host| [ host, confirm ] } + listed)).to be_empty
+      listed = listed_pages(unsubmitted)
+      expect(listed).to include([ "another seat", SEAT_PAGE ], [ HOSTS[0], SEAT_PAGE ], [ HOSTS[0], HOST_PAGE ], [ HOSTS[1], HOST_PAGE ])
+      expect(listed).not_to include([ "a stranger", SEAT_PAGE ], [ "a stranger", HOST_PAGE ], [ "another seat", HOST_PAGE ], [ HOSTS[1], SEAT_PAGE ])
+      expect(differences(unsubmitted, submitted, except: HOSTS.map { |host| [ host, REVEAL_CONFIRMATION ] } + listed)).to be_empty
 
       only_status_row_differs(listed, unsubmitted, submitted)
-      hosts.each do |host|
-        expect(unsubmitted[host][confirm][1]).to include("England")
-        expect(submitted[host][confirm][1]).not_to include("England")
+      HOSTS.each do |host|
+        expect(unsubmitted[host][REVEAL_CONFIRMATION][1]).to include("England")
+        expect(submitted[host][REVEAL_CONFIRMATION][1]).not_to include("England")
+      end
+    end
+
+    # With everyone else done, England's submission changes what the other seats are asked. It may change the block and England's
+    # row, and nothing else on any page.
+    it "differs, with every other seat submitted, only in the status list and the turn block" do
+      set_orders(:all)
+      game.seats.where.not(power: "england").each { |seat| seat.save_orders!(phase, {}, submit: true) }
+      unsubmitted = snapshot
+      set_orders(:all, submit: true)
+      submitted = snapshot
+
+      listed = listed_pages(unsubmitted)
+      expect(listed).to include([ "another seat", SEAT_PAGE ], [ HOSTS[0], SEAT_PAGE ], [ HOSTS[0], HOST_PAGE ], [ HOSTS[1], HOST_PAGE ])
+      expect(differences(unsubmitted, submitted, except: HOSTS.map { |host| [ host, REVEAL_CONFIRMATION ] } + listed)).to be_empty
+
+      waiting = "Orders submitted Waiting for the others. You can change your orders until the host reveals. See who has submitted. Change orders"
+      listed.each do |viewer, key|
+        before = unsubmitted.fetch(viewer).fetch(key)
+        after = submitted.fetch(viewer).fetch(key)
+
+        expect(after.values_at(0, 2, 3)).to eq(before.values_at(0, 2, 3)), "#{viewer} on #{key}"
+        expect(outside_the_list(after[1])).to eq(outside_the_list(before[1])), "#{viewer} on #{key}"
+        only_englands_row_changes(viewer, key, before, after)
+        [ before, after ].each { |response| turn_block_of(response[1]) } # each block's rows are its own page's list
+
+        expected = if key == HOST_PAGE
+          [ "", "The table is waiting for you No one is left to submit. Review and reveal" ]
+        elsif HOSTS.include?(viewer)
+          [ waiting, "The table is waiting for you No one is left to submit. Reveal when you're ready. Change your own orders Go to host controls" ]
+        else
+          [ waiting, "Everyone has submitted Waiting for the host to reveal. Change orders" ]
+        end
+        words = [ before, after ].map { |response| Nokogiri::HTML5(response[1]).at_css("#turn").text.squish }
+        expect(words).to eq(expected), "#{viewer} on #{key}"
       end
     end
 
@@ -1137,7 +1194,7 @@ RSpec.describe "Order secrecy", type: :request do
             next if label == "GET /styleguide"
 
             page = Nokogiri::HTML5(body)
-            expect(page.css(".unit-row__order, .submit-bar, #seat-status")).to be_empty, "#{viewer} on #{label}"
+            expect(page.css(".unit-row__order, .submit-bar, #seat-status, #turn")).to be_empty, "#{viewer} on #{label}"
           end
         end
         # Exactly the pages that say how the game ended, to the viewers who may read them, carry the results name of this ending and no other.

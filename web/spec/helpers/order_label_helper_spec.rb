@@ -82,8 +82,8 @@ RSpec.describe OrderLabelHelper, type: :helper do
     end
 
     it "words the lead, the unordered unit and the reveal's closing line by the kind of phase" do
-      expect(helper.order_lead(:movement)).to eq("Tap a unit to give it an order. A unit with no order holds.")
-      expect(helper.order_lead(:retreat)).to include("A unit with no order is disbanded.")
+      expect(helper.order_lead(:movement)).to eq("Tap a unit to give it an order, then submit. A unit with no order holds.")
+      expect(helper.order_lead(:retreat)).to eq("Tap a unit to choose where it retreats, or to disband it, then submit. A unit with no order is disbanded.")
       expect([ helper.no_order_words(:movement), helper.no_order_words(:retreat) ]).to eq([ "holds", "disbands" ])
       expect(helper.unordered_closing(:movement)).to eq("Their unordered units will hold.")
       expect(helper.unordered_closing(:retreat)).to eq("Their dislodged units will be disbanded.")
@@ -101,8 +101,8 @@ RSpec.describe OrderLabelHelper, type: :helper do
     end
 
     it "words the lead, the unordered row and the reveal's closing line for builds and disbands" do
-      expect(helper.order_lead(:build)).to eq("Tap a home center to choose a build.")
-      expect(helper.order_lead(:disband)).to eq("Tap a unit to disband it.")
+      expect(helper.order_lead(:build)).to eq("Tap a home center to choose a build, then submit.")
+      expect(helper.order_lead(:disband)).to eq("Tap a unit to disband it, then submit.")
       expect([ helper.no_order_words(:build), helper.no_order_words(:disband) ]).to eq([ "no build", "keeps" ])
       expect(helper.unordered_closing(:adjustment)).to eq("Builds they haven't ordered are not made, and disbands they haven't ordered are made for them.")
     end
