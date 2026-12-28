@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Created:** 2026-12-28
 **Last Updated:** 2026-12-28
 **Branch:** `web/379-clearer-play`
@@ -164,7 +164,7 @@ The playtest was at web-v0.3.3. Its findings on the back link, the fleet's coast
 - [ ] **AC-3.6** Given no row reads "Not submitted" When the host page is shown Then a block above the results is headed "The table is waiting for you" and its button "Review and reveal" opens the reveal confirmation; otherwise the host page has no such block
 - [ ] **AC-3.7** Given a browser that holds the host's own seat When it opens the host page Then "Your own seat" is above the results, not at the foot of the page
 - [ ] **AC-3.8** Given a viewer who is not the host Then no page they can read, the style guide aside, holds "The table is waiting" or a link to the host page
-- [ ] **AC-3.9** Given exactly one row reads "Not submitted" and it is the viewer's own Then the block is headed "Everyone else has submitted" (for the host, "The table is waiting for your orders") and holds "Enter orders"
+- [ ] **AC-3.9** Given exactly one row reads "Not submitted", it is the viewer's own, and another row reads "Submitted" Then the block is headed "Everyone else has submitted" (for the host, "The table is waiting for your orders") and holds "Enter orders"
 
 ### Story 4: Know what to do after a reveal
 
@@ -312,3 +312,4 @@ Follow-up issues, filed when the pull request is drafted:
 | Version | Date | Change |
 |---------|------|--------|
 | 1.0.0 | 2026-12-28 | Approved |
+| 1.0.1 | 2026-12-28 | AC-3.9 also needs another row that reads "Submitted", so a table with one player is not told that everyone else has submitted |
