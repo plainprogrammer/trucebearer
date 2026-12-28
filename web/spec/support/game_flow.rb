@@ -1,7 +1,6 @@
 # Helpers for request specs that need a game: creating one the way a host does, and comparing stranger responses
 # (docs/behavior/games-and-joining.md, "Creating a game"; docs/behavior/secrecy.md, "The stranger response"). Each helper works on an explicit integration session, so cookies never leak between phones.
 module GameFlow
-  PASSPHRASE = Passphrases::PASSPHRASE
   MISSING_ID = "zzzzzzzzzzzz".freeze
 
   # The creator's account and its phone: the session holds the account_session cookie and the host's own seat cookie.
@@ -9,14 +8,14 @@ module GameFlow
 
   # A fresh account signs in on a fresh phone, posts the new-game form and follows the redirect to the host page. The host is the
   # account, so no token comes back: only the game, the account and the session (which holds the account session
-  # cookie and the host's own seat cookie). The passphrase is sent always: an instance with none set ignores it.
+  # cookie and the host's own seat cookie).
   def create_game(power: "england", host: nil, https: false, name: nil)
     account = make_account(email: unique_email)
     session = open_session
     session.host!(host) if host
     session.https! if https
     sign_in_session(account, session: session)
-    session.post "/games", params: { passphrase: PASSPHRASE, power: power, name: name }.compact
+    session.post "/games", params: { power: power, name: name }.compact
     session.follow_redirect!
     Created.new(Game.order(:id).last, account, session)
   end

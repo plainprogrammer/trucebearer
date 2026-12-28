@@ -2,8 +2,6 @@ require "rails_helper"
 
 # Leaving and resuming in real browsers, at 360 pixels. SCREENSHOTS=<dir> also writes the screenshots of the three pages.
 RSpec.describe "Resuming a game", type: :system do
-  around { |example| with_passphrase { example.run } }
-
   def screenshot(name)
     dir = ENV["SCREENSHOTS"]
     page.save_screenshot(File.join(dir, "#{name}.png")) if dir
@@ -32,7 +30,6 @@ RSpec.describe "Resuming a game", type: :system do
   def create_game_and_join_as_france
     sign_in_browser(host_account)
     visit "/games/new"
-    fill_in "Passphrase", with: "open sesame"
     click_button "England"
     expect(page).to have_css("h1", text: "Your game")
     join_code = find(".join-code").text.delete(" ")

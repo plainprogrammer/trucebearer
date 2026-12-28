@@ -10,12 +10,10 @@ RSpec.describe "Declaring a draw", type: :request do
   include ActiveSupport::Testing::TimeHelpers
 
   around do |example|
-    with_passphrase do
-      original = ActionController::Base.allow_forgery_protection
-      example.run
-    ensure
-      ActionController::Base.allow_forgery_protection = original
-    end
+    original = ActionController::Base.allow_forgery_protection
+    example.run
+  ensure
+    ActionController::Base.allow_forgery_protection = original
   end
 
   let(:created) { create_game(power: "england") }

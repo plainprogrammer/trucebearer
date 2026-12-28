@@ -7,8 +7,6 @@ RSpec.describe "Check the board", type: :request do
   include RulesHelpers
   include ResultsFixtures
 
-  around { |example| with_passphrase { example.run } }
-
   let(:created) { create_game(power: "france") }
   let(:game) { created.game }
   let(:id) { game.public_id }

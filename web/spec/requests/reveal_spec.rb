@@ -5,8 +5,6 @@ RSpec::Matchers.define_negated_matcher :not_change, :change
 # A game has a current phase, and the host's page names
 # every power that has not submitted.
 RSpec.describe "The reveal confirmation page", type: :request do
-  around { |example| with_passphrase { example.run } }
-
   it "shows a new game's spring 1901 movement phase, open, and names every power that has not submitted" do
     created = create_game(power: "england")
     game = created.game

@@ -6,8 +6,6 @@ require_relative "../support/rules_helpers"
 RSpec.describe "The one history, read by the host", type: :request do
   include RulesHelpers
 
-  around { |example| with_passphrase { example.run } }
-
   let(:created) { create_game(power: "germany") }
   let(:game) { created.game }
   let(:id) { game.public_id }

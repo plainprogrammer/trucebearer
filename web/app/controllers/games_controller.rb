@@ -2,14 +2,11 @@ class GamesController < ApplicationController
   rate_limit to: 10, within: 5.minutes, scope: :games_create, by: -> { client_key }, with: -> { too_many_tries }, only: :create
   before_action(only: :new) { remember_return(new_game_path) } # before require_account, which redirects
   before_action :require_account, only: %i[new create] # after the rate limit, so a 429 comes first
+  before_action :require_host_right, only: %i[new create]
 
   def new; end
 
   def create
-    # When the instance has a passphrase the comparison always runs, so a missing guess takes the same path.
-    # Without one, creating needs only the account.
-    return form_error("That passphrase isn't right.") if Passphrase.configured? && !Passphrase.correct?(params[:passphrase])
-
     power = RulesEngine.powers.find { |candidate| candidate.id.to_s == params[:power].to_s }
     return form_error("Pick one of the seven powers.") unless power
 
@@ -47,6 +44,17 @@ class GamesController < ApplicationController
   end
 
   private
+
+  # On an invite-only instance only an account with host right creates a game. Joining, playing and hosting a game that
+  # exists ask nothing of it. With no admin nobody new can get the right, which the operator is told in the log.
+  def require_host_right
+    return if Current.account.may_create_games?
+
+    unless Account.exists?(admin: true)
+      Rails.logger.warn("This instance is invite-only and no account is an admin, so nobody new can be invited: run bin/rails admins:add EMAIL=<address>.")
+    end
+    render :by_invitation, status: :forbidden
+  end
 
   def form_error(message)
     @error = message

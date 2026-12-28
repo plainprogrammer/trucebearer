@@ -1,0 +1,20 @@
+<% content_for :title, "Games" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<div class="stack">
+  <h1>Games</h1>
+  <% if @games.empty? %>
+    <p class="empty-state">No games yet.</p>
+  <% else %>
+    <div>
+      <dl class="key-value">
+        <% @games.each do |game| %>
+          <div data-admin-game="<%= game.id %>">
+            <dt><%= seat_game_title(game) %></dt>
+            <dd>Host: <%= game.host_account&.email || "No host yet" %>. Created <%= table_date(game.created_at) %>. <%= @phases[game.id]&.title %>. <%= admin_game_state(game, @phases[game.id]) %>.</dd>
+          </div>
+        <% end %>
+      </dl>
+    </div>
+  <% end %>
+</div>

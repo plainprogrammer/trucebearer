@@ -97,6 +97,15 @@ class Phase < ApplicationRecord
   # @return [String] for example "Spring 1901 · Movement"
   def title = "#{position.season.to_s.capitalize} #{position.year} · #{position.phase.to_s.capitalize}"
 
+  # Each game's latest phase in one query: the open phase, or, for a game that is over, the last one revealed. A reveal always
+  # opens the phase after it, so the latest phase is the one with the highest number.
+  #
+  # @param ids [Array<Integer>] game ids
+  # @return [Hash{Integer => Phase}] by game id; a game with no phase has no entry
+  def self.latest_by_game(ids)
+    where(game_id: ids).where("phases.number = (SELECT MAX(latest.number) FROM phases latest WHERE latest.game_id = phases.game_id)").index_by(&:game_id)
+  end
+
   # Who has submitted in this phase, as a set of seat ids: the one reader of the submissions table outside Seat.
   def submitted_seat_ids = submissions.pluck(:seat_id).to_set
 

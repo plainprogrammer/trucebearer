@@ -27,7 +27,6 @@ RSpec.describe "The manifest", type: :request do
   public_dir = File.expand_path("../../public", __dir__)
   brand = JSON.parse(File.read(File.expand_path("../../../assets/brand/rails/manifest-icons.json", __dir__)))
   tokens = File.read(File.expand_path("../../../assets/brand/tokens/colors.css", __dir__))
-  around { |example| with_passphrase { example.run } }
   let(:manifest) { get("/manifest.json") && JSON.parse(response.body) }
 
   it "carries the app's name, identity, start, scope, display and language" do

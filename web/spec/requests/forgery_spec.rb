@@ -2,12 +2,10 @@ require "rails_helper"
 
 RSpec.describe "Forgery protection", type: :request do
   around do |example|
-    with_passphrase do
-      original = ActionController::Base.allow_forgery_protection
-      example.run
-    ensure
-      ActionController::Base.allow_forgery_protection = original
-    end
+    original = ActionController::Base.allow_forgery_protection
+    example.run
+  ensure
+    ActionController::Base.allow_forgery_protection = original
   end
 
   # Games are made with the check off, as the helper posts the form without a token; the check goes on for the attempt.
@@ -35,7 +33,7 @@ RSpec.describe "Forgery protection", type: :request do
   end
 
   it "refuses a new game without a token" do
-    post_without_token "/games", passphrase: GameFlow::PASSPHRASE, power: "france"
+    post_without_token "/games", power: "france"
   end
 
   it "refuses a code lookup without a token" do

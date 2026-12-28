@@ -1,14 +1,12 @@
 require "rails_helper"
 
 RSpec.describe "The host page and host links", type: :request do
-  around { |example| with_passphrase { example.run } }
-
   let(:label) { "QR code to join the game" }
 
   describe "no host link" do
     it "shows no host link and sets no host cookie when an account makes a game" do
       phone = sign_in_session(make_account).first
-      phone.post "/games", params: { passphrase: GameFlow::PASSPHRASE, power: "england" }
+      phone.post "/games", params: { power: "england" }
       game = Game.last
       expect(cookie_lines(phone.response).grep(/\Ahost_/)).to be_empty
       phone.follow_redirect!

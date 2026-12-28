@@ -3,8 +3,6 @@ require_relative "../support/rules_helpers"
 
 RSpec.describe "The picker steps", type: :request do
   include RulesHelpers
-  around { |example| with_passphrase { example.run } }
-
   let(:created) { create_game(power: "england") }
   let(:id) { created.game.public_id }
   let(:phone) { created.session }

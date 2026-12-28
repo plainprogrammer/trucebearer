@@ -19,10 +19,10 @@ RSpec.describe "The Hosting a game note in the README" do
     expect(section).to include("/sign-in")
   end
 
-  it "says the passphrase is optional, what happens when it is set, and that it is a secret of the deploy" do
-    expect(section).to include("`TRUCEBEARER_PASSPHRASE`").and include("optional")
-    expect(section).to include("unset").and include("blank")
-    expect(section).to include("env.secret").and include(".kamal/secrets")
+  it "says who may create a game on an invite-only instance, and that joining asks nothing" do
+    expect(section).to include("`TRUCEBEARER_INVITE_ONLY`").and include("unset")
+    expect(section).to include("has already hosted")
+    expect(section).to include("needs no account")
   end
 
   it "says a playtest game is claimed by the host link or by the cookie the browser holds, with a confirmation, once" do
@@ -56,12 +56,11 @@ RSpec.describe "The Hosting a game note in the README" do
     expect(readme).not_to include("the host token cannot be rotated")
   end
 
-  it "no longer lists the passphrase variable as required to create games" do
-    row = readme.lines.find { |line| line.start_with?("| `TRUCEBEARER_PASSPHRASE`") }
+  it "lists the invite-only setting as a setting in the clear" do
+    row = readme.lines.find { |line| line.start_with?("| `TRUCEBEARER_INVITE_ONLY`") }
 
     expect(row).not_to be_nil
-    expect(row).not_to include("required to create games")
-    expect(row).to include("optional").and include("Hosting a game")
+    expect(row.split("|")[3].strip).to eq("No")
   end
 
   it "says in Coming back to a game that a host cookie lists only a claim, and the account lists its games" do
@@ -76,5 +75,26 @@ RSpec.describe "The Hosting a game note in the README" do
     expect(signing_in).not_to include("host who uses the host link play exactly as before")
     expect(signing_in).to include("guest").and include("unchanged")
     expect(signing_in).to include("Hosting a game")
+  end
+
+  it "says how to make and unmake an admin, turn invite-only on, and what happens with no admin" do
+    admins = readme[/^## Admins and invitations\n.*?(?=^## |\z)/m].to_s
+
+    expect(admins).to include("bin/rails admins:add EMAIL=").and include("bin/rails admins:remove EMAIL=")
+    expect(admins).to include("bin/kamal app exec 'bin/rails admins:add EMAIL=")
+    expect(admins).to include("`TRUCEBEARER_INVITE_ONLY`").and include("sign in once")
+    expect(admins).to include("no admin").and include("nobody new")
+    expect(admins).to include("14 days").and include("once")
+  end
+
+  it "says plainly, in the README and the CHANGELOG, to set the setting with or before the upgrade" do
+    changelog = File.read(File.expand_path("../../CHANGELOG.md", __dir__))
+
+    # The whole change log: a release moves the entry from "Unreleased" under its version.
+    [ readme[/^## Admins and invitations\n.*?(?=^## |\z)/m].to_s, changelog ].each do |text|
+      expect(text).to include("`TRUCEBEARER_INVITE_ONLY`").and include("with or before the upgrade")
+      expect(text).to include("any signed-in account can create a game")
+      expect(text).to include("old passphrase secret").and include("private copy of the deploy files")
+    end
   end
 end

@@ -40,8 +40,6 @@ RSpec.describe "The header link", type: :request do
   end
 
   describe "a signed-in and a signed-out browser that hold the same game cookies" do
-    around { |example| with_passphrase { example.run } }
-
     def body_without_link(response)
       page = Nokogiri::HTML5(response.body)
       page.css("header a.app-header__link").each(&:remove)

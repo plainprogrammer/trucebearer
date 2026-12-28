@@ -5,8 +5,6 @@ require_relative "../support/rules_helpers"
 RSpec.describe "Pull request media: the way back from the order screen", type: :system, media: true do
   include RulesHelpers
 
-  around { |example| with_passphrase { example.run } }
-
   it "captures the submit bar, and a player going back to their seat" do
     started = Game.start!(host: host_account, power: "england")
     token = started.game.take_seat!("russia").last

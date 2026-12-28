@@ -2,8 +2,6 @@ require "rails_helper"
 
 # The link to the About page is on every page the layout draws, in one place, after main and before the action area.
 RSpec.describe "The footer link", type: :request do
-  around { |example| with_passphrase { example.run } }
-
   def expect_footer(response, label)
     page = Nokogiri::HTML5(response.body)
     footers = page.css("footer.app-footer")

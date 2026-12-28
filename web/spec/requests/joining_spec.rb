@@ -6,7 +6,6 @@ RSpec.describe "Joining a game by code or QR", type: :request do
   let(:id) { game.public_id }
   let(:code) { game.join_code }
 
-  around { |example| with_passphrase { example.run } }
   before { started }
 
   def page_of(response) = Nokogiri::HTML5(response.body)

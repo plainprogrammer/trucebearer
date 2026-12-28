@@ -7,8 +7,6 @@ RSpec.describe "The reveal screen when a power is absent", type: :request do
   include RulesHelpers
   include OrderLabelHelper
 
-  around { |example| with_passphrase { example.run } }
-
   let(:created) { create_game(power: "england") }
   let(:game) { created.game }
   let(:id) { game.public_id }

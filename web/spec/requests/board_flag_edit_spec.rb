@@ -2,8 +2,6 @@ require "rails_helper"
 
 # Over HTTP: what the host and the flagging seat see after the host fixes the board through the editor.
 RSpec.describe "Fixing the board ends the flag", type: :request do
-  around { |example| with_passphrase { example.run } }
-
   let(:created) { create_game(power: "germany") }
   let(:game) { created.game }
   let(:id) { game.public_id }
