@@ -81,15 +81,15 @@ RSpec.describe "Guide: hosts", type: :system do
     cam.shot("The old phone loses the seat")
     btn = find(:button, "Reissue seat")
     cam.tap(btn, "Reissue") { btn.click }
-    sleep 1
+    expect(page).to have_css("h1", text: "New seat code")
     cam.shot("Scan the new code on the player's phone", hold: 2.4)
     visit "/games/#{id}/host"
     tap_link(cam, "Austria Step in nobody holds it", "Nobody holds Austria? Step in", hold: 1.4)
     expect(page).to have_css("h1", text: "Step into Austria")
     btn = find(:button, "Step into Austria")
     cam.tap(btn, "Enter its orders for the table") { btn.click }
-    sleep 1
-    cam.shot("You're ordering for Austria until you step out", hold: 2.4)
+    expect(page).to have_css("h1", text: "Austria's orders")
+    cam.shot("You're ordering for Austria now", hold: 2.4)
   end
 
   it "12 fixes the board" do
@@ -109,7 +109,7 @@ RSpec.describe "Guide: hosts", type: :system do
     cam.shot("Pick where it really is", scroll_to: select_box)
     btn = find(:button, "Move unit")
     cam.tap(btn, "Save") { btn.click }
-    sleep 1
+    expect(page).to have_text("Saved. France's fleet moved")
     cam.shot("Saved, and recorded in the history", hold: 2.2)
     visit "/games/#{id}/host"
     if page.has_css?(".drift-flag", wait: 1)
@@ -133,7 +133,7 @@ RSpec.describe "Guide: hosts", type: :system do
     expect(page).to have_css("h1", text: "Declare a draw")
     btn = find(:button, "Declare a draw")
     cam.tap(btn, "Confirm the draw") { btn.click }
-    sleep 1
+    expect(page).to have_text("The game ended in a draw.")
     cam.shot("Final standings on every phone", hold: 2.4)
     visit "/games/#{id}/history"
     cam.shot("The whole game stays in the history", hold: 2.4)

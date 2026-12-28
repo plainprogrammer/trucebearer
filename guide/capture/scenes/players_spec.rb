@@ -157,6 +157,7 @@ RSpec.describe "Guide: players, after the reveal", type: :system do
     cam.shot("After Fall, you may build or disband", hold: 2.2)
     row = first(".unit-row")
     cam.tap(row, "Pick a free home center") { row.click }
+    expect(page).to have_css("h1", text: "What to build?")
     cam.shot("Choose what to build", hold: 2.2)
   end
 
@@ -213,7 +214,7 @@ RSpec.describe "Guide: players, after the reveal", type: :system do
     # The code rather than the link: it signs in where it was asked for, which is what an app on the Home Screen needs.
     fill_in "Code from the email", with: ActionMailer::Base.deliveries.last.text_part.body.to_s[/^\d{8}\b/]
     enter = find(:button, "Sign in")
-    cam.tap(enter, "Type the email's code where you asked for it", hold: 1.8) { enter.click }
+    cam.tap(enter, "Type the code where you asked for it", hold: 1.8) { enter.click }
     claim = find(:button, "Claim this seat")
     cam.tap(claim, "Claim it", hold: 1.6) { claim.click }
     held = find("h2", text: "Your account holds this seat")
