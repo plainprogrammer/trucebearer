@@ -96,4 +96,17 @@ RSpec.describe SeatStatusChannel, type: :channel do
     expect(ActionCable.server.pubsub.broadcasts("seat_status:#{game.public_id}")).to be_empty
     expect(subscription.streams).to eq([ "seat_status:#{game.public_id}" ])
   end
+
+  it "confirms a subscription to a retired game and transmits nothing, and a late broadcast sends nothing" do
+    stale = Game.find(game.id)
+    game.retire!
+
+    subscribe(signed_stream_name: signed(:seat_status, game.public_id))
+    stale.broadcast_seat_status
+
+    expect(subscription).to be_confirmed
+    expect(transmissions).to be_empty
+    expect(ActionCable.server.pubsub.broadcasts("seat_status:#{game.public_id}")).to be_empty
+    expect(ActionCable.server.pubsub.broadcasts("host_flags:#{game.public_id}")).to be_empty
+  end
 end

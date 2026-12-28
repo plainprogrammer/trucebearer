@@ -369,6 +369,17 @@ class Game < ApplicationRecord
   end
   alias_method :host_history, :history_entries # kept as an alias; it also lists the draws
 
+  # The retirement as the history page's first row. It belongs to no phase, so it is not one of HISTORY_SOURCES.
+  RetirementEntry = Data.define(:created_at) do
+    # @return [Symbol] :retirement, which picks the row's template
+    def kind = :retirement
+  end
+
+  # The row that says when the host retired the game, or nil while it is not retired.
+  #
+  # @return [RetirementEntry, nil] the row
+  def retirement_entry = (RetirementEntry.new(created_at: retired_at) if retired?)
+
   # When the latest edit that cleared orders was made in this phase, or nil: what a seat's notice says.
   def board_cleared_at(phase)
     kind = phase.position.phase

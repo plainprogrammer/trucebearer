@@ -7,9 +7,12 @@
   <%= render "phases/header", phase: @phase %>
   <%= render "results/live", game: @game, phase: @phase %>
   <% if @over %>
-    <%# No reveal, edit, step-in, reissue, status or board flags in an over game. %>
-    <%= render "shared/game_over", game: @game %>
-    <%= render "shared/standings", game: @game %>
+    <%# No reveal, edit, step-in, reissue, status or board flags in an over game. A game retired before it ended has no ending to say. %>
+    <%= render "shared/retired", game: @game if @game.retired? %>
+    <% unless @phase.open? %>
+      <%= render "shared/game_over", game: @game %>
+      <%= render "shared/standings", game: @game %>
+    <% end %>
   <% else %>
     <%= render "phases/skipped_note", game: @game %>
     <%= render "reopenings/notice", phase: @phase, host: true %>

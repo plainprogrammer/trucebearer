@@ -1,6 +1,4 @@
-# The date a game started, as the table reads it: in the zone StepInsHelper#table_zone names.
+# The date a game started, as the table reads it (StepInsHelper#table_date).
 module GameCardsHelper
-  def game_started(game)
-    tag.time(game.created_at.in_time_zone(table_zone).strftime("%-d %b %Y"), datetime: game.created_at.utc.iso8601)
-  end
+  def game_started(game) = table_date(game.created_at)
 end
