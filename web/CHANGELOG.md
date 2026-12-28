@@ -13,6 +13,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Fixed
 
+- Operators no longer see a warning that `image_processing` is missing in front of every `bin/rails` command (#382). The app stores no files, so it no longer loads Active Storage, Action Mailbox or Action Text, and their `/rails/active_storage`, `/rails/action_mailbox` and `/rails/conductor` routes are gone. The `storage/` volume, which holds the databases, is unchanged. No visible change for players.
+
 ## 0.5.0 (2026-12-27)
 
 ### Added
