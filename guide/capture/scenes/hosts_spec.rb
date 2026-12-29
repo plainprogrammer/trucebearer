@@ -10,6 +10,8 @@ RSpec.describe "Guide: hosts", type: :system do
   def host!
     phone!
     sign_in_browser(host_account)
+    # The host's phone holds the host's own seat, as it does after creating a game.
+    visit "/games/#{id}/seat-link?token=#{started.seat_token}"
     visit "/games/#{id}/host"
   end
 
@@ -44,7 +46,7 @@ RSpec.describe "Guide: hosts", type: :system do
     cam.shot("Powers nobody took can be stepped into later")
     tap_link(cam, "Close joining", "Confirm")
     expect(page).to have_text("Joining is closed")
-    cam.shot("Joining is closed", hold: 2.2)
+    cam.shot("Joining is closed", scroll_to: find("p", exact_text: "Joining is closed."), hold: 2.2)
   end
 
   it "10 runs a phase" do
@@ -59,8 +61,9 @@ RSpec.describe "Guide: hosts", type: :system do
       seat.save_orders!(game.open_phase, {}, submit: true)
       expect(page).to have_css(".seat-status__state", exact_text: "Submitted", count: submitted, wait: 5)
     end
-    cam.shot("Everyone is in", scroll_to: find("h2", text: "Host"))
-    tap_link(cam, "Reveal orders", "Tap Reveal orders when the table is ready")
+    expect(page).to have_css("#turn h2", text: "The table is waiting for you", wait: 5)
+    cam.shot("Everyone is in: the table is waiting for you", scroll_to: find("#turn h2"))
+    tap_link(cam, "Review and reveal", "Tap Review and reveal")
     expect(page).to have_css("h1", text: /Reveal/)
     cam.shot("Check, then confirm")
     btn = find(:button, "Reveal orders")
@@ -78,15 +81,15 @@ RSpec.describe "Guide: hosts", type: :system do
     cam.shot("The old phone loses the seat")
     btn = find(:button, "Reissue seat")
     cam.tap(btn, "Reissue") { btn.click }
-    sleep 1
+    expect(page).to have_css("h1", text: "New seat code")
     cam.shot("Scan the new code on the player's phone", hold: 2.4)
     visit "/games/#{id}/host"
     tap_link(cam, "Austria Step in nobody holds it", "Nobody holds Austria? Step in", hold: 1.4)
     expect(page).to have_css("h1", text: "Step into Austria")
     btn = find(:button, "Step into Austria")
     cam.tap(btn, "Enter its orders for the table") { btn.click }
-    sleep 1
-    cam.shot("You're ordering for Austria until you step out", hold: 2.4)
+    expect(page).to have_css("h1", text: "Austria's orders")
+    cam.shot("You're ordering for Austria now", hold: 2.4)
   end
 
   it "12 fixes the board" do
@@ -94,7 +97,8 @@ RSpec.describe "Guide: hosts", type: :system do
     fr = game.take_seat!("france")
     game.flag_board!(fr.first, 1, "My fleet is in Gascony, not Brest")
     host!
-    cam.shot("A player flagged the board", scroll_to: find(".drift-flag"), hold: 2.4)
+    expect(page).to have_css(".drift-flag")
+    cam.shot("A player flagged the board", hold: 2.4)
     tap_link(cam, "Edit the board", "Open the position editor")
     expect(page).to have_css("h1", text: "Edit the board")
     tap_link(cam, "F Fleet in Brest (BRE)", "Tap the unit that's wrong")
@@ -105,7 +109,7 @@ RSpec.describe "Guide: hosts", type: :system do
     cam.shot("Pick where it really is", scroll_to: select_box)
     btn = find(:button, "Move unit")
     cam.tap(btn, "Save") { btn.click }
-    sleep 1
+    expect(page).to have_text("Saved. France's fleet moved")
     cam.shot("Saved, and recorded in the history", hold: 2.2)
     visit "/games/#{id}/host"
     if page.has_css?(".drift-flag", wait: 1)
@@ -129,7 +133,7 @@ RSpec.describe "Guide: hosts", type: :system do
     expect(page).to have_css("h1", text: "Declare a draw")
     btn = find(:button, "Declare a draw")
     cam.tap(btn, "Confirm the draw") { btn.click }
-    sleep 1
+    expect(page).to have_text("The game ended in a draw.")
     cam.shot("Final standings on every phone", hold: 2.4)
     visit "/games/#{id}/history"
     cam.shot("The whole game stays in the history", hold: 2.4)

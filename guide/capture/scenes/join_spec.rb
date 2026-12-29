@@ -19,7 +19,8 @@ RSpec.describe "Guide: join a game", type: :system do
       cam.shot("Scan it with your phone's camera")
       cam.tap(find("button.power-tile", text: "France"), "Tap the power you'll play") { click_button "France" }
       expect(page).to have_css("h1", text: "You hold France")
-      cam.shot("That's your seat. Keep this page open", hold: 2.4)
+      expect(page).to have_css("#turn h2", text: "Your turn to order")
+      cam.shot("That's your seat. It says what to do next", hold: 2.4)
     end
   end
 end
