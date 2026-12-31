@@ -9,6 +9,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Added
 
+- The seat page of a game that is over, whether it was won, drawn or retired, now has a "See the board map" button that shows how the board ended (#393).
+
 ### Changed
 
 ### Fixed
