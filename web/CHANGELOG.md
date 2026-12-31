@@ -13,7 +13,7 @@ Until the first release the list below is everything the app does, written as th
 
 ### Changed
 
-- The board map is easier to read on a phone: units are drawn at 1.75 times their old size, and province abbreviations and supply-center dots at 1.25 times, with a white edge round each abbreviation. In a province with a unit, the abbreviation now sits under it and the dot at its upper left, so nothing covers anything else (#403).
+- The board map is easier to read on a phone: units are drawn at 1.75 times their old size, and province abbreviations and supply-center dots at 1.25 times, with a white edge round each abbreviation. In a province with a unit, the abbreviation now sits under it and the dot at its upper left, so no unit, abbreviation or dot covers another (#403).
 
 ### Fixed
 

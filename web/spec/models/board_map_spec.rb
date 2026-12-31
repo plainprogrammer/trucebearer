@@ -124,6 +124,16 @@ RSpec.describe BoardMap do
     end
   end
 
+  it "raises when the base map has an abbreviation too few" do
+    Dir.mktmpdir do |directory|
+      short = Pathname(directory).join("base.svg")
+      short.write(BoardMap::DATA.fetch(:base_map).read.sub(%q(<text class="map-label" x="510.5" y="697.7">ADR</text>), ""))
+      stub_const("BoardMap::DATA", BoardMap::DATA.merge(base_map: short))
+
+      expect { BoardMap.new(position).svg }.to raise_error(RuntimeError, /abbreviations/)
+    end
+  end
+
   it "draws no dislodged mark for a position with none" do
     expect(drawn(position).css("g.map-dislodged")).to be_empty
   end

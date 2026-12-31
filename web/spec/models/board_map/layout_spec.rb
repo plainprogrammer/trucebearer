@@ -58,7 +58,8 @@ RSpec.describe BoardMap::Layout do
     "an unknown place" => { place: "xyz" }, "an unknown mark" => { mark: "flag" }, "an unknown case" => { case: "both" },
     "an unknown check" => { check: "looks odd" }, "no reason" => { reason: " " }, "a change of nothing" => { offset: [ 0.0, 0.0 ] },
     "a unit that is not held" => { case: "empty" }, "no case" => { case: nil }, "a case on a dislodged mark" => { mark: "dislodged" },
-    "a marker with no supply center" => { place: "bur", mark: "marker" }, "a marker on a coast" => { place: "stp-nc", mark: "marker" }
+    "a marker with no supply center" => { place: "bur", mark: "marker" }, "a marker on a coast" => { place: "stp-nc", mark: "marker" },
+    "an unknown field" => { size: 0.5 }, "an offset of one number" => { offset: [ 1.0 ] }
   }.each do |fault, fields|
     it "refuses an entry with #{fault}, naming it" do
       expect { described_class.new(anchors: anchors, entries: [ entry(**fields) ]) }.to raise_error(ArgumentError, /#{entry(**fields)["place"]}/)
@@ -125,19 +126,18 @@ RSpec.describe BoardMap::Layout do
 
   it "finds each kind of fault when there is one" do
     bad = described_class.new(anchors: anchors, entries: [
-      entry(place: "par", mark: "marker", offset: [ 12.49, 5.63 ]), entry(place: "tun", mark: "dislodged", case: nil, offset: [ 0.0, 30.0 ]),
+      entry(place: "par", mark: "marker", offset: [ 12.49, 5.63 ]), entry(place: "gas", mark: "dislodged", case: nil, offset: [ 0.0, 900.0 ]),
       entry(place: "bur", mark: "abbreviation", offset: [ 0.0, 60.0 ])
     ])
 
-    here = ->(faults) { faults.select { |fault| (fault.places & %w[par tun bur]).any? }.map { "#{_1.check}: #{_1.detail}" } }
+    here = ->(faults) { faults.select { |fault| (fault.places & %w[par gas bur]).any? }.map { "#{_1.check}: #{_1.detail}" } }
 
     faults = [
       a_string_matching(/\Atouches: .*unit par.*marker par|\Atouches: .*marker par.*unit par/),
-      "leaves the province: dislodged tun", "leaves the picture: dislodged tun", a_string_matching(%r{\Anearer another unit: bur /})
+      "leaves the province: dislodged gas", "leaves the picture: dislodged gas", a_string_matching(%r{\Anearer another unit: bur /})
     ]
 
-    # The control: the default spots have none of the three faults that the moves make on their own.
-    expect(here.(BoardMapChecks.violations(plain))).not_to include(faults[0], faults[2], faults[3])
+    expect(here.(BoardMapChecks.violations(plain))).not_to include(*faults) # the control
     expect(here.(BoardMapChecks.violations(bad))).to include(*faults)
   end
 

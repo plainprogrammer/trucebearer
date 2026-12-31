@@ -21,7 +21,7 @@
 - { place: bot, mark: dislodged, offset: [27.0, 13.8], check: leaves the province, reason: "By default too much of the dislodged unit would be outside the Gulf of Bothnia." }
 - { place: bre, mark: dislodged, offset: [-4.0, -18.3], check: leaves the province, reason: "By default too much of the dislodged unit would be outside Brest." }
 - { place: bul-ec, mark: dislodged, offset: [5.1, 6.2], check: touches, reason: "By default the dislodged unit of Bulgaria (east coast) would overlap the abbreviation of Bulgaria." }
-- { place: bul-sc, mark: dislodged, offset: [1.0, -16.3], check: leaves the province, reason: "By default too much of the dislodged unit would be outside Bulgaria (south coast)." }
+- { place: bul-sc, mark: dislodged, offset: [1.0, -16.3], check: leaves the province, reason: "By default too much of the dislodged unit would be outside Bulgaria." }
 - { place: cly, mark: dislodged, offset: [21.0, -39.3], check: leaves the province, reason: "By default too much of the dislodged unit would be outside Clyde." }
 - { place: con, mark: dislodged, offset: [40.0, -11.3], check: leaves the province, reason: "By default too much of the dislodged unit would be outside Constantinople." }
 - { place: den, mark: dislodged, offset: [52.0, 0.8], check: leaves the province, reason: "By default too much of the dislodged unit would be outside Denmark." }
@@ -42,9 +42,9 @@
 - { place: rom, mark: dislodged, offset: [20.3, -30.3], check: leaves the province, reason: "By default too much of the dislodged unit would be outside Rome." }
 - { place: ruh, mark: dislodged, offset: [18.0, 13.7], check: touches, reason: "By default the dislodged unit of Ruhr would overlap the unit of Belgium." }
 - { place: ser, mark: dislodged, offset: [26.0, 13.8], check: leaves the province, reason: "By default too much of the dislodged unit would be outside Serbia." }
-- { place: spa-nc, mark: dislodged, offset: [40.0, -0.3], check: leaves the province, reason: "By default too much of the dislodged unit would be outside Spain (north coast)." }
-- { place: spa-sc, mark: dislodged, offset: [7.0, -31.3], check: leaves the province, reason: "By default too much of the dislodged unit would be outside Spain (south coast)." }
-- { place: stp-sc, mark: dislodged, offset: [19.0, 11.8], check: leaves the province, reason: "By default too much of the dislodged unit would be outside St Petersburg (south coast)." }
+- { place: spa-nc, mark: dislodged, offset: [40.0, -0.3], check: leaves the province, reason: "By default too much of the dislodged unit would be outside Spain." }
+- { place: spa-sc, mark: dislodged, offset: [7.0, -31.3], check: leaves the province, reason: "By default too much of the dislodged unit would be outside Spain." }
+- { place: stp-sc, mark: dislodged, offset: [19.0, 11.8], check: leaves the province, reason: "By default too much of the dislodged unit would be outside St Petersburg." }
 - { place: tun, mark: dislodged, offset: [12.0, -31.3], check: leaves the province, reason: "By default too much of the dislodged unit would be outside Tunis." }
 - { place: tus, mark: dislodged, offset: [13.0, -31.3], check: leaves the province, reason: "By default too much of the dislodged unit would be outside Tuscany." }
 - { place: ven, mark: dislodged, offset: [23.0, -31.3], check: touches, reason: "By default the dislodged unit of Venice would overlap the dislodged unit of Piedmont." }

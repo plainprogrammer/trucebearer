@@ -12,3 +12,6 @@ Task T1: complete — commits 1f4d1171..1f4d1171 — tests: layout spec 24 examp
 Task T2: complete — commits 7ece6721..7ece6721 — tests: targeted run 1190 examples, 0 failures
 Task T3: complete — commits 4673054b..4673054b — tests: targeted run 1190 examples, 0 failures; rubocop clean
 Ruling: spec MINOR v3.1.0: at least four fifths of a dislodged unit's square is inside its province — the coordinator asked after Belgium's and Venice's read as the neighbor's — drop the floor from the checks and the moves it forced
+Phase: execute — complete — 2026-12-31
+Phase: review — started — 2026-12-31
+Ruling: review finding 1 (some units move where another dislodged spot would do) — the spots stay as the coordinator accepted them and design-system.md now says when a unit moves — up to four units stand a few pixels off their anchors for no need
