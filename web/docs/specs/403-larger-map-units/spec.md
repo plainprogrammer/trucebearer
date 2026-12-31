@@ -1,7 +1,7 @@
 # Feature 403: Larger units and abbreviations on the board map
 
 **Type:** architectural
-**Status:** Draft
+**Status:** Approved
 **Version:** 1.0.0
 **Created:** 2026-12-31
 **Last Updated:** 2026-12-31
@@ -224,11 +224,7 @@ A trial drawing that meets the checks needs about 50 entries. The exact entries 
 
 ## Open Questions
 
-To confirm when this spec is approved. The spec is written to the first answer of each.
-
-- **Liverpool, not Naples, is the one place drawn at 85%** under these measures. The other answer is a full-size mark that leaves the province or covers another mark.
-- **The ring is not held to the checks.** In the worst case it crosses a neighboring unit at 24 of 81 places and an abbreviation or marker at 16. Holding it clear of units draws Holland at 85% as well.
-- **A province held on a coast keeps its own abbreviation and marker at their empty spots.** The other answer, the marker at the unit's upper left, would put it in the sea at a north or south coast.
+None.
 
 ## Out of Scope (Future Considerations)
 
@@ -239,4 +235,4 @@ To confirm when this spec is approved. The spec is written to the first answer o
 
 | Version | Date | Change |
 |---------|------|--------|
-| 1.0.0 | 2026-12-31 | Initial spec |
+| 1.0.0 | 2026-12-31 | Initial approved spec |
