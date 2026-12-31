@@ -22,6 +22,7 @@ module BoardMapChecks
   COAST_FONT = 5.775
   CHARACTER = 0.66 # of the font size: wider than the monospace fonts phones have
   NEAR = 0.9 # an abbreviation's own unit is at most this much of the way to any other
+  SHARE = 0.8 # of a dislodged unit's square, at least, lies inside its province: with less it reads as the neighbor's
   PICTURE = [ 0.0, 0.0, 1000.0, 937.5 ].freeze
 
   Mark = Data.define(:kind, :place, :need, :middle, :box) # need: whether its place is held (:here) or is not (:away)
@@ -31,10 +32,42 @@ module BoardMapChecks
 
   def province(place) = place.split("-").first
 
-  def inside?(province, (x, y))
-    OUTLINES.fetch(province).sum do |ring|
-      ring.zip(ring.rotate).count { |(x1, y1), (x2, y2)| (y1 > y) != (y2 > y) && x < ((x2 - x1) * (y - y1) / (y2 - y1)) + x1 }
-    end.odd?
+  def inside?(province, point) = OUTLINES.fetch(province).count { surrounds?(_1, point) }.odd?
+
+  # The share of a square that lies inside the province, exactly: each ring of its outline is cut to the square, and a ring
+  # inside another one is a hole (an island in a sea), so its part is taken away.
+  def share(province, (x, y), side = UNIT_SIDE)
+    half = side / 2.0
+    edges = [ [ 0, x - half, true ], [ 0, x + half, false ], [ 1, y - half, true ], [ 1, y + half, false ] ]
+    OUTLINES.fetch(province).zip(holes(province)).sum do |ring, hole|
+      cut = edges.reduce(ring) { |points, edge| cut_to(points, *edge) }
+      area = cut.zip(cut.rotate).sum { |(ax, ay), (bx, by)| (ax * by) - (bx * ay) }.abs / 2.0
+      hole ? -area : area
+    end / (side * side)
+  end
+
+  def holes(province)
+    @holes ||= {}
+    @holes[province] ||= OUTLINES.fetch(province).map do |ring|
+      OUTLINES.fetch(province).count { |other| !other.equal?(ring) && surrounds?(other, ring.first) }.odd?
+    end
+  end
+
+  # The part of a polygon on one side of a straight edge (Sutherland and Hodgman).
+  def cut_to(points, axis, limit, above)
+    points.each_with_index.with_object([]) do |(point, index), kept|
+      before = points[index - 1]
+      within, was_within = [ point, before ].map { above ? _1[axis] >= limit : _1[axis] <= limit }
+      if within != was_within
+        along = (limit - before[axis]) / (point[axis] - before[axis])
+        kept << [ before[0] + (along * (point[0] - before[0])), before[1] + (along * (point[1] - before[1])) ]
+      end
+      kept << point if within
+    end
+  end
+
+  def surrounds?(ring, (x, y))
+    ring.zip(ring.rotate).count { |(x1, y1), (x2, y2)| (y1 > y) != (y2 > y) && x < ((x2 - x1) * (y - y1) / (y2 - y1)) + x1 }.odd?
   end
 
   def distance((ax, ay), (bx, by)) = Math.hypot(ax - bx, ay - by)
@@ -106,11 +139,13 @@ module BoardMapChecks
     end
   end
 
-  # A marker's whole disc, the middle of everything else. An abbreviation below a unit may cross the border.
+  # A marker's whole disc, the middle of everything else, and most of a dislodged unit's square. An abbreviation below a
+  # unit may cross the border.
   def outside(list)
     list.reject { _1.kind == :label && _1.need == :here }.filter_map do |mark|
       home = province(mark.place)
-      next if inside?(home, mark.middle) && (mark.kind != :marker || clear_of_border?(home, mark.middle, DISC))
+      next if inside?(home, mark.middle) && (mark.kind != :marker || clear_of_border?(home, mark.middle, DISC)) &&
+        (mark.kind != :dislodged || share(home, mark.middle) >= SHARE)
 
       Violation.new(check: "leaves the province", places: [ mark.place ], detail: "#{mark.kind} #{mark.place}")
     end

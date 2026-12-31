@@ -8,3 +8,7 @@ Ruling: Execution mode Native — the four tasks run one after another on shared
 Phase: plan — complete — 2026-12-31
 Ruling: spec MAJOR v3.0.0: no dislodged unit is drawn smaller — the coordinator chose a full-size Liverpool spot with the marker moved — put the size field and its tests back
 Phase: execute — started — 2026-12-31
+Task T1: complete — commits 1f4d1171..1f4d1171 — tests: layout spec 24 examples, 0 failures
+Task T2: complete — commits 7ece6721..7ece6721 — tests: targeted run 1190 examples, 0 failures
+Task T3: complete — commits 4673054b..4673054b — tests: targeted run 1190 examples, 0 failures; rubocop clean
+Ruling: spec MINOR v3.1.0: at least four fifths of a dislodged unit's square is inside its province — the coordinator asked after Belgium's and Venice's read as the neighbor's — drop the floor from the checks and the moves it forced

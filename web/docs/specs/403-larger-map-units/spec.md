@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 3.0.0
+**Version:** 3.1.0
 **Created:** 2026-12-31
 **Last Updated:** 2026-12-31
 **Branch:** `web/403-larger-map-units`
@@ -104,7 +104,7 @@ All lengths are in map units: the base map is 1000 wide and 937.5 high, so on a 
 **Acceptance criteria:**
 
 - [ ] **AC-3.1** Given a dislodged unit and no exception for the place its attacker stands on When the map is drawn Then it is a full-size unit whose middle is 21 left of and 12.25 below the standing unit's middle, inside a dashed `danger` ring of radius 0.62 of its side; the ring and then the unit are drawn above everything else, so the ring passes under its own unit, whose corners reach past it
-- [ ] **AC-3.2** Given each of the 81 places held, with a dislodged unit in that province When the dislodged unit is placed Then its middle is inside the province's outline and it touches no mark that can be on the board with it, other dislodged units included
+- [ ] **AC-3.2** Given each of the 81 places held, with a dislodged unit in that province When the dislodged unit is placed Then its middle and at least four fifths of its square are inside the province's outline, and it touches no mark that can be on the board with it, other dislodged units included
 - [ ] **AC-3.3** Given any dislodged unit, at any place When it is drawn Then it is the size of any other unit; a place where no spot meets the checks goes back to the maintainer
 - [ ] **AC-3.4** Given a dislodged unit in a province where no unit stands When the map is drawn Then the province is drawn as if a unit stood on the dislodged unit's place, with that unit left out: the same spot for the dislodged mark, and the held spots for the abbreviation and marker
 
@@ -181,7 +181,7 @@ An exception entry has:
 | check | which check the default fails: touches, leaves the province, nearer another unit, or leaves the picture |
 | reason | one line in plain words, citing no spec |
 
-A trial drawing that meets the checks needs about 30 entries. The exact entries are fixed while building, by the checks.
+A trial drawing that meets the checks needs about 30 entries, and about 50 with the floor of AC-3.2. The exact entries are fixed while building, by the checks.
 
 | Case | Trial entries |
 |---|---|
@@ -237,3 +237,4 @@ None.
 | 2.0.0 | 2026-12-31 | AC-2.2: an empty province's supply-center marker stands on the unit anchor, not on today's marker point, which removes all 17 entries for empty markers. The coordinator asked for a simpler default wherever one removes many entries |
 | 2.0.1 | 2026-12-31 | Trial table: Holland's marker also needs an entry when the outlines are measured exactly. No requirement changes |
 | 3.0.0 | 2026-12-31 | No dislodged unit is drawn smaller: at Liverpool a full-size spot exists when its supply-center marker moves a little and the dislodged unit goes below. The coordinator chose it |
+| 3.1.0 | 2026-12-31 | AC-3.2 also asks that at least four fifths of a dislodged unit's square is inside its province: with the middle alone, Belgium's and Venice's read as the neighbor's. The coordinator asked for it |

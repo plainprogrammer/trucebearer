@@ -107,6 +107,18 @@ RSpec.describe BoardMap::Layout do
     expect(BoardMapChecks.clear_of_border?("hol", spot, disc)).to be(false)
   end
 
+  it "measures the share of a square that lies inside a province, its islands left out" do
+    expect(BoardMapChecks.share("bel", [ 337.5, 498.0 ])).to be_within(0.01).of(0.61)
+    expect(BoardMapChecks.share("nao", [ 249.0, 303.5 ], 3)).to be < 0.05 # nearly all of it is an island in the sea
+  end
+
+  it "takes a dislodged unit with too little of its square in its province as leaving it" do
+    low = described_class.new(anchors: anchors, entries: [ entry(place: "bel", mark: "dislodged", case: nil, offset: [ -4.6, -23.0 ]) ])
+
+    expect(BoardMapChecks.inside?("bel", [ 337.5, 498.0 ])).to be(true) # the control: its middle is inside
+    expect(BoardMapChecks.violations(low).map { "#{_1.check}: #{_1.detail}" }).to include("leaves the province: dislodged bel")
+  end
+
   it "covers every mark in every case" do
     expect(BoardMapChecks.marks(plain).map(&:kind).tally).to eq(unit: 81, dislodged: 81, label: 162, marker: 68)
   end
@@ -119,11 +131,14 @@ RSpec.describe BoardMap::Layout do
 
     here = ->(faults) { faults.select { |fault| (fault.places & %w[par tun bur]).any? }.map { "#{_1.check}: #{_1.detail}" } }
 
-    expect(here.(BoardMapChecks.violations(plain)).grep(/(par|tun|bur)\b/)).to be_empty # the control
-    expect(here.(BoardMapChecks.violations(bad))).to include(
+    faults = [
       a_string_matching(/\Atouches: .*unit par.*marker par|\Atouches: .*marker par.*unit par/),
       "leaves the province: dislodged tun", "leaves the picture: dislodged tun", a_string_matching(%r{\Anearer another unit: bur /})
-    )
+    ]
+
+    # The control: the default spots have none of the three faults that the moves make on their own.
+    expect(here.(BoardMapChecks.violations(plain))).not_to include(faults[0], faults[2], faults[3])
+    expect(here.(BoardMapChecks.violations(bad))).to include(*faults)
   end
 
   it "hides nothing and leaves no province, over every anchor and every case" do
