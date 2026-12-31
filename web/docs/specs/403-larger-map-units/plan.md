@@ -270,7 +270,7 @@ RSpec.describe BoardMap::Layout do
   end
 
   it "counts a lone dislodged unit's place as held, and no other dislodged unit's" do
-    expect(plain.held_places([ "par", "stp-nc" ], [ "par", "mun", "stp" ])).to eq(Set[ "par", "stp-nc", "mun" ])
+    expect(plain.held_places([ "par", "stp-nc" ], [ "par", "mun", "stp" ])).to eq(Set["par", "stp-nc", "mun"])
   end
 
   {

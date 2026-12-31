@@ -5,3 +5,4 @@ Ruling: spec MAJOR v2.0.0: an empty province's supply-center marker stands on th
 Phase: plan — started — 2026-12-31
 Ruling: spec PATCH v2.0.1: the trial table lists Holland's marker too — exact outlines need that entry — none, the table is informative
 Ruling: Execution mode Native — the four tasks run one after another on shared files — a slower build if wrong
+Phase: plan — complete — 2026-12-31
