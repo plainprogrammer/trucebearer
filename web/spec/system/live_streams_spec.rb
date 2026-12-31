@@ -177,9 +177,11 @@ RSpec.describe "Live subscriptions through a morph and a visit", type: :system d
       holds.call("/games/#{id}", "Results", "SeatStatus")
       mark_document
 
-      turbo_visit("/games/#{id}/host")
+      # The first hop is a real tap, as a player's is. The suite keeps one tab, whose history fills up, and Chrome then drops
+      # the oldest page that moved on without ever being tapped: with scripted visits alone, Back can pass over the seat page.
+      click_link "Host controls"
       holds.call("/games/#{id}/host", "HostFlags", "Results", "SeatStatus")
-      turbo_visit("/games/#{id}/history") # an open game's history draws no stream
+      click_link "Game history" # an open game's history draws no stream
       holds.call("/games/#{id}/history")
       page.go_back
       holds.call("/games/#{id}/host", "HostFlags", "Results", "SeatStatus")
