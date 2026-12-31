@@ -288,6 +288,30 @@ RSpec.describe "The turn block, live", type: :system do
     end
   end
 
+  # A morph takes "connected" off a stream element it leaves in place, which the block's observer sees (docs/behavior/live-updates.md,
+  # "Where the stream elements sit").
+  it "asks for nothing when a refresh takes the connected attribute off and leaves the list as it was" do
+    with_viewport(390) do
+      open_seat_page
+      mark_document
+      # The block's own fetch is the one that asks for HTML alone; Turbo's visit asks for more.
+      execute_script(<<~JS)
+        window.blockAsked = 0
+        const real = window.fetch.bind(window)
+        window.fetch = (input, options) => {
+          if (options?.headers?.Accept === "text/html") window.blockAsked++
+          return real(input, options)
+        }
+      JS
+
+      execute_script("Turbo.visit(location.href, { action: 'replace' })")
+      expect(page).to have_no_css("turbo-cable-stream-source[connected]", visible: :all)
+
+      expect(evaluate_script("window.blockAsked")).to eq(0)
+      expect(same_document?).to be(true)
+    end
+  end
+
   it "ends in the state after a change made during a fetch" do
     submit(france)
     with_viewport(390) do
