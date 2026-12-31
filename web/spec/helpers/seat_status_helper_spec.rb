@@ -52,6 +52,17 @@ RSpec.describe SeatStatusHelper, type: :helper do
     expect(states.map { |state| state.element_children.size }).to eq([ 0, 1, 1, 1 ])
   end
 
+  it "reads \"Not joined\" for a power nobody holds in the first turn, with the glyph and class of Absent, after idle and submitted" do
+    mixed = [ Phase::Status.new(power: "austria", submitted: false, idle: true, absent: true, first_turn: true), Phase::Status.new(power: "england", submitted: true, absent: true, first_turn: true),
+              Phase::Status.new(power: "france", submitted: false, absent: true, first_turn: true), Phase::Status.new(power: "germany", submitted: false, first_turn: true) ]
+    states = page(helper.seat_status(mixed)).css("li.seat-status__row").map { |row| row.at_css(".seat-status__state") }
+
+    expect(states.map(&:text)).to eq([ "Nothing to do", "Submitted", "Not joined", "Not submitted" ])
+    expect(states[2]["class"]).to eq("seat-status__state seat-status__absent")
+    expect(states[2].element_children.map { |node| node["class"].split.last }).to eq([ "glyph--absent" ])
+    expect([ helper.unheld_word(true), helper.unheld_word(false) ]).to eq([ "Not joined", "Absent" ])
+  end
+
   it "defaults absent to false, so a status built as before is as before" do
     expect(Phase::Status.new(power: "england", submitted: false).absent).to be(false)
     expect(Phase::Status.new(power: "england", submitted: false, absent: true).absent).to be(true)
