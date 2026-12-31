@@ -14,6 +14,7 @@ All notable changes to the Trucebearer native shells are recorded here. The shel
 
 ### Changed
 
+- Hotwire Native for iOS goes from 1.3.1 to 1.3.2 (#376). The library now refuses script messages that don't come from a page's main frame.
 - `docs/navigation.md` (#342) says that a page sending Turbo's no-cache tag, such as the seat page and the host page of a game that is not over, loads fresh on Back. Docs only: the app is unchanged.
 - `docs/navigation.md`, `docs/server.md` and the manual check (#283) say what the shell does against web release 0.3.2, which stores a return path for a signed-out visit to Account and to Create a game (web #253, #282), and what an earlier release does instead. Signing in after the Account button, or after "Sign in to host a game", lands on Account or on the Create a game sheet. A passkey is offered to the shell only when the instance names the app in `TRUCEBEARER_IOS_APP_ID`, and both cases are in the manual check. The host's "Dismiss" on a board flag is a form sent with Turbo off, which loads in place, and `navigation.md` says what it does. Docs only: the app is unchanged.
 - `docs/navigation.md`, `docs/server.md` and the manual check (#278) describe the typed code, the emailed link's confirmation and "Sign out" as Turbo forms: each ends as a visit, and one that ends on the start page resets the stack to it, with no Back. The manual check says what the start page shows with and without the web app's native-only "Sign in" / "Account" row.
