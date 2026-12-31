@@ -128,7 +128,12 @@ RSpec.describe "Live subscriptions through a morph and a visit", type: :system d
   it "adds a stream drawn before one that stays without moving that one" do
     with_viewport(390) do
       open_seat_page
-      execute_script("document.getElementById('results-stream').remove()") # as if the page had been drawn without it
+      # As if the page had been drawn without it: the element goes, and any text drawn after it.
+      execute_script(<<~JS)
+        const source = document.getElementById("results-stream")
+        if (source.nextSibling?.nodeType === Node.TEXT_NODE) source.nextSibling.remove()
+        source.remove()
+      JS
       server_holds("SeatStatus")
       watch_page
       refresh_in_place
