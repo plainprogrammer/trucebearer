@@ -61,7 +61,7 @@ gem "thruster", require: false
 
 group :development, :test do
   # The one gem added to the Rails defaults: RSpec on both sides (docs/architecture.md).
-  gem "rspec-rails", "~> 8.0"
+  gem "rspec-rails", "~> 8.1"
 
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
@@ -83,7 +83,7 @@ group :development do
   # API reference of the rules engine, the models and the access concerns (docs/README.md, "API reference"). Documentation tooling
   # only: development-only, so the production image (which installs without the development group) never has it, and its output is
   # never committed. The coverage spec runs wherever the development group is installed, as it is locally and in CI.
-  gem "yard", "~> 0.9.46", require: false
+  gem "yard", "~> 0.9.49", require: false
 end
 
 group :test do
