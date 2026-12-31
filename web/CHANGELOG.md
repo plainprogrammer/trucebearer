@@ -13,6 +13,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Changed
 
+- The board map is easier to read on a phone: units are drawn at 1.75 times their old size, and province abbreviations and supply-center dots at 1.25 times, with a white edge round each abbreviation. In a province with a unit, the abbreviation now sits under it and the dot at its upper left, so nothing covers anything else (#403).
+
 ### Fixed
 
 - Two gems move past published advisories. Debug moves from 1.11.1 to 1.11.2 (`debug`): in 1.11.1 the cookie that guards a remote debugger can be bypassed, and the app opens no remote debugger. Msgpack moves from 1.8.7 to 1.8.8 (`msgpack`): the advisories against 1.8.7 concern only the JRuby build, and the app does not run on JRuby. No visible change.
