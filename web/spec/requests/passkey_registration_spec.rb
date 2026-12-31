@@ -11,18 +11,20 @@ RSpec.describe "Adding a passkey", type: :request do
   def refused?(browser) = browser.response.status == 422 && json(browser) == { "error" => "refused" }
 
   it "stores one passkey for the account, labelled with the day, and the account page lists it" do
+    # The whole example runs at the fixed time: the browser is signed in on first use, and its session would have expired
+    # by a request made at the real time.
     travel_to Time.utc(2026, 11, 30, 12) do
       register_passkey(browser)
+
+      passkey = account.passkeys.sole
+      expect(passkey.label).to eq("Added 30 Nov 2026")
+      expect(passkey.sign_count).to eq(0)
+      expect(passkey.last_used_at).to be_nil
+      expect(json(browser)).to eq("redirect" => "/account")
+
+      browser.get "/account"
+      expect(browser.response.body).to include("Added 30 Nov 2026").and include("Not used yet")
     end
-
-    passkey = account.passkeys.sole
-    expect(passkey.label).to eq("Added 30 Nov 2026")
-    expect(passkey.sign_count).to eq(0)
-    expect(passkey.last_used_at).to be_nil
-    expect(json(browser)).to eq("redirect" => "/account")
-
-    browser.get "/account"
-    expect(browser.response.body).to include("Added 30 Nov 2026").and include("Not used yet")
   end
 
   it "allows a second passkey the same day, both labelled with the day and neither named" do
