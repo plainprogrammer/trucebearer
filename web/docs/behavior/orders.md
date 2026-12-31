@@ -32,7 +32,7 @@ What a seat has to do ("duties") is read from one phase's position and one power
 
 ## The turn block
 
-A seat page in an open game says what is asked of the seat now, in one block directly under the phase header (partial `shared/_turn_block`, its only writer): a heading, one or two sentences and at most one button. A game that is over or retired has no block. The server draws one state for each load, chosen in the order of the rows below, so a phone without JavaScript is right as loaded. The state is read from the seat's own duties and count and from the same seven statuses the list is drawn from, so it says nothing about another seat that the list does not. "No one is left to submit" means no row reads "Not submitted": "Absent" and "Nothing to do" rows are not waited for.
+A seat page in an open game says what is asked of the seat now, in one block directly under the phase header (partial `shared/_turn_block`, its only writer): a heading, one or two sentences and at most one button. A game that is over or retired has no block. The server draws one state for each load, chosen in the order of the rows below, so a phone without JavaScript is right as loaded. The state is read from the seat's own duties and count and from the same seven statuses the list is drawn from, so it says nothing about another seat that the list does not. "No one is left to submit" means no row reads "Not submitted": "Not joined", "Absent" and "Nothing to do" rows are not waited for.
 
 | State | Heading | Words | Button |
 |---|---|---|---|
