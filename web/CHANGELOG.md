@@ -13,6 +13,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Fixed
 
+- A page no longer stops updating by itself after a banner or a board flag appears on it, for example after "This doesn't match the table" (#394).
+
 ## 0.6.0 (2026-12-28)
 
 ### Added

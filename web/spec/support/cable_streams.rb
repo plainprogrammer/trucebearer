@@ -3,6 +3,30 @@
 module CableStreams
   def connected(count) = expect(page).to have_css("turbo-cable-stream-source[connected]", count: count, visible: :all, wait: 5)
 
+  # The channels the server holds a subscription for, across its connections. This is the truth a lost subscription shows in: the
+  # element's "connected" attribute says nothing about it, and a morph strips that attribute from an element it leaves in place.
+  def server_channels = channel_names(ActionCable.server.connections.flat_map { |connection| connection.subscriptions.identifiers })
+
+  # Waits until the server holds exactly these, so a subscription left over fails as surely as a missing one.
+  def server_holds(*channels)
+    page.document.synchronize(5) do
+      held = server_channels
+      held == channels.sort || raise(Capybara::ElementNotFound, "the server holds #{held}, not #{channels.sort}")
+    end
+  end
+
+  # The channels the page's own Action Cable client holds a subscription for.
+  def client_channels
+    channel_names(page.evaluate_async_script(<<~JS))
+      const done = arguments[arguments.length - 1]
+      import("@hotwired/turbo-rails").then(({ cable }) => cable.getConsumer()).then((consumer) => {
+        done(consumer.subscriptions.subscriptions.map((subscription) => subscription.identifier))
+      })
+    JS
+  end
+
+  def channel_names(identifiers) = identifiers.map { |identifier| JSON.parse(identifier)["channel"].delete_suffix("Channel") }.sort
+
   # A marker on the window shows later that the document was never reloaded.
   def mark_document = execute_script("window.sameDocument = true")
 
