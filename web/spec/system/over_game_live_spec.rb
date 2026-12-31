@@ -57,6 +57,7 @@ RSpec.describe "Reopening a finished game on the phones left on it", type: :syst
     %w[seat host].each do |name|
       phone(name) do
         expect(page).to have_css("[data-game-over]", wait: 5)
+        expect(page).to have_link("See the board map") if name == "seat" # it arrives with the ending, with no reload
         connected(1) # the over page's one stream, on the element the open page's was
       end
     end

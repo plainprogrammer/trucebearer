@@ -440,5 +440,14 @@ RSpec.describe "The board map", type: :request do
 
       expect(seat_page.css("a[href='#{path}']")).to be_empty
     end
+
+    it "has no link once a draw is taken back" do
+      draw!
+      expect(seat_page.css("a[href='#{path}']")).not_to be_empty
+
+      game.reload.reopen_latest!(1)
+
+      expect(seat_page.css("a[href='#{path}']")).to be_empty
+    end
   end
 end
