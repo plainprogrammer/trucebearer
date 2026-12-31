@@ -1,11 +1,13 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
+require_relative "../support/results_fixtures"
 require_relative "../support/stylesheets"
 
 # The board map in a browser: its layout at a phone's width, the colors the image is really painted in, and the way there and
 # back (docs/architecture.md, "Reference map").
 RSpec.describe "The board map", type: :system do
   include RulesHelpers
+  include ResultsFixtures
 
   let(:started) { Game.start!(host: host_account, power: "germany") }
   let(:game) { started.game }
@@ -23,6 +25,19 @@ RSpec.describe "The board map", type: :system do
   end
 
   def rgb(hex) = "rgb(#{Contrast.rgb(hex).join(', ')})"
+
+  def win!
+    centers = RulesEngine.supply_centers.first(RulesEngine.victory_centers).map(&:to_sym)
+    reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: centers.to_h { |center| [ center, :germany ] })
+  end
+
+  # An over game has no open phase and a retired one takes no new seat, so the seat is taken first and sit_down is not used.
+  def sit_down_after
+    token
+    yield
+    visit "/games/#{id}/seat-link?token=#{token}"
+    expect(page).to have_css("h1", text: "You hold France")
+  end
 
   it "lays out at phone width: the picture as wide as the column, nothing sideways, every control a full target, zoom allowed" do
     with_viewport(390) do
@@ -134,6 +149,53 @@ RSpec.describe "The board map", type: :system do
 
       expect(page).to have_css("h1", text: "Your orders")
       expect(page).to have_css(".unit-row__order", text: "Hold")
+    end
+  end
+
+  { "a won game" => -> { win! }, "a game retired before it ended" => -> { game.retire! } }.each do |which, ending|
+    it "shows the link on the seat page of #{which} as a full target that fits" do
+      with_viewport(390) do
+        sit_down_after { instance_exec(&ending) }
+        expect(page).to have_link("See the board map")
+
+        # A list hides what overflows it, so a clipped link never widens the page: the link is measured as well as the page.
+        measured = evaluate_script(<<~JS)
+          (() => {
+            const link = document.querySelector("a.board-map-link");
+            const box = link.getBoundingClientRect();
+            const view = document.documentElement.clientWidth;
+            return {
+              full: box.height >= 43.5,
+              clipped: link.scrollWidth > link.clientWidth,
+              outside: box.left < 0 || box.right > view,
+              sideways: document.documentElement.scrollWidth > view
+            };
+          })()
+        JS
+
+        expect(measured).to eq("full" => true, "clipped" => false, "outside" => false, "sideways" => false)
+      end
+    end
+  end
+
+  it "goes from an over game's seat page to the map and back, by the map's button and by Back" do
+    with_viewport(390) do
+      sit_down_after { win! }
+
+      click_link "See the board map"
+      expect(page).to have_css("h1", text: "Board map")
+      expect(page).to have_css(".phase-header__title", text: /final board/i)
+      click_link "Back to your seat"
+      expect(page).to have_css("h1", text: "You hold France")
+
+      click_link "See the board map"
+      expect(page).to have_css("h1", text: "Board map")
+      page.go_back
+
+      # Waits for what only the seat page has, before it says what is gone.
+      expect(page).to have_css("h1", text: "You hold France")
+      expect(page).to have_link("See the board map")
+      expect(page).to have_no_css("img.board-map")
     end
   end
 end
