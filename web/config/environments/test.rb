@@ -9,9 +9,9 @@ Rails.application.configure do
   # While tests run files are not watched, reloading is not necessary.
   config.enable_reloading = false
 
-  # Don't run a whole example inside the executor. Each request a spec sends must start with its own query cache and reset state,
-  # as it does in production; with one executor around the example, the cache lasts the whole example, so an example reads rows
-  # from before another thread wrote them and a second request is counted as asking nothing.
+  # Don't run a whole example inside the executor. Each request a spec sends must start with an empty query cache, as in
+  # production. With one executor around the example the cache lasts the whole example: the example reads rows from before
+  # another thread wrote them, and a query count misses every read an earlier step had already cached.
   config.active_support.executor_around_test_case = false
 
   # Eager loading loads your entire application. When running a single test locally,
