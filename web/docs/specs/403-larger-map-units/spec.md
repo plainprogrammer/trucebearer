@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 2.0.0
+**Version:** 2.0.1
 **Created:** 2026-12-31
 **Last Updated:** 2026-12-31
 **Branch:** `web/403-larger-map-units`
@@ -187,7 +187,7 @@ A trial drawing that meets the checks needs about 33 entries. The exact entries 
 | Case | Trial entries |
 |---|---|
 | Held: units moved | den, ven (at most 6 map units) |
-| Held: markers moved | lon, lvp, nap, rom |
+| Held: markers moved | hol, lon, lvp, nap, rom |
 | Empty: abbreviations moved | bul-sc, edi, lvp, nap, ven |
 | Empty: markers moved | none (17 were needed with the marker on today's marker point) |
 | Dislodged: turned another way (5 today) | 22: adr alb apu bel bul-ec bul-sc den edi hol lon lvp nap pie pru rom ruh spa-sc stp-sc tus ven wal yor |
@@ -237,3 +237,4 @@ None.
 |---------|------|--------|
 | 1.0.0 | 2026-12-31 | Initial approved spec |
 | 2.0.0 | 2026-12-31 | AC-2.2: an empty province's supply-center marker stands on the unit anchor, not on today's marker point, which removes all 17 entries for empty markers. The coordinator asked for a simpler default wherever one removes many entries |
+| 2.0.1 | 2026-12-31 | Trial table: Holland's marker also needs an entry when the outlines are measured exactly. No requirement changes |
