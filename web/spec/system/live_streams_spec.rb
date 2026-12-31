@@ -5,7 +5,8 @@ require_relative "../support/cable_streams"
 # A page keeps every subscription it shows through a morph, a visit and Back, because a morph never moves a stream element
 # (docs/behavior/live-updates.md, "Where the stream elements sit"). A moved element unsubscribes and subscribes again under one name,
 # and Action Cable can act on those out of order, which loses the subscription only some of the time. So these examples check what
-# the browser sends and which elements it keeps, which fails every time, and then what the server holds.
+# the browser sends, which shows a move every time, and then what the server holds. An element the morph keeps may still have been
+# moved, so only what is sent shows it was not.
 RSpec.describe "Live subscriptions through a morph and a visit", type: :system do
   include ResultsFixtures
   include CableStreams
@@ -24,14 +25,14 @@ RSpec.describe "Live subscriptions through a morph and a visit", type: :system d
   def open_seat_page
     visit "/games/#{id}/seat-link?token=#{england_seat_and_token.last}"
     visit "/games/#{id}"
-    server_holds("Results", "SeatStatus")
+    server_holds(id, "Results", "SeatStatus")
     connected(2)
   end
 
   def open_host_page
     sign_in_as_host(started)
     visit "/games/#{id}/host"
-    server_holds("HostFlags", "Results", "SeatStatus")
+    server_holds(id, "HostFlags", "Results", "SeatStatus")
     connected(3)
   end
 
@@ -53,6 +54,12 @@ RSpec.describe "Live subscriptions through a morph and a visit", type: :system d
   end
 
   def sent = evaluate_script("window.sent")
+
+  # The channels named by what was sent. A subscribe is sent again when its confirmation is slow, so those are read once each; an
+  # unsubscribe never is, so a second one shows a moved element.
+  def unsubscribed = sent.grep(/\Aunsubscribe /).map { |command| command.split.last }.sort
+
+  def subscribed = sent.grep(/\Asubscribe /).map { |command| command.split.last }.uniq.sort
 
   # The channels of the elements in the layout's container, in the order drawn, and of those the ones that were there when watching began.
   def drawn(only_kept: false)
@@ -80,7 +87,7 @@ RSpec.describe "Live subscriptions through a morph and a visit", type: :system d
 
       expect(sent).to eq([])
       expect(kept).to eq(%w[Results SeatStatus])
-      server_holds("Results", "SeatStatus")
+      server_holds(id, "Results", "SeatStatus")
       submit(france)
       row_says("france", "Submitted")
     end
@@ -96,7 +103,7 @@ RSpec.describe "Live subscriptions through a morph and a visit", type: :system d
 
       expect(sent).to eq([ "unsubscribe HostFlags", "subscribe HostFlags" ])
       expect(kept).to eq(%w[Results HostFlags SeatStatus])
-      server_holds("HostFlags", "Results", "SeatStatus")
+      server_holds(id, "HostFlags", "Results", "SeatStatus")
       submit(france)
       row_says("france", "Submitted")
     end
@@ -113,14 +120,19 @@ RSpec.describe "Live subscriptions through a morph and a visit", type: :system d
 
       expect(drawn).to eq(%w[Results])
       expect(kept).to eq(%w[Results])
-      server_holds("Results")
+      expect(unsubscribed).to eq(%w[HostFlags Results SeatStatus]) # Results once, for its new name
+      expect(subscribed).to eq(%w[Results])
+      server_holds(id, "Results")
+      execute_script("window.sent = []")
 
       game.reload.reopen_latest!(1)
       expect(page).to have_css("#seat-status")
 
       expect(drawn).to eq(%w[Results HostFlags SeatStatus])
       expect(kept).to eq(%w[Results])
-      server_holds("HostFlags", "Results", "SeatStatus")
+      expect(unsubscribed).to eq(%w[Results])
+      expect(subscribed).to eq(%w[HostFlags Results SeatStatus])
+      server_holds(id, "HostFlags", "Results", "SeatStatus")
       expect(client_channels).to eq(%w[HostFlags Results SeatStatus])
     end
   end
@@ -134,7 +146,7 @@ RSpec.describe "Live subscriptions through a morph and a visit", type: :system d
         if (source.nextSibling?.nodeType === Node.TEXT_NODE) source.nextSibling.remove()
         source.remove()
       JS
-      server_holds("SeatStatus")
+      server_holds(id, "SeatStatus")
       watch_page
       refresh_in_place
       expect(page).to have_css("#results-stream", visible: :all)
@@ -142,16 +154,19 @@ RSpec.describe "Live subscriptions through a morph and a visit", type: :system d
       expect(drawn).to eq(%w[Results SeatStatus])
       expect(kept).to eq(%w[SeatStatus])
       expect(sent).to eq([ "subscribe Results" ])
-      server_holds("Results", "SeatStatus")
+      server_holds(id, "Results", "SeatStatus")
     end
   end
 
   # The same pages share stream names, so each visit unsubscribes and subscribes one name once, which the client's retry settles.
   it "takes the old page's streams and brings the new page's on a visit and on Back, leaving nothing over" do
+    # The address changes before the new page is drawn, and the server can still hold the old page's subscriptions under the same
+    # names, so wait for the new elements and then for their confirmations before reading what is held.
     holds = lambda do |path, *channels|
       expect(page).to have_current_path(path)
-      server_holds(*channels)
-      expect(drawn.sort).to eq(channels.sort)
+      page.document.synchronize(5) { drawn.sort == channels.sort || raise(Capybara::ElementNotFound, "drawn: #{drawn}") }
+      confirmed
+      server_holds(id, *channels)
       expect(client_channels).to eq(channels.sort)
     end
 

@@ -238,7 +238,7 @@ RSpec.describe "The turn block, live", type: :system do
       find_field("What looks wrong? (optional)").fill_in(with: "x" * 141)
       click_button "This doesn't match the table"
       expect(page).to have_css(".banner--danger", text: "Keep the note to 140 characters.")
-      server_holds("Results", "SeatStatus")
+      server_holds(id, "Results", "SeatStatus")
       unfold_board_check
       find_field("What looks wrong? (optional)").fill_in(with: "My fleet is in")
       execute_script("document.querySelector('[name=\"flag[note]\"]').scrollIntoView({ block: 'center' })")
@@ -288,8 +288,8 @@ RSpec.describe "The turn block, live", type: :system do
     end
   end
 
-  # A morph takes "connected" off a stream element it leaves in place, which the block's observer sees (docs/behavior/live-updates.md,
-  # "Where the stream elements sit").
+  # A morph takes "connected" off a stream element it leaves in place, which the block's observer sees
+  # (docs/behavior/live-updates.md, "Where the stream elements sit").
   it "asks for nothing when a refresh takes the connected attribute off and leaves the list as it was" do
     with_viewport(390) do
       open_seat_page
@@ -309,6 +309,21 @@ RSpec.describe "The turn block, live", type: :system do
 
       expect(evaluate_script("window.blockAsked")).to eq(0)
       expect(same_document?).to be(true)
+    end
+  end
+
+  it "does not ask again while a fetch is in flight when the connected attribute is taken off" do
+    with_viewport(390) do
+      open_seat_page
+      stand_in_for_fetch
+      hold(1)
+      submit(france)
+      await("asked", 1)
+
+      execute_script("document.querySelector('turbo-cable-stream-source').removeAttribute('connected')")
+
+      expect(evaluate_script("window.asked")).to eq(1)
+      release_held(1)
     end
   end
 

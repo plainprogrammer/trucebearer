@@ -3,15 +3,34 @@
 module CableStreams
   def connected(count) = expect(page).to have_css("turbo-cable-stream-source[connected]", count: count, visible: :all, wait: 5)
 
-  # The channels the server holds a subscription for, across its connections. This is the truth a lost subscription shows in: the
-  # element's "connected" attribute says nothing about it, and a morph strips that attribute from an element it leaves in place.
-  def server_channels = channel_names(ActionCable.server.connections.flat_map { |connection| connection.subscriptions.identifiers })
+  # The channels the server holds a subscription for, for one game. This is the truth a lost subscription shows in: the element's
+  # "connected" attribute says nothing about it, and a morph strips that attribute from an element it leaves in place. The server
+  # runs through the whole suite, so it can still hold other games' subscriptions from earlier examples.
+  def server_channels(game_id)
+    identifiers = ActionCable.server.connections.flat_map { |connection| connection.subscriptions.identifiers }
+    channel_names(identifiers.select { |identifier| stream_of(identifier).split(":")[1] == game_id })
+  end
 
-  # Waits until the server holds exactly these, so a subscription left over fails as surely as a missing one.
-  def server_holds(*channels)
+  def stream_of(identifier) = Turbo.signed_stream_verifier.verified(JSON.parse(identifier)["signed_stream_name"]).to_s
+
+  # Waits until the server holds exactly these for the game, so a subscription left over fails as surely as a missing one.
+  def server_holds(game_id, *channels)
     page.document.synchronize(5) do
-      held = server_channels
+      held = server_channels(game_id)
       held == channels.sort || raise(Capybara::ElementNotFound, "the server holds #{held}, not #{channels.sort}")
+    end
+  end
+
+  # Waits until every subscribe the page's client has sent is confirmed: until then it sends them again.
+  def confirmed
+    page.document.synchronize(5) do
+      waiting = page.evaluate_async_script(<<~JS)
+        const done = arguments[arguments.length - 1]
+        import("@hotwired/turbo-rails").then(({ cable }) => cable.getConsumer()).then((consumer) => {
+          done(consumer.subscriptions.guarantor.pendingSubscriptions.length)
+        })
+      JS
+      waiting.zero? || raise(Capybara::ElementNotFound, "#{waiting} subscriptions are not confirmed")
     end
   end
 
