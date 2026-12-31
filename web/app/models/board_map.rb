@@ -7,7 +7,8 @@ class BoardMap
 
   DIR = Rails.root.join("app/assets/images/map")
   DATA = { base_map: DIR.join("classic-realistic.svg"), anchors: DIR.join("classic-realistic.anchors.json"),
-           tokens: Rails.root.join("app/assets/stylesheets/tokens.css") }.freeze
+           tokens: Rails.root.join("app/assets/stylesheets/tokens.css"),
+           exceptions: Rails.root.join("app/models/board_map/exceptions.yml") }.freeze
   # Every file the drawing is made from: its own code and the code it calls, the engine's version (Gemfile.lock) and the data
   # files, which are read only through DATA. A file left out would let a release serve an old board from phones for a year.
   FILES = [ __FILE__, Rails.root.join("app/models/rules_engine.rb"), Rails.root.join("app/helpers/icon_helper.rb"),

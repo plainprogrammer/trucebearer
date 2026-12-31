@@ -1,1 +1,32 @@
-[]
+# Where the board map's default rule would hide something, the one mark that moves (docs/design-system.md, "The board map").
+# offset is from the default spot, in the map's units (right, down). The suite checks every entry, and that each is needed.
+- { place: den, mark: unit, case: held, offset: [5.4, -1.1], check: leaves the province, reason: "at the default spot the dislodged of den is outside its province" }
+- { place: ven, mark: unit, case: held, offset: [2.9, 0.6], check: leaves the province, reason: "at the default spot the dislodged of ven is outside its province" }
+- { place: bul-sc, mark: abbreviation, case: empty, offset: [1.9, 6.2], check: touches, reason: "at the default spot the abbreviation bul and the abbreviation bul-sc overlap" }
+- { place: nap, mark: abbreviation, case: empty, offset: [-1.9, 1.6], check: touches, reason: "at the default spot the abbreviation nap and the abbreviation apu overlap" }
+- { place: hol, mark: marker, case: held, offset: [0.0, 2.0], check: leaves the province, reason: "at the default spot the marker of hol is outside its province" }
+- { place: lon, mark: marker, case: held, offset: [0.0, 4.0], check: leaves the province, reason: "at the default spot the marker of lon is outside its province" }
+- { place: lvp, mark: marker, case: held, offset: [0.0, -13.0], check: leaves the province, reason: "at the default spot the marker of lvp is outside its province" }
+- { place: nap, mark: marker, case: held, offset: [0.0, -4.5], check: leaves the province, reason: "at the default spot the marker of nap is outside its province" }
+- { place: rom, mark: marker, case: held, offset: [-0.9, 4.4], check: touches, reason: "at the default spot the abbreviation tus and the marker rom overlap" }
+- { place: adr, mark: dislodged, offset: [2.9, -6.9], check: touches, reason: "at the default spot the abbreviation rom and the dislodged adr overlap" }
+- { place: alb, mark: dislodged, offset: [13.8, 13.8], check: leaves the province, reason: "at the default spot the dislodged of alb is outside its province" }
+- { place: apu, mark: dislodged, offset: [1.9, -19.4], check: touches, reason: "at the default spot the unit nap and the dislodged apu overlap" }
+- { place: bel, mark: dislodged, offset: [-4.6, -23.0], check: touches, reason: "at the default spot the unit pic and the dislodged bel overlap" }
+- { place: bul-ec, mark: dislodged, offset: [5.1, 6.2], check: touches, reason: "at the default spot the abbreviation bul and the dislodged bul-ec overlap" }
+- { place: bul-sc, mark: dislodged, offset: [1.9, -4.6], check: leaves the province, reason: "at the default spot the dislodged of bul-sc is outside its province" }
+- { place: den, mark: dislodged, offset: [2.9, -1.9], check: leaves the province, reason: "at the default spot the dislodged of den is outside its province" }
+- { place: edi, mark: dislodged, offset: [9.3, -30.6], check: touches, reason: "at the default spot the abbreviation cly and the dislodged edi overlap" }
+- { place: lon, mark: dislodged, offset: [0.8, -1.2], check: leaves the province, reason: "at the default spot the dislodged of lon is outside its province" }
+- { place: lvp, mark: dislodged, offset: [22.0, 14.7], check: leaves the province, reason: "at the default spot the dislodged of lvp is outside its province" }
+- { place: nap, mark: dislodged, offset: [-4.9, -24.5], check: leaves the province, reason: "at the default spot the dislodged of nap is outside its province" }
+- { place: pie, mark: dislodged, offset: [1.8, -0.8], check: leaves the province, reason: "at the default spot the dislodged of pie is outside its province" }
+- { place: pru, mark: dislodged, offset: [0.9, 0.4], check: leaves the province, reason: "at the default spot the dislodged of pru is outside its province" }
+- { place: rom, mark: dislodged, offset: [20.3, -30.3], check: leaves the province, reason: "at the default spot the dislodged of rom is outside its province" }
+- { place: ruh, mark: dislodged, offset: [2.5, 0.0], check: touches, reason: "at the default spot the unit bel and the dislodged ruh overlap" }
+- { place: spa-sc, mark: dislodged, offset: [2.8, -2.8], check: leaves the province, reason: "at the default spot the dislodged of spa-sc is outside its province" }
+- { place: stp-sc, mark: dislodged, offset: [2.6, -1.4], check: leaves the province, reason: "at the default spot the dislodged of stp-sc is outside its province" }
+- { place: tus, mark: dislodged, offset: [2.6, -26.9], check: leaves the province, reason: "at the default spot the dislodged of tus is outside its province" }
+- { place: ven, mark: dislodged, offset: [9.3, -30.6], check: touches, reason: "at the default spot the dislodged tus and the dislodged ven overlap" }
+- { place: wal, mark: dislodged, offset: [1.6, -3.1], check: leaves the province, reason: "at the default spot the dislodged of wal is outside its province" }
+- { place: yor, mark: dislodged, offset: [16.6, 13.6], check: touches, reason: "at the default spot the abbreviation lvp and the dislodged yor overlap" }
