@@ -211,10 +211,10 @@ Class names follow the pattern of the base stylesheet: block, `__element`, `--va
 | Empty state | `.empty-state` | #43 (built) |
 | Callout | `.callout` (partial `seats/_callout`, its only writer; chosen by `callout_state`) | #44 (built) |
 | Turn block | `.turn-block` (partial `shared/_turn_block`, its only writer) | #379 (built): what is asked of the viewer now, on the `ice-pale` ground of the host section, with a heading, one or two sentences and at most one button; shown on `/styleguide` |
-| Board map | `.board-map`; `.board-map-link` (partial `seat_orders/_map_link`) | #381 (built) |
+| Board map | `.board-map`; `.board-map-link` (partial `shared/_map_link`) | #381 (built) |
 | The board in words | `.board-words` (partial `board_maps/_words`) | #381 (built) |
 
-**Board map (#381).** `.board-map` is the image, as wide as its column. `.board-map-link` is the secondary button that opens it, with the space a list below it does not give itself. `.board-words` is a closed `details` whose summary is a full tap target; inside, each power's badge, its units as `.unit-row.unit-row--static` rows and its supply centers in a sentence. All three are on `/styleguide`.
+**Board map (#381).** `.board-map` is the image, as wide as its column. `.board-map-link` is the secondary button that opens it, on the order screen and on the seat page of an over game, with space below it because the order screen's list gives itself none above. `.board-words` is a closed `details` whose summary is a full tap target; inside, each power's badge, its units as `.unit-row.unit-row--static` rows and its supply centers in a sentence. All three are on `/styleguide`.
 
 **Callout (#44).** A block on the `ice-pale` ground with the page's spacing, a heading, one or two sentences and at most one control, in `.stack`. It is the claim offer on a seat page, in five states: the offer for a signed-in guest (it names the account's own email; the button "Claim this seat") and for a signed-out one (a secondary button, "Sign in to claim this seat"), the seat held by this account, the seat an account holds (never a name), and an account that already holds another seat in the game (a link to the account page). It sits after the board check and before the host section, never in `.app-actions`. Text on `ice-pale` is a documented pair. It writes no banner. Shown on `/styleguide` in all five states.
 
