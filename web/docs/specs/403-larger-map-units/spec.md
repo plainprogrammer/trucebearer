@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 2.0.1
+**Version:** 3.0.0
 **Created:** 2026-12-31
 **Last Updated:** 2026-12-31
 **Branch:** `web/403-larger-map-units`
@@ -52,7 +52,7 @@ All lengths are in map units: the base map is 1000 wide and 937.5 high, so on a 
 | Province abbreviation | font size 7.6875 (today 6.15) | a box (0.66 × characters + 0.2) × font size wide and one font size high, on its middle. The box includes the white outline |
 | Coast abbreviation | font size 5.775 (today 4.62) | the same formula |
 | Supply-center marker | a square of side 7.725 (today 6.18) | the square of side 6.76 (7/8 of the marker's side) on its middle, which just holds the disc of radius 3.38 that the artwork draws |
-| Dislodged unit | as a unit, or 85% of it (FR-2) | the whole square |
+| Dislodged unit | as a unit | the whole square |
 
 **The width assumption.** The image cannot load the web font, so abbreviations are set in the phone's own monospace font. A character is taken as 0.66 of the font size wide. SF Mono (iOS) is 0.618, Menlo 0.602 and the usual Android monospace 0.600, so the margin is at least 6%.
 
@@ -105,7 +105,7 @@ All lengths are in map units: the base map is 1000 wide and 937.5 high, so on a 
 
 - [ ] **AC-3.1** Given a dislodged unit and no exception for the place its attacker stands on When the map is drawn Then it is a full-size unit whose middle is 21 left of and 12.25 below the standing unit's middle, inside a dashed `danger` ring of radius 0.62 of its side; the ring and then the unit are drawn above everything else, so the ring passes under its own unit, whose corners reach past it
 - [ ] **AC-3.2** Given each of the 81 places held, with a dislodged unit in that province When the dislodged unit is placed Then its middle is inside the province's outline and it touches no mark that can be on the board with it, other dislodged units included
-- [ ] **AC-3.3** Given the exception data When the dislodged entries drawn at 85% are listed Then there is exactly one, Liverpool, and its ring is scaled with it; a second one fails the suite and goes back to the maintainer
+- [ ] **AC-3.3** Given any dislodged unit, at any place When it is drawn Then it is the size of any other unit; a place where no spot meets the checks goes back to the maintainer
 - [ ] **AC-3.4** Given a dislodged unit in a province where no unit stands When the map is drawn Then the province is drawn as if a unit stood on the dislodged unit's place, with that unit left out: the same spot for the dislodged mark, and the held spots for the abbreviation and marker
 
 ### Story 4: One table of spots
@@ -118,7 +118,7 @@ All lengths are in map units: the base map is 1000 wide and 937.5 high, so on a 
 
 - [ ] **AC-4.1** Given a place and the state of its province When the spots are asked for Then the unit, abbreviation, marker and dislodged spots and sizes returned are the ones the drawing uses
 - [ ] **AC-4.2** Given the exception data When any one entry is put back to the default Then the check that entry names fails, so no entry is unneeded
-- [ ] **AC-4.3** Given a bad exception entry (an unknown place, mark, case or check; two entries for one place, mark and case; a marker entry for a place with no supply center; a case on a dislodged entry or none on another; a size other than 0.85 or on a mark that is not dislodged; an entry that changes nothing; no reason) When the suite runs Then it fails and names the entry
+- [ ] **AC-4.3** Given a bad exception entry (an unknown place, mark, case or check; two entries for one place, mark and case; a marker entry for a place with no supply center; a case on a dislodged entry or none on another; an entry that changes nothing; no reason) When the suite runs Then it fails and names the entry
 
 ## Functional Requirements
 
@@ -141,7 +141,7 @@ A mark's spot depends only on its place and on the state of its own province. Th
 
 **When writing an entry** (a rule for its author, reviewed and not tested):
 - Move the abbreviation or marker before the unit; move a unit off its anchor only when that is not enough.
-- For a dislodged unit prefer the default spot, then another full-size spot inside the province, then 85% size inside it.
+- For a dislodged unit prefer the default spot, then another spot inside the province. It is never drawn smaller.
 - If no entry can meet the checks at some place, stop and ask the maintainer. A check is never weakened to fit.
 
 **Must not:**
@@ -178,11 +178,10 @@ An exception entry has:
 | mark | unit, abbreviation, marker, or dislodged |
 | case | held or empty (dislodged entries have none) |
 | offset | map units from the default spot, so the entry follows its anchor if the master moves it |
-| size | 0.85, only on a dislodged entry that needs it |
 | check | which check the default fails: touches, leaves the province, nearer another unit, or leaves the picture |
 | reason | one line in plain words, citing no spec |
 
-A trial drawing that meets the checks needs about 33 entries. The exact entries are fixed while building, by the checks.
+A trial drawing that meets the checks needs about 30 entries. The exact entries are fixed while building, by the checks.
 
 | Case | Trial entries |
 |---|---|
@@ -191,7 +190,6 @@ A trial drawing that meets the checks needs about 33 entries. The exact entries 
 | Empty: abbreviations moved | bul-sc, edi, lvp, nap, ven |
 | Empty: markers moved | none (17 were needed with the marker on today's marker point) |
 | Dislodged: turned another way (5 today) | 22: adr alb apu bel bul-ec bul-sc den edi hol lon lvp nap pie pru rom ruh spa-sc stp-sc tus ven wal yor |
-| Dislodged: at 85% | lvp |
 
 ### Interface Contracts
 
@@ -238,3 +236,4 @@ None.
 | 1.0.0 | 2026-12-31 | Initial approved spec |
 | 2.0.0 | 2026-12-31 | AC-2.2: an empty province's supply-center marker stands on the unit anchor, not on today's marker point, which removes all 17 entries for empty markers. The coordinator asked for a simpler default wherever one removes many entries |
 | 2.0.1 | 2026-12-31 | Trial table: Holland's marker also needs an entry when the outlines are measured exactly. No requirement changes |
+| 3.0.0 | 2026-12-31 | No dislodged unit is drawn smaller: at Liverpool a full-size spot exists when its supply-center marker moves a little and the dislodged unit goes below. The coordinator chose it |

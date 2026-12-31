@@ -1,7 +1,7 @@
 # Implementation Plan: Larger units and abbreviations on the board map
 
 **Goal:** The board map draws units at 1.75 times and abbreviations and markers at 1.25 times today's size, from a fixed rule and a small table of exceptions that the suite checks over every anchor.
-**Spec:** docs/specs/403-larger-map-units/spec.md (v2.0.1)
+**Spec:** docs/specs/403-larger-map-units/spec.md (v3.0.0)
 **Decisions:** none
 **Created:** 2026-12-31
 
@@ -122,8 +122,7 @@ module BoardMapChecks
       characters, font = place.include?("-") ? [ 2, COAST_FONT ] : [ 3, FONT ]
       around(middle, ((CHARACTER * characters) + 0.2) * font, font)
     when :marker then around(middle, MARKER_AREA)
-    when :unit then around(middle, UNIT_SIDE)
-    else around(middle, spot.size) # a dislodged unit may be at 85%
+    else around(middle, UNIT_SIDE) # a unit, standing or dislodged
     end
     Mark.new(kind:, place:, need:, middle:, box:)
   end
@@ -277,8 +276,7 @@ RSpec.describe BoardMap::Layout do
     "an unknown place" => { place: "xyz" }, "an unknown mark" => { mark: "flag" }, "an unknown case" => { case: "both" },
     "an unknown check" => { check: "looks odd" }, "no reason" => { reason: " " }, "a change of nothing" => { offset: [ 0.0, 0.0 ] },
     "a unit that is not held" => { case: "empty" }, "no case" => { case: nil }, "a case on a dislodged mark" => { mark: "dislodged" },
-    "a marker with no supply center" => { place: "bur", mark: "marker" }, "a marker on a coast" => { place: "stp-nc", mark: "marker" },
-    "a size on a unit" => { size: 0.85 }, "a size that is not 0.85" => { mark: "dislodged", case: nil, size: 0.5 }
+    "a marker with no supply center" => { place: "bur", mark: "marker" }, "a marker on a coast" => { place: "stp-nc", mark: "marker" }
   }.each do |fault, fields|
     it "refuses an entry with #{fault}, naming it" do
       expect { described_class.new(anchors: anchors, entries: [ entry(**fields) ]) }.to raise_error(ArgumentError, /#{entry(**fields)["place"]}/)
@@ -293,7 +291,7 @@ RSpec.describe BoardMap::Layout do
     BoardMapChecks::ANCHORS.each do |place, anchor|
       font = place.include?("-") ? 5.775 : 7.6875
       spots = [ shipped.unit(place), shipped.label(place, held: true), shipped.label(place, held: false), shipped.dislodged(place) ]
-      sizes = [ 18.025, font, font, place == "lvp" ? 15.32125 : 18.025 ]
+      sizes = [ 18.025, font, font, 18.025 ]
       if anchor.key?("sc")
         spots += [ shipped.marker(place, held: true), shipped.marker(place, held: false) ]
         sizes += [ 7.725, 7.725 ]
@@ -361,12 +359,6 @@ RSpec.describe BoardMap::Layout do
 
     expect(unneeded).to be_empty
   end
-
-  it "draws one dislodged unit at 85%, at Liverpool" do
-    small = shipped.entries.select { _1.key?("size") }
-
-    expect(small.map { [ _1["place"], _1["mark"], _1["size"] ] }).to eq([ [ "lvp", "dislodged", 0.85 ] ])
-  end
 end
 ```
 
@@ -381,11 +373,11 @@ Run `mise x -- bundle exec rspec spec/models/board_map/layout_spec.rb` and confi
 
 **Interfaces:**
 - Consumes: the T0 signatures.
-- Produces: the same, working. Entries are hashes with string keys `place`, `mark` (`unit`, `abbreviation`, `marker`, `dislodged`), `case` (`held`, `empty`; absent on dislodged), `offset` ([dx, dy] from the default spot), `size` (optional, 0.85), `check` (`touches`, `leaves the province`, `nearer another unit`, `leaves the picture`), `reason`. The held default spots and the dislodged default are measured from where the unit stands, its own entry included.
+- Produces: the same, working. Entries are hashes with string keys `place`, `mark` (`unit`, `abbreviation`, `marker`, `dislodged`), `case` (`held`, `empty`; absent on dislodged), `offset` ([dx, dy] from the default spot), `check` (`touches`, `leaves the province`, `nearer another unit`, `leaves the picture`), `reason`. The held default spots and the dislodged default are measured from where the unit stands, its own entry included.
 
 **Test cases:** every case in `spec/models/board_map/layout_spec.rb` passes.
 
-**Implementation notes:** keep the class small: one private `offset(place, mark, case)`, the validation in the constructor, no search. `load` reads `BoardMap::DATA` (`anchors`, `exceptions`), so T1 adds `exceptions:` to `DATA`. Find the entries with `BoardMapChecks.violations`, starting from the trial's: units `den` [6, 0] and `ven` [3, 0]; markers `hol`, `lon`, `lvp`, `nap`, `rom` held; abbreviations `bul-sc`, `edi`, `lvp`, `nap`, `ven` empty; 22 dislodged. The trial measured borders on a half-unit grid, so a few of its spots sit just over a border and move by 1 unit or less. A throwaway search script may be written in the scratchpad; it is never committed. Drop every entry the "no entry the checks do not need" test names. If a place cannot be met, stop and ask; never weaken a check. Report the final entry count by mark and case, and the time the layout spec takes (`--profile`).
+**Implementation notes:** keep the class small: one private `offset(place, mark, case)`, the validation in the constructor, no search. `load` reads `BoardMap::DATA` (`anchors`, `exceptions`), so T1 adds `exceptions:` to `DATA`. Find the entries with `BoardMapChecks.violations`, starting from the trial's: units `den` [6, 0] and `ven` [3, 0]; markers `hol`, `lon`, `lvp`, `nap`, `rom` held; abbreviations `bul-sc`, `edi`, `lvp`, `nap`, `ven` empty; 22 dislodged. At Liverpool the held marker sits about (-12.5, -18.6) from the unit and the dislodged unit straight below, about (1, 27), both at full size. The trial measured borders on a half-unit grid, so a few of its spots sit just over a border and move by 1 unit or less. A throwaway search script may be written in the scratchpad; it is never committed. Drop every entry the "no entry the checks do not need" test names. If a place cannot be met, stop and ask; never weaken a check. Report the final entry count by mark and case, and the time the layout spec takes (`--profile`).
 
 **Implements:** FR-2, FR-3 | **Satisfies:** AC-2.1, AC-2.2, AC-2.4 to AC-2.9, AC-3.2, AC-3.3, AC-4.2, AC-4.3
 **Depends on:** Wave 0
@@ -416,7 +408,6 @@ Run `mise x -- bundle exec rspec spec/models/board_map/layout_spec.rb` and confi
 - "draws a province held on a coast" — Given a fleet at `spa` `nc`, then "nc" is at the held spot, and "SPA", "sc" and Spain's marker are at their empty spots; given an army at `bul`, then both Bulgarian coast abbreviations are at their empty spots.
 - "draws a lone dislodged unit's province as held" — Given a dislodged unit at `stp` `nc` and no unit in St Petersburg, then the mark is at `layout.dislodged("stp-nc")`, "nc" is at its held spot and the St Petersburg marker at its empty spot.
 - "sets a dislodged unit beside the one that took its province" — Given a retreat with a unit standing, then the mark is at `layout.dislodged(standing place)`, the ring's radius is 0.62 of its size, its stroke the `danger` color, its width 0.077, its dash 0.19 and its gap 0.13 of the size, the ring comes before the unit, and the group is the root's last child.
-- "draws the Liverpool mark smaller, ring and all" — Given a unit at `lvp` with a dislodged unit, then the mark's scale and ring radius are 85% of the full ones.
 - "raises when an abbreviation cannot be matched" — Given a base map with one label moved, when drawn, then it raises.
 - "lists every data file it reads" — `FILES` includes `layout.rb` and every value of `DATA`, the exceptions file among them.
 - `spec/styles/map_colors_spec.rb`, "keeps the abbreviations readable on every fill and on their outline" — `text` is at least 4.5:1 against `on-power`, the fills the base map's own style gives `.map-frame`, `.map-neutral`, `.map-area--land`, `.map-area--sea` and `.map-area--impassable`, and each owner's tint.
@@ -439,7 +430,7 @@ Run `mise x -- bundle exec rspec spec/models/board_map/layout_spec.rb` and confi
 - Produces: nothing code reads.
 
 **Test cases:**
-- "design-system.md, The board map" states the sizes, the small drawings and why, the outline, the placement rule with its default offsets, what an entry is and the checks it must meet, the dislodged rule with the ring and Liverpool's 85%, the accepted ring crossings and the width assumption. Each is a present-tense fact with its reason.
+- "design-system.md, The board map" states the sizes, the small drawings and why, the outline, the placement rule with its default offsets, what an entry is and the checks it must meet, the dislodged rule with the ring, the accepted ring crossings and the width assumption. Each is a present-tense fact with its reason.
 - "design-system.md, elsewhere": "Units and supply centers" no longer says the map draws units at 20 units; the palette's "Used for" line of `on-power` names the map's outlines.
 - "behavior/board.md" names the layout and exception files among those in the drawing's address.
 - "CHANGELOG.md" has under "Unreleased" one line a player understands.
