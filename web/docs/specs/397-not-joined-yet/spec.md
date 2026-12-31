@@ -6,8 +6,6 @@
 **Created:** 2026-12-31
 **Branch:** `web/397-not-joined-yet`
 
-[NEEDS CLARIFICATION: the maintainer is ruling on the word and on when it shows (option A, assumed here), and on whether the turn block's words stay as they are (assumed: they stay).]
-
 ## Problem
 
 In the first turn, "Who has submitted" reads "Absent" against every power nobody has taken. A player who has just joined can read that as people being away, when they have not joined yet. "Absent" is right once play is under way: nobody holds the power, and the rules' defaults apply to it.
@@ -15,7 +13,8 @@ In the first turn, "Who has submitted" reads "Absent" against every power nobody
 ## Words
 
 - A power is **unheld** when no phone holds its seat: it has no seat, or a seat with no token that the host made by stepping in (`docs/behavior/phase-lifecycle.md`, "Absent powers").
-- The **first turn** is the game's first phase, by its number. A host's edit of the board's date does not change which phase is first. The first turn lasts until it is revealed, and is the first turn again if the host reopens it.
+- The **first turn** is the game's first phase, by its number. A host's edit of the board's date does not change which phase is first. The first turn lasts until it is revealed.
+- **A reopening of the first phase takes the first reveal back.** The first phase is open again, so it is the first turn again: an unheld power reads "Not joined" in the list and on the reveal confirmation, until the host reveals once more. This holds even if someone saw "Absent" in between, because the results that applied the rules' defaults are taken back with the reveal.
 
 ## Acceptance Criteria
 
@@ -57,7 +56,7 @@ What does not change:
 
 ## Out of Scope
 
-- The turn block's words. In the first turn, above rows that say "Not joined", a host who submits before anyone joins still reads "The table is waiting for you" and "No one is left to submit.", and once every joined player has submitted a seat reads "Everyone has submitted" (and the last one waited for, "Everyone else has submitted").
+- The turn block's words, which have an Issue of their own. In the first turn, above rows that say "Not joined", a host who submits before anyone joins still reads "The table is waiting for you" and "No one is left to submit.", and once every joined player has submitted a seat reads "Everyone has submitted" (and the last one waited for, "Everyone else has submitted").
 - The result notes ("Nobody held Austria."), the host's Seats list ("Open", "Nobody holds this seat") and the step-in pages. None says "Absent". On the host page a power can read "Not joined" in the list and "Open" or "Nobody holds this seat" in the Seats list (the second once joining is closed or after a step-in), and after the first turn "Absent" beside "Open" while joining is open, as today. Each pair is true at once.
 - Joining, closing joining and stepping in behave as today.
 - `guide/`. It is another side. `guide/index.html` says "Powers nobody plays show as Absent", and its filmed clips of the first turn show "Absent". Both need an Issue for the guide once this is released.
