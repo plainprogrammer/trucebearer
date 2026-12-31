@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.0.0
+**Version:** 2.0.0
 **Created:** 2026-12-31
 **Last Updated:** 2026-12-31
 **Branch:** `web/403-larger-map-units`
@@ -86,7 +86,7 @@ All lengths are in map units: the base map is 1000 wide and 937.5 high, so on a 
 **Acceptance criteria:**
 
 - [ ] **AC-2.1** Given a held place with no exception When the map is drawn Then the unit stands on the place's unit anchor and, from the unit's middle: the place's abbreviation is at (0, +12.96) for a province and (0, +12.0) for a coast (just below the unit), and, for a province place with a supply center, the marker is at (−12.49, −5.63) (just left, tops level)
-- [ ] **AC-2.2** Given a place that is not held, or a supply center whose province place is not held, with no exception When the map is drawn Then its abbreviation or marker stands on its anchor, as today
+- [ ] **AC-2.2** Given a place that is not held, or a supply center whose province place is not held, with no exception When the map is drawn Then its abbreviation stands on its label anchor, as today, and the marker stands on the province place's unit anchor, where a unit would stand. The anchors file's marker points are then used by nothing
 - [ ] **AC-2.3** Given a unit on a coast of St Petersburg, Bulgaria or Spain When the map is drawn Then the coast's abbreviation is at its held spot, and the province's abbreviation and marker and the other coast's abbreviation are at their empty spots; and given a unit on the province place Then both coast abbreviations are at their empty spots
 - [ ] **AC-2.4** Given every pair of marks that can be on the board together When their areas are compared Then no pair touches
 - [ ] **AC-2.5** Given every marker, held and empty When it is placed Then its whole disc is inside its own province's outline
@@ -182,14 +182,14 @@ An exception entry has:
 | check | which check the default fails: touches, leaves the province, nearer another unit, or leaves the picture |
 | reason | one line in plain words, citing no spec |
 
-A trial drawing that meets the checks needs about 50 entries. The exact entries are fixed while building, by the checks.
+A trial drawing that meets the checks needs about 33 entries. The exact entries are fixed while building, by the checks.
 
 | Case | Trial entries |
 |---|---|
 | Held: units moved | den, ven (at most 6 map units) |
 | Held: markers moved | lon, lvp, nap, rom |
 | Empty: abbreviations moved | bul-sc, edi, lvp, nap, ven |
-| Empty: markers moved | 17 of 34: ank ber bre bul edi gre lon par por rom rum ser smy swe tri ven war |
+| Empty: markers moved | none (17 were needed with the marker on today's marker point) |
 | Dislodged: turned another way (5 today) | 22: adr alb apu bel bul-ec bul-sc den edi hol lon lvp nap pie pru rom ruh spa-sc stp-sc tus ven wal yor |
 | Dislodged: at 85% | lvp |
 
@@ -236,3 +236,4 @@ None.
 | Version | Date | Change |
 |---------|------|--------|
 | 1.0.0 | 2026-12-31 | Initial approved spec |
+| 2.0.0 | 2026-12-31 | AC-2.2: an empty province's supply-center marker stands on the unit anchor, not on today's marker point, which removes all 17 entries for empty markers. The coordinator asked for a simpler default wherever one removes many entries |
