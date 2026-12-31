@@ -10,7 +10,7 @@ RSpec.describe "Glyphs on the pages", type: :request do
   let(:game) { created.game }
   let(:id) { game.public_id }
 
-  it "draws the absent glyph on no swept page but inside an Absent state of the seat list, and the style guide's elsewhere" do
+  it "draws the absent glyph on no swept page but inside an Absent or Not joined state of the seat list, and the style guide's elsewhere" do
     context = SecrecyRoutes::Context.new(id: id, code: game.join_code, host_account: created.account, france_token: "unused")
     checked = 0
     drawn_on = []
@@ -20,7 +20,7 @@ RSpec.describe "Glyphs on the pages", type: :request do
 
       created.session.get sweep[:path]
       page = Nokogiri::HTML5(created.session.response.body)
-      expect(page.css("svg.glyph--absent").map { |svg| [ svg.parent["class"], svg.parent.text ] }.uniq).to all(eq([ "seat-status__state seat-status__absent", "Absent" ])), "#{label} #{sweep[:path]}"
+      expect(page.css("svg.glyph--absent").map { |svg| [ svg.parent["class"], svg.parent.text ] }.uniq).to all(eq([ "seat-status__state seat-status__absent", "Absent" ]).or(eq([ "seat-status__state seat-status__absent", "Not joined" ]))), "#{label} #{sweep[:path]}"
       drawn_on << sweep[:path] if page.at_css("svg.glyph--absent")
       checked += 1
     end

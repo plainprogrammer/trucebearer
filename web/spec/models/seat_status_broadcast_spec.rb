@@ -120,6 +120,30 @@ RSpec.describe "Seat status broadcast" do
     expect(payloads.size).to eq(2)
   end
 
+  it "sends Not joined again when the first reveal is taken back" do
+    phase.reveal!
+    expect(state_of(payloads.last, "turkey")).to eq("Absent")
+
+    game.reopen_latest!(1)
+
+    expect(state_of(payloads.last, "turkey")).to eq("Not joined")
+  end
+
+  [ false, true ].each do |submitted|
+    it "turns a stepped-in power from #{submitted ? 'Submitted' : 'Not joined'} to Not submitted when the host reissues its seat" do
+      game.step_in!(phase, "turkey", unheld: true)
+      turkey = game.seats.find_by!(power: "turkey")
+      turkey.save_orders!(phase, {}, submit: true) if submitted
+      expect(state_of(Game.find(game.id).seat_status_message, "turkey")).to eq(submitted ? "Submitted" : "Not joined") # a fresh record, so this caches no seat
+      sent = payloads.size
+
+      game.reissue_seat!(turkey)
+
+      expect(payloads.size).to eq(sent + 1)
+      expect(state_of(payloads.last, "turkey")).to eq("Not submitted")
+    end
+  end
+
   # In an adjustment phase an owner edit changes who has a build due, so the list is told, with nobody submitted.
   it "sends one broadcast after any edit of an adjustment phase, naming each seat's state from the new position" do
     phase.update_columns(position: rules_position(units: [ [ :england, :army, :lon ] ], ownership: { lon: :england }, phase: "adjustment", season: "fall"))
