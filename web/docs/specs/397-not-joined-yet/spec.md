@@ -1,7 +1,7 @@
 # Feature 397: "Not joined" before the first reveal
 
 **Type:** bounded
-**Status:** Draft
+**Status:** Approved
 **Version:** 1.0.0
 **Created:** 2026-12-31
 **Branch:** `web/397-not-joined-yet`
