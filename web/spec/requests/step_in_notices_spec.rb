@@ -16,6 +16,12 @@ RSpec.describe "Step-in notices and history", type: :request do
 
   def phone_for(token) = open_session.tap { |phone| phone.get "/games/#{id}/seat-link", params: { token: token } }
 
+  # A step-in counts only from the seat's held_since, which is the real time the seat was taken, so a step-in at a chosen
+  # time of day is made tomorrow. Read once, so an example that runs across midnight cannot disagree with itself.
+  let(:tomorrow) { Time.current.utc.tomorrow }
+
+  def tomorrow_at(hour, minute) = tomorrow.change(hour: hour, min: minute)
+
   # The step-ins are made at a later time than the seats' held_since, as they always are for a held seat.
   # Some examples travel in time, so the host's session row is made as new as the request first (it lasts 30 days from its last use).
   def confirm(power = "france", number = 1)
@@ -26,19 +32,19 @@ RSpec.describe "Step-in notices and history", type: :request do
   def notice(session) = page(session).css(".banner--warning").map { |banner| banner.text.squish }.grep(/The host entered/)
 
   it "shows France one banner with the time on its seat page and order screen" do
-    travel_to(Time.utc(2030, 11, 26, 20, 42)) { confirm }
+    travel_to(tomorrow_at(20, 42)) { confirm }
     phone = phone_for(france_and_token.last)
 
     [ "/games/#{id}", "/games/#{id}/phases/1/orders" ].each do |path|
       phone.get path
       expect(notice(phone)).to eq([ "Warning: The host entered your orders at 8:42 PM UTC." ]), path
-      expect(page(phone).at_css(".banner--warning time")["datetime"]).to eq("2030-11-26T20:42:00Z"), path
+      expect(page(phone).at_css(".banner--warning time")["datetime"]).to eq(tomorrow_at(20, 42).iso8601), path
     end
   end
 
   it "lists every time in the one banner" do
-    travel_to(Time.utc(2030, 11, 26, 20, 42)) { confirm }
-    travel_to(Time.utc(2030, 11, 26, 21, 5)) { confirm }
+    travel_to(tomorrow_at(20, 42)) { confirm }
+    travel_to(tomorrow_at(21, 5)) { confirm }
     phone = phone_for(france_and_token.last)
     phone.get "/games/#{id}"
 
@@ -75,8 +81,8 @@ RSpec.describe "Step-in notices and history", type: :request do
   end
 
   it "keeps the history on the history page, and drops the notice in the next phase" do
-    travel_to(Time.utc(2030, 11, 26, 20, 42)) { confirm }
-    travel_to(Time.utc(2030, 11, 26, 20, 43)) { game.current_phase.reveal! }
+    travel_to(tomorrow_at(20, 42)) { confirm }
+    travel_to(tomorrow_at(20, 43)) { game.current_phase.reveal! }
     phone = phone_for(france_and_token.last)
     phone.get "/games/#{id}"
     expect(notice(phone)).to be_empty
