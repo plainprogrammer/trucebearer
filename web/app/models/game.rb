@@ -503,7 +503,7 @@ class Game < ApplicationRecord
     token
   end
 
-  StepInEntry = Data.define(:status, :row) # status :recorded, :taken (a joiner won the seat), :unheld_form (no marker for a power nobody holds) :revealed (the phase was revealed meanwhile) or :gone (a reopening removed it)
+  StepInEntry = Data.define(:status, :row) # status :recorded, :taken (a joiner or a reissue got the seat first), :unheld_form (no marker for a power nobody holds) :revealed (the phase was revealed meanwhile) or :gone (a reopening removed it)
 
   # The host's confirmed step-in. The seat is looked up inside the transaction, so a join cannot slip in between. The marker
   # says the host read the unheld words: a held seat with it is not stepped into, and an unheld seat or no seat without it is not either.
