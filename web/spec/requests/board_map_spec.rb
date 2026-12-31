@@ -2,8 +2,8 @@ require "rails_helper"
 require_relative "../support/rules_helpers"
 require_relative "../support/results_fixtures"
 
-# Over HTTP: the board map's page and image, who may have them, what they say, and the link to them from the order screen
-# (docs/architecture.md, "Reference map").
+# Over HTTP: the board map's page and image, who may have them, what they say, and the links to them from the order screen
+# and from the seat page of an over game (docs/architecture.md, "Reference map").
 RSpec.describe "The board map", type: :request do
   include RulesHelpers
   include ResultsFixtures
@@ -358,6 +358,96 @@ RSpec.describe "The board map", type: :request do
 
       expect(host.response).to have_http_status(:ok)
       expect(page.css("a[href='#{path}']")).to be_empty
+    end
+  end
+
+  describe "the link on the seat page" do
+    let(:seat_path) { "/games/#{id}" }
+
+    def seat_page
+      france_phone.get seat_path
+      expect(france_phone.response).to have_http_status(:ok)
+      page(france_phone)
+    end
+
+    def win!
+      reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat",
+                             ownership: centers.to_h { |center| [ center, :germany ] })
+    end
+
+    def draw!
+      game.open_phase.reveal!
+      game.declare_draw!(1)
+    end
+
+    # The one link, and where the given marks fall around it in the page's source.
+    def expect_link_between(found, after:, before:)
+      links = found.css("main a[href='#{path}']")
+      expect(links.map { |a| [ a.text, a["class"] ] }).to eq([ [ "See the board map", "button button--secondary board-map-link" ] ])
+      expect(found.css(".app-actions a[href='#{path}']")).to be_empty
+      html = found.at_css("main").inner_html
+      at = html.index(%(href="#{path}"))
+      after.each { |mark| expect(html.index(mark)).to be < at, mark }
+      before.each { |mark| expect(html.index(mark)).to be > at, mark }
+    end
+
+    %i[win! draw!].each do |ending|
+      it "links a game ended by #{ending} after the standings and before the results" do
+        send(ending)
+
+        expect_link_between(seat_page, after: [ "data-game-over", "sc-table" ], before: [ "data-results" ])
+      end
+
+      it "links a game ended by #{ending} and then retired" do
+        send(ending)
+        game.retire!
+
+        expect_link_between(seat_page, after: [ "data-retired", "data-game-over", "sc-table" ], before: [ "data-results" ])
+      end
+    end
+
+    it "links a game retired before its first reveal, after the step-in notice and the history" do
+      host.post "/games/#{id}/host/seats/france/phases/1/step-in"
+      host.delete "/games/#{id}/host/seats/france/step-in"
+      game.retire!
+
+      found = seat_page
+
+      expect(found.at_css("[data-results]")).to be_nil
+      expect_link_between(found, after: [ "data-retired", "The host entered your orders", "#{seat_path}/history" ], before: [])
+    end
+
+    it "links a game retired unfinished, before its results" do
+      game.open_phase.reveal!
+      game.retire!
+
+      expect_link_between(seat_page, after: [ "data-retired", "#{seat_path}/history" ], before: [ "data-results" ])
+    end
+
+    it "links a game retired on a reopened phase" do
+      game.open_phase.reveal!
+      game.reopen_latest!(1)
+      game.retire!
+
+      expect_link_between(seat_page, after: [ "data-retired", "#{seat_path}/history" ], before: [])
+    end
+
+    it "has no link while a phase is open, a reopened won game included" do
+      expect(seat_page.css("a[href='#{path}']")).to be_empty
+
+      win!
+      game.reload.reopen_latest!(1)
+
+      expect(seat_page.css("a[href='#{path}']")).to be_empty
+    end
+
+    it "has no link once a draw is taken back" do
+      draw!
+      expect(seat_page.css("a[href='#{path}']")).not_to be_empty
+
+      game.reload.reopen_latest!(1)
+
+      expect(seat_page.css("a[href='#{path}']")).to be_empty
     end
   end
 end

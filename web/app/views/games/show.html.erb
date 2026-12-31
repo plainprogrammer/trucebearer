@@ -6,8 +6,8 @@
   <%= render "phases/header", phase: @phase, power: @seat.power %>
   <%= render "results/live", game: @game, phase: @phase %>
   <% if @over %>
-    <%# No order or status in an over game: the last results are the page's one thing to read. A game retired before it ended has no ending to
-        say, keeps the seat's notice that the host entered its orders, and links its history. %>
+    <%# No order or status in an over game: the page has the last results to read and the board map to open. A game retired before it ended
+        has no ending to say, keeps the seat's notice that the host entered its orders, and links its history. %>
     <%= render "shared/retired", game: @game if @game.retired? %>
     <% if @phase.open? %>
       <%= render "step_ins/notices", seat: @seat, phase: @phase %>
@@ -16,6 +16,7 @@
       <%= render "shared/game_over", game: @game %>
       <%= render "shared/standings", game: @game %>
     <% end %>
+    <%= render "shared/map_link", game: @game %>
     <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: @earlier, banners: false, game_over: false if @results %>
   <% else %>
     <%= render "shared/live_turn_block", phase: @phase, statuses: @statuses, url: game_path(@game.public_id),

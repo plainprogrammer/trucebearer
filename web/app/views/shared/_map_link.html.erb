@@ -1,0 +1,3 @@
+<%# The way to the board map, outside the action area: on an open phase's order screen above the unit rows, and on the seat
+    page of an over game (docs/behavior/board.md, "The board map"). locals: game %>
+<%= link_to "See the board map", game_board_path(game.public_id), class: "button button--secondary board-map-link" %>
