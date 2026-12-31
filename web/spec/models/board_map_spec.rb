@@ -5,9 +5,6 @@ require_relative "../support/rules_helpers"
 RSpec.describe BoardMap do
   include RulesHelpers
 
-  ANCHORS = JSON.parse(Rails.root.join("app/assets/images/map/classic-realistic.anchors.json").read).fetch("areas")
-  SCALE = 0.515
-
   let(:position) do
     rules_position(units: [ [ "france", "army", "par" ], [ "russia", "fleet", "stp", "nc" ], [ "england", "fleet", "lon" ] ],
                    ownership: { "par" => "france", "lon" => "england" })
@@ -17,17 +14,25 @@ RSpec.describe BoardMap do
 
   def unit_group(doc, province) = doc.at_css("g.map-unit[data-province='#{province}']")
 
-  # The translate of a group, and the box its drawing takes up.
-  def place(group) = group["transform"].match(/translate\(([-\d.]+) ([-\d.]+)\)/).captures.map(&:to_f)
+  let(:layout) { BoardMap::Layout.load }
+  let(:anchors) { JSON.parse(Rails.root.join("app/assets/images/map/classic-realistic.anchors.json").read).fetch("areas") }
 
-  def box(group, size) = [ *place(group), size * SCALE ]
+  def translate(group) = group["transform"].match(/translate\(([-\d.]+) ([-\d.]+)\)/).captures.map(&:to_f)
 
-  def overlap?(a, b) = a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[2] && b[1] < a[1] + a[2]
+  # A group scales a drawing made for this many pixels, and sets it centered on the spot.
+  def expect_at(group, spot, pixels)
+    expect(translate(group)).to eq([ spot.x, spot.y ].map { (_1 - (spot.size / 2)).round(2) })
+    expect(group["transform"][/scale\(([\d.]+)\)/, 1].to_f).to be_within(0.0001).of(spot.size / pixels)
+  end
 
-  # Where the top left of a drawing of this size goes to be centered on an anchor.
-  def centered(anchor, size) = anchor.map { |value| (value - (size * SCALE / 2)).round(2) }
+  # What the drawing says of every abbreviation, and what the layout says of it for these held places.
+  def written(doc) = doc.css("#labels text").map { |text| [ text.text, *%w[x y font-size stroke-width].map { text[_1].to_f } ] }
 
-  def place_of(group) = place(group).map { |value| value.round(2) }
+  def abbreviation(place, held:)
+    spot = layout.label(place, held: held)
+    name = place.include?("-") ? place.split("-").last : place.upcase
+    [ name, spot.x.round(2), spot.y.round(2), spot.size.round(4), (spot.size * 0.2).round(3) ]
+  end
 
   it "draws one unit for each the position holds and one roundel for each supply center" do
     doc = drawn(position)
@@ -36,12 +41,11 @@ RSpec.describe BoardMap do
     expect(doc.css("g.map-center").size).to eq(34)
   end
 
-  it "stands every unit on its anchor, a coast fleet on its coast's, with its power and initial" do
+  it "draws each unit at the layout's spot and size, with its power and initial" do
     doc = drawn(position)
 
-    expect(place_of(unit_group(doc, "par"))).to eq(centered(ANCHORS.dig("par", "unit"), 20))
+    { "par" => "par", "stp" => "stp-nc", "lon" => "lon" }.each { |province, place| expect_at(unit_group(doc, province), layout.unit(place), 20) }
     fleet = unit_group(doc, "stp")
-    expect(place_of(fleet)).to eq(centered(ANCHORS.dig("stp-nc", "unit"), 20))
     expect([ fleet["data-power"], fleet["data-type"] ]).to eq([ "russia", "fleet" ])
     expect(fleet.at_css("svg")["class"]).to include("unit-icon--russia")
     expect(fleet.at_css(".unit-icon__tag-initial").text).to eq("R")
@@ -55,34 +59,69 @@ RSpec.describe BoardMap do
     expect(owned.fetch("lon")).to eq("england")
     expect(owned.values.count("unowned")).to eq(32)
     expect(doc.at_css("g.map-center[data-center='par'] svg")["class"]).to include("supply-center-icon--france")
-    expect(place_of(doc.at_css("g.map-center[data-center='par']"))).to eq(centered(ANCHORS.dig("par", "sc"), 12))
 
     tinted = doc.css("#areas *[style]").to_h { |area| [ area["id"], area["style"] ] }
     expect(tinted).to eq("par" => "fill:#{BoardMap.tint('france')}", "lon" => "fill:#{BoardMap.tint('england')}")
     expect(BoardMap.tint("france")).to eq("#c8c8d9")
   end
 
-  it "sets a dislodged unit apart from the one that took its province, over everything else, inside a dashed ring" do
+  it "draws each of the 34 markers at the layout's spot for its province, held or empty" do
+    doc = drawn(position)
+
+    expect_at(doc.at_css("g.map-center[data-center='par']"), layout.marker("par", held: true), 12)
+    expect_at(doc.at_css("g.map-center[data-center='bre']"), layout.marker("bre", held: false), 12)
+    RulesEngine.supply_centers.each do |center|
+      expect_at(doc.at_css("g.map-center[data-center='#{center}']"), layout.marker(center, held: %w[par lon].include?(center)), 12)
+    end
+  end
+
+  it "moves each of the 81 abbreviations to its place, coasts included" do
+    held = %w[par stp-nc lon]
+
+    expect(written(drawn(position))).to match_array(anchors.keys.map { abbreviation(_1, held: held.include?(_1)) })
+  end
+
+  it "draws a province held on a coast with the province's own abbreviation and marker left where they were" do
+    doc = drawn(rules_position(units: [ %w[france fleet spa nc], %w[turkey army bul] ]))
+
+    expect(written(doc)).to include(abbreviation("spa-nc", held: true), abbreviation("spa", held: false), abbreviation("spa-sc", held: false),
+                                    abbreviation("bul", held: true), abbreviation("bul-ec", held: false), abbreviation("bul-sc", held: false))
+    expect_at(doc.at_css("g.map-center[data-center='spa']"), layout.marker("spa", held: false), 12)
+    expect_at(doc.at_css("g.map-center[data-center='bul']"), layout.marker("bul", held: true), 12)
+  end
+
+  it "sets a dislodged unit beside the one that took its province, over everything else, inside a dashed ring" do
     retreat = rules_position(phase: "retreat", units: [ [ "russia", "army", "stp" ] ], dislodged: [ [ "england", "fleet", "stp", "bar", "nc" ] ])
     doc = drawn(retreat)
+    spot = layout.dislodged("stp")
 
     mark = doc.at_css("g.map-dislodged")
     expect(mark).to eq(doc.root.element_children.last)
-    dislodged = mark.at_css("g.map-unit")
-    standing = doc.css("g.map-unit").find { |group| group["data-power"] == "russia" }
-    anchor = ANCHORS.dig("stp", "unit").zip([ -12, 7 ]).map(&:sum)
-    expect(place_of(dislodged)).to eq(centered(anchor, 20))
-    expect(overlap?(box(standing, 20), box(dislodged, 20))).to be(false)
+    expect(mark.element_children.map(&:name)).to eq(%w[circle g])
+    expect_at(mark.at_css("g.map-unit"), spot, 20)
     ring = mark.at_css("circle.map-dislodged__ring")
-    expect([ ring["cx"].to_f, ring["cy"].to_f ]).to eq(anchor.map { |v| v.round(2) })
-    expect(ring["stroke-dasharray"]).to be_present
+    expect([ ring["cx"].to_f, ring["cy"].to_f ]).to eq([ spot.x, spot.y ].map { _1.round(2) })
+    expect([ ring["r"].to_f, ring["stroke-width"].to_f, *ring["stroke-dasharray"].split.map(&:to_f) ])
+      .to eq([ 0.62, 0.077, 0.19, 0.13 ].map { (_1 * spot.size).round(2) })
+    expect([ ring["stroke"], ring["fill"] ]).to eq([ BoardMap.colors.fetch("danger"), "none" ])
   end
 
-  it "draws a dislodged unit offset from its own anchor when nothing stands in its province" do
-    retreat = rules_position(phase: "retreat", units: [], dislodged: [ [ "england", "fleet", "stp", "bar", "nc" ] ])
+  it "draws a lone dislodged unit's province as if a unit stood on its place" do
+    doc = drawn(rules_position(phase: "retreat", units: [], dislodged: [ [ "england", "fleet", "stp", "bar", "nc" ] ]))
 
-    expect(place_of(drawn(retreat).at_css("g.map-dislodged g.map-unit")))
-      .to eq(centered(ANCHORS.dig("stp-nc", "unit").zip([ -12, 7 ]).map(&:sum), 20))
+    expect_at(doc.at_css("g.map-dislodged g.map-unit"), layout.dislodged("stp-nc"), 20)
+    expect(written(doc)).to include(abbreviation("stp-nc", held: true), abbreviation("stp", held: false))
+    expect_at(doc.at_css("g.map-center[data-center='stp']"), layout.marker("stp", held: false), 12)
+  end
+
+  it "raises when an abbreviation cannot be matched to its place" do
+    Dir.mktmpdir do |directory|
+      moved = Pathname(directory).join("base.svg")
+      moved.write(BoardMap::DATA.fetch(:base_map).read.sub(%q(x="510.5" y="697.7">ADR), %q(x="511" y="697.7">ADR)))
+      stub_const("BoardMap::DATA", BoardMap::DATA.merge(base_map: moved))
+
+      expect { BoardMap.new(position).svg }.to raise_error(RuntimeError, /abbreviations/)
+    end
   end
 
   it "draws no dislodged mark for a position with none" do
@@ -112,44 +151,6 @@ RSpec.describe BoardMap do
     expect(BoardMap.new(again).fingerprint).to eq(BoardMap.new(position).fingerprint)
   end
 
-  describe "where a dislodged unit goes" do
-    # The base map's province outlines: each path is an absolute move, relative lines and a close, one or more times.
-    OUTLINES = Nokogiri::XML(Rails.root.join("app/assets/images/map/classic-realistic.svg").read).tap(&:remove_namespaces!)
-      .css("#areas [id]").to_h do |area|
-        rings = []
-        area["d"].scan(/([Mlz])([^Mlz]*)/) do |command, numbers|
-          pairs = numbers.scan(/-?(?:\d+\.?\d*|\.\d+)/).map(&:to_f).each_slice(2)
-          rings << [ pairs.first ] if command == "M"
-          pairs.each { |dx, dy| rings.last << [ rings.last.last[0] + dx, rings.last.last[1] + dy ] } if command == "l"
-        end
-        [ area["id"], rings ]
-      end
-
-    def inside?(province, (x, y))
-      OUTLINES.fetch(province).sum do |ring|
-        ring.zip(ring.rotate).count { |(x1, y1), (x2, y2)| (y1 > y) != (y2 > y) && x < ((x2 - x1) * (y - y1) / (y2 - y1)) + x1 }
-      end.odd?
-    end
-
-    it "is inside its own province at every anchor, and clear of the unit standing there" do
-      expect(ANCHORS.size).to eq(81)
-      ANCHORS.each do |place, anchor|
-        province = place.split("-").first
-        offset = BoardMap.dislodged_offset(place)
-        expect(inside?(province, anchor.fetch("unit"))).to be(true), "the anchor of #{place}" # the control for the outlines
-        expect(inside?(province, anchor.fetch("unit").zip(offset).map(&:sum))).to be(true), "the dislodged mark at #{place}"
-        expect(offset.map(&:abs).max).to be > 20 * SCALE, place
-      end
-    end
-
-    it "takes the province's own way where the usual one would leave it" do
-      retreat = rules_position(phase: "retreat", units: [ %w[russia army edi] ], dislodged: [ %w[england army edi yor] ])
-
-      expect(place_of(drawn(retreat).at_css("g.map-dislodged g.map-unit")))
-        .to eq(centered(ANCHORS.dig("edi", "unit").zip([ -11, 1 ]).map(&:sum), 20))
-    end
-  end
-
   describe "the address" do
     let(:other) { RulesEngine.set_owner(position, center: "par", power: "germany") }
 
@@ -176,7 +177,7 @@ RSpec.describe BoardMap do
     end
 
     it "lists every data file it reads, its own code, the code it calls and the engine's version" do
-      code = %w[app/models/board_map.rb app/models/rules_engine.rb app/helpers/icon_helper.rb app/helpers/power_badge_helper.rb Gemfile.lock]
+      code = %w[app/models/board_map.rb app/models/board_map/layout.rb app/models/rules_engine.rb app/helpers/icon_helper.rb app/helpers/power_badge_helper.rb Gemfile.lock]
       drawings = %w[army-small fleet-small supply-center].map { |name| IconHelper::ICON_DIR.join("#{name}.svg") }
       expect(BoardMap::FILES.map(&:to_s)).to include(*[ *BoardMap::DATA.values, *drawings, *code.map { |file| Rails.root.join(file) } ].map(&:to_s))
       expect(BoardMap::FILES.map { |file| File.file?(file) }).to all(be(true))

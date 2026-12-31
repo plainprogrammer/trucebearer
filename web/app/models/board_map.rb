@@ -1,7 +1,7 @@
 # The board map's drawing: an SVG made from one position, the copied base map, its anchors, the unit and supply-center icons
 # and the color tokens (docs/architecture.md, "Reference map"; the look is in docs/design-system.md, "The board map"). It holds nothing of any game, seat or order, so one drawing
 # serves every seat and every game with the same board. The image is shown on its own, so it gets no page stylesheet: every
-# color is written into it.
+# color is written into it. Where each mark stands and how large it is comes from BoardMap::Layout.
 class BoardMap
   include IconHelper # the only way to draw a unit or a supply center
 
@@ -11,22 +11,15 @@ class BoardMap
            exceptions: Rails.root.join("app/models/board_map/exceptions.yml") }.freeze
   # Every file the drawing is made from: its own code and the code it calls, the engine's version (Gemfile.lock) and the data
   # files, which are read only through DATA. A file left out would let a release serve an old board from phones for a year.
-  FILES = [ __FILE__, Rails.root.join("app/models/rules_engine.rb"), Rails.root.join("app/helpers/icon_helper.rb"),
+  FILES = [ __FILE__, Rails.root.join("app/models/board_map/layout.rb"), Rails.root.join("app/models/rules_engine.rb"), Rails.root.join("app/helpers/icon_helper.rb"),
             Rails.root.join("app/helpers/power_badge_helper.rb"),
             Rails.root.join("Gemfile.lock"), *DATA.values,
             *%w[army-small fleet-small supply-center].map { |name| IconHelper::ICON_DIR.join("#{name}.svg") } ].freeze
 
-  # The anchors leave room for a unit 20 points and a supply center 12 points high with the board five times a phone's width:
-  # in the map's units, each icon's pixels times this.
-  SCALE = 0.515
-  UNIT_SIZE = 20 # below 24, so the artwork's small drawings are used
-  CENTER_SIZE = 12
-  # Down and to the left of the unit that took the province: more than a unit's width, so the two do not overlap, and the way
-  # that covers the fewest supply centers and labels over all the anchors. Where that would put the mark in another province,
-  # it goes another way that stays inside and covers neither.
-  DISLODGED_OFFSET = [ -12, 7 ].freeze
-  DISLODGED_EXCEPTIONS = { "alb" => [ 0, -11 ], "apu" => [ 11, 0 ], "edi" => [ -11, 1 ], "lvp" => [ 0, 11 ], "nap" => [ 11, -3 ] }.freeze
-  RING_RADIUS = 7.2
+  UNIT_PIXELS = 20 # below 24, so the artwork's small drawings, the bolder ones, are used
+  CENTER_PIXELS = 12
+  # The dashed ring round a dislodged unit: its line, its dash and its gap, in sides of that unit (Layout::RING is its radius).
+  RING_LINE, RING_DASH, RING_GAP = 0.077, 0.19, 0.13
   TINT = 0.2 # the owner's share of a tinted province; the rest is the land color
 
   # @return [String] the hex SHA-256 of each file's name and content
@@ -53,9 +46,6 @@ class BoardMap
     "#" + owner.zip(land).map { |o, l| format("%02x", ((TINT * o) + ((1 - TINT) * l)).round) }.join
   end
 
-  # @return [Array(Integer, Integer)] where a dislodged unit stands from the unit anchor of that name, in the map's units
-  def self.dislodged_offset(place) = DISLODGED_EXCEPTIONS.fetch(place, DISLODGED_OFFSET)
-
   # @return [Object] the position drawn
   attr_reader :position
 
@@ -68,9 +58,12 @@ class BoardMap
   def svg
     @colors = self.class.colors
     @anchors = JSON.parse(DATA.fetch(:anchors).read).fetch("areas")
+    @layout = Layout.load
+    held = @layout.held_places(position.units.map { place_of(_1) }, position.dislodged_units.map { place_of(_1.unit) })
     document = Nokogiri::XML(DATA.fetch(:base_map).read, &:strict)
     tint_provinces(document)
-    [ icon_style, group("map-centers", center_marks), group("map-units", position.units.map { |unit| unit_mark(unit, unit_point(unit)) }),
+    write_abbreviations(document, held)
+    [ own_style, group("map-centers", center_marks(held)), group("map-units", position.units.map { |unit| unit_mark(unit, @layout.unit(place_of(unit))) }),
       (dislodged_marks unless position.dislodged_units.empty?) ].compact.each { |part| document.root.add_child(part) }
     document.root.to_xml(encoding: "UTF-8", save_with: Nokogiri::XML::Node::SaveOptions::AS_XML)
   end
@@ -104,10 +97,28 @@ class BoardMap
 
   def owners = position.ownership.to_h { |center, power| [ center.to_s, power.to_s ] }
 
-  def icon_style
+  # The base map's abbreviations carry no name, so each is known by where it is written: the anchors' label point.
+  def write_abbreviations(document, held)
+    places = @anchors.to_h { |place, points| [ points.fetch("label").map(&:to_f), place ] }
+    texts = document.css("#labels text").to_a
+    named = texts.map { |text| places[[ text["x"].to_f, text["y"].to_f ]] }
+    unless texts.size == @anchors.size && named.compact.uniq.size == @anchors.size
+      raise "board map: the base map's abbreviations do not match the anchors' label points one to one"
+    end
+
+    texts.zip(named).each do |text, place|
+      spot = @layout.label(place, held: held.include?(place))
+      text["x"], text["y"] = spot.x.round(2).to_s, spot.y.round(2).to_s
+      text["font-size"] = spot.size.round(4).to_s
+      text["stroke-width"] = (spot.size * 0.2).round(3).to_s
+    end
+  end
+
+  def own_style
     white = @colors.fetch("on-power")
     powers = PowerBadgeHelper::POWER_NAMES.keys
-    rules = [ ".unit-icon,.supply-center-icon{color:#{@colors.fetch('text')}}",
+    rules = [ ".map-label{stroke:#{white};stroke-linejoin:round;paint-order:stroke}",
+              ".unit-icon,.supply-center-icon{color:#{@colors.fetch('text')}}",
               *powers.map { |power| ".unit-icon--#{power}{color:#{@colors.fetch("power-#{power}")}}" },
               ".unit-icon__silhouette{stroke:#{white};stroke-width:2.2;paint-order:stroke}",
               ".unit-icon__tag-tile{fill:#{white};stroke:currentColor}",
@@ -122,42 +133,43 @@ class BoardMap
 
   def group(name, marks) = %(<g class="#{name}">#{marks.join}</g>)
 
-  # The drawing centered on a point. Every value comes from the engine's closed lists of powers and provinces, so none needs escaping.
-  def placed(name, point, size, drawing, data)
-    x, y = point.map { |value| (value - (size * SCALE / 2)).round(2) }
+  # The icon, drawn for this many pixels, centered on a spot at the spot's size. Every value comes from the engine's closed
+  # lists of powers and provinces, so none needs escaping.
+  def placed(name, spot, pixels, drawing, data)
+    x, y = [ spot.x, spot.y ].map { |value| (value - (spot.size / 2)).round(2) }
     attributes = data.map { |key, value| %( data-#{key}="#{value}") }.join
-    %(<g class="#{name}"#{attributes} transform="translate(#{x} #{y}) scale(#{SCALE})">#{drawing}</g>)
+    %(<g class="#{name}"#{attributes} transform="translate(#{x} #{y}) scale(#{(spot.size / pixels).round(5)})">#{drawing}</g>)
   end
 
-  def center_marks
-    held = owners
+  def center_marks(held)
+    owned = owners
     RulesEngine.supply_centers.map do |center|
-      owner = held[center]
-      drawing = supply_center_icon(owner, size: CENTER_SIZE, decorative: true)
-      placed("map-center", @anchors.fetch(center).fetch("sc"), CENTER_SIZE, drawing, center: center, power: owner || "unowned")
+      owner = owned[center]
+      drawing = supply_center_icon(owner, size: CENTER_PIXELS, decorative: true)
+      placed("map-center", @layout.marker(center, held: held.include?(center)), CENTER_PIXELS, drawing, center: center, power: owner || "unowned")
     end
   end
 
-  # The name of the anchor a unit stands on: its province, or its province and coast.
+  # The name of the place a unit stands on: its province, or its province and coast.
   def place_of(unit) = [ unit.location.province, unit.location.coast ].compact.join("-")
 
-  def unit_point(unit) = @anchors.fetch(place_of(unit)).fetch("unit")
-
-  def unit_mark(unit, point)
+  def unit_mark(unit, spot)
     power = unit.power.to_s
     type = unit.type.to_s
-    placed("map-unit", point, UNIT_SIZE, unit_icon(power, type, size: UNIT_SIZE, decorative: true),
+    placed("map-unit", spot, UNIT_PIXELS, unit_icon(power, type, size: UNIT_PIXELS, decorative: true),
            province: unit.location.province, power: power, type: type)
   end
 
-  # Each dislodged unit stands beside the unit now in its province, or beside its own place when the province is empty.
+  # Each dislodged unit stands beside the unit now in its province, or beside its own place when the province is empty. The
+  # marks come last, over everything, each ring under its own unit, whose corners reach past it.
   def dislodged_marks
     standing = position.units.index_by { |unit| unit.location.province }
     marks = position.dislodged_units.map(&:unit).map do |unit|
-      beside = standing.fetch(unit.location.province, unit)
-      x, y = unit_point(beside).zip(self.class.dislodged_offset(place_of(beside))).map { |pair| pair.sum.round(2) }
-      %(<circle class="map-dislodged__ring" cx="#{x}" cy="#{y}" r="#{RING_RADIUS}" fill="none" stroke="#{@colors.fetch('danger')}" ) +
-        %(stroke-width="1.2" stroke-dasharray="2.5 1.8"/>) + unit_mark(unit, [ x, y ])
+      spot = @layout.dislodged(place_of(standing.fetch(unit.location.province, unit)))
+      x, y = [ spot.x, spot.y ].map { _1.round(2) }
+      radius, line, dash, gap = [ Layout::RING, RING_LINE, RING_DASH, RING_GAP ].map { (_1 * spot.size).round(2) }
+      %(<circle class="map-dislodged__ring" cx="#{x}" cy="#{y}" r="#{radius}" fill="none" stroke="#{@colors.fetch('danger')}" ) +
+        %(stroke-width="#{line}" stroke-dasharray="#{dash} #{gap}"/>) + unit_mark(unit, spot)
     end
     group("map-dislodged", marks)
   end

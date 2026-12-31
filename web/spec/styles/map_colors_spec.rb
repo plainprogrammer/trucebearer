@@ -17,6 +17,17 @@ RSpec.describe "The board map's colors" do
     end
   end
 
+  it "keeps the abbreviations readable on their outline, on every fill of the map and on every tint" do
+    base = Rails.root.join("app/assets/images/map/classic-realistic.svg").read
+    fills = %w[map-frame map-neutral map-area--land map-area--sea map-area--impassable].map { |name| base[/\.#{name}\)\{fill:(#\h{6})/, 1] }
+    tints = %w[austria england france germany italy russia turkey].map { BoardMap.tint(_1) }
+
+    expect(fills).to all(be_present)
+    [ colors.fetch("--color-on-power"), *fills, *tints ].each do |ground|
+      expect(Contrast.ratio(colors.fetch("--color-text"), ground)).to be >= 4.5, ground
+    end
+  end
+
   it "tints with a fifth of the owner's color and the rest of the land color" do
     owner, land = [ "--color-power-france", "--color-ice-pale" ].map { |name| Contrast.rgb(colors.fetch(name)) }
     mixed = owner.zip(land).map { |o, l| format("%02x", ((0.2 * o) + (0.8 * l)).round) }.join
