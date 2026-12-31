@@ -518,7 +518,9 @@ class Game < ApplicationRecord
         # Revealed meanwhile, or removed by a reopening: nothing is written either way.
         next StepInEntry.new(Phase.exists?(phase.id) ? :revealed : :gone, nil) unless phases.lock.find_by(id: phase.id, revealed_at: nil)
 
-        seat = seats.find_by(power: power)
+        # A locked read, so it skips the query cache: the page's checks made this same query earlier in the request, and a plain one
+        # would be answered from before the lock, when a seat handed to a player meanwhile was still unheld.
+        seat = seats.lock.find_by(power: power)
         next StepInEntry.new(:taken, nil) if seat&.held? && unheld
         next StepInEntry.new(:unheld_form, nil) if !seat&.held? && !unheld
 
