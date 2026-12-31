@@ -2,7 +2,8 @@ require "rails_helper"
 
 # A power nobody holds reads "Not joined" until the first reveal and "Absent" after it, on a seat page left open at 360 pixels
 # (docs/behavior/phase-lifecycle.md, "Absent powers"). One change is made at a time and waited for, because the test cable adapter
-# can deliver messages sent close together out of order.
+# can deliver messages sent close together out of order. A reveal and a reopening also refresh the page, so this shows what the phone
+# ends up with; spec/models/seat_status_broadcast_spec.rb checks the status message each of them sends.
 RSpec.describe "A power that has not joined yet", type: :system do
   include CableStreams
 

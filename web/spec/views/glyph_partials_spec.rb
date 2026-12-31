@@ -132,7 +132,7 @@ RSpec.describe "Glyphs in the partials", type: :view do
     expect(hits).to be_empty, hits.join(", ")
   end
 
-  # The partial holds the name in an array literal (`[ "Absent", :absent ]`), so a scan for `glyph(:absent)` alone would never match it. The
+  # The partial holds the name in a table of words (`"Absent" => :absent`), so a scan for `glyph(:absent)` alone would never match it. The
   # glyph helper's own table of names (GLYPH_FILES) is the one place the name is defined, and is not a draw.
   it "names the absent glyph in the views and helpers only in the seat status partial, the style guide and the glyph table" do
     pattern = /:absent\b|"absent"/

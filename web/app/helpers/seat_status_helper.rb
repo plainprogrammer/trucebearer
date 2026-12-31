@@ -15,7 +15,7 @@ module SeatStatusHelper
     end
   end
 
-  # The word for a power nobody holds, the one place it is written, so the status list and the reveal confirmation cannot differ:
+  # The word for a power nobody holds, chosen here alone, so the status list and the reveal confirmation cannot differ:
   # before the first reveal its player has simply not joined yet.
   def unheld_word(first_turn) = first_turn ? "Not joined" : "Absent"
 

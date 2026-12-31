@@ -75,7 +75,7 @@ RSpec.describe "The status payload", type: :channel do
     [ ActionCable.server.pubsub.broadcasts("seat_status:#{game.public_id}").map { |raw| JSON.parse(raw) }.last, catch_up(game) ]
   end
 
-  NOTHING_TO_DO = "Nothing to do".freeze # the third state is a word with no glyph
+  NOTHING_TO_DO = "Nothing to do".freeze # this state is a word with no glyph
 
   def power_ids = %w[austria england france germany italy russia turkey]
 

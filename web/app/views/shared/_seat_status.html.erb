@@ -2,8 +2,8 @@
     stream message, so the page and the message cannot differ. locals: statuses (seven Phase::Status). seat_status_word chooses
     a row's word. The glyph is chosen by the same word and sits directly before it inside
     the state span, with no space; "Not joined" and "Absent" share a glyph and put the class seat-status__absent on the span. "Nothing to do" is a word with no
-    glyph, because the glyph set is fixed. Nothing here reads who ordered what: the state is who holds the power and whether
-    it has submitted. %>
+    glyph, because the glyph set is fixed. Nothing here reads who ordered what (Phase#seat_statuses
+    lists what a state is read from). %>
 <% glyphs = { "Submitted" => :submitted, "Not joined" => :absent, "Absent" => :absent, "Not submitted" => :not_submitted } -%>
 <% statuses.each do |status| -%>
   <% word = seat_status_word(status) -%>
