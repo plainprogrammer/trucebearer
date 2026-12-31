@@ -37,7 +37,7 @@ All paths are under `web/`. No route, column, channel, broadcast sender or depen
 - `reads Not joined for an unheld power in the first turn, joining open or closed` — Given a new game, when the statuses are read before and after `close_joining!`, then the word is "Not joined".
 - `reads Not joined for a power the host stepped into and has not submitted` — Given a step-in into Turkey, then "Not joined".
 - `reads Not submitted once the power is taken` — Given `take_seat!("france")`, then "Not submitted".
-- `reads Absent after the first reveal` — Given the reveal of phase 1, then "Absent" in phase 2.
+- `reads Absent after the first reveal` — Given joining open in one game and closed in another, when phase 1 is revealed, then "Absent" in phase 2. (This one and "Not submitted once the power is taken" pass already, as guards.)
 - `reads Not joined again when the first reveal is taken back` — Given `reopen_latest!(1)`, then "Not joined".
 - `does not wait for a Not joined row` — Given a first-turn unheld status, then `waited?` is false.
 
@@ -74,10 +74,13 @@ RSpec.describe "An unheld power's row by turn", type: :model do
     expect(word_of("france")).to eq("Not submitted")
   end
 
-  it "reads Absent after the first reveal" do
-    game.open_phase.reveal!
+  [ false, true ].each do |closed|
+    it "reads Absent after the first reveal, joining #{closed ? 'closed' : 'open'}" do
+      game.close_joining! if closed
+      game.open_phase.reveal!
 
-    expect(word_of("turkey")).to eq("Absent")
+      expect(word_of("turkey")).to eq("Absent")
+    end
   end
 
   it "reads Not joined again when the first reveal is taken back" do
@@ -93,7 +96,7 @@ RSpec.describe "An unheld power's row by turn", type: :model do
 end
 ```
 
-Run the file and confirm it fails. Commit: `Add failing tests for the first-turn word (#397)`.
+Run the file and confirm that 4 of its 7 examples fail. Commit: `Add failing tests for the first-turn word (#397)`.
 
 ## Wave 1: The word
 
@@ -105,12 +108,12 @@ Run the file and confirm it fails. Commit: `Add failing tests for the first-turn
 
 **Interfaces:**
 - Consumes: T0's signatures.
-- Produces: the same; the style guide list `#sg-seat-status-not-joined`.
+- Produces: the same; the style guide list `#sg-seat-status-not-joined`. The comments on `Phase::Status` and `Phase#seat_statuses` name the new state and the phase number.
 
 **Test cases:**
 - `says Not joined with the glyph and class, on the seat page and the host page` — Given the first turn, then both pages' unheld rows read "Not joined".
 - `lists an unheld power as Not joined: nobody holds it in the first turn` — and with " (the host stepped in)" after a step-in.
-- `lists it as Absent: nobody holds it in a later phase` — the existing retreat and adjustment contexts, on a phase numbered after the first.
+- `lists it as Absent: nobody holds it in a later phase` — the existing retreat and adjustment contexts of `absent_reveal_spec.rb`, moved to a phase after the first (their hard-coded `/phases/1/` paths move too); its movement context, and `absent_status_spec.rb`'s first-turn retreat case, expect "Not joined".
 - `gives Not joined the glyph and class of Absent` — helper and partial, for `absent: true, first_turn: true`.
 - `shows a Not joined row on the style guide` — `#sg-seat-status-not-joined`; six lists in all.
 
@@ -123,7 +126,7 @@ Run the file and confirm it fails. Commit: `Add failing tests for the first-turn
 ### Task T2: Specs that name the words, and the browser proof
 
 **Files:**
-- Modify: `spec/models/status_payload_secrecy_spec.rb`, `spec/channels/seat_status_subscription_spec.rb`, `spec/requests/glyph_pages_spec.rb`, `spec/requests/reveal_spec.rb`, `spec/requests/phase_pages_spec.rb`, `spec/requests/seat_status_pages_spec.rb`, `spec/system/absent_players_spec.rb`, `spec/support/secrecy_routes.rb` (the four reasons that list the words)
+- Modify: `spec/models/status_payload_secrecy_spec.rb`, `spec/channels/seat_status_subscription_spec.rb`, `spec/requests/glyph_pages_spec.rb`, `spec/requests/reveal_spec.rb`, `spec/requests/phase_pages_spec.rb`, `spec/requests/seat_status_pages_spec.rb`, `spec/system/absent_players_spec.rb` (its "host stepped in" negative check moves to "Not joined"), `spec/system/whole_game_spec.rb` (also expects no "Not joined"), `spec/models/seat_status_broadcast_spec.rb`, `spec/support/secrecy_routes.rb` (the four reasons that list the words, and the inputs in the seat page's and the cable's)
 - Create: `spec/system/not_joined_spec.rb`, `spec/system/not_joined_media_spec.rb`
 
 **Interfaces:**
@@ -131,9 +134,10 @@ Run the file and confirm it fails. Commit: `Add failing tests for the first-turn
 - Produces: nothing.
 
 **Test cases:**
-- `says only five states, with the absent glyph and class only on an Absent or Not joined row` — the payload allowlist, with its controls still failing each leak.
+- `says only five states, with the absent glyph and class only on an Absent or Not joined row` — the payload allowlist. It also takes a payload from a revealed game, so "Absent" stays proven, and runs the leak controls on both words.
 - `changes an open seat page as a player joins, the host reveals and the host reopens` — Given an open seat page at 360 pixels, then France goes "Not joined" → "Not submitted", Turkey "Not joined" → "Absent" → "Not joined", with no visit by the spec.
-- `reads Not submitted after the host reissues a stepped-in seat` — the status payload after `reissue_seat!`.
+- `turns a stepped-in power from Not joined, or Submitted, to Not submitted at a reissue` — the status payload before and after `reissue_seat!`, both starts.
+- `sends Not joined again when the first reveal is taken back` — the payload after `reopen_latest!(1)`, which the page refresh would otherwise hide.
 - `captures the list and the confirmation` (media) — first-turn seat and host pages, the confirmation, and a clip of the list turning to "Absent" at the reveal.
 
 **Implements:** live updates and secrecy | **Satisfies:** AC-1.4, AC-1.7, AC-2.1, AC-2.3, AC-4.2, AC-4.3
@@ -146,7 +150,7 @@ Run the file and confirm it fails. Commit: `Add failing tests for the first-turn
 
 **Files:**
 - Modify: `docs/behavior/phase-lifecycle.md`, `docs/behavior/live-updates.md`, `docs/behavior/orders.md`, `docs/design-system.md`, `spec/docs/design_system_spec.rb`, `CHANGELOG.md`
-- Delete: `docs/specs/397-not-joined-yet/` (after the implementation review)
+- Delete: `docs/specs/397-not-joined-yet/` (in Wave 4, after the criteria are checked and the implementation review)
 
 **Interfaces:**
 - Consumes: T1's words.
@@ -167,4 +171,4 @@ Run the file and confirm it fails. Commit: `Add failing tests for the first-turn
 **Wave:** 4
 
 - Run the non-system suite and the touched system specs; let CI run the full suite on the draft pull request.
-- Check every acceptance criterion against a named passing test.
+- Check every acceptance criterion against a named passing test, take the implementation review, then delete the spec folder.
