@@ -75,9 +75,14 @@ RSpec.describe "Reopening a finished game on the phones left on it", type: :syst
     leave_on("results", "/games/#{id}/phases/1/results")
     leave_on("host results", "/games/#{id}/host/phases/1/results")
 
+    phone("seat") { expect(page).to have_link("See the board map") }
+
     game.reopen_latest!(1)
 
-    phone("seat") { expect_seat_or_host_page("/games/#{id}") }
+    phone("seat") do
+      expect_seat_or_host_page("/games/#{id}")
+      expect(page).to have_no_link("See the board map")
+    end
     phone("host") { expect_seat_or_host_page("/games/#{id}/host") }
     phone("results") { expect_seat_or_host_page("/games/#{id}") } # the results are gone, so the seat page
     phone("host results") { expect_seat_or_host_page("/games/#{id}/host") }
