@@ -18,3 +18,7 @@ Task T6: complete — commits ebdeee33..58a1cd65 — tests: after merging main, 
 Phase: review — started — 2027-01-01
 Fix: I1 — the first-screen test holds the host's seat and uses the longest name — red: no Your own seat link; green: 14 examples, 0 failures
 Fix: I2 — the redraw test closes joining so Seats is drawn closed — red with the listener skipping Seats; green restored
+Finding: a section closed by a person then opened by script has no test — deferred
+Finding: two page-driven open and close cases have no browser test — deferred
+Finding: over-game folding is tested with a draw only — deferred
+Finding: one example matches a catalogue row by Issue number — deferred
