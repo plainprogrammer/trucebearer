@@ -230,20 +230,24 @@ RSpec.describe "The turn block", type: :request do
     let(:player_line) { "Everyone who has joined has submitted. Waiting for the host to reveal." }
     let(:host_path) { "/games/#{id}/host" }
 
-    def expect_host_page_to_say_filling(number = 1)
+    def expect_host_page_to_say_filling
       block = turn(host, host_path)
 
       expect(heading(block)).to eq(heading_text)
       expect(lines(block)).to eq([ host_line ])
-      expect(buttons(block)).to eq([ [ "Review and reveal", "/games/#{id}/host/phases/#{number}/reveal", "button" ] ])
+      expect(buttons(block)).to eq([ [ "Review and reveal", "/games/#{id}/host/phases/1/reveal", "button" ] ])
     end
 
+    # A player's page also carries none of the host's words and no link to the host page.
     def expect_player_page_to_say_joined_in
-      block = turn
+      page = page_of(phone)
+      block = page.at_css("#turn")
 
       expect(heading(block)).to eq("Orders submitted")
       expect(lines(block)).to eq([ player_line ])
-      expect(buttons(block).map { |text, _, css| [ text, css ] }).to eq([ [ "Change orders", "button button--secondary" ] ])
+      expect(buttons(block)).to eq([ [ "Change orders", orders_path, "button button--secondary" ] ])
+      expect(page.text).not_to include(heading_text, "If you reveal now")
+      expect(page.css("a[href='#{host_path}']")).to be_empty
     end
 
     it "tells the host on the host page who has not joined, not that the table is waiting" do
@@ -270,6 +274,7 @@ RSpec.describe "The turn block", type: :request do
       expect(heading(block)).to eq(heading_text)
       expect(lines(block)).to eq([ "You have no units.", host_line ])
       expect(block.css("p a")).to be_empty
+      expect(buttons(block)).to eq([ [ "Go to host controls", host_path, "button" ] ])
     end
 
     it "tells a player who has submitted that those who joined are in" do
