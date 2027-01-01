@@ -44,6 +44,43 @@ RSpec.describe "A unit's first screen at phone width", type: :system do
 
   def sideways = evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth")
 
+  # Doubles the text in a wide face, as a Linux or Android phone has, so the words are as wide here as there.
+  def double_the_text
+    execute_script(<<~JS)
+      document.documentElement.style.setProperty("--font-sans", 'Verdana, "DejaVu Sans", sans-serif')
+      document.documentElement.style.fontSize = "200%"
+    JS
+  end
+
+  # What in the picker leaves the screen. Only the picker is measured: the rest of the page, its header among it, is the same
+  # on every screen.
+  def past_the_edge
+    evaluate_script(<<~JS)
+      Array.from(document.querySelectorAll(".picker, .picker *"))
+        .filter((el) => el.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5)
+        .map((el) => el.textContent.replace(/\\s+/g, " ").trim())
+    JS
+  end
+
+  # The words in a row, choice or note, that are broken over two lines.
+  def split_words
+    evaluate_script(<<~JS)
+      Array.from(document.querySelectorAll(".picker .picker__choice, .picker .picker__note")).flatMap((el) => {
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+        const split = []
+        for (let node; (node = walker.nextNode());) {
+          for (const word of node.data.matchAll(/\\S+/g)) {
+            const range = document.createRange()
+            range.setStart(node, word.index)
+            range.setEnd(node, word.index + word[0].length)
+            if (range.getClientRects().length > 1) split.push(word[0])
+          }
+        }
+        return split
+      })
+    JS
+  end
+
   it "keeps the buttons in one row, and wraps them without splitting a word when the text is doubled" do
     with_viewport(360) do
       first_screen([ [ :england, :army, :lon ], [ :england, :fleet, :nth ] ], "lon")
@@ -51,10 +88,21 @@ RSpec.describe "A unit's first screen at phone width", type: :system do
       first_screen([ [ :england, :army, :lon ], [ :england, :fleet, :nth ] ], "nth")
       expect([ button_tops.size, button_tops.uniq.size ]).to eq([ 3, 1 ]) # Hold, Support and Convoy
 
-      execute_script("document.documentElement.style.fontSize = '200%'")
+      double_the_text
       expect(button_tops.uniq.size).to be > 1
       expect(button_lines).to all(eq(1))
-      expect(sideways).to be <= 0
+      expect(past_the_edge).to eq([])
+    end
+  end
+
+  it "splits no word of a by-convoy row or its note when the text is doubled" do
+    with_viewport(360) do
+      first_screen(channel, "lon")
+      expect(page).to have_css(".picker__note")
+
+      double_the_text
+      expect(split_words).to eq([])
+      expect(past_the_edge).to eq([])
     end
   end
 

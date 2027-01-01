@@ -754,18 +754,16 @@
     border-radius: var(--radius);
   }
 
+  .picker .list__row { flex-wrap: wrap; }
+
   .picker__choice {
-    flex: 1;
+    flex: 1 1 8rem;
     overflow-wrap: anywhere;
   }
 
-  .picker {
-    animation: guard 400ms;
-  }
+  .picker { animation: guard 400ms; }
 
-  @keyframes guard {
-    from, to { pointer-events: none; }
-  }
+  @keyframes guard { from, to { pointer-events: none; } }
 
   /* ---- Save status (#23): words, never colour alone. Turbo marks a submitting form aria-busy, which swaps the text ---- */
   .save-status {
