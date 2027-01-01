@@ -4,7 +4,8 @@ require "rails_helper"
 # pixels; and one example (tagged media: true, so it runs only with MEDIA=1) that captures the three flows for the pull request.
 #
 # The game: England is the host, France takes a seat, joining is closed, and the host steps into Turkey, a power nobody holds. Austria,
-# Germany, Italy and Russia are nobody's, and France and England have not submitted: the status list reads "Absent" and "Not submitted".
+# Germany, Italy and Russia are nobody's, and France and England have not submitted: in this first turn the status list reads
+# "Not joined" and "Not submitted".
 RSpec.describe "Absent players at phone width", type: :system do
   # Nothing scrolls sideways, and every link and button on the page is at least 44 pixels tall (the measuring of live_status_spec, on the
   # height alone). It also says how many targets it saw, so a selector that found none could not pass.
@@ -44,7 +45,7 @@ RSpec.describe "Absent players at phone width", type: :system do
       host_phone_signs_in
 
       visit "/games/#{id}/host"
-      expect(page).to have_css("#seat-status [data-power='turkey'] .seat-status__absent", text: "Absent")
+      expect(page).to have_css("#seat-status [data-power='turkey'] .seat-status__absent", text: "Not joined")
       expect(page).to have_css("h3", text: "Seats")
       expect(page).to have_css("ul.list li", text: "Nobody holds this seat", minimum: 4)
       expect(page).to have_css("p", text: "A player who can't come can be replaced by a stand-in")
@@ -70,19 +71,19 @@ RSpec.describe "Absent players at phone width", type: :system do
 
       visit "/games/#{id}"
       expect(page).to have_css("h1", text: "You hold England")
-      expect(page).to have_css("#seat-status [data-power='austria'] .seat-status__absent", text: "Absent")
+      expect(page).to have_css("#seat-status [data-power='austria'] .seat-status__absent", text: "Not joined")
       expect(page).to have_css("#seat-status [data-power='france'] .seat-status__state", text: "Not submitted")
       expect(page).to have_css("#seat-status [data-power='turkey'] .seat-status__state", text: "Submitted")
-      measure("a seat page with an Absent row", at_least: 2)
+      measure("a seat page with a Not joined row", at_least: 2)
 
       visit "/games/#{id}/host"
       click_on "Reveal orders"
       expect(page).to have_css("h1", text: "Reveal Spring 1901")
-      expect(page).to have_css("li .text-muted", text: "Absent: nobody holds it", minimum: 4)
+      expect(page).to have_css("li .text-muted", text: "Not joined: nobody holds it", minimum: 4)
       expect(page).to have_css("li .text-muted", text: "Not submitted", exact_text: true, minimum: 2) # France, and England the host
       expect(page).to have_css("p", text: "A power that sends nothing is in civil disorder")
       expect(page).to have_css("p", text: "Their unordered units will hold.")
-      expect(page).to have_no_css("li .text-muted", text: "Absent: nobody holds it (the host stepped in)") # Turkey submitted
+      expect(page).to have_no_css("li .text-muted", text: "Not joined: nobody holds it (the host stepped in)") # Turkey submitted
       measure("the reveal screen with both kinds of row", at_least: 2)
 
       click_button "Reveal orders"
@@ -106,7 +107,7 @@ RSpec.describe "Absent players at phone width", type: :system do
       host_phone_signs_in
 
       visit "/games/#{id}/host"
-      expect(page).to have_css("#seat-status [data-power='turkey'] .seat-status__absent", text: "Absent")
+      expect(page).to have_css("#seat-status [data-power='turkey'] .seat-status__absent", text: "Not joined")
       scroll_to("#seat-status")
       media.screenshot("absent-status")
       media.frame("absent-players")
@@ -127,7 +128,7 @@ RSpec.describe "Absent players at phone width", type: :system do
 
       visit "/games/#{id}/host"
       click_on "Reveal orders"
-      expect(page).to have_css("li .text-muted", text: "Absent: nobody holds it", minimum: 4)
+      expect(page).to have_css("li .text-muted", text: "Not joined: nobody holds it", minimum: 4)
       expect(page).to have_css("li .text-muted", text: "Not submitted", exact_text: true, minimum: 2)
       scroll_to("ul.list")
       media.screenshot("reveal-screen")

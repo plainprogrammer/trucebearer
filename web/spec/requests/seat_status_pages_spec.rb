@@ -46,7 +46,7 @@ RSpec.describe "The status list on the pages", type: :request do
     [ "/games/#{id}", "/games/#{id}/host" ].each do |path|
       page = page_of(created.session, path)
       expect(state_of(page, "england")).to eq("Submitted")
-      expect(state_of(page, "france")).to eq("Absent") # nobody holds France
+      expect(state_of(page, "france")).to eq("Not joined") # nobody holds France
     end
   end
 

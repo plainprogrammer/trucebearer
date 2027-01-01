@@ -17,11 +17,12 @@ class Phase < ApplicationRecord
   Pending = Data.define(:power, :seated, :stepped_in) do
     def initialize(power:, seated:, stepped_in: false) = super
   end
-  # One power's row in the status list. idle is the third state, "Nothing to do": it is read from the
-  # position alone and is true when the power has nothing to order (Duties). absent is the fourth:
-  # nobody holds the power and it has not submitted; it is false whenever the power is idle or has submitted.
-  Status = Data.define(:power, :submitted, :idle, :absent) do
-    def initialize(power:, submitted:, idle: false, absent: false) = super
+  # One power's row in the status list. idle is the state "Nothing to do": it is read from the
+  # position alone and is true when the power has nothing to order (Duties). absent says nobody holds the
+  # power and it has not submitted; it is false whenever the power is idle or has submitted. first_turn
+  # says the phase is the game's first, where an absent row reads "Not joined" and not "Absent".
+  Status = Data.define(:power, :submitted, :idle, :absent, :first_turn) do
+    def initialize(power:, submitted:, idle: false, absent: false, first_turn: false) = super
 
     # The row reads "Not submitted": the one kind of row the table is waiting for.
     def waited? = !(idle || submitted || absent)
@@ -35,6 +36,12 @@ class Phase < ApplicationRecord
   def self.open?(id) = uncached { where(id: id, revealed_at: nil).exists? }
 
   def open? = revealed_at.nil?
+
+  # True for the game's first phase, by its number: an edit of the board's date does not move it, and a reopening of it makes it
+  # the first turn again.
+  #
+  # @return [Boolean]
+  def first? = number == 1
 
   # True while the phase is open again after a reopening, and until it is revealed once more.
   def reopened? = open? && reopenings.exists?
@@ -113,9 +120,9 @@ class Phase < ApplicationRecord
   def submitted_seat_ids = submissions.pluck(:seat_id).to_set
 
   # The seven powers in the gem's order, each with whether its seat has submitted, whether it has nothing to order and whether nobody
-  # holds it. It reads seats, submissions and the position only: the one input of the status
-  # partial, and so of every message the status stream carries. The state of a row is one rule: nothing to do, else submitted, else
-  # absent when unheld, else not submitted.
+  # holds it. It reads seats, submissions, the position and whether this is the first phase: the one input of the status
+  # partial, and so of every message the status stream carries. The state of a row is one rule: nothing to do, else submitted, else,
+  # when unheld, not joined in the first phase and absent after it, else not submitted.
   #
   # @return [Array<Status>] one for each of the seven powers, in the gem's order
   def seat_statuses
@@ -127,7 +134,7 @@ class Phase < ApplicationRecord
       seat = seats[id]
       submitted = !seat.nil? && done.include?(seat.id)
       idle = duties.fetch(id).idle?
-      Status.new(power: id, submitted: submitted, idle: idle, absent: !idle && !submitted && !seat&.held?)
+      Status.new(power: id, submitted: submitted, idle: idle, absent: !idle && !submitted && !seat&.held?, first_turn: first?)
     end
   end
 
