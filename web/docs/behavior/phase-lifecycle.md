@@ -109,7 +109,7 @@ All under `/games/<id>`.
 | Method and path | Who | What |
 |---|---|---|
 | `GET /` | seat | The player's page: the phase header, the seat's own state, a link to the orders, and the latest results |
-| `GET /host` | host | The host page: the phase header, the Reveal button, the host's controls, the latest results |
+| `GET /host` | host | The host page: the phase header, the Reveal button, the latest results, the host's controls |
 | `GET /host/phases/<n>/reveal` | host | The confirmation. A revealed phase redirects to the host page |
 | `POST /host/phases/<n>/reveal` | host | The reveal |
 | `GET /host/phases/<n>/reopen` | host | The reopening's confirmation |

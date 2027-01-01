@@ -85,7 +85,7 @@ The home page lists the games the browser can resume, and never redirects. A pho
 
 ## The host page
 
-Top to bottom: "Your game" and the game's name, the phase header, the turn block, "Your own seat" when this phone holds the host's seat, the skipped-phase note, the reopening notice and the board flags; the "Reveal" block, with who has submitted and "Reveal orders"; the latest results; then the "Host" section. The reveal is what a host comes for, so it is on the first screen and not under the results. A game that is over has no "Reveal" block.
+Top to bottom: "Your game" and the game's name, the phase header, the turn block, "Your own seat" when this phone holds the host's seat, the skipped-phase note, the reopening notice and the board flags; the "Reveal" block, with who has submitted and "Reveal orders"; the latest results; then the "Host" section. The reveal is what a host comes for, so it sits above the results: after a movement phase with no notice above it, "Reveal orders" is on the first screen of a phone 390 by 844. A game that is over has no "Reveal" block.
 
 The "Host" section shows "Game history" and whether joining is open, with the QR code, the join code and "Close joining" while it is. The rest is used now and then, so it is folded into closed sections (`design-system.md`, "Closed section"):
 

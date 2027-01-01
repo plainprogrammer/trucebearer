@@ -1,5 +1,5 @@
 <%# One phase's results for one kind of reader.
-    locals: results (PhaseResults), kind (:seat or :host), game, earlier (phases, newest first), banners (true for the latest phase, host only),
+    locals: results (PhaseResults), kind (:seat or :host), game, earlier (phases, newest first; linked only where the page folds), banners (true for the latest phase, host only),
     game_over (optional, true unless a page draws the Game over line itself),
     history_link (optional, false on the results pages, whose own back link serves),
     notes (optional, true unless a page draws a set of results that is not the phase's own: the absent-power notes read the phase's current results),
@@ -49,20 +49,14 @@
       <%= link_to "Read every power's results", game_host_results_path(game.public_id, results.phase.number), class: "button button--secondary" %>
     <% end %>
   <% end %>
-  <% if earlier.any? %>
-    <% links = capture do %>
+  <% if fold && earlier.any? %>
+    <%= render layout: "shared/fold", locals: { id: "earlier-results", heading: "Earlier results", summary: phases_summary(earlier.size) } do %>
       <ul class="list">
         <% earlier.each do |past| %>
           <% path = kind == :host ? game_host_results_path(game.public_id, past.number) : game_seat_results_path(game.public_id, past.number) %>
           <li><%= link_to past.title, path, class: "list__row mono" %></li>
         <% end %>
       </ul>
-    <% end %>
-    <% if fold %>
-      <%= render layout: "shared/fold", locals: { id: "earlier-results", heading: "Earlier results", summary: phases_summary(earlier.size) } do %><%= links %><% end %>
-    <% else %>
-      <h3>Earlier results</h3>
-      <%= links %>
     <% end %>
   <% end %>
 </section>
