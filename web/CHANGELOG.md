@@ -20,6 +20,7 @@ Until the first release the list below is everything the app does, written as th
 
 ### Fixed
 
+- Confirming a step-in for a power nobody holds, at the moment its seat is handed to a player, now asks you to confirm again. Before, it could be recorded as if nobody held the seat, and the host could then see that player's orders; the player was still told (#407).
 - A page no longer stops updating by itself after a banner or a board flag appears on it, for example after "This doesn't match the table" (#394).
 - Two gems move past published advisories. Debug moves from 1.11.1 to 1.11.2 (`debug`): in 1.11.1 the cookie that guards a remote debugger can be bypassed, and the app opens no remote debugger. Msgpack moves from 1.8.7 to 1.8.8 (`msgpack`): the advisories against 1.8.7 concern only the JRuby build, and the app does not run on JRuby. No visible change.
 

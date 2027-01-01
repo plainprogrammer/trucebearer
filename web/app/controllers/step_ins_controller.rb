@@ -17,7 +17,7 @@ class StepInsController < ApplicationController
     when :gone # a reopening removed the phase since the confirmation was drawn: nothing was written
       flash[:banner] = { "kind" => "info", "text" => "That phase was taken back." }
       redirect_to game_step_in_path(@game.public_id, @power, @game.current_phase.number), status: :see_other
-    when :taken # a joiner took the seat after the host read the unheld words
+    when :taken # the seat got a holder, by a join or a reissue, after the host read the unheld words
       flash[:banner] = { "kind" => "info", "text" => "Someone took that seat. Confirm again." }
       redirect_to game_step_in_path(@game.public_id, @power, @phase.number), status: :see_other
     else # :unheld_form: a form without the marker never writes under the wrong words
