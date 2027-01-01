@@ -1,0 +1,23 @@
+/* Every page: the headline font, the colors, links, the logo and the footer. */
+@font-face { font-family: Fraunces; src: url("/assets/fonts/Fraunces.woff2") format("woff2"); font-weight: 600 700; font-display: swap }
+:root {
+  --ink: #22262b; --sea: #2b3a44; --ice: #a7c4d4; --pale: #dde8ee; --steel: #3d6178; --tap: #a8480a;
+  --tap-dark: #8c3b07;  /* --tap under the pointer */
+  --quiet: #b9c6cf;     /* small text on --ink */
+  --muted: #4a5560;     /* small text on --pale */
+  --display: Fraunces, Georgia, serif;
+  --side: clamp(20px, 6vw, 88px);
+}
+* { box-sizing: border-box }
+html { background: var(--ink) }
+body { margin: 0; background: var(--ink); color: #fff; font: 1.125rem/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: clip }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--tap); outline-offset: 3px }
+
+.brand { display: flex; align-items: center; gap: 14px }
+a.brand { width: fit-content; text-decoration: none }
+.brand img:first-child { width: 48px; height: 48px }
+.brand img:last-child { height: 27px }
+
+body > footer { padding: 32px var(--side) 48px; background: var(--ink); color: var(--quiet); font-size: .875rem; line-height: 1.6 }
+body > footer p { max-width: 72em; margin: 8px 0 0 }
+body > footer a { color: var(--ice) }

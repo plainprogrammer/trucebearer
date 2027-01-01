@@ -1,5 +1,6 @@
 play: https://play.example.org/?a=1&b="2"
 source: https://example.org/source?x=1&y="2"
+contact: table@example.org
 guide:
 stores:
   app_store:

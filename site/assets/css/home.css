@@ -1,0 +1,58 @@
+/* The home page: the map behind everything, the sections over it, and the frame around the demo. */
+html, body { background: var(--sea) }
+:where(section > p, section > h2, section > div:not(#screen) :is(h1, h2, p)) { margin: 0 }
+.hero h1, .slab h2, .film > h2, .last h2 { font-family: var(--display); font-weight: 600; line-height: 1.04; text-wrap: balance }
+
+#map { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; overflow: hidden; background: var(--sea) }
+#map svg { display: block }
+main, body > footer { position: relative }
+
+.hero { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; padding: 28px var(--side) 40px; background: linear-gradient(90deg, #22262bf7 0, #22262bf0 38%, #22262b00 72%) }
+.hero h1 { font-size: clamp(2.875rem, 7vw, 5.75rem); max-width: 8em }
+.hero div .lead { margin-top: 24px; max-width: 29em; font-size: clamp(1.125rem, 1.5vw, 1.3125rem); color: var(--pale) }
+.cue { font-weight: 600; color: var(--ice) }
+
+.beat { min-height: 135vh; display: flex; align-items: center }
+.slab { width: min(560px, 88vw); padding: 44px 48px 48px var(--side); background: var(--pale); color: var(--ink) }
+.right { justify-content: flex-end }
+.right .slab { padding: 44px var(--side) 48px 48px }
+.slab h2 { font-size: clamp(2.125rem, 3.8vw, 3.125rem) }
+.beat .slab p { margin-top: 18px; max-width: 30em }
+
+.film { background: var(--pale); color: var(--ink); padding: clamp(56px, 9vh, 104px) var(--side) }
+.film > * { max-width: 1240px; margin-inline: auto }
+.film > h2 { font-size: clamp(2.25rem, 5vw, 3.875rem) }
+#screen { position: relative; overflow: hidden; margin-top: 32px; margin-bottom: 0; width: min(100%, max(720px, 177.8vh - 440px)); aspect-ratio: 16 / 9; border-radius: 12px; background: var(--pale) }
+#say { display: none }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px }
+.bar button { flex: 1 1 0; min-height: 52px; padding: 10px 0 6px; border: 0; border-top: 4px solid #a9bfcc; background: none; color: var(--muted); font: 600 1.0625rem/1.3 system-ui, sans-serif; text-align: start; cursor: pointer; position: relative }
+.bar button i { position: absolute; left: 0; top: -4px; height: 4px; width: 0; background: var(--tap) }
+.bar button[aria-current] { color: var(--ink) }
+.bar #play { flex: 0 0 96px; border: 0; border-radius: 26px; padding: 0; background: var(--ink); color: #fff; text-align: center }
+
+.last { min-height: 190vh; display: flex; align-items: flex-end }
+.last div { width: 100%; padding: clamp(72px, 14vh, 150px) var(--side) clamp(64px, 11vh, 120px); background: linear-gradient(#22262b00, #22262be6 34%, #22262b) }
+.last h2 { font-size: clamp(2.875rem, 7vw, 5.75rem) }
+.go { display: inline-block; margin-top: 32px; padding: 18px 44px; border-radius: 12px; background: var(--tap); color: #fff; font: 600 1.5rem/1.3 system-ui, sans-serif; text-decoration: none }
+.go:hover { background: var(--tap-dark) }
+.last .also { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px }
+.also a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 8px 20px; border: 2px solid var(--ice); border-radius: 12px; color: #fff; font: 600 1.125rem/1.3 system-ui, sans-serif; text-decoration: none }
+.also a:hover { background: #a7c4d426 }
+.go:focus-visible, .also a:focus-visible { outline-color: #fff }
+
+@media (prefers-reduced-motion: reduce) {
+  .cue { visibility: hidden }
+}
+@media (max-width: 960px) {
+  .hero { background: linear-gradient(#22262bcc 0, #22262b00 20%, #22262b4d 32%, #22262bf0 48%) }
+  #screen { aspect-ratio: 600 / 920; width: min(100%, 440px) }
+  #say { display: block; min-height: 3.2em; margin-top: 16px; text-align: center; font-weight: 600; font-size: 1.1875rem; line-height: 1.35 }
+  .bar { max-width: 560px }
+}
+@media (max-width: 640px) {
+  .hero .cue { margin-top: 28px }
+  .slab, .right .slab { width: 100%; padding: 36px 20px 40px }
+  .bar { gap: 8px }
+  .bar button { flex: 1 1 28%; font-size: 1rem }
+  .bar #play { flex: 1 1 28%; min-height: 44px; align-self: center }
+}

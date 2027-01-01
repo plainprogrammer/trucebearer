@@ -8,13 +8,16 @@ RSpec.describe "what the build publishes" do
       assets/brand/mark-tile.svg
       assets/brand/og-image-1200x630.png
       assets/brand/wordmark-on-dark.svg
-      assets/brand/wordmark.svg
+      assets/css/base.css
+      assets/css/home.css
+      assets/css/noscript.css
       assets/data/game.js
       assets/data/map.js
       assets/data/pieces.js
       assets/fonts/Fraunces.woff2
+      assets/fonts/IBMPlexMono-Medium-Latin1.woff2
+      assets/fonts/OFL-IBM-Plex-Mono.txt
       assets/fonts/OFL.txt
-      assets/site.css
       favicon.ico
       icon.svg
       index.html

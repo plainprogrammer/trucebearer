@@ -1,0 +1,7 @@
+/* The home page without JavaScript. Loaded after every other stylesheet, so these rules win. */
+#screen, #say, #bar { display: none }
+.cue { visibility: hidden }
+.beat { min-height: 70vh }
+.last { min-height: 100vh }
+.film noscript { display: block }
+.film noscript p { max-width: 42em; margin: 24px 0 0 }
