@@ -29,3 +29,5 @@ Task T13: complete — commits 7823f906..e4756039 — tests: race specs 28 examp
 Task T14: complete — commits e4756039..ef1116bb — tests: system spec 2 examples and media spec 5 examples, 0 failures
 Ruling: the confirmation no longer asks sign-in to return to it — no spec or plan asks for it, and the path was not an allowed target, so the line did nothing — a signed-out person lands home after sign-in and opens the account page again
 Ruling: the spec folder is deleted after the implementation review, not with the documents — the reviewer checks against it — one more commit
+Task T15: complete — commits ef1116bb..45383dc1 — tests: docs, page, race, secrecy, style, view and system specs 366 examples and media spec 6 examples, 0 failures; rubocop clean
+Ruling: spec PATCH v1.1.4: with no mail the code page is headed Enter your code and offers Get a new code, and a refusal is the error banner — the coordinator ruled from the pictures — a wrong code stays a plain alert, as signing in shows it
