@@ -6,7 +6,7 @@ class AccountDeletionCodesController < ApplicationController
   rate_limit to: 10, within: 3.minutes, scope: :account_deletion_code_client, by: -> { client_key }, with: -> { too_many_tries }, only: :create
   rate_limit to: 5, within: 15.minutes, scope: :account_deletion_code_account, by: -> { Current.account.id }, with: -> { too_many_tries }, only: :create
 
-  # Only for a code that can still work: the page never says one was sent when none was.
+  # Only for a code that can still work, so that arriving here never says one was sent when none was.
   def show
     @chosen = chosen
     return if DeletionCode.live?(Current.account) && !only_admin? && !AccountDeletion.choice_problem(Current.account, @chosen)

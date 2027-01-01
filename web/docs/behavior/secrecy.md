@@ -59,7 +59,7 @@ Rails' `rate_limit` is used, keyed by the client's address. A refusal is a page 
 | Opening a link: the seat link and the host claim link | together | 20 per minute |
 | An invitation's page: `GET` and `POST /invitation` | together | 20 per minute |
 
-Signing in has its own limits (`access.md`, "Accounts and signing in"), and so does sending invitations (`admin.md`, "Invitations").
+Signing in has its own limits (`access.md`, "Accounts and signing in"), and so do sending invitations (`admin.md`, "Invitations") and the codes that delete an account (`access.md`, "Deleting an account").
 
 - Every request in a bucket counts, whether it succeeds or not. A bucket shared by two controllers has an explicit shared scope, and two limits in one controller have different scopes or names, because Rails keys a bucket by scope, name and address.
 - A client is its IPv4 address, or the first 64 bits of its IPv6 address (so two addresses in one /64 share a bucket), and an IPv4-mapped IPv6 address counts as its IPv4 address. Behind the tunnel, `remote_ip` is the player's address as Rails reads it from `X-Forwarded-For` through the proxies it trusts, so players behind the proxy do not share one bucket. If the proxy chain changed so every request seemed to come from one address, all strangers and players would share one bucket; whether the real instance gets the client's address through kamal-proxy and the tunnel is checked on the instance by the maintainer after a deploy.

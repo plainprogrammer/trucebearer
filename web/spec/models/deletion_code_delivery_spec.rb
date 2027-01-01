@@ -11,11 +11,13 @@ RSpec.describe DeletionCodeDelivery do
     io = StringIO.new
     logger = ActiveSupport::Logger.new(io)
     logger.level = Logger::DEBUG
-    app, mail, Rails.logger, ActionMailer::Base.logger = Rails.logger, ActionMailer::Base.logger, logger, nil
+    mail, ActionMailer::Base.logger = ActionMailer::Base.logger, nil
+    Rails.logger.broadcast_to(logger)
     yield
     io.string
   ensure
-    Rails.logger, ActionMailer::Base.logger = app, mail
+    Rails.logger.stop_broadcasting_to(logger)
+    ActionMailer::Base.logger = mail
   end
 
   def code_in(message) = message.text_part.body.to_s[/\b\d{8}\b/]

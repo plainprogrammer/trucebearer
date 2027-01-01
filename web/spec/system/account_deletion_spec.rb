@@ -58,10 +58,12 @@ RSpec.describe "Deleting my account on a phone", type: :system do
       expect(Account.where(id: ann.id)).to be_empty
       expect(game.reload.host_account_id).to eq(bob.id)
 
-      page.go_back
-      expect(page).to have_no_content("ann@example.org")
-      expect(page).to have_no_css("h1", text: "Your account")
-      expect(page).to have_no_field("Code")
+      3.times do # the code page, the confirmation and the account page, each fetched again and answered with sign-in
+        page.go_back
+        expect(page).to have_css("h1", text: "Sign in")
+        expect(page).to have_no_content("ann@example.org")
+        expect(page).to have_no_field("Code")
+      end
     end
   end
 

@@ -36,7 +36,10 @@ RSpec.describe "The deletion codes migration" do
     db.execute("INSERT INTO deletion_codes (account_id, code_digest, expires_at, created_at) VALUES (1, 'x', '2027-01-01', '2027-01-01')")
 
     expect(db.select_value("SELECT failed_attempts FROM deletion_codes")).to eq(0)
-    expect(db.foreign_keys("deletion_codes").map { |key| [ key.to_table, key.on_delete ] }).to eq([ [ "accounts", :cascade ] ])
+    db.execute("INSERT INTO accounts (id, email) VALUES (2, 'bob@example.org')")
+    db.execute("INSERT INTO deletion_codes (account_id, code_digest, expires_at, created_at) VALUES (2, 'y', '2027-01-01', '2027-01-01')")
+    db.execute("DELETE FROM accounts WHERE id = 2")
+    expect(db.select_values("SELECT account_id FROM deletion_codes")).to eq([ 1 ])
 
     migration(:down)
 

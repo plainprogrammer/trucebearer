@@ -222,6 +222,16 @@ RSpec.describe "Deleting my account", type: :request do
       expect([ page.at_css("main a[href='/account/delete']").text, no_cache? ]).to eq([ "Back", true ])
     end
 
+    it "sends the code page back to the confirmation once a choice no longer stands" do
+      hosted
+      code_for(ann, { hosted.public_id => "france" })
+      hosted.seats.find_by!(power: "france").update!(account_id: nil)
+
+      phone.get "/account/delete/code", params: { choice: { hosted.public_id => "france" } }
+
+      expect([ phone.response.status, redirect_path(phone) ]).to eq([ 303, "/account/delete" ])
+    end
+
     it "says to ask the operator on a server with no mail" do
       code_for(ann)
       phone.follow_redirect!

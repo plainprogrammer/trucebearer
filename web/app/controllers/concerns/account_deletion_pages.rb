@@ -27,14 +27,13 @@ module AccountDeletionPages
 
   def only_admin? = AccountDeletion.only_admin?(Current.account)
 
-  # The confirmation, as it stands now. With a problem it is the answer to a request that changed nothing.
+  # The confirmation, as it stands now. In answer to a form it changed nothing, and Turbo takes a 200 there for an error.
   def draw_confirmation(problem: nil, choices: {})
     @problem = problem
     @chosen = choices
     @only_admin = only_admin?
     load_confirmation unless @only_admin
-    status = problem || (@only_admin && request.post?) ? :unprocessable_content : :ok
-    render "account_deletions/show", status: status
+    render "account_deletions/show", status: request.post? ? :unprocessable_content : :ok
   end
 
   def load_confirmation

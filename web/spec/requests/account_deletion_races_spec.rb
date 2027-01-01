@@ -208,6 +208,14 @@ RSpec.describe "A request whose account is deleted under it", type: :request do
       expect(expect_refused.css("main").text).to include("You're the only admin of this server.")
     end
 
+    it "is refused, as a form must be answered, when the account becomes the only admin meanwhile" do
+      meanwhile(allow(AccountDeletion).to(receive(:run!))) { Account.find(ann.id).make_admin! }
+
+      send_deletion
+
+      expect_refused
+    end
+
     it "sends no code, and signs out, when the account goes while one is asked for" do
       meanwhile(allow(DeletionCodeDelivery).to(receive(:call))) { gone! }
 

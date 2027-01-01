@@ -99,13 +99,19 @@ RSpec.describe DeletionCode do
 
     after { [ described_class, Account ].each(&:delete_all) }
 
-    it "are all counted" do
+    it "never pass the day's limit, with 4 threads guessing at once" do
       _row, code = described_class.issue!(ann)
       account = Account.find(ann.id)
+      guess = wrong(code)
+      # Holds each guess between the count and the wrong try it adds, so that guesses not made one at a time would all pass.
+      allow(described_class).to receive(:spent?).and_wrap_original { |original, asked| original.call(asked).tap { sleep 0.02 } }
 
-      8.times.map { Thread.new { ActiveRecord::Base.connection_pool.with_connection { described_class.right?(account, wrong(code)) } } }.each(&:join)
+      threads = Array.new(4) { Thread.new { ActiveRecord::Base.connection_pool.with_connection { Array.new(5) { described_class.right?(account, guess) } } } }
+      results = threads.flat_map(&:value)
 
-      expect(described_class.where(account_id: ann.id).sum(:failed_attempts)).to eq(8)
+      expect(results).to eq([ false ] * 20)
+      expect(described_class.where(account_id: ann.id).sum(:failed_attempts)).to eq(described_class::WRONG_TRIES_PER_DAY)
+      expect(described_class.right?(account, code)).to be(false)
     end
   end
 end
