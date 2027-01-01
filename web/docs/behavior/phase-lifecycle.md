@@ -102,6 +102,10 @@ The host may retire a game at any stage: before the first reveal, while a phase 
 - **Its map stays.** A retired game's seats can still open the board map, from the button on their seat page (`board.md`, "The board map").
 - **Nothing on a retired game's page is live.** It draws no stream, because nothing can change the page again, and it keeps the Turbo no-cache tag (`live-updates.md`, "The reveal refresh").
 
+## Who may write for a host
+
+Every write a host makes asks again who the host is, inside its own transaction: closing joining, retiring, a reissue, a step-in, a stepped-in save, dismissing a flag, a reveal, a reopening, a draw and each edit of the position. The page's own check ran before the lock, and the account may have been deleted or the game reassigned since (`access.md`, "Playtest games and claiming"). The question is read uncached and comes before the retired and open-phase checks, so an account that no longer hosts learns nothing else about the game. It writes nothing and gets the stranger response (`secrecy.md`, "The stranger response"), also when the page's own check found the game over first. A seat's own writes don't ask.
+
 ## Pages and URLs
 
 All under `/games/<id>`.

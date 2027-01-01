@@ -14,7 +14,7 @@ class BoardFlagDismissalsController < ApplicationController
     return stranger!(@game) unless phase && phase.number <= @game.current_phase.number
     return game_over! if @game.over?
 
-    flag = @game.dismiss_board_flag!(phase.number, params[:id].to_i)
+    flag = @game.dismiss_board_flag!(phase.number, params[:id].to_i, by: Current.account.id)
     back(flag ? "Dismissed #{helpers.power_name(flag.power)}'s flag. The board is unchanged." : "That flag was already cleared.", open_phase: phase)
   rescue Phase::Gone
     back("That phase was taken back.")

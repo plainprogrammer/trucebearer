@@ -21,6 +21,7 @@ class Game < ApplicationRecord
   class SeatTaken < StandardError; end
   # Raised when joining is closed.
   class NotOpen < StandardError; end
+  class NotHost < StandardError; end # the account a host write was made for no longer hosts the game
   class Over < StandardError; end # the game has no open phase
   class Retired < Over; end # the host retired the game: nothing plays on it again (docs/behavior/phase-lifecycle.md, "Retiring a game")
 
@@ -77,6 +78,25 @@ class Game < ApplicationRecord
   # @param id [Integer] a game's id
   # @return [Boolean]
   def self.retired_now?(id) = uncached { retired.where(id: id).exists? }
+
+  # True while this account is the game's host, read from the database and not from a loaded record or the query cache.
+  #
+  # @param id [Integer] a game's id
+  # @param account_id [Integer] an account's id
+  # @return [Boolean]
+  def self.hosted_now?(id, account_id) = uncached { where(id: id, host_account_id: account_id).exists? }
+
+  # What every host write asks first inside its transaction: the page's own check ran before the lock, and the account may have
+  # been deleted or the game reassigned since (docs/behavior/phase-lifecycle.md, "Who may write for a host"). With no account
+  # given, as for a seat's own write, it asks nothing.
+  #
+  # @param id [Integer] a game's id
+  # @param account_id [Integer, nil] the account the write is made for
+  # @return [void]
+  # @raise [NotHost] when that account does not host the game
+  def self.require_host_now!(id, account_id)
+    raise NotHost if account_id && !hosted_now?(id, account_id)
+  end
 
   def retired? = !retired_at.nil?
 
@@ -427,19 +447,27 @@ class Game < ApplicationRecord
   # Closes joining for good; closing a closed game changes nothing. One conditional write, so a close that was in flight when the game was
   # retired can't move the time.
   #
+  # @param by [Integer, nil] the host's account id for a host's request, which must still host the game
   # @return [void]
-  def close_joining!
-    Game.listed.where(id: id, joining_closed_at: nil).update_all(joining_closed_at: Time.current, updated_at: Time.current)
+  # @raise [NotHost] when `by` no longer hosts the game
+  def close_joining!(by: nil)
+    transaction do
+      Game.require_host_now!(id, by)
+      Game.listed.where(id: id, joining_closed_at: nil).update_all(joining_closed_at: Time.current, updated_at: Time.current)
+    end
     reload
   end
 
   # The host retires the game (docs/behavior/phase-lifecycle.md, "Retiring a game"): one conditional write under the lock every writer of a
   # phase takes, which also closes joining if it was open, then the refresh. Nothing else is written and nothing is removed.
   #
+  # @param by [Integer, nil] the host's account id for a host's request, which must still host the game
   # @return [Boolean] true when this call retired the game, false when it already was
-  def retire!
+  # @raise [NotHost] when `by` no longer hosts the game
+  def retire!(by: nil)
     written = transaction do
       phases.lock.find_by(revealed_at: nil)
+      Game.require_host_now!(id, by)
       now = Time.current
       Game.listed.where(id: id).update_all([ "retired_at = ?, joining_closed_at = COALESCE(joining_closed_at, ?), updated_at = ?", now, now, now ]) == 1
     end
@@ -485,12 +513,15 @@ class Game < ApplicationRecord
   # never write held_since twice. Returns the new token.
   #
   # @param seat [Seat] the seat to hand to a new phone
+  # @param by [Integer, nil] the host's account id for a host's request, which must still host the game
   # @return [String] the new token, shown once
   # @raise [Over] when the game has no open phase
-  def reissue_seat!(seat)
+  # @raise [NotHost] when `by` no longer hosts the game
+  def reissue_seat!(seat, by: nil)
     token = Token.generate
     became_held = false
     withdrew = transaction do
+      Game.require_host_now!(id, by)
       phase = lock_open_phase! # read under the lock, so a reveal can't slip in between; an over game has no phase to reissue in
       seat.reload
       became_held = !seat.held?
@@ -511,10 +542,11 @@ class Game < ApplicationRecord
   # The first step-in into a power with no seat makes the unheld seat, with no token and no held_since, in the same transaction as the record.
   # The phase is read again under the lock first, as in a save, so a reveal cannot slip in between the page's check and the write: a phase
   # revealed meanwhile is :revealed and nothing is written.
-  def step_in!(phase, power, unheld:)
+  def step_in!(phase, power, unheld:, by: nil)
     tries = 0
     begin
       transaction(requires_new: true) do
+        Game.require_host_now!(id, by)
         refuse_if_retired!
         # Revealed meanwhile, or removed by a reopening: nothing is written either way.
         next StepInEntry.new(Phase.exists?(phase.id) ? :revealed : :gone, nil) unless phases.lock.find_by(id: phase.id, revealed_at: nil)
@@ -544,11 +576,12 @@ class Game < ApplicationRecord
   # Returns the new PositionEdit row. The status stream hears of it after the commit when a submitted state was withdrawn, as for a
   # reissue, after every edit of a retreat or adjustment phase, whose duties are read from the position, and after a movement-phase
   # edit that takes a power's last unit or gives one its first.
-  def edit_position!(number, intent)
+  def edit_position!(number, intent, by: nil)
     withdrew = false
     duties_move = false
     ended_flag = false
     row = transaction do
+      Game.require_host_now!(id, by)
       phase = lock_open_phase! # read under the lock, so a reveal can't slip in between
       raise(number > phase.number ? Phase::Gone : Phase::Revealed) unless phase.number == number # a later number is a phase a reopening removed
 
@@ -592,8 +625,9 @@ class Game < ApplicationRecord
   # The host dismisses an open flag. Under the phase lock, with the number compared as flag_board! does. It ends the flag
   # only if that row, by id, belongs to the locked open phase and has not ended; otherwise it writes nothing and returns nil. Returns the
   # ended flag.
-  def dismiss_board_flag!(number, id)
+  def dismiss_board_flag!(number, id, by: nil)
     flag = transaction do
+      Game.require_host_now!(self.id, by)
       phase = lock_open_phase!
       raise(number > phase.number ? Phase::Gone : Phase::Revealed) unless phase.number == number
 
@@ -623,9 +657,10 @@ class Game < ApplicationRecord
   # writer of a phase takes: the phase after it goes with what it holds (the append-only records are snapshotted into the record first),
   # `number` loses its results and its revealed time, and the record is written. The broadcasts follow the commit, as a reveal's do. Returns
   # the reopened phase. Raises NotReopenable (:not_revealed, :chain, :not_latest) for a phase that can't be reopened now.
-  def reopen_latest!(number)
+  def reopen_latest!(number, by: nil)
     target = transaction do
       open = phases.lock.find_by(revealed_at: nil)
+      Game.require_host_now!(id, by)
       refuse_if_retired!
       # Everything below is read uncached, as declare_draw! reads: the controller asked the same questions earlier in this request, and the query cache
       # would answer them again from before the lock, so a reveal that committed after the controller's checks and before this lock could still pass
@@ -667,9 +702,10 @@ class Game < ApplicationRecord
   # of a phase takes: the open phase goes with what it holds (its append-only records snapshotted into the draw first, as a reopening's are) and one
   # draws row names the phase the draw follows. The game then has no open phase, so it is over. The broadcast follows the commit. Returns the Draw.
   # Raises DrawRefused (:over, :chain, :none_revealed, :not_latest) for a draw that can't be declared now.
-  def declare_draw!(number)
+  def declare_draw!(number, by: nil)
     row = transaction do
       phases.lock.find_by(revealed_at: nil) # the lock every writer of a phase takes
+      Game.require_host_now!(id, by)
       refuse_if_retired!
       # Everything below is read uncached: the controller asked the same questions in this request, and the query cache would answer them again from before
       # the lock, which is the stale read that two taps (or a reveal) could exploit. A locked query skips the cache, a plain one does not.

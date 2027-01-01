@@ -63,18 +63,21 @@ class Phase < ApplicationRecord
   # step names, unless it names a winner, in which case no phase is opened and the game is over. Any error
   # rolls all of it back. Callers rescue RulesEngine::InvalidInput.
   #
+  # @param by [Integer, nil] the host's account id for a host's request, which must still host the game
   # @return [Reveal] answering `status`, :revealed or :already
+  # @raise [Game::NotHost] when `by` no longer hosts the game
   # @raise [Phase::Gone] when a reopening removed the phase
   # @raise [Game::Retired] when the game has been retired
   # @raise [Conflict] when the conditional write changed no row (a backstop that only fires if the lock failed)
   # @raise [RulesEngine::InvalidInput] when the engine refuses the position or an order; everything is rolled back
-  def reveal!
+  def reveal!(by: nil)
     status = transaction do
       begin
         lock!
       rescue ActiveRecord::RecordNotFound
         raise Gone # a reopening removed this phase between the request's check and this lock
       end
+      Game.require_host_now!(game_id, by) # first, so an account that no longer hosts learns nothing else about the game
       raise Game::Retired if Game.retired_now?(game_id) # asked under the lock (docs/behavior/phase-lifecycle.md, "Retiring a game")
       next :already unless open?
 

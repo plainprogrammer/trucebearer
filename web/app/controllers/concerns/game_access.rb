@@ -12,6 +12,9 @@ module GameAccess
     # A retirement that landed after a host's request passed its page's checks: the model wrote nothing, and the answer is the one for an
     # over game. A seat's writes rescue it themselves, to say that nothing was saved or sent.
     rescue_from(Game::Retired) { game_over! }
+    # A host's write whose account stopped hosting the game after the page's checks (the account was deleted, or the game was
+    # reassigned): nothing was written, and the answer is a stranger's.
+    rescue_from(Game::NotHost) { stranger!(@game) }
   end
 
   # The kinds of cookie a game page may hold (a host cookie now only proves a claim).
@@ -117,8 +120,11 @@ module GameAccess
 
   # The one answer to a request for something an over game no longer has (an order, a reveal, a step-in, an edit, a reissue): the host
   # page, which is never a page that redirects back. The page draws the game-over line itself, with the winner or
-  # without one, so no flash is added: the table would read the same news twice.
+  # without one, so no flash is added: the table would read the same news twice. Who hosts is asked again first: a deletion that
+  # retired the game mid-request is found by the page's own check, and a former host gets the stranger's answer.
   def game_over!(game = @game)
+    return stranger!(game) unless Current.account && Game.hosted_now?(game.id, Current.account.id)
+
     redirect_to game_host_path(game.public_id), status: :see_other
   end
 

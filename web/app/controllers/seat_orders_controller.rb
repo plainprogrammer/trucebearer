@@ -22,7 +22,8 @@ class SeatOrdersController < ApplicationController
     entries = order_entries
     return refuse(Seat::UNREADABLE) unless entries
 
-    result = @seat.save_orders!(@phase, entries, submit: params[:submit] == "1")
+    host = Current.account.id if @stepped_in_page # a stepped-in save is the host's write
+    result = @seat.save_orders!(@phase, entries, submit: params[:submit] == "1", by: host)
     submitted = params[:submit] == "1" && result.submitted
     # The seat page says what a Submit did. A stepped-in host has no such page for this seat, so stays here and is told.
     return redirect_to game_path(@game.public_id), status: :see_other if submitted && !@stepped_in_page

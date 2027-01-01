@@ -9,7 +9,7 @@ class RetirementsController < ApplicationController
   end
 
   def create
-    @game.retire!
+    @game.retire!(by: Current.account.id)
     redirect_to game_host_path(@game.public_id), status: :see_other
   end
 end

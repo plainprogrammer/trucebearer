@@ -7,7 +7,7 @@ class ReissuesController < ApplicationController
   def show; end
 
   def create
-    flash[:seat_token] = @game.reissue_seat!(@seat)
+    flash[:seat_token] = @game.reissue_seat!(@seat, by: Current.account.id)
     redirect_to game_seat_qr_path(@game.public_id, @seat.power)
   rescue Game::Over # a reveal that ended the game landed after the check above
     game_over!
