@@ -4,7 +4,7 @@ class Invitation < ApplicationRecord
   LIFETIME = 14.days # the pages and the email take their "14 days" from here
   KEEP_FINISHED = 30.days # how long a used, withdrawn or expired record, address and all, is kept
 
-  belongs_to :sent_by, class_name: "Account"
+  belongs_to :sent_by, class_name: "Account", optional: true # none once the admin who sent a used one deleted their account
   belongs_to :redeemed_by, class_name: "Account", optional: true
 
   normalizes :email, with: ->(value) { Account.normalize_email(value) }

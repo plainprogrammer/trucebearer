@@ -8,7 +8,8 @@ class Game < ApplicationRecord
   PUBLIC_ID_PATTERN = /[A-Za-z0-9]{12}/
 
   # The account that hosts the game. A playtest game has none until it is claimed, and keeps its host token digest
-  # until then; the games_have_one_host_or_one_link check says a game has exactly one of the two.
+  # until then. A game whose host deleted their account has neither, so nobody can claim it. The
+  # games_have_no_link_beside_a_host check says a game never has both.
   belongs_to :host_account, class_name: "Account", optional: true, inverse_of: :hosted_games
 
   has_many :seats, dependent: :destroy

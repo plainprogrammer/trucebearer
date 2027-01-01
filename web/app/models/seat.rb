@@ -5,6 +5,7 @@ class Seat < ApplicationRecord
   has_many :saved_orders, dependent: :destroy
   has_many :submissions, dependent: :destroy
   has_many :step_ins, dependent: :restrict_with_exception # the host's entries into this seat: a record, never deleted except with a phase a reopening removes, where the reopening keeps a snapshot; the rows hold no order
+  has_many :handovers, dependent: :restrict_with_exception # the times the game was handed to this seat's account
 
   class Refusal < StandardError; end # the message is the sentence the player sees
   class Stale < StandardError; end # the seat's token digest changed while a save was running
