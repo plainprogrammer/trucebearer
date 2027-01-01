@@ -503,7 +503,7 @@ class Game < ApplicationRecord
     token
   end
 
-  StepInEntry = Data.define(:status, :row) # status :recorded, :taken (a joiner won the seat), :unheld_form (no marker for a power nobody holds) :revealed (the phase was revealed meanwhile) or :gone (a reopening removed it)
+  StepInEntry = Data.define(:status, :row) # status :recorded, :taken (a joiner or a reissue got the seat first), :unheld_form (no marker for a power nobody holds) :revealed (the phase was revealed meanwhile) or :gone (a reopening removed it)
 
   # The host's confirmed step-in. The seat is looked up inside the transaction, so a join cannot slip in between. The marker
   # says the host read the unheld words: a held seat with it is not stepped into, and an unheld seat or no seat without it is not either.
@@ -518,7 +518,9 @@ class Game < ApplicationRecord
         # Revealed meanwhile, or removed by a reopening: nothing is written either way.
         next StepInEntry.new(Phase.exists?(phase.id) ? :revealed : :gone, nil) unless phases.lock.find_by(id: phase.id, revealed_at: nil)
 
-        seat = seats.find_by(power: power)
+        # A locked read, so it skips the query cache: the page's checks made this same query earlier in the request, and a plain one
+        # would be answered from before the lock, when a seat handed to a player meanwhile was still unheld.
+        seat = seats.lock.find_by(power: power)
         next StepInEntry.new(:taken, nil) if seat&.held? && unheld
         next StepInEntry.new(:unheld_form, nil) if !seat&.held? && !unheld
 

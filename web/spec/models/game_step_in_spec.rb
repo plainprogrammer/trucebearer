@@ -26,11 +26,15 @@ RSpec.describe "Game#step_in!" do
   it "finds the seat another request made first when its insert hits the unique index" do
     game.seats.create!(power: "france") # the other request's seat is already there
     calls = 0
-    allow(game.seats).to receive(:find_by).and_wrap_original do |original, *args|
-      calls += 1
-      calls == 1 ? nil : original.call(*args) # our lookup, made just before the other request's insert, saw nothing
+    allow(game.seats).to receive(:lock).and_wrap_original do |lock, *args|
+      lock.call(*args).tap do |locked|
+        allow(locked).to receive(:find_by).and_wrap_original do |find_by, *conditions|
+          (calls += 1) == 1 ? nil : find_by.call(*conditions) # our lookup, made just before the other request's insert, saw nothing
+        end
+      end
     end
     expect(game.step_in!(phase, "france", unheld: true).status).to eq(:recorded)
+    expect(calls).to eq(2) # the insert hit the index and the retry looked again
     expect(game.seats.where(power: "france").count).to eq(1)
   end
 
