@@ -136,6 +136,29 @@ RSpec.describe "The board map", type: :system do
     )
   end
 
+  it "paints the abbreviations with their outline, none wider than the checks assume" do
+    sit_down
+    visit "/games/#{id}/board"
+    address = find("img.board-map")["src"]
+    visit address
+    expect(page).to have_css("#par", visible: :all)
+
+    labels = evaluate_script(<<~JS)
+      [...document.querySelectorAll("#labels text")].map((label) => {
+        const style = getComputedStyle(label);
+        return { text: label.textContent, wide: label.getComputedTextLength(), size: parseFloat(style.fontSize),
+                 fill: style.fill, stroke: style.stroke, line: parseFloat(style.strokeWidth), order: style.paintOrder };
+      })
+    JS
+
+    ink, white = BoardMap.colors.values_at("text", "on-power").map { rgb(_1) }
+    expect(labels.size).to eq(81)
+    expect(labels.map { _1.values_at("fill", "stroke") }.uniq).to eq([ [ ink, white ] ])
+    expect(labels.reject { _1["order"].start_with?("stroke") }).to eq([])
+    expect(labels.reject { (_1["line"] - (_1["size"] * 0.2)).abs < 0.01 }).to eq([])
+    expect(labels.reject { _1["wide"] <= (0.66 * _1["text"].length * _1["size"]) + 0.01 }).to eq([])
+  end
+
   it "goes from the order screen to the map and back with the saved order still there" do
     with_viewport(390) do
       sit_down
