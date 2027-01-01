@@ -71,6 +71,29 @@ cp ../assets/brand/masters/mark-tile.svg assets/brand/mark-tile.svg
 
 For a piece drawing, copy each `d`, `fill` and `fill-rule` value from the master's paths into the matching `symbol`, in the same order. Keep `fill="currentColor"` where the master has it: that is how the stylesheet colors each piece.
 
+The map's shapes and unit positions in `assets/data/map.js` come from `assets/map/classic-realistic.svg` and `classic-realistic.anchors.json`. When either changes, write the file again from `site/`:
+
+```sh
+ruby <<'RUBY'
+require "json"
+    svg = File.read("../assets/map/classic-realistic.svg")
+    anchors = JSON.parse(File.read("../assets/map/classic-realistic.anchors.json"))["areas"]
+    value = ->(tag, name) { tag[/\s#{name}="([^"]*)"/, 1] }
+    areas = svg.scan(/<path\s[^>]*data-area="[^>]*>/m).reject { |t| t.include?("data-province=") }
+    areas.map! { |t| [value[t, "data-area"], t[/map-area--(.)/, 1], value[t, "d"]].to_json }
+    File.write("assets/data/map.js", <<~JS)
+      // The map's shapes, and where a unit stands in each area. From assets/map/classic-realistic.svg and its anchors.
+      // An area is its id, its kind (s sea, l land, i impassable) and its shape.
+      window.TBMapData = {
+      "positions": #{anchors.transform_values { |a| a["unit"] }.to_json},
+      "neutral": #{value[svg[/<path\s[^>]*class="map-neutral"[^>]*>/m], "d"].to_json},
+      "areas": [
+      #{areas.join(",\n")}
+      ]};
+    JS
+RUBY
+```
+
 ## The font
 
 The headline is set in Fraunces SemiBold, served from this site as `assets/fonts/Fraunces.woff2`. It is the file `fonts/webfonts/Fraunces72pt-SemiBold.woff2` from the Fraunces project (github.com/undercasetype/Fraunces), taken with `OFL.txt` from the `master` branch at commit `7ccdec31c6028118dce3e47fe864e3744460371d`. It is 41,620 bytes and has not been subset or changed. It keeps the SIL Open Font License 1.1, in `assets/fonts/OFL.txt`.

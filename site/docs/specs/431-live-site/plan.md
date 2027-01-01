@@ -151,7 +151,7 @@ T0 ends with this spec failing because the files are missing. T0 and T1 share on
 - `addresses are written once` — Given the layouts, includes and pages, when searched, then none has a written-out `href="http` or `mailto:`; and with the filled fixture, no page links the real play, source or contact address.
 - `every text color is readable on its ground` — Given the tokens, when each pairing the pages use is computed, then it is 4.5 to 1 or better.
 - `the game is named only where it may be` — Given every page, when titles, headings, buttons, `alt`, `aria-label` and `meta` are read, then none names it; and on the home and 404 pages only the lead and the disclaimer do.
-- `both fonts are published with their own license` — Given the build, when the fonts are read, then each has its license text beside it, and Plex Mono's bytes equal the app's file.
+- `both fonts are published with their own license` — Given the build, when the fonts are read, then each has its license text beside it, and Plex Mono and its license text have the SHA-256 written in the spec. It is never compared with the app's file, because `site/` reads nothing from `web/`.
 
 **Implements:** FR-1, FR-3, FR-4, FR-8, FR-9 | **Satisfies:** AC-2.1, AC-4.1, AC-4.2 (home), AC-5.1, AC-5.5 (pages), AC-6.2
 **Depends on:** T0
@@ -224,14 +224,14 @@ T0 ends with this spec failing because the files are missing. T0 and T1 share on
 - `the demo has the live scenes` — Given `demo-phone.js`, when its scene list is read, then it is the source's eleven ids and lengths, and `demo-scenes.js` makes each.
 - `the stage sets its own text size in pixels` — Given `demo.css`, when the `#stage` rule is read, then its font size is 18px.
 - `the demo's power colors are the pieces'` — Given `demo.css`, when `--color-power-*` are read, then they equal `TBPieces.colors`.
-- `the glyphs' license is published` — Given the build, when `TABLER-LICENSE.txt` is read, then it is the MIT text with Tabler's copyright line, as the app's copy has it.
+- `the glyphs' license is published` — Given the build, when `TABLER-LICENSE.txt` is read, then it is the MIT text with Tabler's copyright line, and has the SHA-256 written in the spec.
 - `the board is the source's markup` — Given the source's `W.MAP`, when the board's string is built from `TBMapData` in Node, then the two are equal. By a scratch script.
 
 **Implements:** FR-2, FR-3, FR-8 | **Satisfies:** AC-5.3, AC-5.5
 **Depends on:** T1, T2
 **Wave:** 5
 
-**Note:** Rules in the source's `film.css` that no element uses in any scene, in either layout, are left out. A scratch script lists them by asking the live page, and the list goes in the pull request. A rule for a state (`data-press`, `data-mark`) is never left out, because a script that samples the scenes can miss it.
+**Note:** Rules in the source's `film.css` that no element uses in any scene, in either layout, are left out. A scratch script lists them by asking the live page, and the list goes in the pull request. A rule for a state (`data-press`, `data-mark`) is never left out, because a script that samples the scenes can miss it. Nor is any other rule that is in doubt.
 
 ## Wave 6: Everything running
 
