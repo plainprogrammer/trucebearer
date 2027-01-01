@@ -36,6 +36,9 @@ RSpec.describe "The turn block", type: :request do
 
   def set_position(**position) = phase.update_columns(position: rules_position(**position))
 
+  # Seats the other four powers and submits for them, so no row reads "Not joined".
+  def fill_table = submit(*%w[austria italy russia turkey].map { |power| game.take_seat!(power).first })
+
   let(:orders_path) { "/games/#{id}/phases/1/orders" }
 
   it "says it is the seat's turn, with the count and a primary Enter orders button" do
@@ -73,6 +76,7 @@ RSpec.describe "The turn block", type: :request do
   end
 
   it "says everyone has submitted to a seat that is not the host" do
+    fill_table
     submit(england, france, germany)
     block = turn
 
@@ -82,6 +86,7 @@ RSpec.describe "The turn block", type: :request do
   end
 
   it "says everyone else has submitted to the last seat" do
+    fill_table
     submit(france, germany)
     block = turn
 
@@ -99,6 +104,7 @@ RSpec.describe "The turn block", type: :request do
   end
 
   it "tells the host the table is waiting, with one tap to the host page and a link to the host's own orders" do
+    fill_table
     submit(england, france, germany)
     block = turn(host)
 
@@ -185,6 +191,7 @@ RSpec.describe "The turn block", type: :request do
   end
 
   it "gives a seat that is not the host no host words and no link to the host page, in any state" do
+    fill_table
     states = {
       "Your turn to order" => -> { },
       "Orders submitted" => -> { submit(england) },
@@ -213,6 +220,104 @@ RSpec.describe "The turn block", type: :request do
     expect(block["data-turn-block-phase-value"]).to eq("1")
     expect(block["data-turn-block-url-value"]).to eq("/games/#{id}")
     expect(block["aria-live"]).to eq("polite")
+  end
+
+  # Seats are held by England, France and the German host, so four rows read "Not joined"
+  # (docs/behavior/orders.md, "The turn block").
+  describe "before the table has joined" do
+    let(:heading_text) { "Not everyone has joined" }
+    let(:host_line) { "Everyone who has joined has submitted. If you reveal now, the first turn plays without the rest." }
+    let(:player_line) { "Everyone who has joined has submitted. Waiting for the host to reveal." }
+    let(:host_path) { "/games/#{id}/host" }
+
+    def expect_host_page_to_say_filling
+      block = turn(host, host_path)
+
+      expect(heading(block)).to eq(heading_text)
+      expect(lines(block)).to eq([ host_line ])
+      expect(buttons(block)).to eq([ [ "Review and reveal", "/games/#{id}/host/phases/1/reveal", "button" ] ])
+    end
+
+    # A player's page also carries none of the host's words and no link to the host page.
+    def expect_player_page_to_say_joined_in
+      page = page_of(phone)
+      block = page.at_css("#turn")
+
+      expect(heading(block)).to eq("Orders submitted")
+      expect(lines(block)).to eq([ player_line ])
+      expect(buttons(block)).to eq([ [ "Change orders", orders_path, "button button--secondary" ] ])
+      expect(page.text).not_to include(heading_text, "If you reveal now")
+      expect(page.css("a[href='#{host_path}']")).to be_empty
+    end
+
+    it "tells the host on the host page who has not joined, not that the table is waiting" do
+      submit(england, france, germany)
+
+      expect_host_page_to_say_filling
+    end
+
+    it "says the same on the host's seat page, with the link to the host's own orders" do
+      submit(england, france, germany)
+      block = turn(host)
+
+      expect(heading(block)).to eq(heading_text)
+      expect(lines(block)).to eq([ "#{host_line} Change your own orders" ])
+      expect(block.at_css("p a")["href"]).to eq(orders_path)
+      expect(buttons(block)).to eq([ [ "Go to host controls", host_path, "button" ] ])
+    end
+
+    it "gives an idle host the reason first, and no link to orders" do
+      set_position(units: [ %i[england army lon], %i[france army par], %i[austria army vie] ])
+      submit(england, france)
+      block = turn(host)
+
+      expect(heading(block)).to eq(heading_text)
+      expect(lines(block)).to eq([ "You have no units.", host_line ])
+      expect(block.css("p a")).to be_empty
+      expect(buttons(block)).to eq([ [ "Go to host controls", host_path, "button" ] ])
+    end
+
+    it "tells a player who has submitted that those who joined are in" do
+      submit(england, france, germany)
+
+      expect_player_page_to_say_joined_in
+    end
+
+    it "tells the last player it is their turn, not that everyone else has submitted" do
+      submit(france, germany)
+      block = turn
+
+      expect(heading(block)).to eq("Your turn to order")
+      expect(lines(block)).to eq([ "Order your units, then submit. 0 of 3 ordered." ])
+      expect(buttons(block).map(&:first)).to eq([ "Enter orders" ])
+    end
+
+    it "says the same in a first turn the host reopened" do
+      phase.reveal!
+      host.post "/games/#{id}/host/phases/1/reopen"
+      expect(game.current_phase.number).to eq(1)
+      submit(england, france, germany)
+
+      expect_host_page_to_say_filling
+    end
+
+    it "says the usual words in a later turn, where the rows read Absent" do
+      phase.reveal! # from the starting board, so the powers nobody holds keep their units
+      submit(england, france, germany)
+      page = page_of(phone)
+
+      expect(page.css("#seat-status li").map { |row| row.at_css(".seat-status__state").text }).to include("Absent")
+      expect(heading(page.at_css("#turn"))).to eq("Everyone has submitted")
+      expect(heading(turn(host, host_path))).to eq("The table is waiting for you")
+    end
+
+    it "says the same words after joining is closed" do
+      submit(england, france, germany)
+      game.close_joining!
+
+      expect_host_page_to_say_filling
+      expect_player_page_to_say_joined_in
+    end
   end
 
   describe "on the host page" do

@@ -18,10 +18,15 @@ RSpec.describe "The turn block, live", type: :system do
 
   def submit(seat) = seat.save_orders!(game.current_phase, {}, submit: true)
 
+  # Seats the other four powers and submits for them, so no row reads "Not joined" and the block says "everyone" again.
+  def fill_table = %w[austria italy russia turkey].each { |power| submit(game.take_seat!(power).first) }
+
   # A changed order withdraws the submission.
   def withdraw(seat, at, to) = seat.save_orders!(game.current_phase, { at => json_of(move(seat.power.to_sym, at.to_sym, to)) })
 
   def block_says(heading) = expect(page).to(have_css("#turn h2", text: heading, exact_text: true, wait: 5))
+
+  def block_reads(line) = expect(page).to(have_css("#turn p", text: line, wait: 5))
 
   def row_says(power, word) = expect(page).to(have_css("#seat-status [data-power='#{power}'] .seat-status__state", text: word, exact_text: true, wait: 5))
 
@@ -29,6 +34,26 @@ RSpec.describe "The turn block, live", type: :system do
     visit "/games/#{id}/seat-link?token=#{england_seat_and_token.last}"
     visit "/games/#{id}"
     connected(2)
+  end
+
+  # England's seat page in this browser, and the host's seat page and the host page in two more.
+  def open_three_pages
+    open_seat_page
+    Capybara.using_session(:host_seat) do
+      with_viewport(390) do
+        sign_in_as_host(started)
+        visit "/games/#{id}/seat-link?token=#{started.seat_token}"
+        visit "/games/#{id}"
+        connected(2)
+      end
+    end
+    Capybara.using_session(:host_page) do
+      with_viewport(390) do
+        sign_in_as_host(started)
+        visit "/games/#{id}/host"
+        connected(3)
+      end
+    end
   end
 
   # Closes or reopens the page's Action Cable consumer, through the module turbo-rails exports.
@@ -149,6 +174,7 @@ RSpec.describe "The turn block, live", type: :system do
   end
 
   it "redraws the seat's block when another seat submits, and back when it withdraws" do
+    fill_table
     submit(england)
     with_viewport(390) do
       open_seat_page
@@ -168,6 +194,7 @@ RSpec.describe "The turn block, live", type: :system do
   end
 
   it "tells the host's seat page and the host page when the last seat submits, and takes it back" do
+    fill_table
     submit(germany)
     submit(england)
     with_viewport(390) do
@@ -211,7 +238,49 @@ RSpec.describe "The turn block, live", type: :system do
     end
   end
 
+  # Germany (the host), England and France hold seats, so four rows read "Not joined" (docs/behavior/orders.md, "The turn block").
+  it "says who has not joined on open pages when the last joined seat submits" do
+    submit(germany)
+    submit(england)
+    with_viewport(390) do
+      open_three_pages
+      block_reads("Waiting for the others.")
+
+      submit(france)
+      block_reads("Everyone who has joined has submitted. Waiting for the host to reveal.")
+      %i[host_seat host_page].each do |browser|
+        Capybara.using_session(browser) do
+          block_says("Not everyone has joined")
+          block_reads("If you reveal now, the first turn plays without the rest.")
+        end
+      end
+    end
+  end
+
+  it "takes the words back on open pages when the last power joins" do
+    submit(germany)
+    submit(england)
+    submit(france)
+    %w[austria italy russia].each { |power| submit(game.take_seat!(power).first) }
+    with_viewport(390) do
+      open_three_pages
+      block_reads("Everyone who has joined has submitted.")
+      Capybara.using_session(:host_seat) { block_says("Not everyone has joined") }
+      Capybara.using_session(:host_page) { block_says("Not everyone has joined") }
+
+      game.take_seat!("turkey")
+
+      block_reads("Waiting for the others.")
+      Capybara.using_session(:host_seat) do
+        block_says("Orders submitted")
+        block_reads("Waiting for the others.")
+      end
+      Capybara.using_session(:host_page) { expect(page).to have_no_css("#turn h2", wait: 5) }
+    end
+  end
+
   it "tells a host page that reconnects after missing the last submit" do
+    fill_table
     submit(germany)
     submit(england)
     with_viewport(390) do
@@ -229,6 +298,7 @@ RSpec.describe "The turn block, live", type: :system do
   end
 
   it "changes nothing but the block" do
+    fill_table
     submit(england)
     with_viewport(390, 700) do
       open_seat_page
@@ -328,6 +398,7 @@ RSpec.describe "The turn block, live", type: :system do
   end
 
   it "ends in the state after a change made during a fetch" do
+    fill_table
     submit(france)
     with_viewport(390) do
       open_seat_page
@@ -356,7 +427,7 @@ RSpec.describe "The turn block, live", type: :system do
       submit(france)
       await("ready", 1)
       submit(germany)
-      await("ready", 2) # the held answer says "Everyone else has submitted"
+      await("ready", 2) # the held answers are of England not submitted, with the rows as they then were
       game.edit_position!(1, { "action" => "unit_moved", "from" => "par", "to" => "bur", "to_coast" => nil })
       row_says("france", "Not submitted")
       row_says("germany", "Not submitted")
@@ -369,6 +440,7 @@ RSpec.describe "The turn block, live", type: :system do
   end
 
   it "leaves the page as it was when the fetch fails, and redraws on the next change" do
+    fill_table
     submit(england)
     with_viewport(390) do
       open_seat_page
@@ -398,6 +470,7 @@ RSpec.describe "The turn block, live", type: :system do
 
   # The last submission can be the one whose fetch fails, on a phone just woken, and then no further change of the list comes.
   it "asks again after a failed fetch when the stream reconnects, though the list has not changed since" do
+    fill_table
     submit(england)
     with_viewport(390) do
       open_seat_page
@@ -421,6 +494,7 @@ RSpec.describe "The turn block, live", type: :system do
   end
 
   it "applies no answer for another phase" do
+    fill_table
     submit(england)
     submit(france)
     with_viewport(390) do
