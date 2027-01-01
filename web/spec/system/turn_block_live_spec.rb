@@ -238,14 +238,7 @@ RSpec.describe "The turn block, live", type: :system do
       find_field("What looks wrong? (optional)").fill_in(with: "x" * 141)
       click_button "This doesn't match the table"
       expect(page).to have_css(".banner--danger", text: "Keep the note to 140 characters.")
-      connected(2)
-      # The redirect morphs the page, which takes the stream elements out and puts them back. Action Cable can act on the unsubscribes and
-      # subscribes that sends out of order and keep no subscription, whatever the page shows. A new socket subscribes them afresh, and the
-      # snapshot sent on subscribing arrives before the confirmation, so it cannot land after the change it predates. The fault is the app's,
-      # not this spec's: take these lines out when Issue #394 is fixed.
-      disconnect
-      socket("connect")
-      connected(2)
+      server_holds(id, "Results", "SeatStatus")
       unfold_board_check
       find_field("What looks wrong? (optional)").fill_in(with: "My fleet is in")
       execute_script("document.querySelector('[name=\"flag[note]\"]').scrollIntoView({ block: 'center' })")
@@ -292,6 +285,45 @@ RSpec.describe "The turn block, live", type: :system do
       await("renders", 1)
 
       expect(evaluate_script("window.asked")).to eq(0)
+    end
+  end
+
+  # A morph takes "connected" off a stream element it leaves in place, which the block's observer sees
+  # (docs/behavior/live-updates.md, "Where the stream elements sit").
+  it "asks for nothing when a refresh takes the connected attribute off and leaves the list as it was" do
+    with_viewport(390) do
+      open_seat_page
+      mark_document
+      # The block's own fetch is the one that asks for HTML alone; Turbo's visit asks for more.
+      execute_script(<<~JS)
+        window.blockAsked = 0
+        const real = window.fetch.bind(window)
+        window.fetch = (input, options) => {
+          if (options?.headers?.Accept === "text/html") window.blockAsked++
+          return real(input, options)
+        }
+      JS
+
+      execute_script("Turbo.visit(location.href, { action: 'replace' })")
+      expect(page).to have_no_css("turbo-cable-stream-source[connected]", visible: :all)
+
+      expect(evaluate_script("window.blockAsked")).to eq(0)
+      expect(same_document?).to be(true)
+    end
+  end
+
+  it "does not ask again while a fetch is in flight when the connected attribute is taken off" do
+    with_viewport(390) do
+      open_seat_page
+      stand_in_for_fetch
+      hold(1)
+      submit(france)
+      await("asked", 1)
+
+      execute_script("document.querySelector('turbo-cable-stream-source').removeAttribute('connected')")
+
+      expect(evaluate_script("window.asked")).to eq(1)
+      release_held(1)
     end
   end
 

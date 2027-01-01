@@ -95,6 +95,15 @@ RSpec.describe "Glyphs in the partials", type: :view do
       expect(html.scan(ApplicationController.helpers.glyph(:absent)).size).to eq(1)
       expect(html.scan("seat-status__absent").size).to eq(1)
     end
+
+    it "draws the same glyph and class before the words Not joined, for an absent status in the first turn" do
+      html = render(partial: "shared/seat_status", locals: { statuses: [ Phase::Status.new(power: "austria", submitted: false, absent: true, first_turn: true) ] })
+      state = Nokogiri::HTML5.fragment(html).at_css(".seat-status__state")
+
+      expect(state.text).to eq("Not joined")
+      expect(state["class"]).to eq("seat-status__state seat-status__absent")
+      expect(html.scan(ApplicationController.helpers.glyph(:absent)).size).to eq(1)
+    end
   end
 
   describe "shared/_banner" do
@@ -123,7 +132,7 @@ RSpec.describe "Glyphs in the partials", type: :view do
     expect(hits).to be_empty, hits.join(", ")
   end
 
-  # The partial holds the name in an array literal (`[ "Absent", :absent ]`), so a scan for `glyph(:absent)` alone would never match it. The
+  # The partial holds the name in a table of words (`"Absent" => :absent`), so a scan for `glyph(:absent)` alone would never match it. The
   # glyph helper's own table of names (GLYPH_FILES) is the one place the name is defined, and is not a draw.
   it "names the absent glyph in the views and helpers only in the seat status partial, the style guide and the glyph table" do
     pattern = /:absent\b|"absent"/

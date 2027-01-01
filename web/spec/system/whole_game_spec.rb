@@ -77,6 +77,7 @@ RSpec.describe "A whole game, played from every seat", type: :system do
         within("#seat-status") do
           expect(page).to have_no_text("Not submitted")
           expect(page).to have_no_text("Absent")
+          expect(page).to have_no_text("Not joined")
         end
         next if duties[power].idle?
 
