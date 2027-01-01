@@ -13,6 +13,7 @@ Until the first release the list below is everything the app does, written as th
 
 ### Changed
 
+- Ordering takes fewer taps. A unit's first screen lists every place it can go, coasts and retreats included, with places that need a convoy listed apart; "by convoy" is offered only when other powers' fleets could carry the army; and a fresh screen takes no tap for a moment, so a double tap chooses nothing (#398).
 - The board map is easier to read on a phone: units are drawn at 1.75 times their old size, and province abbreviations and supply-center dots at 1.25 times, with a white edge round each abbreviation. In a province with a unit, the abbreviation now sits under it and the dot at its upper left, so no unit, abbreviation or dot covers another (#403).
 - In the first turn, a power that nobody has taken reads "Not joined" in "Who has submitted" and on the reveal confirmation, not "Absent". After the first reveal it reads "Absent", as before (#397).
 - While a power reads "Not joined", the block under the phase no longer says that everyone is in. Once everyone who has joined has submitted, the host reads "Not everyone has joined" and what a reveal would do, and a player reads that everyone who has joined has submitted. The last player still to submit reads "Your turn to order" (#408).
