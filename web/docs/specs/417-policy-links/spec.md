@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Created:** 2027-01-01
 **Last Updated:** 2027-01-01
 **Branch:** `web/417-policy-links`
@@ -139,7 +139,7 @@ The app starts a session in three places and hands out a seat cookie in three pl
 ### Markup
 
 - The footer gains a second `.app-column` block only when a link is set, spaced from the first with an existing class. The About page uses the `.list` of `a.list__row` rows its source section already uses. The sentence is an ordinary muted paragraph. No file in `app/assets/stylesheets/` changes.
-- Examples set the values by stubbing that reading, so a machine that exports the variables runs the same suite.
+- Every example starts with both variables unset, as with the sign-in settings, and sets the ones it needs, so a machine that exports them runs the same suite.
 
 ### Interface Contracts
 
@@ -200,3 +200,4 @@ None.
 | Version | Date | Change |
 |---------|------|--------|
 | 1.0.0 | 2027-01-01 | Initial approved spec |
+| 1.0.1 | 2027-01-01 | How the examples set the values: through the environment, not a stub |
