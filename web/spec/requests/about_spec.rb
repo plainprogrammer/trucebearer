@@ -249,7 +249,7 @@ RSpec.describe "About this instance", type: :request do
 
     it "is drawn by files that read no cookie and no game data" do
       files = %w[app/models/instance_info.rb app/models/notice_text.rb app/controllers/about_controller.rb app/views/about/show.html.erb
-                 app/helpers/about_helper.rb app/views/shared/_footer.html.erb]
+                 app/helpers/about_helper.rb app/views/shared/_footer.html.erb app/models/operator_policies.rb]
       files.each do |file|
         source = Rails.root.join(file).read
         expect(source).not_to match(/\bcookies\b|\bGame\b|\bSeat\b|\bPhase\b|saved_orders|SavedOrder|Submission/), file
