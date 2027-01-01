@@ -24,12 +24,26 @@ class AccountDeletion
   # deletion, and backups copy it. It runs after the commit and never fails or undoes anything: with a reader in the way it
   # waits the connection's busy timeout, then says so in the log and leaves the pages to a later checkpoint.
   #
-  # @return [void]
+  # @return [Boolean] whether the log is empty
   def self.empty_write_ahead_log
     busy = ActiveRecord::Base.uncached { ActiveRecord::Base.connection.select_value("PRAGMA wal_checkpoint(TRUNCATE)") }
-    Rails.logger.warn("the write-ahead log was not emptied: the database was busy") unless busy.to_i.zero?
+    return true if busy.to_i.zero?
+
+    Rails.logger.warn("the write-ahead log was not emptied: the database was busy")
+    false
   rescue StandardError => error
     Rails.logger.warn("the write-ahead log was not emptied: #{error.class}")
+    false
+  end
+
+  # Removes or clears what holds an address that has no account: invitations sent to it and sign-in links for it.
+  #
+  # @param email [String] the normalized address
+  # @return [Integer] how many records held it
+  def self.forget_address!(email)
+    count = Account.transaction(requires_new: true) { Invitation.forget!(email: email) + SignInLink.where(email: email).delete_all }
+    empty_write_ahead_log
+    count
   end
 
   # Deletes the account, or refuses and changes nothing.
