@@ -49,6 +49,33 @@ RSpec.describe "Pull request media: the board map", type: :system, media: true d
     media.finish("map-and-back")
   end
 
+  # The image's own window onto the board, so a part of it fills the picture as it does for a player who has pinched in.
+  def show_part(x, y, wide, high)
+    evaluate_script("document.documentElement.setAttribute('viewBox', '#{x} #{y} #{wide} #{high}')")
+  end
+
+  it "captures retreats in a crowded part of the board, as close as a player pinches" do
+    token = game.take_seat!("france").last
+    units = [ %w[germany army lvp], %w[england army yor], %w[england army edi], %w[england army bel], %w[france army pic],
+              %w[germany army hol], %w[italy army ven], %w[italy army tus] ]
+    game.open_phase.update_columns(position: rules_position(
+      season: "fall", year: 1903, phase: "retreat", units: units,
+      ownership: { "lvp" => "england", "edi" => "england", "lon" => "england", "bel" => "england", "hol" => "germany", "ven" => "italy" },
+      dislodged: [ %w[england army lvp yor], %w[france army bel pic], %w[austria fleet ven adr] ]
+    ))
+
+    with_viewport(390, 480) do
+      sit_down(token)
+      visit "/games/#{id}/board"
+      visit find("img.board-map")["src"]
+      expect(page).to have_css("#lvp", visible: :all)
+      show_part(83, 215, 333, 410)
+      media.screenshot("map-retreat-liverpool-close")
+      show_part(330, 400, 333, 410)
+      media.screenshot("map-retreat-belgium-venice-close")
+    end
+  end
+
   it "captures a retreat board, close enough to read the dislodged unit" do
     token = game.take_seat!("france").last
     start = game.open_phase.position.to_h
