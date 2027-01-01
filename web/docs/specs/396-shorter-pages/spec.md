@@ -47,7 +47,7 @@ After a reveal the seat and host pages are several screens long at 390 by 844 wi
 - [ ] **AC-1.5** Given two or more revealed phases When the seat page is drawn Then "Earlier results" is a closed section that says how many phases it links ("4 phases", "1 phase"), with the same links inside. Given one revealed phase Then there is no such section.
 - [ ] **AC-1.6** Given a game that is over (won, drawn, or retired after a reveal) When the seat page is drawn Then AC-1.1 to AC-1.5 hold there too.
 - [ ] **AC-1.7** Given a seat's results page, the host's results page or a replaced results page When it is drawn Then every group is open, with no closed section.
-- [ ] **AC-1.8** Given a movement phase revealed with seven powers, every seat held and no notice, at 390 by 844 When the seat page is drawn Then the page is at most 2.5 screens tall.
+- [ ] **AC-1.8** Given the first movement phase from the starting position revealed with seven powers, no unit dislodged, every seat held and no notice, at 390 by 844 When the seat page is drawn Then the page is at most 2.5 screens tall.
 
 ### Story 2: A host reveals and reads the results
 
@@ -55,13 +55,13 @@ After a reveal the seat and host pages are several screens long at 390 by 844 wi
 
 - [ ] **AC-2.1** Given an open phase When the host page is drawn Then a block headed "Reveal", holding "Who has submitted" and "Reveal orders", comes above the results and below the turn block, "Your own seat", the skipped-phase note, the reopening notice and the board flag banners; the status list and the button appear only there. When nobody is left to submit, the turn block's "Review and reveal" stays too.
 - [ ] **AC-2.2** Given 390 by 844, a movement phase revealed, joining closed, every seat held including the host's own, some power not yet submitted, and no flash, notice or flag banner When the host page is drawn Then the whole "Reveal orders" button is within the first screen, with or without a game name.
-- [ ] **AC-2.3** Given revealed results When the host page is drawn Then each power's group is a section of its own, in the reading order, closed, named by the power's badge and followed by its summary ("5 held, 1 bounced"; "Summary words" below); opening it shows the group as today.
+- [ ] **AC-2.3** Given revealed results When the host page is drawn Then each power's group is a section of its own, in the reading order, closed, named by the power's badge and followed by its summary ("1 bounced, 5 held"; "Summary words" below); opening it shows the group as today.
 - [ ] **AC-2.4** Given a group holds a dislodged unit When the host page is drawn Then that section is drawn open. The dislodged banners, the paradox banner and the changed-marker sentence stay outside every closed section.
 - [ ] **AC-2.5** Given a group with no rows (a power owed builds that made none) When the host page is drawn Then its summary says "no orders" and its note is inside.
 - [ ] **AC-2.6** Given a phase revealed again after a reopening, with changed rows in a group When the host page is drawn Then that group's summary also ends with the count ("3 held, 1 changed").
 - [ ] **AC-2.7** Given revealed results with at least one group When the host page is drawn Then below the groups a button "Read every power's results" links to the host's results page of that phase.
 - [ ] **AC-2.8** Given a game that is over When the host page is drawn Then there is no "Reveal" block, and the results fold as above.
-- [ ] **AC-2.9** Given a movement phase revealed with seven powers, every seat held, joining closed and no notice or flag, at 390 by 844 When the host page is drawn Then the page is at most 2.5 screens tall.
+- [ ] **AC-2.9** Given the first movement phase from the starting position revealed with seven powers, no unit dislodged, every seat held, joining closed and no notice or flag, at 390 by 844 When the host page is drawn Then the page is at most 2.5 screens tall.
 
 ### Story 3: A host finds the other controls
 
@@ -78,15 +78,15 @@ After a reveal the seat and host pages are several screens long at 390 by 844 wi
 
 **As a** player or host **I want** my opened sections left alone when the page updates itself **so that** I can go on reading.
 
-A page is **redrawn in place** by a live refresh and by a form that returns to the page it was sent from (the board flag). Every closed section in the app is covered, "Check the board" and "The board in words" included.
+A page is **redrawn in place** by a live refresh and by a Turbo form whose redirect lands on the same address (a refused board flag, claiming a seat). Every closed section in the app is covered, "Check the board" and "The board in words" included.
 
 - [ ] **AC-4.1** Given a person opened a closed section When the page is redrawn in place and the section is still on it Then it is still open, even when what is inside is new (the next reveal's results).
-- [ ] **AC-4.2** Given the host opened a power's group and "Seats" When a seat raises a board flag and its banner appears above them Then both are still open.
-- [ ] **AC-4.3** Given a seat opened "Check the board" When they send the flag form and the page comes back in place Then it is still open.
+- [ ] **AC-4.2** Given the host opened a power's group and "Seats" When a seat raises a board flag and its banner appears above them, or the next reveal puts the groups in another order Then both are still open.
+- [ ] **AC-4.3** Given a seat opened "Check the board" When they send a flag that is refused (a note over 140 characters) and the page comes back in place Then it is still open.
 - [ ] **AC-4.4** Given a section the person did not open When the page is redrawn in place Then it is as the page now draws it: a board check the page now draws open (after a reopening with a board change to check) opens, and a section the page had drawn open and now draws closed ("Seats" after joining closed, a group whose dislodged unit is gone) closes.
 - [ ] **AC-4.5** Given scripts are off When a person taps a summary Then the section opens and closes.
 
-A page fetched afresh (Back, a link, a reload) draws every section as above, opened or not: these pages are never restored from a cache, and that is accepted.
+A page fetched afresh (Back, a link, a reload, and "Dismiss" on a board flag, which reloads the whole page) draws every section as above, opened or not: these pages are never restored from a cache, and that is accepted.
 
 ## Functional Requirements
 
@@ -132,6 +132,8 @@ No change.
 The "Reveal" block uses the host section's look. A power's heading on the host page is inside its summary, and the group draws no second heading. "The other powers", "Earlier results", each power on the host page, "Seats", "Step into a seat" and "Change or end the game" are level-three headings; the groups inside "The other powers" keep their level-three headings; "Check the board" keeps its level two. A summary's counts sit beside the heading, not in it.
 
 **Summary words.** Each part joins with ", ". Counts of one take the singular ("1 power", "1 order", "1 phase").
+
+"Orders" counts rows, the holds the app supplied included.
 
 | Section | After its name |
 |---------|----------------|
