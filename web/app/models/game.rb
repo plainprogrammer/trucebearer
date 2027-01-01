@@ -114,17 +114,44 @@ class Game < ApplicationRecord
       .update_all(host_account_id: account.id, host_token_digest: nil) == 1
   end
 
+  # Hands the game to the account that claimed this seat, in one write: that account hosts it from now on, the game is marked
+  # as taken over, and a record names the seat, which is the host's own from now on
+  # (docs/behavior/access.md, "Deleting an account"). The caller has checked, under its lock, that the seat may take it.
+  #
+  # @param seat [Seat] a claimed seat of this game
+  # @return [void]
+  # @raise [ArgumentError] for a seat of another game or one with no claim, which would leave the game with no host
+  def hand_to!(seat)
+    raise ArgumentError, "not a claimed seat of this game" unless seat.game_id == id && seat.account_id
+
+    transaction do
+      update!(host_account_id: seat.account_id, host_by_handover: true)
+      Handover.create!(seat: seat)
+    end
+  end
+
+  # Leaves every game the account hosts with no host, and closes joining where it is still open: nobody could close it later.
+  #
+  # @param account_id [Integer] the host who goes
+  # @return [void]
+  def self.release_hosted!(account_id)
+    now = Time.current
+    where(host_account_id: account_id)
+      .update_all([ "joining_closed_at = COALESCE(joining_closed_at, ?), updated_at = ?, host_account_id = NULL", now, now ])
+  end
+
   # The maintainer's write: attaches or reassigns a game, whether it has a host account or not. It is the one write that takes
-  # a game from an account, so the previous host is marked as having hosted and keeps the right to create games.
+  # a game from an account, so the previous host is marked as having hosted and keeps the right to create games, unless the
+  # game was only taken over. Being assigned a game gives the right, so the mark of a hand-over goes.
   #
   # @param game [Game] the game
   # @param account [Account] its new host
   # @return [Boolean]
   def self.assign_host!(game, account)
     transaction do
-      previous = where(id: game.id).pick(:host_account_id)
-      Account.where(id: previous).update_all(hosted_a_game: true) if previous && previous != account.id
-      game.update_columns(host_account_id: account.id, host_token_digest: nil)
+      previous, taken_over = where(id: game.id).pick(:host_account_id, :host_by_handover)
+      Account.where(id: previous).update_all(hosted_a_game: true) if previous && previous != account.id && !taken_over
+      game.update_columns(host_account_id: account.id, host_token_digest: nil, host_by_handover: false)
     end
   end
 
@@ -309,8 +336,15 @@ class Game < ApplicationRecord
     Game.flag_marker(BoardFlag.where(phase_id: open.id, cleared_at: nil).ids)
   end
 
-  # The host's own seat: the lowest id. Game.start! makes it in the game's own transaction and no path deletes a seat.
-  def host_seat = seats.min_by(&:id)
+  # The host's own seat, which needs no step-in: the seat of the game's latest hand-over, else the lowest id, which Game.start!
+  # makes in the game's own transaction. No path deletes a seat, and releasing or reissuing one does not move this.
+  #
+  # @return [Seat]
+  def host_seat
+    ActiveRecord::Associations::Preloader.new(records: seats.to_a, associations: :handovers).call # nothing when loaded already
+    latest = seats.flat_map { |seat| seat.handovers.to_a }.max_by { |row| [ row.created_at, row.id ] }
+    latest ? seats.find { |seat| seat.id == latest.seat_id } : seats.min_by(&:id)
+  end
 
   # Every step-in of this game, oldest first, for the history page. Read through the phases, never through an
   # association that reaches saved orders.

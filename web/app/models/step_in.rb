@@ -25,8 +25,10 @@ class StepIn < ApplicationRecord
 
   # Active while the phase is still open (read from the database, so a reveal ends it at once) and for LIFETIME after entering. A
   # step-in made before the phase's latest reopening is over with it: the host confirms again (docs/behavior/phase-lifecycle.md, "Reopening a revealed phase").
+  # One made at or before the game's latest hand-over is over too, the equal instant included: the new host confirms their own.
   def active?
     reopened_at = phase.reopenings.maximum(:created_at)
-    created_at > LIFETIME.ago && (reopened_at.nil? || created_at >= reopened_at) && Phase.open?(phase_id)
+    handed_at = Handover.latest_at(phase.game_id)
+    created_at > LIFETIME.ago && (reopened_at.nil? || created_at >= reopened_at) && (handed_at.nil? || created_at > handed_at) && Phase.open?(phase_id)
   end
 end

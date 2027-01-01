@@ -1,5 +1,8 @@
 # An email address, an optional display name and its passkeys. Never a password.
 class Account < ApplicationRecord
+  # Raised when a write meets an account that was deleted after the request read it.
+  class Gone < StandardError; end
+
   # ASCII only, one @, a dotted domain; matched from \A to \z, so a newline anywhere is refused.
   EMAIL_SHAPE = /\A[A-Za-z0-9.!#$%&'*+\/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+\z/
   # The longest email address an account holds, in characters.
@@ -30,7 +33,8 @@ class Account < ApplicationRecord
 
   def can_add_passkey? = passkeys.count < PASSKEY_LIMIT
 
-  # Host right: the account is an admin, accepted an invitation, or has hosted a game. It does not depend on the instance's setting.
+  # Host right: the account is an admin, accepted an invitation, or has hosted a game. A game taken over from a host who
+  # deleted their account does not count, since only admins let hosts in. It does not depend on the instance's setting.
   #
   # @return [Boolean]
   def host_right? = admin? || host_invited_at.present? || has_hosted?
@@ -49,7 +53,8 @@ class Account < ApplicationRecord
   #
   # @return [ActiveRecord::Relation<Account>]
   def self.with_host_right
-    where(admin: true).or(where.not(host_invited_at: nil)).or(where(hosted_a_game: true)).or(where(id: Account.joins(:hosted_games).select(:id)))
+    hosting = Account.joins(:hosted_games).where(games: { host_by_handover: false })
+    where(admin: true).or(where.not(host_invited_at: nil)).or(where(hosted_a_game: true)).or(where(id: hosting.select(:id)))
   end
 
   # Clears the invited mark in one conditional write, so a game made at the same moment keeps the account's right.
@@ -57,7 +62,7 @@ class Account < ApplicationRecord
   # @param id [Integer, String] the account
   # @return [Boolean] false when nothing was changed
   def self.remove_host_right(id)
-    hosting = Game.where("games.host_account_id = accounts.id").arel.exists
+    hosting = Game.where("games.host_account_id = accounts.id").where(host_by_handover: false).arel.exists
     where(id: id, admin: false, hosted_a_game: false).where.not(host_invited_at: nil).where.not(hosting)
       .update_all(host_invited_at: nil, updated_at: Time.current) == 1
   end
@@ -94,5 +99,9 @@ class Account < ApplicationRecord
 
   private
 
-  def has_hosted? = hosted_a_game? || hosted_games.any?
+  def has_hosted?
+    return true if hosted_a_game?
+
+    hosted_games.loaded? ? hosted_games.any? { |game| !game.host_by_handover } : hosted_games.exists?(host_by_handover: false)
+  end
 end

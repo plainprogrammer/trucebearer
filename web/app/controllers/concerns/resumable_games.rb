@@ -35,7 +35,7 @@ module ResumableGames
   def cookie_loaded
     @cookie_loaded ||= begin
       ids = request.cookies.keys.filter_map { |name| name[NAME, 1] }.select { |id| id.match?(GameAccess::PUBLIC_ID_SHAPE) }.uniq.first(LIMIT)
-      ids.empty? ? [] : Game.includes(:seats).where(public_id: ids).to_a
+      ids.empty? ? [] : Game.includes(seats: :handovers).where(public_id: ids).to_a
     end
   end
 
@@ -53,18 +53,19 @@ module ResumableGames
   def account_games
     return [] unless Current.account
 
-    Current.account.hosted_games.listed.includes(:seats).order(created_at: :desc, id: :desc).limit(LIMIT).map { |game| [ game, true, seat_of(game) ] }
+    Current.account.hosted_games.listed.includes(seats: :handovers).order(created_at: :desc, id: :desc).limit(LIMIT).map { |game| [ game, true, seat_of(game) ] }
   end
 
   # The games the signed-in account holds a claimed seat in, newest first, at most LIMIT, read as the claim is now, so a
   # released or reissued seat is not here. A game the claim list holds is left out, so it is on one list or the other. Two
-  # queries: the games, with the account's claimed game ids as a subquery, and their seats, which host_seat and seat_of read.
+  # queries: the games, with the account's claimed game ids as a subquery, and their seats with the seats' hand-overs, which
+  # host_seat and seat_of read.
   def claimed_games
     return [] unless Current.account
 
     account_id = Current.account.id
     Game.listed.where(id: Current.account.claimed_seats.select(:game_id)).where.not(id: claim_proof_games.map(&:id))
-        .includes(:seats).order(created_at: :desc, id: :desc).limit(LIMIT)
+        .includes(seats: :handovers).order(created_at: :desc, id: :desc).limit(LIMIT)
         .map { |game| [ game, false, game.seats.find { |seat| seat.account_id == account_id } ] }
   end
 
