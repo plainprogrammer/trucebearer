@@ -2,7 +2,7 @@
 # RulesEngine.legal_builds gives for that province, each a save of the order's hash form; the model names no gem class. Like
 # OrderChoices, step(draft) says which page the draft leads to, or nil when it names no legal choice.
 class BuildChoices
-  COAST_WORDS = OrderChoices::COAST_WORDS
+  COAST_WORDS = { "nc" => "North coast", "sc" => "South coast", "ec" => "East coast" }.freeze
 
   # ordered: whether the seat has a saved build for this province (it decides whether "No build here" is offered).
   def initialize(position, power, province, ordered:)
@@ -17,7 +17,7 @@ class BuildChoices
 
     choices = @orders.map { |hash| OrderChoices::Choice.new(words(hash), nil, nil, nil, JSON.generate(hash)) }
     choices << OrderChoices::Choice.new("No build here", nil, nil, nil, "") if @ordered
-    OrderChoices::Step.new("What to build?", [], choices, nil)
+    OrderChoices::Step.new(title: "What to build?", trail: [], parts: [ OrderChoices::Part.new(nil, choices) ], back: nil)
   end
 
   private

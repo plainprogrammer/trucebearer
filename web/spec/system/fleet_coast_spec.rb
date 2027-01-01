@@ -67,7 +67,8 @@ RSpec.describe "A fleet's coast at phone width", type: :system do
       expect_nothing_cut_off("the order list", [ ".unit-row", ".unit-row__unit", ".unit-row__order" ])
 
       click_on "Fleet in Baltic Sea"
-      click_on "Support"
+      expect(page).to have_css("h1", text: "What should it do?") # the order row behind it says "Support" too
+      click_on "Support", exact: true
       expect(page).to have_css(".picker__choice", exact_text: russian_fleet)
       expect_nothing_cut_off("the supported units", [ ".list__row", ".picker__choice" ])
 
