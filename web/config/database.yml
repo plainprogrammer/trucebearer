@@ -8,6 +8,10 @@ default: &default
   adapter: sqlite3
   max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
   timeout: 5000
+  # A deleted row is overwritten with zeros. SQLite otherwise leaves its bytes in the file, and backups copy the raw files, so
+  # a deleted account's address would stay in them (docs/behavior/access.md, "Deleting an account").
+  pragmas:
+    secure_delete: true
 
 development:
   <<: *default

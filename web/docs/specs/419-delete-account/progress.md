@@ -9,3 +9,7 @@ Task T0: complete — commits 2fabb7e8..e7b17639 — tests: 2 contract tests fai
 Task T1: complete — commits e7b17639..df04df56 — tests: 46 examples, 0 failures; rubocop clean
 Task T2: complete — commits df04df56..325b3580 — tests: request, model and doc specs 2865 examples, only the 2 T0 contract tests and the pending access.md pointers fail; rubocop clean
 Task T3: complete — commits 325b3580..133570bf — tests: request, model, lib and doc specs 2927 examples; only the T0 contract tests and the access.md pointers fail after the scan fix; rubocop clean
+Task T4: complete — commits 6ab540d9..45ae30f — tests: non-system specs 3179 examples, the 3 tripwire and pointer failures fixed and rerun (144 examples, 0 failures); rubocop clean
+Task T5: complete — commits 4c13c46f..98c27a10 — tests: non-system specs 3234 examples, 0 failures; rubocop clean
+Task T6: complete — commits 98c27a10..fb73f3d6 — tests: non-system specs 3331 examples, 0 failures; handover_live_spec 1 example, 0 failures; rubocop clean
+Ruling: the deletion waits 0.5s between the reload messages and closing the account's cable connections — a close overtook the reload and left the former host's page stale (handover_live_spec failed without the wait) — the request and the task are half a second slower

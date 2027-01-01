@@ -254,6 +254,26 @@ Write the two contract tests, run them and see them fail. Commit the stub and te
 **Depends on:** Wave 4
 **Wave:** 6
 
+### Task T6b: Deleted rows leave the database files
+
+**Files:**
+- Modify: `config/database.yml`, `app/models/account_deletion.rb`, `db/schema.rb`
+- Create: `db/migrate/20270101120200_wipe_deleted_rows.rb`, `spec/models/account_deletion_bytes_spec.rb`, `spec/migrations/wipe_deleted_rows_spec.rb`
+
+**Interfaces:**
+- Produces: `AccountDeletion.empty_write_ahead_log`; `pragmas: { secure_delete: true }` for every database.
+
+**Notes:** the checkpoint (`PRAGMA wal_checkpoint(TRUNCATE)`) runs after the commit and never raises. The migration runs `VACUUM` outside a transaction and never fails a deploy. T7 adds `bin/rails accounts:wipe` for the same rewrite by hand, and calls the checkpoint after `forget_address!`.
+
+**Test cases:**
+- `is in no byte of the database or its log once the account is deleted, nor is the name` (fails without either half).
+- `still deletes, and logs no address, when another reader keeps the log from being emptied`.
+- `leaves no byte of a row deleted earlier`; `finishes and says how to do it by hand when another writer holds the database`.
+
+**Implements:** FR-1 | **Satisfies:** AC-1.9, AC-1.10
+**Depends on:** Wave 4
+**Wave:** 6
+
 ## Wave 7: The operator's task
 
 ### Task T7: `accounts:delete`

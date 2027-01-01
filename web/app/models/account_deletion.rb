@@ -20,6 +20,18 @@ class AccountDeletion
     end
   end
 
+  # Copies the write-ahead log into the database and truncates it. Until then the log holds the pages as they were before a
+  # deletion, and backups copy it. It runs after the commit and never fails or undoes anything: with a reader in the way it
+  # waits the connection's busy timeout, then says so in the log and leaves the pages to a later checkpoint.
+  #
+  # @return [void]
+  def self.empty_write_ahead_log
+    busy = ActiveRecord::Base.uncached { ActiveRecord::Base.connection.select_value("PRAGMA wal_checkpoint(TRUNCATE)") }
+    Rails.logger.warn("the write-ahead log was not emptied: the database was busy") unless busy.to_i.zero?
+  rescue StandardError => error
+    Rails.logger.warn("the write-ahead log was not emptied: #{error.class}")
+  end
+
   # Deletes the account, or refuses and changes nothing.
   #
   # @param account [Account] the account to delete
@@ -64,6 +76,7 @@ class AccountDeletion
   # @return [void]
   def run!
     hosted = Account.transaction(requires_new: true) { Account.uncached { delete! } }
+    self.class.empty_write_ahead_log
     hosted.each(&:announce_host_change)
     sleep(SETTLE) if hosted.any?
     close_connections

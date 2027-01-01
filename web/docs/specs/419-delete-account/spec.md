@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.0.0
+**Version:** 1.1.0
 **Created:** 2027-01-01
 **Last Updated:** 2027-01-01
 **Branch:** `web/419-delete-account`, then `web/419-delete-account-pages`
@@ -61,6 +61,8 @@ Because one spec covers both, its folder is on `main` between the two pull reque
 - [ ] **AC-1.6** Given a used invitation that holds the account's address and was used by another account When the account is deleted Then the row stays with no address.
 - [ ] **AC-1.7** Given the instance's only admin When deletion is asked for Then it is refused and nothing changes.
 - [ ] **AC-1.8** Given a deletion at the log level `debug` When it runs Then no log line holds the address.
+- [ ] **AC-1.9** Given a file database with enough rows to split pages When the account is deleted Then no byte of the database file or its write-ahead log holds the address or the name; a reader that keeps the log from being emptied neither stops nor undoes the deletion, and the log line says so without the address.
+- [ ] **AC-1.10** Given a row deleted before deleted rows were overwritten When the database is migrated Then no byte of the file holds it; a busy database does not stop the migration, which says to run `bin/rails accounts:wipe`.
 
 ### Story 2: A game left without a host is safe
 
@@ -314,3 +316,4 @@ None.
 | Version | Date | Change |
 |---------|------|--------|
 | 1.0.0 | 2027-01-01 | Draft |
+| 1.1.0 | 2027-01-01 | AC-1.9 and AC-1.10: deleted rows leave the database files (added by the coordinator) |
