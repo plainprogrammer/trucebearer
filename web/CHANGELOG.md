@@ -13,12 +13,14 @@ Until the first release the list below is everything the app does, written as th
 
 ### Changed
 
+- After a reveal the seat and host pages are much shorter on a phone. Your own power's results come first, with the others behind one line, "The other powers". The host page has "Reveal" (who has submitted, and the reveal button) above the results, each power's results behind its own line, and "Seats", "Step into a seat" and "Change or end the game" folded away (#396).
 - The board map is easier to read on a phone: units are drawn at 1.75 times their old size, and province abbreviations and supply-center dots at 1.25 times, with a white edge round each abbreviation. In a province with a unit, the abbreviation now sits under it and the dot at its upper left, so no unit, abbreviation or dot covers another (#403).
 - In the first turn, a power that nobody has taken reads "Not joined" in "Who has submitted" and on the reveal confirmation, not "Absent". After the first reveal it reads "Absent", as before (#397).
 - Newer gems in the image: `puma` 8.1.3 to 8.2.1, `sqlite3` 2.10.2 to 2.12.0 (which brings a newer SQLite), `thruster` 0.1.28 to 0.1.30, and smaller updates to `debug`, `json`, `nio4r`, `nokogiri` and gems they need. No visible change, and nothing to change in your setup.
 
 ### Fixed
 
+- A section you opened, such as "Check the board", stays open when the page updates itself (#396).
 - Confirming a step-in for a power nobody holds, at the moment its seat is handed to a player, now asks you to confirm again. Before, it could be recorded as if nobody held the seat, and the host could then see that player's orders; the player was still told (#407).
 - A page no longer stops updating by itself after a banner or a board flag appears on it, for example after "This doesn't match the table" (#394).
 - Two gems move past published advisories. Debug moves from 1.11.1 to 1.11.2 (`debug`): in 1.11.1 the cookie that guards a remote debugger can be bypassed, and the app opens no remote debugger. Msgpack moves from 1.8.7 to 1.8.8 (`msgpack`): the advisories against 1.8.7 concern only the JRuby build, and the app does not run on JRuby. No visible change.
