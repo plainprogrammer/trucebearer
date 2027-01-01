@@ -12,8 +12,10 @@ export default class extends Controller {
     const main = this.element.closest("main")
     this.seen = this.listed(main)
     this.observer = new MutationObserver(() => this.listChanged(main))
-    // A morph rewrites a row's text in place. A stream element gains "connected" when it reconnects, which is when to ask again after a failure.
-    this.observer.observe(main, { childList: true, subtree: true, characterData: true, attributeFilter: [ "connected" ] })
+    // A morph rewrites a row's text in place. A stream element gains "connected" when it reconnects, which is when to ask again after a
+    // failure. The elements sit outside main, in the layout's container (docs/behavior/live-updates.md, "Where the stream elements sit").
+    this.observer.observe(main, { childList: true, subtree: true, characterData: true })
+    this.observer.observe(document.getElementById("live-streams"), { subtree: true, attributeFilter: [ "connected" ] })
     if (this.seen !== this.rowsValue) this.fetchBlock()
   }
 
