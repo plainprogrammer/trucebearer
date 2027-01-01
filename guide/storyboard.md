@@ -24,7 +24,7 @@ Filming: the real app through its system-spec harness, at phone width (390 CSS p
    - Video: retreat picker; adjustment "Build 3" with home centers.
 6. **Flag the board.** Open "Check the board". If the pieces on the table don't match the app, add a note if you like and tap "This doesn't match the table". The host sees it right away.
    - Video: open "Check the board" → seat flags → the host's banner appears live, side by side.
-7. **Keep your seat (optional).** Sign in to claim your seat, so you can open it on another phone or in an app on your iPhone Home Screen, and see your games on the home page. The app keeps its own cookies: sign in inside it with a passkey or the emailed code, not the link. Also here: a lost seat (claim it first, a new code second), a second power taken by mistake, the sign-in limit retired games and deleting your account.
+7. **Keep your seat (optional).** Sign in to claim your seat, so you can open it on another phone or in an app on your iPhone Home Screen, and see your games on the home page. The app keeps its own cookies: sign in inside it with a passkey or the emailed code, not the link. Also here: a lost seat (claim it first, a new code second), a second power taken by mistake, the sign-in limit, retired games and deleting your account.
    - Video: claim callout → sign in by typing the emailed code → claim → home page listing the game. The Home Screen itself is not filmed.
 
 ## Part 2 - Hosting
