@@ -1,3 +1,5 @@
+require "zlib"
+
 RSpec.describe "the home page" do
   let(:page) { BuiltSite.for(:shipped).page }
 
@@ -18,6 +20,26 @@ RSpec.describe "the home page" do
 
   it "shows the logo without linking to itself" do
     expect(page.html).to match(%r{<div class="brand"><img src="/assets/brand/mark-tile\.svg" alt=""><img src="/assets/brand/wordmark-on-dark\.svg" alt="Trucebearer"></div>})
+  end
+
+  it "loads its scripts in order, each after the page is read" do
+    tags = page.html.scan(/<script\b[^>]*>/)
+    names = %w[data/map data/game data/pieces js/map js/demo-phone js/demo-screens js/demo-scenes js/home]
+    expect(tags).to eq(names.map { |name| %(<script src="/assets/#{name}.js" defer>) })
+  end
+
+  it "is the only page with scripts" do
+    site = BuiltSite.for(:shipped)
+    (site.paths.grep(/\.html\z/) - ["index.html"]).each { |path| expect(site.read(path)).not_to include("<script") }
+  end
+
+  # A first visit: everything but the icons, text packed as a host packs it.
+  it "stays light enough for a phone" do
+    site = BuiltSite.for(:shipped)
+    used = ["index.html", *page.html.scan(%r{<(?:script|img)[^>]* src="/([^"]*)"}).flatten, *page.html.scan(%r{<link rel="stylesheet" href="/([^"]*)"}).flatten,
+            *site.paths.grep(/\.woff2\z/)].uniq - ["assets/css/noscript.css"]
+    bytes = used.sum { |path| path.end_with?(".woff2") ? site.read(path).bytesize : Zlib.gzip(site.read(path), level: 9).bytesize }
+    expect(bytes).to be <= 120_792
   end
 
   describe "without JavaScript" do

@@ -9,6 +9,7 @@ RSpec.describe "what the build publishes" do
       assets/brand/og-image-1200x630.png
       assets/brand/wordmark-on-dark.svg
       assets/css/base.css
+      assets/css/demo.css
       assets/css/home.css
       assets/css/noscript.css
       assets/css/titled.css
@@ -19,6 +20,12 @@ RSpec.describe "what the build publishes" do
       assets/fonts/IBMPlexMono-Medium-Latin1.woff2
       assets/fonts/OFL-IBM-Plex-Mono.txt
       assets/fonts/OFL.txt
+      assets/js/TABLER-LICENSE.txt
+      assets/js/demo-phone.js
+      assets/js/demo-scenes.js
+      assets/js/demo-screens.js
+      assets/js/home.js
+      assets/js/map.js
       favicon.ico
       icon.svg
       index.html
