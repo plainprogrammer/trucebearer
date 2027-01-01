@@ -8,7 +8,7 @@
   <%= render "results/live", game: @game, phase: @phase %>
   <% unless @over %>
     <%= render "shared/live_turn_block", phase: @phase, statuses: @statuses, url: game_host_path(@game.public_id),
-          words: (host_turn_words(game: @game, phase: @phase) if TurnBlock.table_waiting?(@statuses)) %>
+          words: (host_turn_words(game: @game, phase: @phase, statuses: @statuses) if TurnBlock.table_waiting?(@statuses)) %>
   <% end %>
   <%# The host's own seat, above a turn's results and the long list of controls. %>
   <% own_seat = own_seat_target(@game) == game_path(@game.public_id) %>
