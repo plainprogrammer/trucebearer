@@ -31,3 +31,6 @@ Ruling: the confirmation no longer asks sign-in to return to it — no spec or p
 Ruling: the spec folder is deleted after the implementation review, not with the documents — the reviewer checks against it — one more commit
 Task T15: complete — commits ef1116bb..45383dc1 — tests: docs, page, race, secrecy, style, view and system specs 366 examples and media spec 6 examples, 0 failures; rubocop clean
 Ruling: spec PATCH v1.1.4: with no mail the code page is headed Enter your code and offers Get a new code, and a refusal is the error banner — the coordinator ruled from the pictures — a wrong code stays a plain alert, as signing in shows it
+Ruling: the implementation review's fixes are taken in one pass, but for the daily cap's check-then-insert, which stays — the limit of 5 in 15 minutes bounds it, as for sign-in links — parallel asks could pass 20 codes a day by a few
+Ruling: no coverage gate and no evidence file for this review — the coordinator's process names neither and the folder is about to be retired — a branch without a test is not counted
+Phase: execute — complete — 2027-01-01
