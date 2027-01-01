@@ -18,3 +18,4 @@ Task T6b: complete — commits 0c5e11ff..b83d2381 — tests: non-system specs 34
 Task T7: complete — commits b83d2381..52330e2d — tests: task specs 13 examples, 0 failures; rubocop clean
 Task T8: complete — commits 52330e2d..67c965c5 — tests: doc and word specs 114 examples, 0 failures
 Ruling: spec PATCH v1.1.1: notice at the top of the seat page, the date on the history row, no wait in the task — the coordinator asked for all three — a phone of the deleted person's own may keep an old page after the task runs
+Ruling: the review's reconnect-refresh for a former host's page is not taken — it would send a message to a rejected cable subscriber, and the coordinator accepted the wait and a stale page after the task — the person's own page may stay stale until it loads another
