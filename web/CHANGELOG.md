@@ -9,6 +9,14 @@ Until the first release the list below is everything the app does, written as th
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## 0.7.0 (2027-01-01)
+
+### Added
+
 - A person can delete their own account, from "Delete your account" on the account page. They prove it is them with a code sent to their address; on a server with no mail server the code is written to the log (`web/README.md`, "Deleting an account"). Games keep every order and result. A game they host that is still going is handed to a player who has claimed their seat, or retired. The only admin can't be deleted (#419).
 - The person who runs the server can delete an account for someone who asks, with `bin/rails accounts:delete EMAIL=<address>`. Games keep every order and result. A game still going is handed to a player who has claimed their seat, or retired, and the new host is told on their seat page. Deleted rows are now overwritten, so a deleted address does not stay in the database files. Before upgrading, take a backup: rolling back loses the record of hand-overs. The upgrade rewrites the database once. After it, when the old server has stopped, run `bin/rails accounts:wipe` once (#419).
 - The seat page of a game that is over, whether it was won, drawn or retired, now has a "See the board map" button that shows how the board ended (#393).
