@@ -5,3 +5,7 @@ Phase: plan — started — 2027-01-01
 Ruling: Execution mode Native — the waves are sequential and share game.rb — a slower build if wrong
 Phase: execute — started — 2027-01-01
 Ruling: Baseline and per-task runs are targeted spec files, and commit messages follow the repository's plain style — the brief bars a full local run and AGENTS.md wins over the skill — CI catches a missed failure
+Task T0: complete — commits 2fabb7e8..e7b17639 — tests: 2 contract tests fail with NotImplementedError, as intended
+Task T1: complete — commits e7b17639..df04df56 — tests: 46 examples, 0 failures; rubocop clean
+Task T2: complete — commits df04df56..325b3580 — tests: request, model and doc specs 2865 examples, only the 2 T0 contract tests and the pending access.md pointers fail; rubocop clean
+Task T3: complete — commits 325b3580..133570bf — tests: request, model, lib and doc specs 2927 examples; only the T0 contract tests and the access.md pointers fail after the scan fix; rubocop clean
