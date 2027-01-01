@@ -80,6 +80,16 @@ RSpec.describe "Pull request media: deleting an account", type: :system, media: 
     end
   end
 
+  it "captures a host whose players have no account" do
+    game_of(ann, "Thursday table")
+
+    with_viewport(360, 640) do
+      visit "/account/delete"
+      expect(page).to have_content("No other player has an account")
+      picture("delete-host-no-candidate")
+    end
+  end
+
   it "captures the only admin" do
     ann.update!(admin: true)
 
