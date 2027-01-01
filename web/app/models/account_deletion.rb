@@ -6,6 +6,10 @@ class AccountDeletion
   # The choice that retires a running game instead of handing it on.
   RETIRE = "retire".freeze
 
+  # How long the reload messages get to reach the phones before the account's connections are closed: a close that overtakes
+  # one would leave that phone showing the old page. Several times Solid Cable's polling interval (config/cable.yml).
+  SETTLE = 0.5
+
   # A deletion that is refused. reason is :only_admin or :choices.
   class Refused < StandardError
     attr_reader :reason
@@ -61,6 +65,7 @@ class AccountDeletion
   def run!
     hosted = Account.transaction(requires_new: true) { Account.uncached { delete! } }
     hosted.each(&:announce_host_change)
+    sleep(SETTLE) if hosted.any?
     close_connections
     nil
   end

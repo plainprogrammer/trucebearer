@@ -14,7 +14,7 @@
           <div data-invitation="<%= invitation.id %>">
             <dt><%= title %></dt>
             <dd class="stack">
-              <p><%= invitation_state_line(invitation) %> Sent by <%= invitation.sent_by.email %>.</p>
+              <p><%= invitation_state_line(invitation) %> Sent by <%= invitation.sent_by&.email || "a deleted account" %>.</p>
               <% if invitation.state == :pending %>
                 <%= link_to "Withdraw", admin_invitation_withdraw_path(invitation), class: "button button--secondary", "aria-label": "Withdraw the invitation: #{title}" %>
               <% else %>

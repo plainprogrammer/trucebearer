@@ -346,6 +346,30 @@ class Game < ApplicationRecord
     latest ? seats.find { |seat| seat.id == latest.seat_id } : seats.min_by(&:id)
   end
 
+  # Whether this seat's page says its holder hosts the game now (docs/behavior/access.md, "Deleting an account"): the latest
+  # hand-over was to this seat, its account still hosts, the game goes on, and no phase has been revealed since.
+  #
+  # @param seat [Seat] a seat of this game
+  # @return [Boolean]
+  def new_host_notice?(seat)
+    return false unless host_by_handover? && seat.account_id && seat.account_id == host_account_id # no query for any other game
+
+    latest = Handover.of_game(id).order(:created_at, :id).last
+    latest&.seat_id == seat.id && !over? && !revealed_since?(latest.created_at)
+  end
+
+  # One hand-over as a row of the history: when, and the power that took over. It belongs to no phase, so it is not one of
+  # HISTORY_SOURCES, and it holds no account and no name.
+  HandoverEntry = Data.define(:created_at, :power) do
+    # @return [Symbol] :handover, which picks the row's template
+    def kind = :handover
+  end
+
+  # Every hand-over of this game, oldest first.
+  #
+  # @return [Array<HandoverEntry>]
+  def handover_entries = Handover.of_game(id).includes(:seat).order(:created_at, :id).map { |row| HandoverEntry.new(created_at: row.created_at, power: row.seat.power) }
+
   # Every step-in of this game, oldest first, for the history page. Read through the phases, never through an
   # association that reaches saved orders.
   def step_in_history = StepIn.joins(:phase).where(phases: { game_id: id }).includes(:phase, :seat).order(:id)
@@ -523,6 +547,12 @@ class Game < ApplicationRecord
   # @return [void]
   def announce_host_change
     broadcast_results_refresh
+  end
+
+  # A reveal a reopening took back counts too: the table saw it.
+  def revealed_since?(time)
+    phases.where("phases.revealed_at > ?", time).exists? ||
+      Reopening.joins(:phase).where(phases: { game_id: id }).where("reopenings.revealed_at > ?", time).exists?
   end
 
   def host_token?(token) = Token.match?(token, host_token_digest)

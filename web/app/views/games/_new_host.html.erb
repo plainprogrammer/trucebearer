@@ -1,0 +1,8 @@
+<%# Tells the player a deletion made the host, until the next reveal. Another account on this phone is told nothing: the words say "your".
+    locals: game, host (true when the signed-in account hosts the game) %>
+<% if host %>
+  <%= render "shared/banner", kind: "info", marker: "new-host", text: "You host this game now. The last host deleted their account." %>
+  <%= link_to "Go to the host page", game_host_path(game.public_id), class: "button button--secondary" %>
+<% elsif !signed_in? %>
+  <%= render "shared/banner", kind: "info", marker: "new-host", text: "Your account hosts this game now. Sign in to run it." %>
+<% end %>
