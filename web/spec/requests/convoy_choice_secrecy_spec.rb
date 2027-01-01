@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/rules_helpers"
 
 # Whether an army's first screen offers "by convoy" is decided from the position and the army's power alone, so nothing another
-# power does with its orders changes the page (docs/behavior/secrecy.md).
+# power does with its orders changes the page (docs/behavior/secrecy.md, "Order secrecy").
 RSpec.describe "The 'by convoy' row and another power's orders", type: :request do
   include RulesHelpers
 

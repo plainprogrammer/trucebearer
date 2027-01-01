@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# A unit's first screen at phone width (docs/design-system.md, "Picker step").
+# A unit's first screen at phone width (docs/design-system.md, "Component catalog").
 RSpec.describe "A unit's first screen at phone width", type: :system do
   include RulesHelpers
 
