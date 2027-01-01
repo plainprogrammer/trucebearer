@@ -12,6 +12,7 @@ RSpec.describe "The reveal screen when a power is absent", type: :request do
   let(:id) { game.public_id }
   let(:host) { created.session }
   let(:phase) { game.current_phase }
+  let(:number) { 1 }
   let(:sentence) { "A power that sends nothing is in civil disorder: the rules' defaults apply to it." }
 
   before { created }
@@ -19,7 +20,7 @@ RSpec.describe "The reveal screen when a power is absent", type: :request do
   def page = Nokogiri::HTML5(host.response.body)
 
   def reveal_page
-    host.get "/games/#{id}/host/phases/1/reveal"
+    host.get "/games/#{id}/host/phases/#{number}/reveal"
     page
   end
 
@@ -35,23 +36,29 @@ RSpec.describe "The reveal screen when a power is absent", type: :request do
                    phase: "adjustment", season: "fall")
   end
 
-  {
-    movement: -> { RulesEngine.starting_position },
-    retreat: -> { retreat_position },
-    adjustment: -> { adjustment_position }
-  }.each do |kind, position|
-    context "in a #{kind} phase" do
+  # In the first turn a power nobody holds has not joined yet; in any later one it is absent. The retreat and adjustment positions
+  # are put on the second phase, where a game can have them.
+  [
+    [ "the first turn", :movement, 1, "Not joined", -> { RulesEngine.starting_position } ],
+    [ "a later movement phase", :movement, 2, "Absent", -> { RulesEngine.starting_position } ],
+    [ "a retreat phase", :retreat, 2, "Absent", -> { retreat_position } ],
+    [ "an adjustment phase", :adjustment, 2, "Absent", -> { adjustment_position } ]
+  ].each do |title, kind, turn, word, position|
+    context "in #{title}" do
+      let(:number) { turn }
+
       before do
-        phase.update!(position: instance_exec(&position)) unless kind == :movement
+        game.open_phase.reveal! if turn > 1
+        game.open_phase.update!(position: instance_exec(&position))
         game.take_seat!("france")
       end
 
-      it "lists the unheld power as Absent and the held one as Not submitted, then the sentence and the line for the phase type" do
+      it "lists the unheld power as #{word} and the held one as Not submitted, then the sentence and the line for the phase type" do
         reveal = reveal_page
 
         expect(host.response).to have_http_status(:ok)
         rows = rows(reveal)
-        expect(rows.fetch("turkey")).to eq("Turkey Absent: nobody holds it")
+        expect(rows.fetch("turkey")).to eq("Turkey #{word}: nobody holds it")
         expect(rows.fetch("france")).to eq("France Not submitted")
         text = reveal.text.squish
         closing = unordered_closing(kind)
@@ -64,11 +71,11 @@ RSpec.describe "The reveal screen when a power is absent", type: :request do
       it "adds the stepped-in suffix to an unheld row only when a step-in into it is recorded for this phase" do
         expect(rows(reveal_page).fetch("turkey")).not_to include("the host stepped in")
 
-        host.post "/games/#{id}/host/seats/turkey/phases/1/step-in", params: { unheld: "1" }
+        host.post "/games/#{id}/host/seats/turkey/phases/#{number}/step-in", params: { unheld: "1" }
         reveal = reveal_page
 
         rows = rows(reveal)
-        expect(rows.fetch("turkey")).to eq("Turkey Absent: nobody holds it (the host stepped in)")
+        expect(rows.fetch("turkey")).to eq("Turkey #{word}: nobody holds it (the host stepped in)")
         expect(rows.fetch("france")).to eq("France Not submitted")
       end
     end

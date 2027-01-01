@@ -14,9 +14,11 @@ Until the first release the list below is everything the app does, written as th
 ### Changed
 
 - The board map is easier to read on a phone: units are drawn at 1.75 times their old size, and province abbreviations and supply-center dots at 1.25 times, with a white edge round each abbreviation. In a province with a unit, the abbreviation now sits under it and the dot at its upper left, so no unit, abbreviation or dot covers another (#403).
+- In the first turn, a power that nobody has taken reads "Not joined" in "Who has submitted" and on the reveal confirmation, not "Absent". After the first reveal it reads "Absent", as before (#397).
 
 ### Fixed
 
+- A page no longer stops updating by itself after a banner or a board flag appears on it, for example after "This doesn't match the table" (#394).
 - Two gems move past published advisories. Debug moves from 1.11.1 to 1.11.2 (`debug`): in 1.11.1 the cookie that guards a remote debugger can be bypassed, and the app opens no remote debugger. Msgpack moves from 1.8.7 to 1.8.8 (`msgpack`): the advisories against 1.8.7 concern only the JRuby build, and the app does not run on JRuby. No visible change.
 
 ## 0.6.0 (2026-12-28)

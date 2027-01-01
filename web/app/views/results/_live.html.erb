@@ -5,5 +5,5 @@
     locals: game, phase (the open phase, or the phase that ended the game) %>
 <% turbo_refreshes_with method: :morph, scroll: :preserve %>
 <% unless game.retired? %>
-  <%= turbo_stream_from :results, game.public_id, *(phase.open? ? phase.number : [ "over", phase.reveal_stamp ]), channel: ResultsChannel, id: "results-stream" %>
+  <% content_for :live_streams, turbo_stream_from(:results, game.public_id, *(phase.open? ? phase.number : [ "over", phase.reveal_stamp ]), channel: ResultsChannel, id: "results-stream") %>
 <% end %>
