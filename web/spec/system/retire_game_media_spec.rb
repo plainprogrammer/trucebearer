@@ -36,6 +36,7 @@ RSpec.describe "Pull request media: retiring a game", type: :system, media: true
         media.screenshot("host-page-with-retire")
         media.frame("retire-a-game")
 
+        open_section("change-game")
         click_on "Retire this game"
         expect(page).to have_css("h1", text: "Retire this game")
         media.screenshot("host-confirms")

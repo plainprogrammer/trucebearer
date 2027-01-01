@@ -47,6 +47,8 @@ RSpec.describe "Absent players at phone width", type: :system do
       visit "/games/#{id}/host"
       expect(page).to have_css("#seat-status [data-power='turkey'] .seat-status__absent", text: "Not joined")
       expect(page).to have_css("h3", text: "Seats")
+      open_section("seats")
+      open_section("step-in")
       expect(page).to have_css("ul.list li", text: "Nobody holds this seat", minimum: 4)
       expect(page).to have_css("p", text: "A player who can't come can be replaced by a stand-in")
       expect(page).to have_css("[data-step-in-entry] li", count: 6) # every power but England: France is held, the other five are not
@@ -88,6 +90,7 @@ RSpec.describe "Absent players at phone width", type: :system do
 
       click_button "Reveal orders"
       expect(page).to have_css(".banner--info", text: "was revealed")
+      %w[austria germany italy russia turkey].each { |power| open_section("results-#{power}") }
       expect(page).to have_css(".result-group", text: "Entered by the host.")
       expect(page).to have_css(".result-group", text: "Nobody held Austria.")
       expect(page).to have_css(".result-group", text: "Civil disorder: its units held.", minimum: 4)
@@ -112,6 +115,7 @@ RSpec.describe "Absent players at phone width", type: :system do
       media.screenshot("absent-status")
       media.frame("absent-players")
 
+      open_section("step-in")
       scroll_to("[data-step-in-entry]")
       find("[data-step-in-entry] a[href$='/seats/turkey/phases/1/step-in']").click
       expect(page).to have_css("h1", text: "Step into Turkey's seat")

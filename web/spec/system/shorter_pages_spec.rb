@@ -209,4 +209,45 @@ RSpec.describe "Closed sections", type: :system do
       page.driver.browser.execute_cdp("Emulation.setScriptExecutionDisabled", value: false)
     end
   end
+
+  # Two and a half screens of 844 pixels, after the first movement phase from the start, with seven powers, every seat held,
+  # joining closed and no notice.
+  describe "the height of the pages" do
+    let(:limit) { 2110 }
+
+    before do
+      submit_every_seat!(game, game.current_phase)
+      game.close_joining!
+      reveal
+    end
+
+    def height = evaluate_script("document.documentElement.scrollHeight")
+
+    def button_bottom = evaluate_script("document.querySelector('[aria-labelledby=reveal-heading] a.button').getBoundingClientRect().bottom + window.scrollY")
+
+    it "holds the seat page to two and a half screens" do
+      with_viewport(390, 844) do
+        open_seat_page
+        expect(page).to have_css("details#other-powers")
+
+        expect(height).to be <= limit
+      end
+    end
+
+    it "holds the host page to two and a half screens, with Reveal orders on the first, with a game name and without" do
+      with_viewport(390, 844) do
+        open_host_page
+        expect(page).to have_css("details#change-game")
+
+        expect(height).to be <= limit
+        expect(button_bottom).to be <= 844
+
+        game.update!(name: "The Thursday night table at the back")
+        visit "/games/#{id}/host"
+        expect(page).to have_css("[data-game-name]")
+
+        expect(button_bottom).to be <= 844
+      end
+    end
+  end
 end
