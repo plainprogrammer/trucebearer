@@ -39,14 +39,15 @@ RSpec.describe "Who writes and broadcasts the status" do
     expect(calls).to eq("app/models/seat.rb" => 1, "app/models/phase.rb" => 1, "app/models/game.rb" => 5)
   end
 
-  it "calls broadcast_results_refresh only from Phase#reveal!, Game#reopen_latest!, Game#declare_draw! and Game#retire!, once each" do
+  it "calls broadcast_results_refresh only from Phase#reveal!, Game#reopen_latest!, #declare_draw!, #retire! and #announce_host_change, once each" do
     expect(named.call(/broadcast_results_refresh/)).to match_array(%w[app/models/game.rb app/models/phase.rb])
     expect(text.call(Rails.root.join("app/models/phase.rb").to_s)[/def reveal!.*?\n  end\n/m]).to include("broadcast_results_refresh")
     expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def reopen_latest!.*?\n  end\n/m]).to include("broadcast_results_refresh")
     expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def declare_draw!.*?\n  end\n/m]).to include("broadcast_results_refresh")
     expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def retire!.*?\n  end\n/m]).to include("broadcast_results_refresh")
+    expect(text.call(Rails.root.join("app/models/game.rb").to_s)[/def announce_host_change.*?\n  end\n/m]).to include("broadcast_results_refresh")
     calls = %w[app/models/phase.rb app/models/game.rb].to_h { |path| [ path, code.call(Rails.root.join(path).to_s).scan("broadcast_results_refresh").size ] }
-    expect(calls).to eq("app/models/phase.rb" => 1, "app/models/game.rb" => 4) # in Game: the definition, the reopening, the draw and the retirement
+    expect(calls).to eq("app/models/phase.rb" => 1, "app/models/game.rb" => 5) # in Game: the definition, the reopening, the draw, the retirement and a change of host
   end
 
   it "calls broadcast_host_flags_refresh only from flag_board!, dismiss_board_flag! and edit_position!, once each" do
@@ -59,13 +60,17 @@ RSpec.describe "Who writes and broadcasts the status" do
     expect(code.call(Rails.root.join("app/models/game.rb").to_s).scan("broadcast_host_flags_refresh").size).to eq(4) # the definition and the three calls
   end
 
-  it "names the cable only in Game's message and broadcast methods and in the three channels, which send a subscriber the same messages" do
+  it "names the cable only in Game's message and broadcast methods, in the three channels, and in AccountDeletion, which sends nothing" do
     cable = /Turbo::StreamsChannel|Turbo::Broadcastable|ActionCable|\bbroadcasts\w*|\.broadcast\b|\bbroadcast_(?!seat_status\b|results_refresh\b|host_flags_refresh\b)\w+/
     naming = files.select { |f| code.call(f).match?(cable) }.map(&rel)
     outside = code.call(Rails.root.join("app/models/game.rb").to_s)
     %w[broadcast_seat_status seat_status_message broadcast_results_refresh broadcast_host_flags_refresh refresh_message].each { |name| outside = outside.sub(/def #{name}.*?\n  end\n/m, "") }
 
-    expect(naming).to match_array(%w[app/models/game.rb app/channels/application_cable/connection.rb] + channels) # the connection names ActionCable as its parent only
+    # The connection names ActionCable as its parent only. A deletion closes an account's sockets and drains the adapter, and
+    # names the cable for nothing else.
+    expect(naming).to match_array(%w[app/models/game.rb app/models/account_deletion.rb app/channels/application_cable/connection.rb] + channels)
+    deletion = code.call(Rails.root.join("app/models/account_deletion.rb").to_s)
+    expect(deletion.scan(/ActionCable[\w.]*|Turbo\w*/)).to eq(%w[ActionCable.server.pubsub.shutdown ActionCable.server.remote_connections.where])
     expect(code.call(Rails.root.join("app/channels/application_cable/connection.rb").to_s)).not_to match(/Turbo|\bbroadcast\w*|\btransmit\b|\bstream_\w+/)
     expect(outside).not_to match(cable)
     channels.each do |path|

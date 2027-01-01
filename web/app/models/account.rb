@@ -14,7 +14,8 @@ class Account < ApplicationRecord
   has_many :sessions, dependent: :delete_all
   has_many :passkeys, dependent: :delete_all
   has_many :claimed_seats, class_name: "Seat", dependent: :nullify # guest seats this account claimed
-  # No dependent option: an account that hosts a game cannot be deleted (the foreign key refuses it; the maintainer reassigns the game first with the rake task, docs/behavior/access.md, "Playtest games and claiming").
+  # No dependent option: the foreign key refuses to delete an account that still hosts a game. AccountDeletion settles every
+  # hosted game first (docs/behavior/access.md, "Deleting an account").
   has_many :hosted_games, class_name: "Game", foreign_key: :host_account_id, inverse_of: :host_account
 
   # Whether a game this account hosts, or holds a claimed seat in, was retired. The home page asks it when it has no card to draw, so that it

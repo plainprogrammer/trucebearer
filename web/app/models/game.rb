@@ -502,12 +502,27 @@ class Game < ApplicationRecord
     written = transaction do
       phases.lock.find_by(revealed_at: nil)
       Game.require_host_now!(id, by)
-      now = Time.current
-      Game.listed.where(id: id).update_all([ "retired_at = ?, joining_closed_at = COALESCE(joining_closed_at, ?), updated_at = ?", now, now, now ]) == 1
+      write_retirement!
     end
     reload
     broadcast_results_refresh if written # every phone reloads; a retired game has no status list, so no status message
     written
+  end
+
+  # What a retirement writes, for a caller already inside its own transaction: the host's (retire!) and an account deletion.
+  #
+  # @return [Boolean] true when this call retired the game
+  def write_retirement!
+    now = Time.current
+    Game.listed.where(id: id).update_all([ "retired_at = ?, joining_closed_at = COALESCE(joining_closed_at, ?), updated_at = ?", now, now, now ]) == 1
+  end
+
+  # Reloads every phone of the game after an account deletion changed who hosts it, once the deletion has committed
+  # (docs/behavior/live-updates.md, "The reveal refresh").
+  #
+  # @return [void]
+  def announce_host_change
+    broadcast_results_refresh
   end
 
   def host_token?(token) = Token.match?(token, host_token_digest)
