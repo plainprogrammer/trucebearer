@@ -31,7 +31,7 @@ Filming: the real app through its system-spec harness, at phone width (390 CSS p
 
 8. **Create a game.** Sign in, tap "Create a game", optionally name it, take your own power. You land on the host page. On an invite-only server, first accept an invitation (by email, as a link someone sends you, or as a QR code they show you): open it, sign in if asked, tap "Accept invitation". Without one the app says "Creating games is by invitation"; joining and playing need none. The host plays from their own seat; when it isn't open on this phone, claim it where it is and check again, or reissue it.
    - Video: home → Create a game → power tile → host page.
-9. **Get everyone in.** Show the QR code on your phone (or the shared display). Close joining when the table is full; powers nobody took stay open for stepping in.
+9. **Get everyone in.** Show the QR code on your phone (or the shared display). Close joining when everyone is in; powers nobody took stay open for stepping in.
    - Video: host page QR card → seats filling → Close joining.
 10. **Run a phase.** Watch the status list, under "Reveal" near the top of the host page. When nobody is left to submit the page says "The table is waiting for you", or "Not everyone has joined" in a first turn with a power untaken. Reveal: a warning appears if a board flag is open. Results go to every phone at once.
     - Video: host status list → "Review and reveal" → confirmation → results on the host page.

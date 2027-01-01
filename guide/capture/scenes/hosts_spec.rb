@@ -48,7 +48,7 @@ RSpec.describe "Guide: hosts", type: :system do
     %w[france germany italy russia].each { |p| game.take_seat!(p) }
     visit "/games/#{id}/host"
     cam.shot("Seats fill as players join", scroll_to: find(:xpath, "//*[self::h2 or self::h3][normalize-space()='Seats']"), hold: 2.2)
-    tap_link(cam, "Close joining", "When the table is full, close joining")
+    tap_link(cam, "Close joining", "When everyone is in, close joining")
     expect(page).to have_css("h1", text: "Close joining")
     cam.shot("Powers nobody took can be stepped into later")
     tap_link(cam, "Close joining", "Confirm")
@@ -117,7 +117,7 @@ RSpec.describe "Guide: hosts", type: :system do
     option.select_option
     cam.shot("Pick where it really is", scroll_to: select_box)
     btn = find(:button, "Move unit")
-    cam.tap(btn, "Save") { btn.click }
+    cam.tap(btn, "Tap Move unit") { btn.click }
     expect(page).to have_text("Saved. France's fleet moved")
     cam.shot("Saved, and recorded in the history", hold: 2.2)
     visit "/games/#{id}/host"
