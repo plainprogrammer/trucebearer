@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Created:** 2027-01-01
 **Last Updated:** 2027-01-01
 **Branch:** `site/431-live-site`
@@ -201,7 +201,7 @@ The README's "Hosting" says that `/privacy` and `/terms`, which the canonical li
 ### Interface Contracts
 
 - **Addresses:** `/`, `/privacy.html`, `/terms.html`, `/404.html`, and everything else under `/assets/`, besides `icon.svg`, `favicon.ico` and `apple-touch-icon.png` at the root. Pages link to each other as `/privacy.html` and `/terms.html`, which work on any host. The live site's `/film.js`, `/map.js`, `/film.css`, `/fonts/` and `/img/` are not kept: only its own pages used them.
-- **Front matter of a titled page:** `title`, `description`, `address` (the canonical path) and, for a policy, `effective`.
+- **Front matter of a titled page:** `title`, `description`, `address` (the canonical path) and, for a policy, `effective`. The 404 page also has `heading`, because its heading differs from its title. Any page may name its `styles` and `scripts`, so that only the home page loads the map and the demo.
 - **Styles:** one sheet for every page (fonts, colors, logo, links, footer), and one each for the home page, the titled pages, the demo, and the page without JavaScript.
 - **Logo:** not a link on the home page, with the alternative text "Trucebearer"; a link home on the others, with "Trucebearer home".
 
@@ -254,3 +254,4 @@ Each is with the maintainer. Work goes on with the value given.
 | Version | Date | Change |
 |---|---|---|
 | 1.0.0 | 2027-01-01 | Approved by the coordinator for the maintainer, with the three open questions open |
+| 1.0.1 | 2027-01-01 | Front matter: `heading`, `styles` and `scripts` named. No criterion changed |
