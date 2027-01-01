@@ -16,7 +16,8 @@ RSpec.describe "The operator's policy links on a phone", type: :system do
     evaluate_script(<<~JS)
       Array.from(document.querySelectorAll(#{selector.to_json})).map((el) => {
         const r = el.getBoundingClientRect();
-        return { name: el.textContent.trim(), width: r.width, height: r.height, top: r.top, bottom: r.bottom };
+        return { name: el.textContent.trim(), width: r.width, height: r.height, top: r.top, bottom: r.bottom, right: r.right,
+                 overflow: el.scrollWidth - el.clientWidth };
       })
     JS
   end
@@ -60,6 +61,8 @@ RSpec.describe "The operator's policy links on a phone", type: :system do
         rows = boxes("section[aria-labelledby=about-operator] a.list__row")
         expect(rows.map { |r| r["name"] }).to eq([ "Privacy policy", "Terms of service" ])
         expect(rows.select { |r| r["width"] < 43.5 || r["height"] < 43.5 }).to eq([])
+        # .list hides what overflows it, so the page never scrolls sideways for a row: measure each row itself.
+        expect(rows.select { |r| r["right"] > width + 0.5 || r["overflow"] > 0 }).to eq([])
       end
     end
   end

@@ -91,6 +91,15 @@ RSpec.describe "The policy sentence", type: :request do
       end
     end
 
+    it "stays on a refused email address in a shell that is offered no passkeys" do
+      with_env(both) do
+        post "/sign-in/email", params: { email: "not an address" }, headers: shell
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(main_text(parsed)).to include("Passkeys work in your browser")
+        expect(sentence(parsed)).to be_present
+      end
+    end
+
     it "stays on a refused email address" do
       with_env(both) do
         post "/sign-in/email", params: { email: "not an address" }
@@ -119,6 +128,15 @@ RSpec.describe "The policy sentence", type: :request do
     it "says nothing when neither is set" do
       expect(main_text(document(link_path))).not_to match(/agree|this server's privacy/)
     end
+
+    it "stands beside the warning where the link was not asked for" do
+      _row, token, _code = SignInLink.issue!("ann@example.org")
+      with_env(both) do
+        page = document("/sign-in/link?token=#{ERB::Util.url_encode(token)}")
+        expect(page.at_css("main .banner--warning")).to be_present
+        expect(sentence(page)).to be_present
+      end
+    end
   end
 
   describe "on Pick a power" do
@@ -146,6 +164,15 @@ RSpec.describe "The policy sentence", type: :request do
         expect(main_text(page)).not_to match(/agree|this server's privacy/)
         expect(page.css("main a[href^='https://example.org']")).to be_empty
         expect(footer_hrefs(page)).to include(privacy, terms)
+      end
+    end
+
+    it "has no sentence on a refused submit once every seat is taken" do
+      taken = full_game
+      with_env(both) do
+        post "/join/#{taken.join_code}/seat", params: { power: "france" }
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(main_text(parsed)).not_to match(/agree|this server's privacy/)
       end
     end
 

@@ -15,6 +15,8 @@ class OperatorPolicies < Data.define(:privacy_url, :terms_url)
     return unless text.ascii_only?
 
     text = text.split.join(" ")
+    return if text.include?(" ") # two addresses pasted together; Ruby's parser lets a space through after a "?"
+
     uri = URI.parse(text)
     text if uri.is_a?(URI::HTTPS) && uri.host.present? && uri.userinfo.nil? # never a link that carries a password or a token
   rescue URI::Error

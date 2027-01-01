@@ -27,7 +27,8 @@ RSpec.describe OperatorPolicies do
   it "refuses what is not an https address" do
     [ "http://example.org", "example.org/privacy", "/privacy", "//example.org/x", "https:///x", "https:x",
       "https://user@example.org", "https://user:pass@example.org", "javascript:alert(1)", "https://exa mple.org",
-      "https://example.org/a b", "https://example.org/datenschutzerklärung", "https://exämple.org" ].each do |value|
+      "https://example.org/a b", "https://example.org/p?a b", "https://example.org/p?a=1 https://example.org/t",
+      "https://example.org/datenschutzerklärung", "https://exämple.org" ].each do |value|
       expect(build(privacy: value, terms: value)).to have_attributes(privacy_url: nil, terms_url: nil), value
     end
   end
