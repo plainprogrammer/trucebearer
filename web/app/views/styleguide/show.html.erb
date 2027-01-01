@@ -344,7 +344,6 @@
   <% sample_order = RulesEngine.load_order("format" => 1, "type" => "move", "power" => "germany", "at" => "kie",
                                            "destination" => { "province" => "den", "coast" => nil }) %>
   <% sample_phase = StyleguideHelper::SAMPLE_PHASE %>
-  <% sample_step = OrderChoices.new(sample_position, sample_unit, ordered: true).step("kind" => "move") %>
 
   <section data-component="adjust-count" class="stack" aria-labelledby="sg-adjustment">
     <h2 id="sg-adjustment">Adjustment count</h2>
@@ -415,28 +414,18 @@
 
   <section data-component="picker" class="stack picker" aria-labelledby="sg-picker">
     <h2 id="sg-picker">Picker step</h2>
-    <p>The order so far, then the choices. Each step is a page; a choice is a link, and the last pick saves. A retreat lists where the dislodged unit can go, and a build lists what can be raised on a home center.</p>
-    <%= render "order_pickers/draft", unit: sample_unit, trail: sample_step.trail %>
-    <ul class="list">
-      <% sample_step.choices.each do |choice| %>
-        <li><%= link_to "#sg-picker", class: "list__row" do %><%= render "order_pickers/choice", choice: choice %><% end %></li>
-      <% end %>
-      <li><%= link_to "#sg-picker", class: "list__row" do %><%= render "order_pickers/choice", choice: OrderChoices::Choice.new(nil, "nwy", "needs a convoy", nil, nil) %><% end %></li>
-    </ul>
+    <p>A unit's first screen: what it can be told to do, then the places it can go. A later step shows the order so far above its choices. Each step is a page; a choice is a link here, and on the app's pages the last pick saves. A retreat lists where the dislodged unit can go, and a build lists what can be raised on a home center.</p>
+    <% first_step = sample_first_step %>
+    <%= render "order_pickers/draft", unit: sample_convoy_unit, trail: first_step.trail %>
+    <%= render "order_pickers/step", step: first_step, id: "sg-picker-move", control: sample_control %>
+    <% support_step = OrderChoices.new(sample_position, sample_unit, ordered: true).step("kind" => "support") %>
+    <%= render "order_pickers/draft", unit: sample_unit, trail: support_step.trail %>
+    <%= render "order_pickers/step", step: support_step, id: "sg-picker-support", control: sample_control %>
     <% retreat_step = sample_retreat_step %>
     <%= render "order_pickers/draft", unit: sample_retreat_unit, trail: retreat_step.trail %>
-    <ul class="list">
-      <% retreat_step.choices.each do |choice| %>
-        <li><%= link_to "#sg-picker", class: "list__row" do %><%= render "order_pickers/choice", choice: choice %><% end %></li>
-      <% end %>
-    </ul>
-    <% build_step = sample_build_step %>
+    <%= render "order_pickers/step", step: retreat_step, id: "sg-picker-retreat", control: sample_control %>
     <%= render "order_pickers/build_draft", province: "stp" %>
-    <ul class="list">
-      <% build_step.choices.each do |choice| %>
-        <li><%= link_to "#sg-picker", class: "list__row" do %><%= render "order_pickers/choice", choice: choice %><% end %></li>
-      <% end %>
-    </ul>
+    <%= render "order_pickers/step", step: sample_build_step, id: "sg-picker-build", control: sample_control %>
   </section>
 
   <section data-component="submit-bar" class="stack" aria-labelledby="sg-submit-bar">

@@ -1,11 +1,11 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# Five units, a full set of orders, 360 pixels wide, within 18 taps and 45 seconds.
+# Five units, a full set of orders, 360 pixels wide, within 13 taps and 45 seconds.
 RSpec.describe "Entering orders with the pickers", type: :system do
   include RulesHelpers
 
-  def max_taps = 18
+  def max_taps = 13
 
   def max_seconds = 45
 
@@ -40,7 +40,7 @@ RSpec.describe "Entering orders with the pickers", type: :system do
     started
   end
 
-  it "enters orders for five units and submits in at most 18 taps and 45 seconds" do
+  it "enters orders for five units and submits in at most 13 taps and 45 seconds" do
     started = start_game_with([ [ :england, :army, :lvp ], [ :england, :fleet, :edi ], [ :england, :fleet, :lon ],
                                 [ :england, :army, :yor ], [ :england, :fleet, :mao ] ])
     game = started.game
@@ -53,25 +53,22 @@ RSpec.describe "Entering orders with the pickers", type: :system do
       measure_step("the list", 360)
       screenshot("01-order-screen")
 
-      tap_on "Fleet in Edinburgh", see: "What should it do?"                                              # 3
-      tap_on "Move", see: "Move where?"
-      tap_on "Norwegian Sea", see: "Your orders"
-      tap_on "Fleet in London", see: "What should it do?"                                                 # 3
-      tap_on "Move", see: "Move where?"
-      tap_on "English Channel", see: "Your orders"
+      tap_on "Fleet in Edinburgh", see: "What should it do?"                                              # 2
+      measure_step("a fleet's first screen", 360); screenshot("02-first-screen")
+      tap_on "Norwegian Sea (NWG)", see: "Your orders"
+      tap_on "Fleet in London", see: "What should it do?"                                                 # 2
+      tap_on "English Channel (ENG)", see: "Your orders"
       tap_on "Army in Yorkshire", see: "What should it do?"                                               # 2
       tap_on "Hold", see: "Your orders"
       tap_on "Army in Liverpool", see: "What should it do?"                                               # 4
-      measure_step("the action step", 360); screenshot("02-action")
       tap_on "Support", see: "Support which unit?"
       measure_step("support which unit", 360); screenshot("06-support-which-unit")
       tap_on "Fleet in Edinburgh", see: "Support it how?"
       measure_step("support it how", 360); screenshot("07-support-how")
       tap_on "Move to Clyde", see: "Your orders"
-      tap_on "Fleet in Mid-Atlantic Ocean", see: "What should it do?"                                     # 4
-      tap_on "Move", see: "Move where?"
-      tap_on "Spain", see: "Which coast?"
-      tap_on "North coast", see: "Your orders"
+      tap_on "Fleet in Mid-Atlantic Ocean", see: "What should it do?"                                     # 2
+      measure_step("a fleet with two coasts in reach", 360); screenshot("03-coasts")
+      tap_on "Spain (SPA), north coast", see: "Your orders"
       expect(page).to have_css(".submit-bar", text: "5 of 5 ordered")
       click_on "Submit orders" # the last tap
       @taps += 1
@@ -86,19 +83,16 @@ RSpec.describe "Entering orders with the pickers", type: :system do
     end
   end
 
-  it "completes a by-land-or-convoy move, a convoy order and the other steps, with no sideways scroll and no small control" do
-    started = start_game_with([ [ :england, :army, :lon ], [ :england, :fleet, :nth ], [ :england, :fleet, :mao ] ])
+  it "completes a by-convoy move, a convoy order and a two-coast move, with no sideways scroll and no small control" do
+    started = start_game_with([ [ :england, :army, :lon ], [ :england, :fleet, :nth ], [ :england, :fleet, :mao ], [ :france, :fleet, :eng ] ])
     seat = started.game.seats.find_by(power: "england")
     @taps = 0
     with_viewport(360) do
       visit "/games/#{started.game.public_id}/phases/1/orders"
       tap_on "Army in London", see: "What should it do?"
-      tap_on "Move", see: "Move where?"
-      measure_step("the destinations", 360); screenshot("03-move-where")
-      tap_on "Yorkshire", see: "How does it get there?" # land and convoy both legal: the "How" step
-      measure_step("by land or convoy", 360); screenshot("04-by-land-or-convoy")
-      tap_on "By convoy", see: "Your orders"
-      expect(page).to have_css(".unit-row__order", text: "Move to Yorkshire (YOR) by convoy")
+      measure_step("an army's first screen", 360); screenshot("04-by-convoy")
+      tap_on "Wales (WAL) by convoy", see: "Your orders" # another power's fleet could carry it, so the route is a choice
+      expect(page).to have_css(".unit-row__order", text: "Move to Wales (WAL) by convoy")
 
       tap_on "Fleet in North Sea", see: "What should it do?"
       tap_on "Convoy", see: "Convoy which army?"
@@ -108,12 +102,22 @@ RSpec.describe "Entering orders with the pickers", type: :system do
       tap_on "Yorkshire", see: "Your orders"
 
       tap_on "Fleet in Mid-Atlantic Ocean", see: "What should it do?"
-      tap_on "Move", see: "Move where?"
-      tap_on "Spain", see: "Which coast?"
-      measure_step("which coast", 360); screenshot("05-which-coast")
-      tap_on "South coast", see: "Your orders"
+      tap_on "Spain (SPA), south coast", see: "Your orders"
       expect(seat.orders_for(started.game.current_phase.reload).keys).to match_array(%w[lon nth mao])
       screenshot("10-order-screen-ordered")
+    end
+  end
+
+  it "returns from Support and Convoy to the first screen with Back" do
+    started = start_game_with([ [ :england, :fleet, :nth ], [ :england, :army, :lon ] ])
+    visit "/games/#{started.game.public_id}/phases/1/orders/nth"
+    expect(page).to have_css("h1", text: "What should it do?")
+
+    { "Support" => "Support which unit?", "Convoy" => "Convoy which army?" }.each do |button, heading|
+      click_link button, exact: true
+      expect(page).to have_css("h1", text: heading)
+      click_link "Back"
+      expect(page).to have_css("h1", text: "What should it do?")
     end
   end
 

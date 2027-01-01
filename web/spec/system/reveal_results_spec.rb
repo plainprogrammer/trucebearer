@@ -198,10 +198,9 @@ RSpec.describe "Playing a retreat phase on a phone", type: :system do
       measure("the retreat order screen")
 
       click_link "Army in Vienna"
-      click_link "Retreat"
-      expect(page).to have_css("h1", text: "Retreat where?")
-      measure("the retreat destinations")
-      click_button "Galicia"
+      expect(page).to have_css("h1", text: "What should it do?")
+      measure("the retreat picker")
+      click_button "Galicia (GAL)"
       expect(page).to have_css("h1", text: "Your orders")
       expect(page).to have_css(".unit-row__order", text: "Retreat to Galicia (GAL)")
       click_button "Submit orders"

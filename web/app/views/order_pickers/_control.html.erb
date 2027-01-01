@@ -1,0 +1,11 @@
+<%# One choice: a form that saves the order, or a link to the next step. locals: choice, css, province, number %>
+<% if choice.save %>
+  <%= form_with url: orders_path_for(number), method: :put do %>
+    <%= hidden_field_tag "orders[#{province}]", choice.save, id: nil %>
+    <%= button_tag type: "submit", name: nil, class: css do %><%= render "order_pickers/choice", choice: choice %><% end %>
+  <% end %>
+<% else %>
+  <%= link_to picker_path_for(number, province, draft: choice.draft), class: css do %>
+    <%= render "order_pickers/choice", choice: choice %>
+  <% end %>
+<% end %>

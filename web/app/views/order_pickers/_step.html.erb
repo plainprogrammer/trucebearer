@@ -1,0 +1,21 @@
+<%# One step's choices: the buttons, "No order" apart from them, then the lists. locals: step, id (the heading ids' prefix), control (choice, css class) %>
+<% [ step.actions, [ step.undo ].compact ].reject(&:empty?).each do |buttons| %>
+  <div class="confirm__actions">
+    <% buttons.each do |choice| %>
+      <%= control.(choice, "button button--secondary") %>
+    <% end %>
+  </div>
+<% end %>
+<% step.parts.each_with_index do |part, index| %>
+  <% heading_id = "#{id}-part-#{index}" if part.heading %>
+  <div>
+    <% if heading_id %>
+      <h2 class="result-group__title" id="<%= heading_id %>"><%= part.heading %></h2>
+    <% end %>
+    <%= tag.ul class: "list", aria: { labelledby: heading_id } do %>
+      <% part.choices.each do |choice| %>
+        <li><%= control.(choice, "list__row") %></li>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>
