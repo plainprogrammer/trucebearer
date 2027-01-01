@@ -8,19 +8,25 @@ RSpec.describe "The picker steps", type: :request do
   let(:phone) { created.session }
   let(:base) { "/games/#{id}/phases/1/orders" }
   def page = Nokogiri::HTML5(phone.response.body)
-  def choices = page.css(".picker .list li")
+  # Every choice in the order drawn: a form that saves, or a link to a later step.
+  def choices = page.css(".picker .picker__choice").map { |choice| choice.ancestors("form, a").first }
+  def words = page.css(".picker .picker__choice").map { |choice| choice.text.squish }
+  def choice(text) = choices.find { |control| control.at_css(".picker__choice").text.squish == text }
+  def headings = page.css(".picker h2.result-group__title").map(&:text)
 
-  it "offers Hold, Move and Support to the army in Liverpool, and no Convoy; the draft names the unit" do
+  it "offers Hold and Support to the army in Liverpool, no Convoy, then the places it can move to; the draft names the unit" do
     phone.get "#{base}/lvp"
     expect(phone.response).to have_http_status(:ok)
-    expect(choices.map { |li| li.text.squish }).to eq(%w[Hold Move Support])
+    expect(page.at_css("h1").text).to eq("What should it do?")
+    expect(words).to eq([ "Hold", "Support", "Clyde (CLY)", "Edinburgh (EDI)", "Wales (WAL)", "Yorkshire (YOR)" ])
+    expect(headings).to eq([ "Move to" ])
     expect(page.at_css(".picker__draft").text.squish).to include("Army in Liverpool (LVP)")
     expect(page.at_css(".app-actions a").text).to eq("Back")
   end
 
   it "saves a hold with the form's own fields, one PUT, then lands on the screen" do
     phone.get "#{base}/lvp"
-    form = choices.first.at_css("form")
+    form = choice("Hold")
     expect(form["action"]).to eq(base)
     phone.put form["action"], params: { orders: { "lvp" => form.at_css("input[name='orders[lvp]']")["value"] } }
     expect(phone.response).to have_http_status(:see_other)
@@ -30,12 +36,21 @@ RSpec.describe "The picker steps", type: :request do
     expect(page.at_css(".submit-bar").text.squish).to include("1 of 3 ordered")
   end
 
+  it "saves a move from the row of its place, one PUT" do
+    phone.get "#{base}/lvp"
+    form = choice("Yorkshire (YOR)")
+    phone.put form["action"], params: { orders: { "lvp" => form.at_css("input[name='orders[lvp]']")["value"] } }
+    expect(phone.response).to have_http_status(:see_other)
+    phone.follow_redirect!
+    expect(page.css(".unit-row__body").last.text.squish).to eq("Army in Liverpool (LVP) Move to Yorkshire (YOR)")
+  end
+
   it "clears a saved order with the picker's own No order button, and a submitted seat goes back to Not submitted" do
     england = created.game.seats.find_by(power: "england")
     england.save_orders!(created.game.current_phase, { "lvp" => json_of(rules_order(:hold, :england, :lvp)) }, submit: true)
     phone.get "#{base}/lvp"
-    expect(choices.map { |li| li.text.squish }).to eq([ "Hold", "Move", "Support", "No order (holds)" ])
-    form = choices.last.at_css("form")
+    expect(words).to eq([ "Hold", "Support", "No order (holds)", "Clyde (CLY)", "Edinburgh (EDI)", "Wales (WAL)", "Yorkshire (YOR)" ])
+    form = choice("No order (holds)")
     expect(form.at_css("input[name='orders[lvp]']")["value"]).to eq("")
     phone.post form["action"], params: form.css("input").to_h { |input| [ input["name"], input["value"] ] }
     expect(phone.response).to have_http_status(:see_other)
@@ -45,15 +60,44 @@ RSpec.describe "The picker steps", type: :request do
     expect(england.orders_for(created.game.current_phase.reload)).to be_empty
   end
 
+  # England's army in London with a French fleet in the North Sea: a "by convoy" row, and places only a convoy can reach.
+  def place_convoy_route
+    created.game.current_phase.update_columns(position: rules_position(units: [ [ :england, :army, :lon ], [ :france, :fleet, :nth ] ]))
+  end
+
+  it "draws the unit, the buttons, No order apart from them, then each list under its heading" do
+    place_convoy_route
+    created.game.seats.find_by(power: "england").save_orders!(created.game.current_phase, { "lon" => json_of(rules_order(:hold, :england, :lon)) })
+    phone.get "#{base}/lon"
+
+    parts = page.css(".picker > *").filter_map do |node|
+      if node["class"].to_s.include?("picker__draft") then "unit"
+      elsif node["class"].to_s.include?("confirm__actions") then node.css(".picker__choice").map { |choice| choice.text.squish }
+      else node.at_css("h2")&.text
+      end
+    end
+    expect(parts).to eq([ "unit", [ "Hold", "Support" ], [ "No order (holds)" ], "Move to", "Needs a convoy" ])
+    expect(words).to include("Yorkshire (YOR)", "Yorkshire (YOR) by convoy", "Norway (NWY)")
+    expect(choice("Yorkshire (YOR) by convoy").at_css(".picker__note").text).to eq("another power's fleet")
+  end
+
+  it "names each list by its heading" do
+    place_convoy_route
+    phone.get "#{base}/lon"
+
+    lists = page.css(".picker ul.list")
+    expect(lists.map { |list| page.at_css("h2##{list['aria-labelledby']}").text }).to eq([ "Move to", "Needs a convoy" ])
+  end
+
   # Over real pages: follow the page's own links, read the forms' fields, compare to the gem's legal orders.
   def crawl(path, province, found = [])
     phone.get path
     expect(phone.response).to have_http_status(:ok), path
-    choices.each do |li|
-      if (form = li.at_css("form"))
-        found << form.at_css("input[name='orders[#{province}]']")["value"]
+    choices.each do |control|
+      if control.name == "form"
+        found << control.at_css("input[name='orders[#{province}]']")["value"]
       else
-        crawl(li.at_css("a")["href"], province, found)
+        crawl(control["href"], province, found)
       end
     end
     found
@@ -69,21 +113,23 @@ RSpec.describe "The picker steps", type: :request do
   end
 
   it "has no script, handler or data-action in any step, and no new import-map pin" do
-    phone.get "#{base}/lvp?draft%5Bkind%5D=move"
-    body = page.at_css("body")
-    expect(body.css("script")).to be_empty
-    expect(phone.response.body).not_to match(/\sonclick=|\sonsubmit=|data-action=/)
+    [ "#{base}/lvp", "#{base}/lvp?draft%5Bkind%5D=support" ].each do |path|
+      phone.get path
+      expect(page.at_css("body").css("script")).to be_empty, path
+      expect(phone.response.body).not_to match(/\sonclick=|\sonsubmit=|data-action=/), path
+    end
     expect(Rails.application.importmap.packages.keys).to match_array(%w[application @hotwired/turbo-rails @hotwired/stimulus @hotwired/stimulus-loading])
   end
 
-  it "sends a draft that names no legal choice, or a whole order, back to step 1 and echoes nothing" do
-    [ "draft%5Bkind%5D=teleport", "draft%5Bkind%5D=move&draft%5Bto%5D=xyz", "draft%5Bkind%5D=support&draft%5Btarget%5D=zzz",
+  it "sends an old or unknown draft, or a whole order, to the first screen, saves nothing and echoes nothing" do
+    [ "draft%5Bkind%5D=teleport", "draft%5Bkind%5D=move", "draft%5Bkind%5D=retreat", "draft%5Bto%5D=zzz", "draft%5Bkind%5D=move&draft%5Bto%5D=xyz", "draft%5Bkind%5D=support&draft%5Btarget%5D=zzz",
       "draft%5Bkind%5D=convoy", "draft%5Bbad%5D=1", "draft=text", "draft%5B%5D=a", "draft%5Bkind%5D%5B%5D=move" ].each do |query|
       phone.get "#{base}/lvp?#{query}"
       expect(phone.response).to have_http_status(:see_other), query
       expect(phone.response.location).to end_with("#{base}/lvp")
       %w[xyz teleport zzz text].each { |echoed| expect(phone.response.body).not_to include(echoed), "#{query} echoed #{echoed}" }
     end
+    expect(SavedOrder.count).to eq(0)
   end
 
   it "gives the stranger response for a province that is not the seat's unit and for a phase that is not reachable" do
@@ -137,18 +183,18 @@ RSpec.describe "The picker steps", type: :request do
       ))
     end
 
-    it "offers Retreat and Disband to a unit with an option, and the unit's own words in the draft" do
+    it "offers Disband above the places to retreat to, and the unit's own words in the draft" do
       phone.get "#{base}/lon"
       expect(phone.response).to have_http_status(:ok)
-      expect(choices.map { |li| li.text.squish }).to eq(%w[Retreat Disband])
+      expect(words).to eq([ "Disband", "Wales (WAL)" ])
+      expect(headings).to eq([ "Retreat to" ])
       expect(page.at_css(".picker__draft").text.squish).to include("Army in London (LON)")
-      expect(choices.last.at_css("form input[name='orders[lon]']")["value"]).to eq(json_of(rules_order(:disband, :england, :lon)))
+      expect(choice("Disband").at_css("input[name='orders[lon]']")["value"]).to eq(json_of(rules_order(:disband, :england, :lon)))
     end
 
-    it "lists exactly the destinations the engine gives, and saves a retreat from the row" do
-      phone.get "#{base}/lon?draft%5Bkind%5D=retreat"
-      expect(choices.map { |li| li.text.squish }).to eq([ "Wales (WAL)" ])
-      form = choices.first.at_css("form")
+    it "saves a retreat from the row of its place" do
+      phone.get "#{base}/lon"
+      form = choice("Wales (WAL)")
       phone.put form["action"], params: { orders: { "lon" => form.at_css("input[name='orders[lon]']")["value"] } }
       expect(phone.response).to have_http_status(:see_other)
       expect(england.orders_for(phase.reload)["lon"].to_h).to include("type" => "retreat", "destination" => { "province" => "wal", "coast" => nil })
@@ -157,8 +203,8 @@ RSpec.describe "The picker steps", type: :request do
     it "offers No order (disbands) once an order is saved, and the button clears it" do
       england.save_orders!(phase, { "lon" => json_of(rules_order(:disband, :england, :lon)) })
       phone.get "#{base}/lon"
-      expect(choices.map { |li| li.text.squish }).to eq([ "Retreat", "Disband", "No order (disbands)" ])
-      expect(choices.last.at_css("input[name='orders[lon]']")["value"]).to eq("")
+      expect(words).to eq([ "Disband", "No order (disbands)", "Wales (WAL)" ])
+      expect(choice("No order (disbands)").at_css("input[name='orders[lon]']")["value"]).to eq("")
     end
 
     it "reaches exactly the legal orders of each dislodged unit that has an option through the page's own links and forms" do
@@ -177,21 +223,19 @@ RSpec.describe "The picker steps", type: :request do
       end
     end
 
-    it "sends a draft that is not a retreat step back to step 1" do
-      [ "draft%5Bkind%5D=move", "draft%5Bkind%5D=retreat&draft%5Bto%5D=xyz" ].each do |query|
+    it "sends any draft to the first screen" do
+      [ "draft%5Bkind%5D=move", "draft%5Bkind%5D=retreat", "draft%5Bkind%5D=retreat&draft%5Bto%5D=wal" ].each do |query|
         phone.get "#{base}/lon?#{query}"
         expect(phone.response).to have_http_status(:see_other), query
         expect(phone.response.location).to end_with("#{base}/lon")
       end
+      expect(SavedOrder.count).to eq(0)
     end
 
-    it "gives the Which coast? step of a fleet whose destination has two coasts" do
+    it "lists each coast of a fleet's split-coast retreat on its own row" do
       phase.update_columns(position: rules_position(units: [ [ :germany, :fleet, :bre ] ], phase: "retreat", dislodged: [ [ :england, :fleet, :mao, :bre ] ]))
-      phone.get "#{base}/mao?draft%5Bkind%5D=retreat&draft%5Bto%5D=spa"
-      expect(phone.response).to have_http_status(:ok)
-      expect(page.at_css("h1").text).to eq("Which coast?")
-      expect(choices.map { |li| li.text.squish }).to eq([ "North coast (NC)", "South coast (SC)" ])
-      expect(page.at_css(".app-actions a")["href"]).to eq("#{base}/mao?draft%5Bkind%5D=retreat")
+      phone.get "#{base}/mao"
+      expect(words).to include("Spain (SPA), north coast", "Spain (SPA), south coast")
     end
   end
 
@@ -206,6 +250,13 @@ RSpec.describe "The picker steps", type: :request do
     before { phase.update_columns(position: rules_position(units: away, ownership: owned, phase: "adjustment", season: "fall")) }
 
     context "when a build is due" do
+      it "keeps the builds as one list with no heading and no button" do
+        phone.get "#{base}/lon"
+
+        expect(page.css(".picker ul.list").map { |list| list["aria-labelledby"] }).to eq([ nil ])
+        expect([ headings, page.css(".picker .confirm__actions").size ]).to eq([ [], 0 ])
+      end
+
       it "offers exactly the builds the gem lists for the province, and names the province in the draft" do
         phone.get "#{base}/lon"
 
@@ -221,7 +272,7 @@ RSpec.describe "The picker steps", type: :request do
 
       it "saves the picked build from the form, then lands on the order screen" do
         phone.get "#{base}/lvp"
-        form = choices.first.at_css("form")
+        form = choices.first
         phone.put form["action"], params: { orders: { "lvp" => form.at_css("input[name='orders[lvp]']")["value"] } }
 
         expect(phone.response).to have_http_status(:see_other)
@@ -288,6 +339,7 @@ RSpec.describe "The picker steps", type: :request do
         phone.get "#{base}/yor"
 
         expect(phone.response).to have_http_status(:ok)
+        expect([ page.css(".picker ul.list").size, headings, page.css(".picker .confirm__actions").size ]).to eq([ 1, [], 0 ])
         expect(page.at_css("h1").text).to eq("Disband this unit?")
         expect(choices.map { |li| li.text.squish }).to eq(%w[Disband])
         expect(page.at_css(".picker__draft").text.squish).to include("Army in Yorkshire (YOR)")

@@ -4,17 +4,67 @@ require_relative "../support/rules_helpers"
 RSpec.describe OrderChoices do
   include RulesHelpers
 
+  # Each position with the "by convoy" moves its screens leave out, as [from, to]: the ones only the army's own power's
+  # fleets could carry (docs/behavior/orders.md, "Order pickers").
   def positions
     {
-      "the starting position" => RulesEngine.starting_position,
-      "fleets at sea, armies on the coast, a split coast" => rules_position(units: [
+      "the starting position" => [ RulesEngine.starting_position, [] ],
+      "fleets at sea, armies on the coast, a split coast" => [ rules_position(units: [
         [ :france, :fleet, :mao ], [ :france, :fleet, :gol ], [ :france, :army, :gas ], [ :france, :army, :mar ], [ :england, :fleet, :eng ] ]),
-      "an army with a land route and a convoy chain" => rules_position(units: [
-        [ :england, :army, :lon ], [ :england, :fleet, :nth ], [ :germany, :fleet, :hel ] ]),
-      "a support to move only (VIE for WAR is not adjacent)" => rules_position(units: [
-        [ :austria, :army, :vie ], [ :russia, :army, :war ], [ :austria, :army, :bud ] ]),
-      "a support to hold only (a fleet in ION, an army in TUN)" => rules_position(units: [ [ :italy, :fleet, :ion ], [ :italy, :army, :tun ] ])
+        [ %w[gas bre], %w[gas spa], %w[mar pie], %w[mar spa] ] ],
+      "a sea route of the seat's own fleet" => [ rules_position(units: [
+        [ :england, :army, :lon ], [ :england, :fleet, :nth ], [ :germany, :fleet, :hel ] ]), [ %w[lon yor] ] ],
+      "a sea route of another power's fleet" => [ rules_position(units: [ [ :england, :army, :lon ], [ :france, :fleet, :nth ] ]), [] ],
+      "a sea route that mixes the two" => [ rules_position(units: [
+        [ :england, :army, :yor ], [ :england, :fleet, :nth ], [ :france, :fleet, :eng ] ]), [ %w[yor edi], %w[yor lon], %w[yor wal] ] ],
+      "a support to move only (VIE for WAR is not adjacent)" => [ rules_position(units: [
+        [ :austria, :army, :vie ], [ :russia, :army, :war ], [ :austria, :army, :bud ] ]), [] ],
+      "a support to hold only (a fleet in ION, an army in TUN)" => [ rules_position(units: [ [ :italy, :fleet, :ion ], [ :italy, :army, :tun ] ]), [] ]
     }
+  end
+
+  describe "the first screen" do
+    def first_step(units, province, **rest)
+      position = rules_position(units: units, **rest)
+      unit = (position.units + position.dislodged_units.map(&:unit)).find { |u| u.location.province.to_s == province }
+      OrderChoices.new(position, unit, ordered: false).step({})
+    end
+
+    def rows_to(step, province) = step.parts.flat_map(&:choices).select { |c| c.province == province }
+
+    it "offers 'by convoy' only where other powers' fleets could carry the army by themselves" do
+      own = first_step([ [ :england, :army, :lon ], [ :england, :fleet, :nth ] ], "lon")
+      foreign = first_step([ [ :england, :army, :lon ], [ :france, :fleet, :nth ] ], "lon")
+      mixed = first_step([ [ :england, :army, :yor ], [ :england, :fleet, :nth ], [ :france, :fleet, :eng ] ], "yor")
+
+      expect(rows_to(own, "yor").map(&:suffix)).to eq([ nil ])
+      expect(rows_to(foreign, "yor").map { |c| [ c.suffix, c.note ] }).to eq([ [ nil, nil ], [ "by convoy", "another power's fleet" ] ])
+      expect(rows_to(foreign, "yor").map { |c| JSON.parse(c.save)["type"] }).to eq(%w[move move_via_convoy])
+      expect(rows_to(mixed, "wal").map(&:suffix)).to eq([ nil ])
+    end
+
+    it "lists places only a convoy can reach under their own heading" do
+      step = first_step([ [ :england, :army, :lon ], [ :england, :fleet, :nth ] ], "lon")
+
+      expect(step.parts.map(&:heading)).to eq([ "Move to", "Needs a convoy" ])
+      expect(step.parts.first.choices.map(&:province)).to match_array(%w[wal yor])
+      expect(step.parts.last.choices.map(&:province)).to include("nwy")
+      expect(step.parts.flat_map(&:choices).map(&:note)).to all(be_nil)
+    end
+
+    it "lists each reachable coast as its own row" do
+      step = first_step([ [ :france, :fleet, :mao ] ], "mao")
+
+      expect(rows_to(step, "spa").map(&:coast)).to eq(%w[nc sc])
+      expect(rows_to(step, "spa").map { |c| JSON.parse(c.save)["destination"]["coast"] }).to eq(%w[nc sc])
+    end
+
+    it "keeps a retreat's Disband apart from its places" do
+      step = first_step([ [ :germany, :army, :ser ] ], "vie", phase: "retreat", dislodged: [ [ :austria, :army, :vie, :boh ] ])
+
+      expect(step.actions.map(&:words)).to eq([ "Disband" ])
+      expect(step.parts.map(&:heading)).to eq([ "Retreat to" ])
+    end
   end
 
   # Every save a chain of picks can reach, found by following each step's own choices.
@@ -25,25 +75,20 @@ RSpec.describe OrderChoices do
     step.choices.flat_map { |choice| choice.save ? [ choice.save ] : saves_reachable(choices, choice.draft) }
   end
 
-  it "reaches exactly the legal orders of every unit, none missing, none extra, none twice" do
-    positions.each do |name, position|
+  it "reaches exactly the legal orders of every unit, less the 'by convoy' ones left out, none extra, none twice" do
+    positions.each do |name, (position, left_out)|
+      omitted = []
       position.units.each do |unit|
-        choices = OrderChoices.new(position, unit, ordered: true)
+        province = unit.location.province.to_s
         legal = RulesEngine.legal_orders(position, unit).map { |order| JSON.generate(order.to_h) }
+        reached = saves_reachable(OrderChoices.new(position, unit, ordered: true)).reject(&:empty?)
 
-        expect(saves_reachable(choices).reject(&:empty?)).to match_array(legal), "#{name}: #{unit.type} in #{unit.location.province}"
+        expect(reached - legal).to be_empty, "#{name}: #{unit.type} in #{province}"
+        expect(reached.uniq.size).to eq(reached.size), "#{name}: #{unit.type} in #{province}"
+        omitted += (legal - reached).map { |json| JSON.parse(json) }.map { |h| h["type"] == "move_via_convoy" ? [ h["at"], h["to"] ] : h }
       end
+      expect(omitted).to match_array(left_out), name
     end
-  end
-
-  it "offers Hold always, a kind only when the unit has such a legal order, and No order only when ordered" do
-    start = RulesEngine.starting_position
-    army = start.units.find { |u| u.location.province == :lvp }
-    words = ->(ordered) { OrderChoices.new(start, army, ordered: ordered).step({}).choices.map(&:words) }
-
-    expect(words.(false)).to eq([ "Hold", "Move", "Support" ])
-    expect(words.(true)).to eq([ "Hold", "Move", "Support", "No order (holds)" ])
-    expect(OrderChoices.new(start, army, ordered: true).step({}).choices.last.save).to eq("")
   end
 
   def unit_in(position, province) = position.units.find { |u| u.location.province == province.to_sym }
@@ -55,50 +100,45 @@ RSpec.describe OrderChoices do
   let(:start) { RulesEngine.starting_position }
   let(:sea) { rules_position(units: [ [ :france, :fleet, :mao ], [ :france, :fleet, :gol ] ]) }
   let(:ln) { rules_position(units: [ [ :england, :army, :lon ], [ :england, :fleet, :nth ] ]) }
+  let(:foreign) { rules_position(units: [ [ :england, :army, :lon ], [ :france, :fleet, :nth ] ]) }
 
-  it "lists each destination once, in the gem's order, and saves a destination that has one order" do
-    step = choices_for(start, :lon).step("kind" => "move")
-    expected = legal_hashes(start, :lon).select { |h| h["type"] == "move" }.map { |h| h["destination"]["province"] }.uniq
+  it "offers Hold always, Support and Convoy only with such a legal order, and No order apart only when ordered" do
+    step = ->(position, province, ordered: false) { choices_for(position, province, ordered: ordered).step({}) }
 
-    expect(step.title).to eq("Move where?")
-    expect(step.choices.map(&:province)).to eq(expected)
-    expect(step.choices).to all(satisfy { |choice| choice.save && choice.draft.nil? })
+    expect(step.(start, :lvp).actions.map(&:words)).to eq([ "Hold", "Support" ])
+    expect(step.(ln, :nth).actions.map(&:words)).to eq([ "Hold", "Support", "Convoy" ])
+    expect(step.(rules_position(units: [ [ :france, :fleet, :mao ] ]), :mao).actions.map(&:words)).to eq([ "Hold" ])
+    expect(step.(start, :lvp).undo).to be_nil
+    expect(step.(start, :lvp, ordered: true).undo.to_h).to include(words: "No order (holds)", save: "")
   end
 
-  it "links a split-coast destination to its coast step, which lists the coasts the gem offered" do
-    spain = choices_for(sea, :mao).step("kind" => "move").choices.find { |c| c.province == "spa" }
-    expect(spain.draft).to eq("kind" => "move", "to" => "spa")
-    expect(spain.save).to be_nil
+  it "heads the first screen 'What should it do?' with no trail and nowhere back but the order screen" do
+    step = choices_for(start, :lvp).step({})
 
-    coast = choices_for(sea, :mao).step(spain.draft)
-    expect(coast.title).to eq("Which coast?")
-    expect(coast.choices.map(&:words)).to eq([ "North coast (NC)", "South coast (SC)" ])
-    expect(coast.choices.map { |c| JSON.parse(c.save)["destination"]["coast"] }).to eq(%w[nc sc])
+    expect([ step.title, step.trail, step.back ]).to eq([ "What should it do?", [], nil ])
   end
 
-  it "notes the coast on a destination with one reachable coast, and saves from the row" do
-    spain = choices_for(sea, :gol).step("kind" => "move").choices.find { |c| c.province == "spa" }
+  it "keeps a province's rows together, the plain move first, in the gem's order" do
+    rows = choices_for(foreign, :lon).step({}).parts.first.choices.map { |c| [ c.province, JSON.parse(c.save)["type"] ] }
+    legal = legal_hashes(foreign, :lon).select { |h| %w[move move_via_convoy].include?(h["type"]) }
+    walkable = legal.map { |h| [ h["type"] == "move_via_convoy" ? h["to"] : h["destination"]["province"], h["type"] ] }
+                    .select { |province, _| RulesEngine.army_adjacent?("lon", province) }
 
-    expect(spain.note).to eq("south coast")
-    expect(JSON.parse(spain.save)["destination"]["coast"]).to eq("sc")
-    expect(spain.draft).to be_nil
+    expect(rows.map(&:first)).to eq(walkable.map(&:first).uniq.flat_map { |province| walkable.select { |p, _| p == province }.map(&:first) })
+    expect(rows).to include([ "yor", "move" ], [ "yor", "move_via_convoy" ])
+    expect(rows.index([ "yor", "move_via_convoy" ])).to eq(rows.index([ "yor", "move" ]) + 1)
   end
 
-  it "links a destination with a plain and a convoy move to 'By land' and 'By convoy'" do
-    yorkshire = choices_for(ln, :lon).step("kind" => "move").choices.find { |c| c.province == "yor" }
-    expect(yorkshire.draft).to eq("kind" => "move", "to" => "yor")
-
-    how = choices_for(ln, :lon).step(yorkshire.draft)
-    expect(how.title).to eq("How does it get there?")
-    expect(how.choices.map(&:words)).to eq([ "By land", "By convoy" ])
-    expect(how.choices.map { |c| JSON.parse(c.save)["type"] }).to eq(%w[move move_via_convoy])
+  it "draws no empty part" do
+    expect(choices_for(start, :lvp).step({}).parts.map(&:heading)).to eq([ "Move to" ])
   end
 
-  it "marks an army's convoy-only destination 'needs a convoy' and saves the plain move" do
-    norway = choices_for(ln, :lon).step("kind" => "move").choices.find { |c| c.province == "nwy" }
+  it "names one reachable coast on its row, and saves the move to it" do
+    rows = choices_for(sea, :gol).step({}).parts.first.choices.select { |c| c.province == "spa" }
 
-    expect(norway.note).to eq("needs a convoy")
-    expect(JSON.parse(norway.save)).to include("type" => "move", "at" => "lon")
+    expect(rows.map(&:coast)).to eq([ "sc" ])
+    expect(JSON.parse(rows.first.save)["destination"]["coast"]).to eq("sc")
+    expect(rows.first.draft).to be_nil
   end
 
   it "lists the supported units once, then 'Hold in place' first, then each destination" do
@@ -126,23 +166,24 @@ RSpec.describe OrderChoices do
     expect(where.choices.map(&:province)).to eq(expected)
   end
 
-  it "gives nil for a draft that names no legal choice: unknown kind or key, a kind with no orders, a bad target or destination, a complete draft, a non-String" do
+  it "gives nil for a draft that names no legal choice: an old or unknown kind or key, a kind with no orders, a bad target, a complete draft, a non-String" do
     choices = choices_for(start, :lvp)
-    [ { "kind" => "teleport" }, { "kind" => "move", "to" => "xyz" }, { "kind" => "support", "target" => "zzz" },
-      { "kind" => "convoy" }, { "bad" => "1" }, { "kind" => 1 }, { "to" => "cly" }, { "kind" => "move", "to" => "cly" } ].each do |draft|
+    [ { "kind" => "teleport" }, { "kind" => "move" }, { "kind" => "move", "to" => "cly" }, { "kind" => "retreat" },
+      { "kind" => "support", "target" => "zzz" }, { "kind" => "support", "to" => "cly" }, { "kind" => "convoy" },
+      { "bad" => "1" }, { "kind" => 1 }, { "to" => "cly" } ].each do |draft|
       expect(choices.step(draft)).to be_nil, draft.inspect
     end
   end
 
-  it "gives the trail and the back draft of each step: nil for step 1, {} for a kind alone, the kind's draft for the second step" do
+  it "gives the trail and the back draft of each later step: {} for a kind alone, the kind's draft for the second step" do
     choices = choices_for(start, :lvp)
-    expect(choices.step({}).back).to be_nil
-    expect(choices.step("kind" => "move").back).to eq({})
-    expect(choices.step("kind" => "move").trail.map(&:words)).to eq([ "Move" ])
+    expect(choices.step("kind" => "support").back).to eq({})
+    expect(choices.step("kind" => "support").trail.map(&:words)).to eq([ "Support" ])
     how = choices.step("kind" => "support", "target" => "edi")
     expect(how.back).to eq("kind" => "support")
     expect(how.trail.map { |t| [ t.words, t.province ] }).to eq([ [ "Support", nil ], [ "Fleet in", "edi" ] ])
   end
+
   # A dislodged unit's picker. The retreat orders are the gem's own legal orders; the disband comes first.
   describe "for a dislodged unit" do
     let(:retreat) do
@@ -162,52 +203,40 @@ RSpec.describe OrderChoices do
       end
     end
 
-    it "offers Retreat when the unit has an option, Disband, and No order (disbands) only when an order is saved" do
+    it "offers Disband above the places, and No order (disbands) only when an order is saved" do
       step = retreat_choices("vie").step({})
-      expect(step.title).to eq("What should it do?")
-      expect(step.choices.map(&:words)).to eq([ "Retreat", "Disband" ])
-      expect(step.choices.first.draft).to eq("kind" => "retreat")
-      expect(JSON.parse(step.choices.last.save)).to include("type" => "disband", "at" => "vie")
-      expect(retreat_choices("vie", ordered: true).step({}).choices.map(&:words)).to eq([ "Retreat", "Disband", "No order (disbands)" ])
-      expect(retreat_choices("vie", ordered: true).step({}).choices.last.save).to eq("")
+      expect([ step.title, step.trail, step.back ]).to eq([ "What should it do?", [], nil ])
+      expect(step.actions.map(&:words)).to eq([ "Disband" ])
+      expect(JSON.parse(step.actions.first.save)).to include("type" => "disband", "at" => "vie")
+      expect(step.undo).to be_nil
+      expect(retreat_choices("vie", ordered: true).step({}).undo.to_h).to include(words: "No order (disbands)", save: "")
     end
 
-    it "leaves Retreat out for a unit whose only legal order is the disband" do
+    it "lists no places for a unit whose only legal order is the disband" do
       boxed = rules_position(units: [ [ :germany, :army, :boh ], [ :germany, :army, :gal ], [ :germany, :army, :tyr ], [ :germany, :army, :tri ], [ :germany, :army, :bud ] ],
                              phase: "retreat", dislodged: [ [ :austria, :army, :vie, :boh ] ])
-      expect(retreat_choices("vie", position: boxed).step({}).choices.map(&:words)).to eq([ "Disband" ])
+      expect(retreat_choices("vie", position: boxed).step({}).parts).to eq([])
     end
 
     it "lists the destinations the gem names for that unit and no others, each saving a retreat" do
-      step = retreat_choices("vie").step("kind" => "retreat")
+      part = retreat_choices("vie").step({}).parts.first
       expected = RulesEngine.legal_orders(retreat, dislodged_unit(retreat, :vie)).map(&:to_h).select { |h| h["type"] == "retreat" }.map { |h| h["destination"]["province"] }
 
-      expect(step.title).to eq("Retreat where?")
-      expect(step.trail.map(&:words)).to eq([ "Retreat" ])
-      expect(step.back).to eq({})
-      expect(step.choices.map(&:province)).to eq(expected)
-      expect(step.choices.map { |c| JSON.parse(c.save)["type"] }.uniq).to eq([ "retreat" ])
+      expect(part.heading).to eq("Retreat to")
+      expect(part.choices.map(&:province)).to eq(expected)
+      expect(part.choices.map { |c| JSON.parse(c.save)["type"] }.uniq).to eq([ "retreat" ])
     end
 
-    it "links a split-coast destination to a Which coast? step and names the coast of a single-coast one" do
-      mao = retreat_choices("mao").step("kind" => "retreat")
-      spain = mao.choices.find { |c| c.province == "spa" }
-      expect(spain.draft).to eq("kind" => "retreat", "to" => "spa")
-      expect(spain.save).to be_nil
+    it "lists each coast of a split-coast destination on its own row, and names the coast of a single-coast one" do
+      spain = ->(province) { retreat_choices(province).step({}).parts.first.choices.select { |c| c.province == "spa" } }
 
-      coast = retreat_choices("mao").step(spain.draft)
-      expect(coast.title).to eq("Which coast?")
-      expect(coast.trail.map { |t| [ t.words, t.province ] }).to eq([ [ "Retreat to", "spa" ] ])
-      expect(coast.back).to eq("kind" => "retreat")
-      expect(coast.choices.map(&:words)).to eq([ "North coast (NC)", "South coast (SC)" ])
-
-      gol = retreat_choices("gol").step("kind" => "retreat").choices.find { |c| c.province == "spa" }
-      expect(gol.note).to eq("south coast")
+      expect(spain.("mao").map(&:coast)).to eq(%w[nc sc])
+      expect(spain.("gol").map(&:coast)).to eq([ "sc" ])
     end
 
-    it "gives nil for a draft that is not a legal choice of a retreat" do
+    it "gives nil for any draft" do
       choices = retreat_choices("vie")
-      [ { "kind" => "move" }, { "kind" => "retreat", "to" => "xyz" }, { "kind" => "retreat", "to" => "bud" }, { "kind" => "support" },
+      [ { "kind" => "move" }, { "kind" => "retreat" }, { "kind" => "retreat", "to" => "bud" }, { "kind" => "support" },
         { "bad" => "1" }, { "kind" => 1 } ].each do |draft|
         expect(choices.step(draft)).to be_nil, draft.inspect
       end

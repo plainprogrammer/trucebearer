@@ -154,8 +154,7 @@ RSpec.describe "The order screen", type: :request do
   it "walks one order from the list with only the page's own links and forms, no script needed" do
     phone.get path
     phone.get page.at_css("a.unit-row[href$='/lon']")["href"]
-    phone.get page.css(".picker a.list__row").find { |a| a.text.squish == "Move" }["href"]
-    form = page.css(".picker form").find { |f| f.text.include?("North Sea") }
+    form = page.css(".picker form").find { |f| f.text.squish == "North Sea (NTH)" }
     fields = form.css("input").to_h { |input| [ input["name"], input["value"] ] }
     phone.post form["action"], params: fields # the form's own fields, _method and token included, as a browser would send them
     expect(phone.response).to have_http_status(:see_other)

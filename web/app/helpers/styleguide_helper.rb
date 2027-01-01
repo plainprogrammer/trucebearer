@@ -110,8 +110,24 @@ module StyleguideHelper
 
   def sample_retreat_unit = sample_retreat_position.dislodged_units.first.unit
 
-  # The retreat picker's second step: where the dislodged army can go.
-  def sample_retreat_step = OrderChoices.new(sample_retreat_position, sample_retreat_unit, ordered: false).step("kind" => "retreat")
+  # The dislodged army's one step: Disband, then where it can go.
+  def sample_retreat_step = OrderChoices.new(sample_retreat_position, sample_retreat_unit, ordered: false).step({})
+
+  # An English army in London with a French fleet in the North Sea, so its first step has a "by convoy" row.
+  def sample_convoy_position
+    @sample_convoy_position ||= RulesEngine.load_position(
+      "format" => 1, "map" => "classic", "season" => "spring", "year" => 1901, "phase" => "movement",
+      "units" => [ sample_unit_hash("england", "army", "lon"), sample_unit_hash("france", "fleet", "nth") ],
+      "ownership" => {}, "standoffs" => [], "dislodged_units" => []
+    )
+  end
+
+  def sample_convoy_unit = sample_convoy_position.units.find { |unit| unit.type == :army }
+
+  def sample_first_step = OrderChoices.new(sample_convoy_position, sample_convoy_unit, ordered: true).step({})
+
+  # A sample's choice is a link that leads nowhere.
+  def sample_control = ->(choice, css) { link_to("#sg-picker", class: css) { render("order_pickers/choice", choice: choice) } }
 
   def sample_adjustment_position
     @sample_adjustment_position ||= RulesEngine.load_position(

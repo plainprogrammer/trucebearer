@@ -190,9 +190,9 @@ RSpec.describe "The pages of a retreat phase", type: :request do
     end
 
     it "walks the picker and saves the retreat for the seat" do
-      phone.get "#{screen}/lon?draft%5Bkind%5D=retreat"
+      phone.get "#{screen}/lon"
       expect(phone.response).to have_http_status(:ok)
-      form = page.at_css(".picker .list form")
+      form = page.css(".picker form").find { |f| f.text.squish == "Wales (WAL)" }
       phone.put form["action"], params: { orders: { "lon" => form.at_css("input[name='orders[lon]']")["value"] } }
 
       expect(phone.response).to have_http_status(:see_other)

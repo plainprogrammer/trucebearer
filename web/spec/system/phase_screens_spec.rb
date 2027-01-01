@@ -63,8 +63,8 @@ RSpec.describe "Screens of the phase lifecycle", type: :system do
         expect(sticky["buttons"]).to eq([ "Submit orders 0 of 3 ordered" ])
 
         click_link "Fleet in London"
-        click_link "Move"
-        click_button "North Sea"
+        expect(page).to have_css("h1", text: "What should it do?")
+        click_button "North Sea (NTH)"
         expect(page).to have_css(".unit-row__order", text: "Move to North Sea (NTH)")
         click_button "Submit orders"
         expect(page).to have_css("#turn a.button", text: "Change orders")
@@ -176,14 +176,9 @@ RSpec.describe "Retreat and adjustment screens at phone width", type: :system do
 
         click_link "Army in Vienna"
         expect(page).to have_css("h1", text: "What should it do?")
-        measure_screen("the retreat action step", width)
-        expect_sticky("the retreat action step", [ "Back" ])
-
-        click_link "Retreat"
-        expect(page).to have_css("h1", text: "Retreat where?")
         expect(page).to have_css(".list__row", text: "Galicia")
-        measure_screen("the retreat destination step", width)
-        expect_sticky("the retreat destination step", [ "Back" ])
+        measure_screen("the retreat picker", width)
+        expect_sticky("the retreat picker", [ "Back" ])
       end
     end
 

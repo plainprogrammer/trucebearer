@@ -352,17 +352,21 @@ RSpec.describe "Style guide", type: :request do
       expect(page.css("section[data-component=unit-row] .unit-row").size).to eq(7)
     end
 
-    it "shows the picker for a move step, a retreat step and a build step" do
-      steps = page.css("section[data-component=picker] .picker__draft")
-      lists = page.css("section[data-component=picker] ul.list")
+    it "shows the picker for a first screen, a support step, a retreat and a build" do
+      picker = page.at_css("section[data-component=picker]")
+      drafts = picker.css(".picker__draft")
 
       # The unit's icon carries its power's initial as text, so the first word is cut off.
-      expect(steps.map { |draft| draft.css("p").map { |p| p.text.squish.sub(/\A[A-Z] (?=\w+ in )/, "") } }).to eq([
-        [ "Fleet in Kiel (KIE)", "Move" ], [ "Army in Vienna (VIE)", "Retreat" ], [ "Build in St Petersburg (STP)" ]
+      expect(drafts.map { |draft| draft.css("p").map { |p| p.text.squish.sub(/\A[A-Z] (?=\w+ in )/, "") } }).to eq([
+        [ "Army in London (LON)" ], [ "Fleet in Kiel (KIE)", "Support" ], [ "Army in Vienna (VIE)" ], [ "Build in St Petersburg (STP)" ]
       ])
-      retreat_words = lists[1].css(".picker__choice").map { |choice| choice.text.squish }
-      expect(retreat_words).to eq([ "Budapest (BUD)", "Galicia (GAL)", "Trieste (TRI)", "Tyrolia (TYR)" ])
-      expect(lists[2].css(".picker__choice").map { |choice| choice.text.squish }).to eq([ "Army", "Fleet, north coast", "Fleet, south coast" ])
+      expect(picker.css("h2.result-group__title").map(&:text)).to eq([ "Move to", "Needs a convoy", "Retreat to" ])
+      expect(picker.css(".confirm__actions a.button .picker__choice").map { |choice| choice.text.squish })
+        .to eq([ "Hold", "Support", "No order (holds)", "Disband" ])
+      words = picker.css("ul.list").map { |list| list.css(".picker__choice").map { |choice| choice.text.squish } }
+      expect(words.first).to include("Yorkshire (YOR)", "Yorkshire (YOR) by convoy")
+      expect(words[-2]).to eq([ "Budapest (BUD)", "Galicia (GAL)", "Trieste (TRI)", "Tyrolia (TYR)" ])
+      expect(words.last).to eq([ "Army", "Fleet, north coast", "Fleet, south coast" ])
     end
 
     it "shows the seat status with all submitted, none submitted, a mix, a list with nothing to do, and lists with absent and not joined powers, each with an id of its own" do

@@ -132,15 +132,7 @@ RSpec.describe "A whole game, played from every seat", type: :system do
       when :hold then choose_word("Hold")
       when :disband then choose_word("Disband")
       when :build then choose_word([ step.unit.capitalize, (", #{OrderChoices::COAST_WORDS.fetch(step.coast).downcase}" if step.coast) ].join)
-      when :move, :retreat
-        choose_word(step.kind == :move ? "Move" : "Retreat", leads: "#{step.kind.capitalize} where?")
-        choose_province(step.destination)
-        landed = find("h1", text: /\A(Your orders|Which coast\?|How does it get there\?)\z/).text
-        if landed == "Which coast?"
-          choose_word("#{OrderChoices::COAST_WORDS.fetch(step.coast)} (#{step.coast.upcase})")
-        elsif landed == "How does it get there?"
-          choose_word(step.via ? "By convoy" : "By land")
-        end
+      when :move, :retreat then choose_place(step)
       when :support
         choose_word("Support", leads: "Support which unit?")
         choose_province(step.target.last, leads: "Support it how?")
@@ -173,6 +165,12 @@ RSpec.describe "A whole game, played from every seat", type: :system do
   def choose_province(id, leads: nil)
     choice = find(".picker__choice", text: "(#{id.upcase})")
     leads ? tap_and_see(choice, leads) : choice.click
+  end
+
+  # A move's or a retreat's row, by its words exactly: the place, the coast of a split coast, and "by convoy" for the sea route.
+  def choose_place(step)
+    coast = ", #{OrderLabelHelper::COASTS.fetch(step.coast)}" if step.coast
+    choose_word("#{label(step.destination)}#{coast}#{" by convoy" if step.via}")
   end
 
   def label(id) = "#{RulesEngine.province_name(id)} (#{id.upcase})"

@@ -17,7 +17,7 @@ class BuildChoices
 
     choices = @orders.map { |hash| OrderChoices::Choice.new(words(hash), nil, nil, nil, JSON.generate(hash)) }
     choices << OrderChoices::Choice.new("No build here", nil, nil, nil, "") if @ordered
-    OrderChoices::Step.new("What to build?", [], choices, nil)
+    OrderChoices::Step.new(title: "What to build?", trail: [], parts: [ OrderChoices::Part.new(nil, choices) ], back: nil)
   end
 
   private

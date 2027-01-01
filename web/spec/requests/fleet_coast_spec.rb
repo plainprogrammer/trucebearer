@@ -48,7 +48,7 @@ RSpec.describe "A fleet's coast on the order screens", type: :request do
   it "names the coast on every picker step of a coast fleet" do
     place([ [ :france, :fleet, :spa, :sc ], [ :france, :army, :mar ] ])
 
-    [ nil, "move", "support" ].each do |kind|
+    [ nil, "support" ].each do |kind|
       expect(unit_line(picker("spa", kind))).to eq("Fleet in Spain (SPA), south coast"), kind.to_s
     end
   end
@@ -58,7 +58,6 @@ RSpec.describe "A fleet's coast on the order screens", type: :request do
 
     expect(rows).to eq([ "Fleet in Spain (SPA), south coast" ])
     expect(unit_line(picker("spa"))).to eq("Fleet in Spain (SPA), south coast")
-    expect(unit_line(picker("spa", "retreat"))).to eq("Fleet in Spain (SPA), south coast")
   end
 
   it "names the coast on a disband row and its picker step" do
