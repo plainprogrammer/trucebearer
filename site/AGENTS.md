@@ -14,7 +14,7 @@ You are working on the site at `trucebearer.app`: the home page, which says what
 | `_layouts/` | `default.html` is the head and the footer, for every page. `titled.html` adds the dark title band of the policies and the 404 page. |
 | `_includes/` | The logo, the footer, and the optional link button. |
 | `_data/links.yml` | Every outbound address. The only file to edit when a link changes. |
-| `assets/css/` | `base.css` for every page, one sheet each for the home page, the titled pages and the demo, and one for the home page without JavaScript. |
+| `assets/css/` | `base.css` for every page, one sheet each for the home page, the titled pages, the 404 page and the demo, and one for the home page without JavaScript. |
 | `assets/data/` | The map's shapes, the recorded game, and the pieces with the powers' colors. Data only. |
 | `assets/js/` | The scripts that draw the map and the demo, and the one that plays them. |
 | `assets/brand/`, `icon.svg`, `favicon.ico`, `apple-touch-icon.png` | Exact copies of masters in the repository's `assets/`. |

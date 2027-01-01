@@ -8,9 +8,13 @@ RSpec.describe "the 404 page" do
     expect(page.html).not_to include("Effective date")
   end
 
-  it "looks like the policies" do
+  it "has the policies' title, then the button that Play Now uses, all on the dark ground" do
+    site = BuiltSite.for(:shipped)
     expect(page.html).to match(%r{<header class="title">\s*<a class="brand" href="/">})
-    expect(page.html).to include('<link rel="stylesheet" href="/assets/css/titled.css">')
+    expect(page.html.scan(%r{rel="stylesheet" href="/assets/css/(\w+)\.css"}).flatten).to eq(%w[base titled missing])
+    expect(page.html).to include('<a class="go" href="/">Go to the home page</a>')
+    expect(site.read("assets/css/base.css")).to match(/^\.go \{[^}]*background: var\(--tap\)/)
+    expect(site.read("assets/css/missing.css")).to match(/^main \{[^}]*background: none/)
   end
 
   it "has no address of its own" do

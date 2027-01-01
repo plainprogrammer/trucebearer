@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.0.2
+**Version:** 1.0.3
 **Created:** 2027-01-01
 **Last Updated:** 2027-01-01
 **Branch:** `site/431-live-site`
@@ -97,7 +97,7 @@ AC-1.1 to AC-1.3 are checked with every optional link blank.
 - [ ] **AC-4.1** Given any page Then its head has a description, `og:title`, `og:description`, `og:image`, `twitter:card`, three icons and the theme color `#22262b`; any page but the 404 also has `og:url` and a canonical link.
 - [ ] **AC-4.2** Given each page Then its title is "Trucebearer", "Privacy policy · Trucebearer", "Terms of service · Trucebearer" or "Page not found · Trucebearer". The home and 404 pages are described as "Enter your secret orders on your phone and have each turn adjudicated, around a physical board."; each policy by the live page's own description.
 - [ ] **AC-4.3** Given a policy Then its canonical link and `og:url` are `https://trucebearer.app/privacy` or `https://trucebearer.app/terms`, the addresses that answer without a redirect on the live host.
-- [ ] **AC-4.4** Given the 404 page Then it says "That page isn’t here.", links to `/` with "Go to the home page", and has the shared footer.
+- [ ] **AC-4.4** Given the 404 page Then it says "That page isn’t here.", links to `/` with "Go to the home page" in the style of "Play Now" on the dark ground, with no pale band, and has the shared footer.
 - [ ] **AC-4.5** Given the 404 page served for `/a/b/c` Then its styles, logo and links still work, because every address in it starts at the root.
 
 ### Story 5: Change one thing in one place
@@ -257,3 +257,4 @@ Each is with the maintainer. Work goes on with the value given.
 | 1.0.0 | 2027-01-01 | Approved by the coordinator for the maintainer, with the three open questions open |
 | 1.0.1 | 2027-01-01 | Front matter: `heading`, `styles` and `scripts` named. No criterion changed |
 | 1.0.2 | 2027-01-01 | One more agreed difference, which AC-1.3 already asks for: the keyboard skips the demo's drawn buttons |
+| 1.0.3 | 2027-01-01 | AC-4.4: the 404 page as in the approved mock-up, with a button and no pale band |

@@ -63,12 +63,12 @@ The demo shows one player, France, joining a game and taking a turn: eleven scen
 
 ## The policies and the 404 page
 
-`privacy.html`, `terms.html` and `404.html` share one layout, `titled`: a dark band with the logo and the title, then plain reading text on a pale ground. They load no scripts.
+`privacy.html`, `terms.html` and `404.html` share one layout, `titled`, which starts with the logo and the title on the dark ground. In a policy, plain reading text on a pale ground follows. They load no scripts.
 
 - **The words of a policy are the maintainer's.** Nobody changes one without an approved sentence. Notes to the author are written as template or front matter comments, so they are not served.
 - **The effective date** is `effective` in the front matter. The contact address is `contact` in `_data/links.yml`.
 - **The files are `privacy.html` and `terms.html` at the root.** Pages link to them by those names, which work on any host. Their canonical address has no `.html`, because the live host redirects `/privacy.html` to `/privacy`, and a canonical address should be the one that answers.
-- **The 404 page** says "That page isn’t here." and links home. A host serves it for any address, such as `/a/b/c`, so every address in it starts at the root. It has no address of its own, and so no canonical link.
+- **The 404 page** says "That page isn’t here." and has one button, "Go to the home page", in the style of "Play Now". It stays dark to the bottom of the window, because a pale ground would be nearly empty. A host serves it for any address, such as `/a/b/c`, so every address in it starts at the root. It has no address of its own, and so no canonical link.
 
 ## The head
 
@@ -122,8 +122,8 @@ Each file holds what changes for one reason.
 | `assets/js/map.js` | How the game is drawn |
 | `assets/js/demo-phone.js`, `demo-screens.js`, `demo-scenes.js` | The demo's frame and motion; the app's screens; the story |
 | `assets/js/home.js` | How the page plays both |
-| `assets/css/base.css` | The colors, the logo, the links or the footer, on every page |
-| `assets/css/home.css`, `titled.css`, `noscript.css`, `demo.css` | That page, or the demo's picture |
+| `assets/css/base.css` | The colors, the logo, the main button or the footer, on every page |
+| `assets/css/home.css`, `titled.css`, `missing.css`, `noscript.css`, `demo.css` | The home page; the policies and the 404 page; the 404 page alone; the home page without JavaScript; the demo's picture |
 
 - **Data is kept apart from code.** A data file is comments and one JSON value given to one name on `window`. Its long lines would hide a change to code beside them. The map and the demo's board share the same shapes, so the browser loads them once.
 - **A page names what it needs.** `styles` and `scripts` in the front matter are loaded in the order given. Only the home page has scripts. They are deferred, so the words show first.

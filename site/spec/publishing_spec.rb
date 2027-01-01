@@ -11,6 +11,7 @@ RSpec.describe "what the build publishes" do
       assets/css/base.css
       assets/css/demo.css
       assets/css/home.css
+      assets/css/missing.css
       assets/css/noscript.css
       assets/css/titled.css
       assets/data/game.js

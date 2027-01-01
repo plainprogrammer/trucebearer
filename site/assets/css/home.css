@@ -33,12 +33,10 @@ main, body > footer { position: relative }
 .last { min-height: 190vh; display: flex; align-items: flex-end }
 .last div { width: 100%; padding: clamp(72px, 14vh, 150px) var(--side) clamp(64px, 11vh, 120px); background: linear-gradient(#22262b00, #22262be6 34%, #22262b) }
 .last h2 { font-size: clamp(2.875rem, 7vw, 5.75rem) }
-.go { display: inline-block; margin-top: 32px; padding: 18px 44px; border-radius: 12px; background: var(--tap); color: #fff; font: 600 1.5rem/1.3 system-ui, sans-serif; text-decoration: none }
-.go:hover { background: var(--tap-dark) }
 .last .also { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px }
 .also a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 8px 20px; border: 2px solid var(--ice); border-radius: 12px; color: #fff; font: 600 1.125rem/1.3 system-ui, sans-serif; text-decoration: none }
 .also a:hover { background: #a7c4d426 }
-.go:focus-visible, .also a:focus-visible { outline-color: #fff }
+.also a:focus-visible { outline-color: #fff }
 
 @media (prefers-reduced-motion: reduce) {
   .cue { visibility: hidden }
