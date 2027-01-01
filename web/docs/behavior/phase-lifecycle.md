@@ -88,7 +88,7 @@ A game ends when it has no unrevealed phase, and there are two ways to get there
 
 ## Retiring a game
 
-The host may retire a game at any stage: before the first reveal, while a phase is open (a reopened one included), and after the game ended. It is for a game the table has given up, set up by mistake or only tried out. A retired game is kept whole and takes no further play.
+The host may retire a game at any stage: before the first reveal, while a phase is open (a reopened one included), and after the game ended. It is for a game the table has given up, set up by mistake or only tried out. A retired game is kept whole and takes no further play. A host who deletes their account may retire a running game as part of it (`access.md`, "Deleting an account").
 
 - **Retiring is not ending.** It names no winner and no draw. A game that was already won or drawn keeps how it ended.
 - **Nothing is removed, revealed or adjudicated.** The unrevealed phase stays with its saved orders, submissions and records, and no page reads them (`secrecy.md`, "A retired game"). Keeping them is why retiring needs no count of saved orders on its confirmation, and why a game that was never revealed still has its phase.
@@ -104,7 +104,7 @@ The host may retire a game at any stage: before the first reveal, while a phase 
 
 ## Who may write for a host
 
-Every write a host makes asks again who the host is, inside its own transaction: closing joining, retiring, a reissue, a step-in, a stepped-in save, dismissing a flag, a reveal, a reopening, a draw and each edit of the position. The page's own check ran before the lock, and the account may have been deleted or the game reassigned since (`access.md`, "Playtest games and claiming"). The question is read uncached and comes before the retired and open-phase checks, so an account that no longer hosts learns nothing else about the game. It writes nothing and gets the stranger response (`secrecy.md`, "The stranger response"), also when the page's own check found the game over first. A seat's own writes don't ask.
+Every write a host makes asks again who the host is, inside its own transaction: closing joining, retiring, a reissue, a step-in, a stepped-in save, dismissing a flag, a reveal, a reopening, a draw and each edit of the position. The page's own check ran before the lock, and the account may have been deleted or the game reassigned since (`access.md`, "Deleting an account" and "Playtest games and claiming"). The question is read uncached and comes before the retired and open-phase checks, so an account that no longer hosts learns nothing else about the game. It writes nothing and gets the stranger response (`secrecy.md`, "The stranger response"), also when the page's own check found the game over first. A seat's own writes don't ask.
 
 ## Pages and URLs
 

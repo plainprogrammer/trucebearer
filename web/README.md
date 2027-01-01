@@ -73,6 +73,21 @@ bin/kamal app exec 'bin/rails admins:add EMAIL=<address>'   # on a Kamal deploy,
 
 **Who can host, and which games there are.** "Hosts" lists the accounts that may create games and how each got the right, and can take it from an invited account that has never hosted. "Games" lists every game with its host, date, phase and state. Neither shows a seat, an order, a join code or a player's name, and nothing on them changes a game.
 
+## Deleting an account
+
+Someone who asks by email to have their account deleted can be deleted by whoever has access to the server. Games keep every order and result; only the person's account, address, name and passkeys go (`docs/behavior/access.md`, "Deleting an account").
+
+```sh
+bin/rails accounts:delete EMAIL=<address>
+bin/kamal app exec 'bin/rails accounts:delete EMAIL=<address>'   # on a Kamal deploy, from web/ on the deploy machine
+```
+
+A game the person hosts that is still going needs a choice. Without one the task lists each such game's id and the powers that could take it over, and changes nothing. Then run it again with `HAND=<game id>:<power>,...` to hand games on, and `RETIRE=1` to retire every running game `HAND` does not name. The only admin can't be deleted: add another first. For an address with no account, the task removes what holds it and says how many records that was. It never prints an address.
+
+**What still holds the address afterwards.** Backups made before the deletion, and old log lines: on a server with no mail server, every sign-in wrote the address to the log. Keep or clear them as your privacy policy says. A rate limit may keep a hash of the address in the cache database until the cache drops it.
+
+**Upgrading to the release that has this.** Take a backup first: rolling the release back loses the record of which games were handed on. The upgrade rewrites the database once, so that rows deleted earlier leave the file. It needs free disk space about the size of the database and takes well under a second on a small one. If the database is busy it says so and goes on; run `bin/rails accounts:wipe` when it is quiet.
+
 ## The position editor
 
 The host fixes the board by hand: the host page has an "Edit the board" link next to "Reveal orders". It adds, moves and removes units, sets who owns a supply center, and sets the season and year of the open phase, one change at a time, each on its own page. The rules engine checks every change against the map and refuses an impossible board in plain words. An edit that moves units (add, move, remove) clears every seat's saved orders and submissions for the open phase, and each seat sees a notice with the time; an ownership or date edit keeps them. The host sees no order there, and never a count. Every edit is written to the game's history, in the host page's History list, which also holds the reveals, step-ins and reissues, oldest first.

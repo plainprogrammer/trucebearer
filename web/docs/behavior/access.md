@@ -116,6 +116,10 @@ An account is deleted whole and at once, and no game is deleted with it: orders,
 
 **One write.** The whole deletion is one transaction, and its guards are read inside it, past the query cache, so nothing an earlier request read is trusted. The phones are told only after it commits: every hosted game that was not already retired gets the reload message (`live-updates.md`, "The reveal refresh"), and half a second later the account's cable connections are closed, so that a close can't overtake a reload and leave a phone on the old page. A failed broadcast or close never undoes a deletion.
 
+**What the others are told.** Until a phase is next revealed (a reveal a reopening takes back counts), the new host's seat page says "You host this game now. The last host deleted their account." with a link "Go to the host page", or, on a phone that holds the seat and is signed out, "Your account hosts this game now. Sign in to run it." It says nothing once the seat is released or reissued or the game is over, and nothing to another account on that phone. The history says which power took over and when (`results-and-history.md`, "Game history").
+
+**For a person who asks.** `bin/rails accounts:delete EMAIL=<address>` is the same deletion, with `HAND=<game id>:<power>,…` and `RETIRE=1` (retire every running game `HAND` does not name) for the games still going; without a choice for each it lists them with who can take each over, and changes nothing. For an address with no account it removes or clears the invitations and sign-in links that hold it. It prints game ids, powers and counts, and never an address (`README.md`, "Deleting an account").
+
 **A request already running for the deleted account** writes nothing and is answered as a signed-out browser is: the database refuses a row that names a gone account, and the writes that name none ask first. A passkey sign-in checks the account and starts the session under one write. A host write asks who hosts (`phase-lifecycle.md`, "Who may write for a host"), so it gets the stranger response instead.
 
 ## Pages and URLs

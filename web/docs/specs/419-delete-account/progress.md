@@ -13,3 +13,6 @@ Task T4: complete — commits 6ab540d9..45ae30f — tests: non-system specs 3179
 Task T5: complete — commits 4c13c46f..98c27a10 — tests: non-system specs 3234 examples, 0 failures; rubocop clean
 Task T6: complete — commits 98c27a10..fb73f3d6 — tests: non-system specs 3331 examples, 0 failures; handover_live_spec 1 example, 0 failures; rubocop clean
 Ruling: the deletion waits 0.5s between the reload messages and closing the account's cable connections — a close overtook the reload and left the former host's page stale (handover_live_spec failed without the wait) — the request and the task are half a second slower
+Ruling: spec MINOR v1.1.0: AC-1.9 and AC-1.10, deleted rows leave the database files — the coordinator added it to the first pull request (secure_delete, a checkpoint after the commit, one VACUUM migration) — a long reader delays the truncation
+Task T6b: complete — commits 0c5e11ff..b83d2381 — tests: non-system specs 3434 examples, 0 failures; byte, migration and deletion specs 14 examples, 0 failures; rubocop clean
+Task T7: complete — commits b83d2381..52330e2d — tests: task specs 13 examples, 0 failures; rubocop clean
