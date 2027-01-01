@@ -1,11 +1,12 @@
 require "rails_helper"
-require "support/rules_helpers"
+require_relative "../support/results_fixtures"
 require_relative "../support/cable_streams"
 
 # The closed sections of the seat and host pages in a browser: what opens them, and what a page redrawn in place keeps
 # (docs/design-system.md, "Closed section"; docs/behavior/live-updates.md, "What a redraw keeps").
 RSpec.describe "Closed sections", type: :system do
   include CableStreams
+  include ResultsFixtures
 
   let(:started) { Game.start!(host: host_account, power: "germany") }
   let(:game) { started.game }
@@ -33,6 +34,24 @@ RSpec.describe "Closed sections", type: :system do
   end
 
   def reveal = game.open_phase.reveal!
+
+  def open_host_page
+    sign_in_as_host(started)
+    visit "/games/#{id}/host"
+    server_holds(id, "HostFlags", "Results", "SeatStatus")
+    confirmed
+  end
+
+  # Each closed section on the page: it has an id, it or its summary has a role, its summary holds a heading, and is a full tap target.
+  def disclosures
+    evaluate_script(<<~JS)
+      Array.from(document.querySelectorAll("details")).map((section) => {
+        const summary = section.querySelector(":scope > summary")
+        return [ section.id !== "", section.hasAttribute("role") || summary.hasAttribute("role"),
+                 summary.querySelector("h2, h3") !== null, summary.getBoundingClientRect().height >= 44 ]
+      })
+    JS
+  end
 
   it "keeps a section a person opened through a redraw" do
     with_viewport(390, 844) do
@@ -105,19 +124,68 @@ RSpec.describe "Closed sections", type: :system do
     end
   end
 
-  it "draws each closed section as a native disclosure with a heading and a full tap target" do
+  it "draws each closed section as a native disclosure with a heading and a full tap target, on both pages" do
+    reveal
+    reveal
+    with_viewport(390, 844) do
+      [ -> { open_seat_page }, -> { open_host_page } ].each do |open_page|
+        open_page.()
+
+        expect(disclosures.size).to be >= 3
+        expect(disclosures).to all(eq([ true, false, true, true ]))
+      end
+    end
+  end
+
+  it "keeps The other powers open through the next reveal" do
+    reveal
     with_viewport(390, 844) do
       open_seat_page
-      sections = evaluate_script(<<~JS)
-        Array.from(document.querySelectorAll("details")).map((section) => {
-          const summary = section.querySelector(":scope > summary")
-          return [ section.id !== "", section.hasAttribute("role") || summary.hasAttribute("role"),
-                   summary.querySelector("h2, h3") !== null, summary.getBoundingClientRect().height >= 44 ]
-        })
-      JS
+      open_section("other-powers")
+      mark_document
+      reveal
 
-      expect(sections).not_to be_empty
-      expect(sections).to all(eq([ true, false, true, true ]))
+      expect(page).to have_css("#results-heading", text: "Fall 1901")
+      expect(evaluate_script("window.sameDocument")).to be(true)
+      expect(page).to have_css("details#other-powers[open] [data-power='turkey']")
+    end
+  end
+
+  it "keeps what the host opened when a flag arrives and when the next reveal reorders the groups" do
+    reveal
+    with_viewport(390, 844) do
+      open_host_page
+      open_section("results-turkey")
+      open_section("seats") unless open?("details#seats")
+      mark_document
+      game.flag_board!(england_seat_and_token.first, 2, "Mine has moved")
+      expect(page).to have_css(".drift-flag")
+      expect(page).to have_css("details#results-turkey[open]")
+      expect(page).to have_css("details#seats[open]")
+
+      server_holds(id, "HostFlags", "Results", "SeatStatus")
+      reveal_position!(game, units: [ %i[turkey fleet ank], %i[france army par], %i[germany army bur], %i[germany army pic] ],
+                             orders: [ [ :move, :germany, :bur, { "destination" => { "province" => "par", "coast" => nil } } ],
+                                       [ :support_move, :germany, :pic, { "from" => "bur", "to" => "par" } ] ])
+
+      expect(page).to have_css("section[data-results] .result-group:first-of-type[data-power='france'] details[open]")
+      expect(evaluate_script("window.sameDocument")).to be(true)
+      expect(page).to have_css("details#results-turkey[open]")
+      expect(page).to have_css("details#seats[open]")
+    end
+  end
+
+  it "closes Seats the page had opened once joining is closed" do
+    with_viewport(390, 844) do
+      open_host_page
+      expect(page).to have_css("details#seats[open]")
+      mark_document
+      game.close_joining!
+      game.flag_board!(england_seat_and_token.first, 1, "Mine has moved")
+
+      expect(page).to have_css(".drift-flag")
+      expect(evaluate_script("window.sameDocument")).to be(true)
+      expect(page).to have_no_css("details#seats[open]")
     end
   end
 
