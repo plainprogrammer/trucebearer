@@ -108,6 +108,19 @@ RSpec.describe "Entering orders with the pickers", type: :system do
     end
   end
 
+  it "returns from Support and Convoy to the first screen with Back" do
+    started = start_game_with([ [ :england, :fleet, :nth ], [ :england, :army, :lon ] ])
+    visit "/games/#{started.game.public_id}/phases/1/orders/nth"
+    expect(page).to have_css("h1", text: "What should it do?")
+
+    { "Support" => "Support which unit?", "Convoy" => "Convoy which army?" }.each do |button, heading|
+      click_link button, exact: true
+      expect(page).to have_css("h1", text: heading)
+      click_link "Back"
+      expect(page).to have_css("h1", text: "What should it do?")
+    end
+  end
+
   it "shows 'Saving…' while a form is being submitted and the resting text otherwise" do
     started = start_game_with(RulesEngine.starting_position.units.select { |u| u.power == :england }.map { |u| [ :england, u.type, u.location.province ] })
     with_viewport(360) do

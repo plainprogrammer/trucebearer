@@ -129,6 +129,14 @@ RSpec.describe OrderChoices do
     expect(rows.index([ "yor", "move_via_convoy" ])).to eq(rows.index([ "yor", "move" ]) + 1)
   end
 
+  it "asks for an army's legal orders a second time only when it has a 'by convoy' move" do
+    calls = 0
+    allow(RulesEngine).to receive(:legal_orders).and_wrap_original { |original, *args| original.call(*args).tap { calls += 1 } }
+
+    expect { choices_for(foreign, :lon).step({}) }.to change { calls }.by(2)
+    expect { choices_for(start, :lvp).step({}) }.to change { calls }.by(1)
+  end
+
   it "draws no empty part" do
     expect(choices_for(start, :lvp).step({}).parts.map(&:heading)).to eq([ "Move to" ])
   end

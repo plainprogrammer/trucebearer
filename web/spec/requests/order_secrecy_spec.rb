@@ -447,6 +447,16 @@ RSpec.describe "Order secrecy", type: :request do
       expect(england_phone.response).to have_http_status(:ok)
     end
 
+    it "sweeps each picker's first screen, on the seat's own address and the stepped-in one" do
+      set_orders(:none)
+      baseline = snapshot
+      seat = "GET /games/:public_id/phases/:number/orders/:province"
+      host = "GET /games/:public_id/host/seats/:power/phases/:number/orders/:province"
+
+      expect(baseline.fetch("another seat").fetch("#{seat} [par first]").first).to eq(200)
+      expect(baseline.fetch("the host, stepped into France").fetch("#{host} [france par first]").first).to eq(200)
+    end
+
     it "shows England no order of France's on any picker page, the support steps that list France's unit included" do
       # A French army stands in Wales, next to England's units, so England's support steps list it: a unit on the board is public.
       phase.update_columns(position: rules_position(units: [ [ :england, :fleet, :lon ], [ :england, :fleet, :edi ], [ :england, :army, :lvp ],
@@ -455,7 +465,7 @@ RSpec.describe "Order secrecy", type: :request do
       france_seat.save_orders!(phase.reload, { "wal" => json_of(move(:france, :wal, :yor)) })
       pages = []
       %w[lon edi lvp].each do |province|
-        [ "", "?draft%5Bkind%5D=move", "?draft%5Bkind%5D=support", "?draft%5Bkind%5D=support&draft%5Btarget%5D=wal" ].each do |query|
+        [ "", "?draft%5Bkind%5D=support", "?draft%5Bkind%5D=support&draft%5Btarget%5D=wal" ].each do |query|
           england_phone.get "/games/#{id}/phases/1/orders/#{province}#{query}"
           pages << england_phone.response.body if england_phone.response.status == 200
         end
@@ -541,13 +551,14 @@ RSpec.describe "Order secrecy", type: :request do
       host_page = [ "host_flags:#{id}:0", *both ] # the host page also carries the host-flag name, with no flag open
       results_only = [ "results:#{id}:1" ]
       # The seat page holds both names, a seat's own order screen, picker and board map the results name only, the host page all three. The host (Germany) has
-      # no unit in LON or PAR, so both of its pickers are its stranger page; France's PAR picker is the one picker that carries a name.
+      # no unit in LON or PAR, so both of its pickers are its stranger page; France's PAR picker, at both of its addresses, is the one picker that carries a name.
       # A stepped-in screen carries none, and a stranger's page none.
       expect(carrying).to match_array([
         [ "another seat", "GET /games/:public_id", both ],
         [ "another seat", "GET /games/:public_id/board", results_only ],
         [ "another seat", "GET /games/:public_id/phases/:number/orders", results_only ],
         [ "another seat", "GET /games/:public_id/phases/:number/orders/:province [par]", results_only ],
+        [ "another seat", "GET /games/:public_id/phases/:number/orders/:province [par first]", results_only ],
         [ "the host, with a seat of its own", "GET /games/:public_id", both ],
         [ "the host, with a seat of its own", "GET /games/:public_id/board", results_only ],
         [ "the host, with a seat of its own", "GET /games/:public_id/host", host_page ],
@@ -847,7 +858,7 @@ RSpec.describe "Order secrecy", type: :request do
         stranger_pages = shot.fetch("a stranger").reject { |label, _| label == "GET /styleguide" }.values.map { |_status, body| body }
         carrying = shot.flat_map { |viewer, routes| routes.filter_map { |label, (_status, body)| [ viewer, label ] if stream_names(body).any? } }
         allowed = [ "GET /games/:public_id", "GET /games/:public_id/board", "GET /games/:public_id/host", "GET /games/:public_id/phases/:number/orders",
-                    "GET /games/:public_id/phases/:number/orders/:province [par]" ]
+                    "GET /games/:public_id/phases/:number/orders/:province [par]", "GET /games/:public_id/phases/:number/orders/:province [par first]" ]
 
         expect(stranger_pages.grep(/result-row|outcome-tag/)).to be_empty
         expect(carrying.map(&:last).uniq - allowed).to be_empty

@@ -89,6 +89,47 @@ RSpec.describe "The picker steps", type: :request do
     expect(lists.map { |list| page.at_css("h2##{list['aria-labelledby']}").text }).to eq([ "Move to", "Needs a convoy" ])
   end
 
+  # The seat's own fleet gives no "by convoy" row, and the server still accepts the order (docs/behavior/orders.md, "Order pickers").
+  it "saves a 'by convoy' order the screens do not offer, shows it, and a later pick replaces it" do
+    created.game.current_phase.update_columns(position: rules_position(units: [ [ :england, :army, :lon ], [ :england, :fleet, :nth ] ]))
+    phone.put base, params: { orders: { "lon" => json_of(rules_order(:move_via_convoy, :england, :lon, to: "yor")) } }
+    expect(phone.response).to have_http_status(:see_other)
+    phone.follow_redirect!
+    army = -> { page.css(".unit-row__body").map { |row| row.text.squish }.grep(/\AArmy/).sole }
+    expect(army.()).to eq("Army in London (LON) Move to Yorkshire (YOR) by convoy")
+
+    phone.get "#{base}/lon"
+    expect(words).to include("Yorkshire (YOR)")
+    expect(words).not_to include("Yorkshire (YOR) by convoy")
+    form = choice("Wales (WAL)")
+    phone.put form["action"], params: { orders: { "lon" => form.at_css("input[name='orders[lon]']")["value"] } }
+    phone.follow_redirect!
+    expect(army.()).to eq("Army in London (LON) Move to Wales (WAL)")
+  end
+
+  it "offers a stepped-in host the same choices and saves for that seat" do
+    hosted = create_game(power: "germany") # a host cannot step into the seat they play
+    gid = hosted.game.public_id
+    england, token = hosted.game.take_seat!("england")
+    player = open_session
+    player.get "/games/#{gid}/seat-link?token=#{token}"
+    player.get "/games/#{gid}/phases/1/orders/lvp"
+    own = Nokogiri::HTML5(player.response.body).css(".picker .picker__choice").map { |node| node.text.squish }
+
+    host = hosted.session
+    host.post "/games/#{gid}/host/seats/england/phases/1/step-in"
+    host.get "/games/#{gid}/host/seats/england/phases/1/orders/lvp"
+    stepped = Nokogiri::HTML5(host.response.body)
+
+    expect(own).to include("Hold", "Yorkshire (YOR)")
+    expect(stepped.css(".picker .picker__choice").map { |node| node.text.squish }).to eq(own)
+    form = stepped.css(".picker form").find { |node| node.text.squish == "Yorkshire (YOR)" }
+    expect(form["action"]).to eq("/games/#{gid}/host/seats/england/phases/1/orders")
+    host.put form["action"], params: { orders: { "lvp" => form.at_css("input[name='orders[lvp]']")["value"] } }
+    expect(host.response).to have_http_status(:see_other)
+    expect(england.orders_for(hosted.game.current_phase)["lvp"].to_h).to include("type" => "move")
+  end
+
   # Over real pages: follow the page's own links, read the forms' fields, compare to the gem's legal orders.
   def crawl(path, province, found = [])
     phone.get path

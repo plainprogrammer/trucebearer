@@ -92,7 +92,9 @@ module SecrecyRoutes
     "GET /games/:public_id/phases/:number/orders/:province" => {
       shows: :own, revealed: :none, numbered: true,
       sweep: ->(c) { { "lon" => "/games/#{c.id}/phases/#{c.open}/orders/lon?draft%5Bkind%5D=support&draft%5Btarget%5D=edi",
-                       "par" => "/games/#{c.id}/phases/#{c.open}/orders/par?draft%5Bkind%5D=support&draft%5Btarget%5D=bre" } },
+                       "par" => "/games/#{c.id}/phases/#{c.open}/orders/par?draft%5Bkind%5D=support&draft%5Btarget%5D=bre",
+                       "lon first" => "/games/#{c.id}/phases/#{c.open}/orders/lon",
+                       "par first" => "/games/#{c.id}/phases/#{c.open}/orders/par" } },
       why: "the seat's own picker steps for a move, a retreat, a disband or a build; a province that is not the viewer's unit, dislodged unit or free home center is the stranger page"
     },
     "PUT /games/:public_id/phases/:number/orders" => { shows: :own, revealed: :none, why: "saves the seat's own orders (a retreat, a build or a disband is an order like a move); the reply and the redirect show only its own, and a seat with nothing to order is refused in words" },
@@ -105,7 +107,9 @@ module SecrecyRoutes
     "GET /games/:public_id/host/seats/:power/phases/:number/orders/:province" => {
       shows: :stepped_in, revealed: :none, numbered: true,
       sweep: ->(c) { { "england lon" => "/games/#{c.id}/host/seats/england/phases/#{c.open}/orders/lon?draft%5Bkind%5D=support&draft%5Btarget%5D=edi",
-                       "france par" => "/games/#{c.id}/host/seats/france/phases/#{c.open}/orders/par?draft%5Bkind%5D=support&draft%5Btarget%5D=bre" } },
+                       "france par" => "/games/#{c.id}/host/seats/france/phases/#{c.open}/orders/par?draft%5Bkind%5D=support&draft%5Btarget%5D=bre",
+                       "england lon first" => "/games/#{c.id}/host/seats/england/phases/#{c.open}/orders/lon",
+                       "france par first" => "/games/#{c.id}/host/seats/france/phases/#{c.open}/orders/par" } },
       why: "one seat's picker steps (move, retreat, disband, build) for the host inside a step-in into that seat"
     },
     "GET /games/:public_id/phases/:number/results" => { shows: :none, revealed: :all, numbered: true, sweep: ->(c) { "/games/#{c.id}/phases/#{c.open}/results" }, why: "every power's orders of a revealed phase, to a seat, with a note on each power that was absent in the result (who, and what the rules' defaults did) or \"Entered by the host.\" on a power nobody held that the host ordered; while a phase is open, its title and a way back to the seat page; the open phase is the stranger page" },
