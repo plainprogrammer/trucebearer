@@ -9,7 +9,7 @@ RSpec.describe "A request whose account is deleted under it", type: :request do
 
   after do
     [ Handover, Draw, Reopening, StepIn, Reissue, Submission, SavedOrder, Phase, Seat, Game,
-      Invitation, Session, Passkey, PasskeyChallenge, SignInLink, Account ].each(&:delete_all)
+      Invitation, Session, Passkey, PasskeyChallenge, SignInLink, DeletionCode, Account ].each(&:delete_all)
   end
 
   let(:ann) { make_account(email: "ann@example.org") }
@@ -87,6 +87,134 @@ RSpec.describe "A request whose account is deleted under it", type: :request do
       again = Account.find_by!(email: "ann@example.org")
       expect(again.created_at).to be > ann.created_at
       expect([ again.claimed_seats.count, again.hosted_games.count, again.passkeys.count, again.host_right? ]).to eq([ 0, 0, 0, false ])
+    end
+  end
+
+  # The deletion asked for from the pages. Each other action commits after the page's own checks and before the write it
+  # guards, so what answers is the check under the lock.
+  describe "deleting from the pages" do
+    # Runs `action` on another connection just before the stubbed call, once.
+    def meanwhile(stub, &action)
+      stub.and_wrap_original do |original, *args, **keywords, &block|
+        unless @acted # the other action calls some of these methods itself
+          expect(ActiveRecord::Base.connection.query_cache_enabled).to be(true)
+          @acted = true
+          Thread.new { ActiveRecord::Base.connection_pool.with_connection { action.call } }.join
+        end
+        original.call(*args, **keywords, &block)
+      end
+    end
+
+    def code = @code ||= DeletionCode.issue!(ann).last
+
+    def send_deletion(choices = {})
+      phone.post "/account/delete", params: { deletion_code: code, choice: choices }.compact_blank
+      expect(@acted).to be(true), "the other action never ran"
+    end
+
+    def gone! = AccountDeletion.run!(Account.find(ann.id), settle: 0)
+
+    def expect_refused
+      expect(phone.response).to have_http_status(:unprocessable_content)
+      expect(Account.where(id: ann.id)).to exist
+      Nokogiri::HTML5(phone.response.body)
+    end
+
+    def offered(document) = document.css("input[type=radio]").map { |radio| radio["value"] }
+
+    def expect_sent_to_sign_in
+      expect([ phone.response.status, redirect_path(phone) ]).to eq([ 303, "/sign-in" ])
+      expect(phone.cookies["account_session"]).to be_blank
+    end
+
+    let(:hosted) { game_of(ann).tap { |game| claimed(game, "france", bob) } }
+    let(:choice) { { hosted.public_id => "france" } }
+
+    before do
+      code
+      phone
+    end
+
+    it "answers a second sending of the code as signed out when the first lands before the code is checked" do
+      meanwhile(allow(DeletionCode).to(receive(:right?))) { gone! }
+
+      send_deletion
+
+      expect_sent_to_sign_in
+    end
+
+    it "answers it as signed out when the first lands between the check and the write" do
+      meanwhile(allow(AccountDeletion).to(receive(:run!))) { gone! }
+
+      send_deletion
+
+      expect_sent_to_sign_in
+    end
+
+    {
+      "releases their seat" => ->(seat) { seat.update!(account_id: nil) },
+      "has their seat reissued" => ->(seat) { seat.game.reissue_seat!(seat) },
+      "deletes their own account" => ->(seat) { AccountDeletion.run!(Account.find(seat.account_id), settle: 0) }
+    }.each do |what, action|
+      it "is refused, and offers that power no more, when the chosen player #{what}" do
+        seat = hosted.seats.find_by!(power: "france")
+        choice
+        meanwhile(allow(AccountDeletion).to(receive(:run!))) { action.call(Seat.find(seat.id)) }
+
+        send_deletion(choice)
+
+        expect(offered(expect_refused)).to eq([ "retire" ])
+        expect(hosted.reload.host_account_id).to eq(ann.id)
+      end
+    end
+
+    it "is refused when the account starts a new game meanwhile" do
+      meanwhile(allow(AccountDeletion).to(receive(:run!))) { Game.start!(host: Account.find(ann.id), power: "italy") }
+
+      send_deletion
+
+      expect(expect_refused.at_css("[role=alert]").text).to eq("Something changed. Check your choices.")
+    end
+
+    it "is refused when a finished game is reopened meanwhile" do
+      game = game_of(ann)
+      game.current_phase.reveal!
+      game.declare_draw!(1)
+      meanwhile(allow(AccountDeletion).to(receive(:run!))) { Game.find(game.id).reopen_latest!(1) }
+
+      send_deletion
+
+      expect(offered(expect_refused)).to eq([ "retire" ])
+      expect(game.reload.host_account_id).to eq(ann.id)
+    end
+
+    it "ignores the choice for a game that ended meanwhile, and deletes" do
+      choice
+      meanwhile(allow(AccountDeletion).to(receive(:run!))) { Game.find(hosted.id).retire! }
+
+      send_deletion(choice)
+
+      expect([ phone.response.status, redirect_path(phone) ]).to eq([ 303, "/" ])
+      expect(hosted.reload.host_account_id).to be_nil
+    end
+
+    it "is refused as the only admin when the other admin goes meanwhile" do
+      ann.make_admin!
+      other = make_account(email: "root@example.org", admin: true)
+      meanwhile(allow(AccountDeletion).to(receive(:run!))) { AccountDeletion.run!(Account.find(other.id), settle: 0) }
+
+      send_deletion
+
+      expect(expect_refused.css("main").text).to include("You're the only admin of this server.")
+    end
+
+    it "sends no code, and signs out, when the account goes while one is asked for" do
+      meanwhile(allow(DeletionCodeDelivery).to(receive(:call))) { gone! }
+
+      with_mail_on { phone.post "/account/delete/code" }
+
+      expect_sent_to_sign_in
+      expect(ActionMailer::Base.deliveries).to be_empty
     end
   end
 
