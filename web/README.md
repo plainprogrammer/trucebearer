@@ -93,6 +93,16 @@ Open the home page on the phone that played before. It lists the games that phon
 
 **Writing the values.** Each is one line of plain text: line breaks and runs of spaces collapse to one space, and nothing is read as markup. `deploy.yml` encodes them, so quotes, colons and `#` are safe. Avoid `${` followed by a name in a value: Kamal puts the value on the `docker run` command line, where the server's shell expands it. A variable you leave unset reaches the container as an empty string, or Kamal passes only its name and Docker fills it from the server's own environment if it has one, which does no harm. Write a host name with non-ASCII letters in its ASCII (punycode) form, or the source URL is ignored.
 
+## Privacy policy and terms
+
+You can link your own privacy policy and terms of service. The app holds no policy text and writes none: you write and host the pages, and give the app their addresses.
+
+`TRUCEBEARER_PRIVACY_URL` and `TRUCEBEARER_TERMS_URL` are both optional and neither is secret. Each must be an `https` address with no user name and no space in it. With neither set, the app looks as it does without them.
+
+**What shows.** The footer of every page and the About page link each one you set. Three pages also link them in a sentence: the sign-in page, the "Sign in as" page that an emailed link opens, and the "Pick a power" page where a guest joins. Setting `TRUCEBEARER_TERMS_URL` puts the sentence that a person agrees to your terms on those three: "By signing in you agree to the terms of service." on the first two, and "By joining you agree to the terms of service." on "Pick a power". Setting `TRUCEBEARER_PRIVACY_URL` adds "Read this server's privacy policy." The app records no answer from anyone, and not every way in passes one of those pages: a seat link or a reissued seat's QR code shows no sentence, and nobody already signed in or seated when you set an address is asked again.
+
+**Writing the addresses.** Use a host name other than the app's own, so that a native app opens the page in its in-app browser. Write each address in ASCII: an international host name in its punycode form, and other letters percent-encoded. The note on `${` under "About this instance" applies here too. A link that does not show was refused or did not reach the container. If you deploy from your own copy of `config/deploy.yml`, add the two lines under `env.clear`.
+
 ## Signing in
 
 Hosting a game needs an account (see "Hosting a game"); playing does not. A guest who joins by QR code plays exactly as before: guest play is unchanged, and an account's session cookie is separate from every game cookie.
@@ -154,6 +164,8 @@ This is how the playtest runs: one VM, deployed with Kamal, behind a Cloudflare 
 | `TRUCEBEARER_MODIFIED_ON` | Deploy machine's shell, optional | No | The date of the most recent change, `YYYY-MM-DD`. |
 | `TRUCEBEARER_OPERATOR_CONTACT` | Deploy machine's shell, optional | No | How to reach you, as plain text. Shown on the About page whether or not you changed anything. |
 | `TRUCEBEARER_SOURCE_URL` | Deploy machine's shell, optional | No | Where your source is offered, an `http` or `https` address. Required if you modified the program. |
+| `TRUCEBEARER_PRIVACY_URL` | Deploy machine's shell, optional | No | The `https` address of your own privacy policy. The app links it. See "Privacy policy and terms". |
+| `TRUCEBEARER_TERMS_URL` | Deploy machine's shell, optional | No | The `https` address of your own terms of service. The app links it, and says that signing in or joining agrees to them. See "Privacy policy and terms". |
 | `TRUCEBEARER_SMTP_ADDRESS` | Deploy machine's shell, optional | No | The host name of your mail server. Sign-in mail is sent only when this, `TRUCEBEARER_MAIL_FROM` and `TRUCEBEARER_HOST` are all set; otherwise the sign-in link and code go to the app's log. |
 | `TRUCEBEARER_MAIL_FROM` | Deploy machine's shell, optional | No | The From address of the sign-in email, such as `Trucebearer <play@example.org>`. |
 | `TRUCEBEARER_SMTP_PORT` | Deploy machine's shell, optional | No | The mail server's port, 587 (STARTTLS) unless you set it. Port 465 uses implicit TLS. |

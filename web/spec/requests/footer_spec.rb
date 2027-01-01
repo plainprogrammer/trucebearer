@@ -91,6 +91,19 @@ RSpec.describe "The footer link", type: :request do
     opens = /<%-?\s*(?:if|unless|case|begin)\b|<%[^%]*\sdo\b[^%]*%>/
     depth = lines[0...index].sum { |line| line.scan(opens).size - line.scan(/<%-?\s*end\b/).size }
     expect(depth).to eq(0)
-    expect(Rails.root.join("app/views/shared/_footer.html.erb").read).not_to match(/ENV|InstanceInfo|\bif\b/)
+  end
+
+  # The license needs the About link on every page, so no setting may reach it. Only the row under it depends on settings.
+  it "draws the About link outside every condition" do
+    partial = Rails.root.join("app/views/shared/_footer.html.erb").read
+    lines = partial.lines
+    index = lines.index { |line| line.include?("about_path") }
+
+    expect(lines.grep(/about_path/).size).to eq(1)
+    expect(lines[index]).not_to match(/\b(?:if|unless|case)\b|link_to_(?:if|unless)/)
+    opens = /<%-?\s*(?:if|unless|case|begin)\b|<%[^%]*\sdo\b[^%]*%>/
+    depth = lines[0...index].sum { |line| line.scan(opens).size - line.scan(/<%-?\s*end\b/).size }
+    expect(depth).to eq(0)
+    expect(partial).not_to match(/ENV|InstanceInfo/)
   end
 end
