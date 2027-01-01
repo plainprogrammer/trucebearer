@@ -41,7 +41,14 @@ module FoldHelper
     return [ "no orders" ] if rows.empty?
 
     order = [ "dislodged", *OutcomeHelper::OUTCOME_WORDS.keys ]
-    rows.flat_map { |row| outcome_tags(row) }.tally.sort_by { |kind, _| order.index(kind) }
-        .map { |kind, count| "#{count} #{outcome_words(kind).downcase}" }
+    rows.flat_map { |row| outcome_tags(row).map { |kind| [ order.index(kind), summary_words(kind, row) ] } }
+        .tally.sort.map { |(_, words), count| "#{count} #{words}" }
+  end
+
+  # "Given" says nothing away from its order, so a summary names what was given. The row's tag stays "Given".
+  def summary_words(kind, row)
+    return outcome_words(kind).downcase unless kind == "given"
+
+    row.order["type"] == "convoy" ? "convoy given" : "support given"
   end
 end

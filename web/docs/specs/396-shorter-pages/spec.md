@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.0.0
+**Version:** 1.1.0
 **Created:** 2027-01-01
 **Last Updated:** 2027-01-01
 **Branch:** `web/396-shorter-pages`
@@ -141,7 +141,7 @@ The "Reveal" block uses the host section's look. A power's heading on the host p
 | Section | After its name |
 |---------|----------------|
 | The other powers | "<n> powers" (groups inside), "<m> orders" (rows inside), then "<d> dislodged" if any row inside is, then "entered by the host" if any group inside says so |
-| A power (host) | "<n> <tag word>" for each tag word among its rows, in lower case, "dislodged" first and the rest in the order of the app's table of tag words; a row with two tags counts under both; "no orders" when there is no row. Then "<n> changed" if any, then "entered by the host" if the group says so |
+| A power (host) | "<n> <tag word>" for each tag word among its rows, in lower case, "dislodged" first and the rest in the order of the app's table of tag words; a row with two tags counts under both; "Given" is written "support given", or "convoy given" for a convoy's order; "no orders" when there is no row. Then "<n> changed" if any, then "entered by the host" if the group says so |
 | Earlier results | "<n> phases" |
 | Seats | "<h> held" (a player has the seat), then "<u> not held" if any (open, or nobody holds it) |
 | Step into a seat | "order for a player who can't" |
@@ -208,3 +208,4 @@ The "Reveal" block uses the host section's look. A power's heading on the host p
 | Version | Date | Change |
 |---------|------|--------|
 | 1.0.0 | 2027-01-01 | Initial spec |
+| 1.1.0 | 2027-01-01 | A summary says what was given; a closed section's summary words are body size in every section |

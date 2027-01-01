@@ -139,6 +139,8 @@ RSpec.describe "Absent players at phone width", type: :system do
       media.frame("absent-players")
 
       click_button "Reveal orders"
+      open_section("results-austria")
+      open_section("results-turkey")
       expect(page).to have_css(".result-group", text: "Entered by the host.")
       scroll_to(".result-group") # the first group: Austria, which nobody held, and its civil-disorder note
       media.screenshot("results-notes")

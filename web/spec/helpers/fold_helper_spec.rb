@@ -2,8 +2,8 @@ require "rails_helper"
 
 # The summaries of the closed sections (docs/design-system.md, "Closed section").
 RSpec.describe FoldHelper, type: :helper do
-  def row(result, dislodged: false, changed: false)
-    PhaseResults::Row.new(order: {}, power: "england", province: "lon", unit: nil, result: result, submitted: true, dislodged: dislodged, changed: changed)
+  def row(result, dislodged: false, changed: false, type: "hold")
+    PhaseResults::Row.new(order: { "type" => type }, power: "england", province: "lon", unit: nil, result: result, submitted: true, dislodged: dislodged, changed: changed)
   end
 
   def group(power, *rows) = PhaseResults::Group.new(power: power, rows: rows)
@@ -16,6 +16,13 @@ RSpec.describe FoldHelper, type: :helper do
       rows = [ row("held"), row("held"), row("bounced"), row("held", dislodged: true), row("cut", dislodged: true) ]
 
       expect(helper.power_summary(group("england", *rows), nil)).to eq("2 dislodged, 1 bounced, 2 held, 1 support cut")
+    end
+
+    # "Given" says nothing away from its order, and both a support and a convoy can be given.
+    it "names what was given, a support or a convoy" do
+      rows = [ row("given", type: "convoy"), row("given", type: "support_move"), row("given", type: "support_hold"), row("held") ]
+
+      expect(helper.power_summary(group("england", *rows), nil)).to eq("1 held, 1 convoy given, 2 support given")
     end
 
     it "says no orders for a group with no rows" do

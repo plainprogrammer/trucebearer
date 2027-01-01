@@ -137,6 +137,19 @@ RSpec.describe "Closed sections", type: :system do
     end
   end
 
+  # The host's reading view has larger type for the rows it opens to. A summary is a label, like every other one.
+  it "writes a closed power's words at the size of the other summaries" do
+    reveal
+    with_viewport(390, 844) do
+      open_host_page
+      sizes = evaluate_script(<<~JS)
+        ["results-austria", "seats"].map((id) => getComputedStyle(document.querySelector(`details#${id} > summary > span`)).fontSize)
+      JS
+
+      expect(sizes.uniq.size).to eq(1), sizes.inspect
+    end
+  end
+
   it "keeps The other powers open through the next reveal" do
     reveal
     with_viewport(390, 844) do

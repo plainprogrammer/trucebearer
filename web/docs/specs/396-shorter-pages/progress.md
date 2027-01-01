@@ -12,3 +12,5 @@ Task T2: complete — commits 8f838a6a..d4c6faf5 — tests: shorter_pages and re
 Task T3: complete — commits d4c6faf5..4912b99d — tests: 2209 examples with 6 old-selector failures, then those four files 75 examples, 0 failures
 Task T4: complete — commits 4912b99d..35dd2d69 — tests: the ten rerun browser files 36 examples, 0 failures; the other 18 affected files passed on the first run
 Task T5: complete — commits 35dd2d69..4994814d — tests: docs, helper and style specs 378 examples, 0 failures
+Ruling: Spec 1.1.0 — the coordinator asked for "support given" and one summary size; a convoy's "Given" reads "convoy given", since "support given" would be wrong there — the words change again if the maintainer prefers others
+Ruling: The larger order rows inside an opened power on the host page stay — they are main's host reading view, and the coordinator said to leave them if so — a later Issue can shrink them
