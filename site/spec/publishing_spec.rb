@@ -11,6 +11,7 @@ RSpec.describe "what the build publishes" do
       assets/css/base.css
       assets/css/home.css
       assets/css/noscript.css
+      assets/css/titled.css
       assets/data/game.js
       assets/data/map.js
       assets/data/pieces.js
@@ -21,6 +22,8 @@ RSpec.describe "what the build publishes" do
       favicon.ico
       icon.svg
       index.html
+      privacy.html
+      terms.html
     ])
   end
 end
