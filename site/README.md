@@ -76,21 +76,21 @@ The map's shapes and unit positions in `assets/data/map.js` come from `assets/ma
 ```sh
 ruby <<'RUBY'
 require "json"
-    svg = File.read("../assets/map/classic-realistic.svg")
-    anchors = JSON.parse(File.read("../assets/map/classic-realistic.anchors.json"))["areas"]
-    value = ->(tag, name) { tag[/\s#{name}="([^"]*)"/, 1] }
-    areas = svg.scan(/<path\s[^>]*data-area="[^>]*>/m).reject { |t| t.include?("data-province=") }
-    areas.map! { |t| [value[t, "data-area"], t[/map-area--(.)/, 1], value[t, "d"]].to_json }
-    File.write("assets/data/map.js", <<~JS)
-      // The map's shapes, and where a unit stands in each area. From assets/map/classic-realistic.svg and its anchors.
-      // An area is its id, its kind (s sea, l land, i impassable) and its shape.
-      window.TBMapData = {
-      "positions": #{anchors.transform_values { |a| a["unit"] }.to_json},
-      "neutral": #{value[svg[/<path\s[^>]*class="map-neutral"[^>]*>/m], "d"].to_json},
-      "areas": [
-      #{areas.join(",\n")}
-      ]};
-    JS
+svg = File.read("../assets/map/classic-realistic.svg")
+anchors = JSON.parse(File.read("../assets/map/classic-realistic.anchors.json"))["areas"]
+value = ->(tag, name) { tag[/\s#{name}="([^"]*)"/, 1] }
+areas = svg.scan(/<path\s[^>]*data-area="[^>]*>/m).reject { |t| t.include?("data-province=") }
+areas.map! { |t| [value[t, "data-area"], t[/map-area--(.)/, 1], value[t, "d"]].to_json }
+File.write("assets/data/map.js", <<~JS)
+  // The map's shapes, and where a unit stands in each area. From assets/map/classic-realistic.svg and its anchors.
+  // An area is its id, its kind (s sea, l land, i impassable) and its shape.
+  window.TBMapData = {
+  "positions": #{anchors.transform_values { |a| a["unit"] }.to_json},
+  "neutral": #{value[svg[/<path\s[^>]*class="map-neutral"[^>]*>/m], "d"].to_json},
+  "areas": [
+  #{areas.join(",\n")}
+  ]};
+JS
 RUBY
 ```
 
