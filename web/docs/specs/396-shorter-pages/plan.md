@@ -48,7 +48,7 @@ All paths below are under `web/`. Run commands from `web/` with `mise x -- bundl
 
 ```ruby
 # app/helpers/fold_helper.rb (stub)
-# The words a closed section shows after its name (docs/design-system.md, "Closed section"). Each counts only what is drawn inside.
+# The words a closed section shows after its name. Each counts only what is drawn inside.
 module FoldHelper
   include OutcomeHelper
 
@@ -65,7 +65,7 @@ end
 # spec/helpers/fold_helper_spec.rb
 require "rails_helper"
 
-RSpec.describe FoldHelper do
+RSpec.describe FoldHelper, type: :helper do
   def row(result, dislodged: false, changed: false)
     PhaseResults::Row.new(order: {}, power: "england", province: "lon", unit: nil, result: result, submitted: true, dislodged: dislodged, changed: changed)
   end
@@ -145,7 +145,7 @@ RSpec.describe FoldHelper do
 end
 ```
 
-Run `mise x -- bundle exec rspec spec/helpers/fold_helper_spec.rb` and confirm the examples FAIL. Commit: `test(396): add the summary word contracts`. Then implement the helper until they pass and commit `feat(396): word the closed sections' summaries`.
+Run `mise x -- bundle exec rspec spec/helpers/fold_helper_spec.rb` and confirm every example FAILS with `NotImplementedError` (any other error means the spec itself is wrong). Commit: `test(396): add the summary word contracts`. Then implement the helper until they pass and commit `feat(396): word the closed sections' summaries`.
 
 ## Wave 1: The closed section
 
@@ -153,21 +153,22 @@ Run `mise x -- bundle exec rspec spec/helpers/fold_helper_spec.rb` and confirm t
 
 **Files:**
 - Create: `app/views/shared/_fold.html.erb`, `spec/system/shorter_pages_spec.rb`
-- Modify: `app/assets/stylesheets/components.css`, `app/javascript/application.js`, `app/views/board_flags/_check.html.erb`, `app/views/board_maps/_words.html.erb`, `app/views/styleguide/show.html.erb`, `docs/design-system.md`, `spec/styles/touch_rules_spec.rb`, `spec/requests/styleguide_spec.rb`, `spec/support/system.rb`
+- Modify: `app/assets/stylesheets/components.css`, `app/javascript/application.js`, `app/views/board_flags/_check.html.erb`, `app/views/board_maps/_words.html.erb`, `app/views/styleguide/show.html.erb`, `app/helpers/fold_helper.rb`, `docs/design-system.md`, `docs/behavior/live-updates.md`, `spec/styles/touch_rules_spec.rb`, `spec/requests/styleguide_spec.rb`, `spec/support/system.rb`
 
 **Interfaces:**
 - Consumes: nothing.
 - Produces:
   - `render layout: "shared/fold", locals: { id:, heading:, summary: }` with the body as the block; optional `open:` (false) and `heading_class:`. It draws `details.fold.fold--box#<id>` > `summary` > `h3` (heading) and `span` (summary words), then the body.
   - The board check's `details` gets `id="<id_prefix>-fold"` and class `fold`; the board words' gets `id="board-words"` and class `fold`. Neither is boxed, so they look as today.
-  - CSS: `.fold > summary` (`min-height: var(--tap-min)`, block padding, pointer), `.fold :is(h2, h3) { display: inline }`, `.fold--box` added to the shared boxes list, `.fold--box > summary` inline padding, `.fold--box > :not(summary)` margin. It replaces the rules of `.board-check summary`, `.board-check h2` and `.board-words summary`; `.fold > summary` replaces `.board-check summary` in the long-press list.
+  - CSS: `.fold > summary` (`min-height: var(--tap-min)`, block padding, pointer), `.fold > summary :is(h2, h3) { display: inline }` (the summary's heading only: a heading inside the body keeps its spacing), `.fold--box` added to the shared boxes list, `.fold--box > summary` inline padding, `.fold--box > :not(summary)` margin. It replaces the rules of `.board-check summary`, `.board-check h2` and `.board-words summary`; `.fold > summary` replaces `.board-check summary` in the long-press list.
   - `application.js`: a `WeakSet` of the `details` a person opened. A `click` listener on `document` finds `event.target.closest("summary")`; the click comes before the toggle, so a closed section is added and an open one removed. Enter and Space send a click too; the page's own opening sends none. A `turbo:before-morph-attribute` listener calls `preventDefault()` when `attributeName` is `"open"`, `mutationType` is `"remove"` and `event.target` is in the set. A `WeakSet` holds no element alive, so a section that leaves the page goes with it, and nothing has to clear it.
+  - The headings the code points at: "Closed section" in `docs/design-system.md` (with its catalogue row; `fold_helper.rb`'s comment then names it) and "What a redraw keeps" in `docs/behavior/live-updates.md` (`application.js` names it). Both are written here, so `spec/docs/doc_pointers_spec.rb` passes at every commit.
   - `open_section(id)` in `spec/support/system.rb` (included for system specs): waits for `details#<id>` and clicks its summary unless it is open.
 
 **Test cases:**
 - `stylesheet weight` (existing, `spec/styles/stylesheet_rules_spec.rb`) — Given the new rules, when measured, then total ≤ 34,816. Measure first and record the number in the commit message.
 - `turns off text selection on exactly the tappable components` — Given the list with `.fold > summary` for `.board-check summary`, then it passes.
-- `keeps a section a person opened through a redraw` — Given a seat page with "Check the board" opened by a tap, when the page is redrawn in place by a refused flag (note of 141 characters), then it is still open.
+- `keeps a section a person opened through a redraw` — Given a seat page with "Check the board" opened by a tap, when the page is redrawn in place by a refused flag (the field's `maxlength` removed first, then a note of 141 characters), then the danger banner shows and the section is still open.
 - `keeps a section opened from the keyboard` — Given it opened with Enter on the summary, when a live refresh arrives, then still open. Space closes it again.
 - `lets the page close a section it opened itself` — Given a section drawn open by the server and never tapped, when a redraw draws it closed, then it is closed.
 - `keeps what is opened on the board map page` — Given "The board in words" opened, when the reveal refreshes the page, then still open.
@@ -187,7 +188,7 @@ Commit: `feat(396): add the closed section and keep what a person opened`.
 
 **Files:**
 - Create: `spec/requests/shorter_pages_spec.rb`
-- Modify: `app/views/results/_section.html.erb`, `app/views/results/_group.html.erb`, `app/views/games/show.html.erb`, `app/views/results/show.html.erb`, and any spec of the seat page or results partials that the change breaks
+- Modify: `app/views/results/_section.html.erb`, `app/views/results/_group.html.erb`, `app/views/games/show.html.erb`, `app/views/results/show.html.erb`, and any spec of the seat page or results partials that the change breaks, `spec/requests/results_spec.rb` first: "the tag words in page order" is read on four views from France's phone, so the seat page and the seat results page get their own expected order with France first (not `match_array`)
 
 **Interfaces:**
 - Consumes: T0's helpers; T1's `shared/_fold`.
@@ -219,7 +220,7 @@ Commit: `feat(396): show a player their own results first and fold the rest`.
 ### Task T3: Reveal on top and the folded controls
 
 **Files:**
-- Modify: `app/views/hosts/show.html.erb`, `app/views/step_ins/_entry.html.erb`, `spec/requests/shorter_pages_spec.rb`, `spec/system/shorter_pages_spec.rb`, and the request specs that read `.host-section` (`absent_step_in_spec`, `step_in_reissue_spec`, `host_results_spec`, `seat_callout_spec`, `seat_status_pages_spec`, `phase_pages_spec`, `absent_host_page_spec`, `retired_pages_spec`, as they fail)
+- Modify: `app/views/hosts/show.html.erb`, `app/views/step_ins/_entry.html.erb`, `spec/requests/shorter_pages_spec.rb`, `spec/system/shorter_pages_spec.rb`, and the request specs that read `.host-section` (`absent_step_in_spec`, `step_in_reissue_spec`, `host_results_spec`, `seat_callout_spec`, `seat_status_pages_spec`, `phase_pages_spec`, `absent_host_page_spec`, `retired_pages_spec`, `draw_spec`, as they fail: a second `.host-section` now comes first, so a spec that means the "Host" section names it by `aria-labelledby`)
 
 **Interfaces:**
 - Consumes: T2's `fold:` on `results/_section`; T0's `seats_summary`, `game_change_summary`; T1's `shared/_fold` and `open_section`.
@@ -229,7 +230,8 @@ Commit: `feat(396): show a player their own results first and fold the rest`.
   - `step_ins/_entry` loses its `h3`.
 
 **Test cases:**
-- `puts Reveal above the results, once` — Given an open phase, then the `#reveal-heading` section comes before `[data-results]`, holds `#seat-status` and "Reveal orders", and the "Host" section holds neither.
+- `puts Reveal above the results, once` — Given an open phase that was reopened, with a board flag raised, then the order is: "Your own seat", the reopening notice, the flag banner, the `#reveal-heading` section, `[data-results]`, the "Host" section. The Reveal section holds `#seat-status` and "Reveal orders"; the "Host" section holds neither.
+- `keeps the turn block's Review and reveal` — Given nobody left to submit, then the turn block comes before the Reveal section, and both ways to the reveal are there.
 - `has no Reveal block in a game that is over`.
 - `folds each power's results, open only where a unit was dislodged` — then `details#results-<power>` in reading order, each summary with the badge and `power_summary`, `open` only on a dislodged one; banners outside every `details`.
 - `says no orders, changed rows and the host's entry in a power's summary` — Given a reopened and re-revealed phase, and a stepped-in unheld power.
@@ -238,6 +240,8 @@ Commit: `feat(396): show a player their own results first and fold the rest`.
 - `keeps Seats open while joining is open` — and closed once joining is closed.
 - `names only the controls it offers` — Given a retired game and a won game.
 - `keeps what the host opened when a flag arrives and when the next reveal reorders the groups` (system) — Given a power's group and "Seats" opened, when a seat raises a flag, then both open; when the next reveal moves another group first, then the opened group is still open.
+- `draws every closed section as a native disclosure on both pages` (system) — Given a seat page and a host page that both have results, then every `details` on each has an `id`, no `role`, a heading in its summary and a summary at least 44 pixels tall.
+- `keeps The other powers open through the next reveal` (system) — Given a seat's "The other powers" opened, when the host reveals the next phase, then it is open and holds the new results.
 - `closes Seats the page had opened once joining is closed` (system) — Given the host page with Seats untouched, when joining closes and a flag refreshes the page, then Seats is closed.
 
 **Implements:** FR-1, FR-2, FR-3 | **Satisfies:** AC-2.1, AC-2.3 to AC-2.8, AC-3.1 to AC-3.5, AC-4.1, AC-4.2, AC-4.4
@@ -262,7 +266,8 @@ Commit: `feat(396): put Reveal at the top of the host page and fold the rest`.
 - `holds the host page to two and a half screens` — same state, joining closed.
 - `shows Reveal orders on the host's first screen` — same state, host holds a seat, with a game name and without: the button's bottom ≤ 844.
 - First turn, reported and not asserted beyond being on the page: a temporary probe outside the repository measures the button's bottom edge with the host seat submitted and the others not joined, with `main`'s turn block words, and with #408's once it is merged. The numbers go to the coordinator and into the pull request.
-- Find the broken specs by running each system spec file that the Grep for `Reissue seat|Step in|Edit the board|Reopen|Declare a draw|Retire|result-group|data-results|Earlier results` lists, one run at a time. The full suite in T6 is the proof that none is left.
+- Find the broken specs by running each system spec file that the Grep for `Reissue seat|Step in|Edit the board|Reopen|Declare a draw|Retire|result-group|data-results|Earlier results` lists, one run at a time. The full suite in T6 is the proof that none is left, except for `media: true` examples, which run only with `MEDIA=1` (`spec/support/media.rb`).
+- Run, one at a time with `MEDIA=1`, each media spec that the same Grep lists, among them `retire_game_media_spec`, `reopen_media_spec`, `history_media_spec` and `over_game_live_media_spec`, and add the opening step where a control is now folded.
 
 **Implements:** FR-1 | **Satisfies:** AC-1.8, AC-2.2, AC-2.9
 **Depends on:** T3
@@ -280,13 +285,13 @@ Commit: `test(396): hold the page heights and open sections where specs use them
 
 **Interfaces:**
 - Consumes: the behavior of T1 to T4.
-- Produces: the heading "What a redraw keeps" in `live-updates.md`, which `application.js` points at.
+- Produces: nothing new to point at: "Closed section" and "What a redraw keeps" exist since T1, and this task completes what they and the other documents say.
 
 **Test cases:**
 - `doc pointers` (existing, `spec/docs/doc_pointers_spec.rb`) — every pointer leads to a real heading.
 - `shorter pages media` (`media: true`) — stills at 390 of the seat page (closed and "The other powers" open), the host page (folded, a power open, the controls open), the seat results page with own power first, and a retreat turn with a dislodged unit; one short GIF of a section staying open through a reveal. Check every still by eye.
 
-**Implements:** FR-1, FR-3 | **Satisfies:** AC-1.9
+**Implements:** FR-1, FR-3 | **Satisfies:** AC-4.1
 **Depends on:** T4
 **Wave:** 5
 
