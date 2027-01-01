@@ -1,4 +1,8 @@
-<%# The one link to the About page. Drawn by the layout on every page, with no condition and no setting. %>
-<footer class="app-footer">
+<%# The link to the About page is on every page the layout draws, with no condition and no setting. Only the row under it depends on settings (docs/behavior/about-and-self-hosting.md, "The operator's privacy policy and terms"). %>
+<% links = OperatorPolicies.current.links %>
+<footer class="app-footer<%= " stack" if links.any? %>">
   <div class="app-column"><%= link_to "About this instance", about_path %></div>
+  <% if links.any? %>
+    <div class="app-column"><%= safe_join(links.map { |label, url| link_to(label, url, rel: "noreferrer") }, " · ") %></div>
+  <% end %>
 </footer>

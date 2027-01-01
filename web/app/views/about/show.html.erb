@@ -44,6 +44,14 @@
     <% else %>
       <p>The operator has not given a contact.</p>
     <% end %>
+    <% policy_links = OperatorPolicies.current.links %>
+    <% if policy_links.any? %>
+      <ul class="list">
+        <% policy_links.each do |label, url| %>
+          <li><%= link_to label, url, class: "list__row", rel: "noreferrer" %></li>
+        <% end %>
+      </ul>
+    <% end %>
   </section>
 
   <section class="stack" id="about-source" aria-labelledby="about-source-title">
