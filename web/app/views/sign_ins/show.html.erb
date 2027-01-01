@@ -5,6 +5,7 @@
   <h1>Sign in</h1>
   <p>You don't need to sign in to play. Signing in lets you keep your games across phones. No password: we email you a link.</p>
   <% if passkeys_offered? %>
+    <%= render "shared/policy_sentence", doing: "signing in" %>
     <%# The passkey button stays hidden until the controller finds the browser can do passkeys; the email form below always works. %>
     <div class="stack" data-controller="passkey" data-passkey-kind-value="authenticate"
          data-passkey-options-url-value="<%= sign_in_passkey_options_path %>" data-passkey-url-value="<%= sign_in_passkey_path %>">
@@ -14,6 +15,7 @@
   <% else %>
     <%# A shell on an instance that names no app cannot use passkeys, so it is told where they work instead of being given a button that fails. %>
     <%= render "passkeys/elsewhere" %>
+    <%= render "shared/policy_sentence", doing: "signing in" %>
   <% end %>
   <% if @error %>
     <p role="alert"><%= @error %></p>

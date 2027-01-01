@@ -10,6 +10,7 @@ Until the first release the list below is everything the app does, written as th
 ### Added
 
 - The seat page of a game that is over, whether it was won, drawn or retired, now has a "See the board map" button that shows how the board ended (#393).
+- An operator can link their own privacy policy and terms of service: set `TRUCEBEARER_PRIVACY_URL`, `TRUCEBEARER_TERMS_URL` or both to an `https` address. The footer and the About page link them. The sign-in, "Sign in as" and "Pick a power" pages link them in a sentence, which with the terms set says that signing in or joining agrees to them. With neither set, nothing changes. If you deploy from your own copy of `config/deploy.yml`, add the two lines to it (#417).
 
 ### Changed
 

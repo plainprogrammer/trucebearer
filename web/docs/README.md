@@ -17,7 +17,7 @@ One file for each area. Each states the current rules once, as present-tense fac
 | [Secrecy](behavior/secrecy.md) | Order secrecy, the stranger response, rate limits, what the sweeps prove |
 | [Live updates](behavior/live-updates.md) | Live status and catching up |
 | [The board](behavior/board.md) | The position editor, board drift and the board map |
-| [About this instance and self-hosting](behavior/about-and-self-hosting.md) | The About page, brand icons, operator notes |
+| [About this instance and self-hosting](behavior/about-and-self-hosting.md) | The About page, the operator's privacy policy and terms, brand icons, operator notes |
 | [The native shells](behavior/native-shells.md) | The navigation rules served to the native app, the association file and the passkey offer; keeping them in step with the routes |
 
 ## API reference

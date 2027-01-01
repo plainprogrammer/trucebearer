@@ -110,6 +110,23 @@ RSpec.describe "The Kamal deploy configuration" do
     end
   end
 
+  describe "the operator's policy addresses" do
+    names = %w[TRUCEBEARER_PRIVACY_URL TRUCEBEARER_TERMS_URL]
+
+    it "passes each as a clear value, squished, and never as a secret" do
+      set = DeployConfig.load(deploy_env.merge(names.to_h { |name| [ name, " https://example.org/#{name} \n" ] }))
+
+      names.each do |name|
+        expect(set.dig("env", "clear", name)).to eq("https://example.org/#{name}")
+        expect(set.dig("env", "secret")).not_to include(name)
+      end
+    end
+
+    it "renders an empty string for each when unset, so the app links nothing" do
+      names.each { |name| expect(deploy.dig("env", "clear", name)).to eq("") }
+    end
+  end
+
   describe "the sign-in mail settings" do
     names = %w[TRUCEBEARER_SMTP_ADDRESS TRUCEBEARER_MAIL_FROM TRUCEBEARER_SMTP_PORT TRUCEBEARER_SMTP_USERNAME TRUCEBEARER_PASSKEY_ORIGIN]
 

@@ -7,6 +7,7 @@
   <% if @elsewhere %>
     <%= render "shared/banner", kind: "warning", text: "Did you ask somewhere else, such as another app or device? This button signs you in here only, and the code stops working. To sign in there, don't tap it: type the code there." %>
   <% end %>
+  <%= render "shared/policy_sentence", doing: "signing in" %>
   <%= form_with url: sign_in_link_path, class: "stack", data: { session_change: true } do %>
     <%= hidden_field_tag :token, @token, id: nil %>
     <button type="submit" class="button">Sign in</button>
