@@ -1,118 +1,138 @@
-# The home page
+# The site's pages
 
-How the page at `trucebearer.app` is built, and why. `site/AGENTS.md` holds the working rules; this document holds the design they protect. The specs in `site/spec/` check most of what is stated here.
+How the pages at `trucebearer.app` are built, and why. `site/AGENTS.md` holds the working rules; this document holds the design they protect. The specs in `site/spec/` check most of what is stated here.
 
 ## Purpose
 
-The page is the project's front door. Most visitors already know the board game and have heard of Trucebearer from a friend, a store listing, the GitHub README or a search, but do not yet know what it does. So the page says what Trucebearer is in one plain sentence and spends the rest on an invitation to sit down together. It sends people to the app at `play.trucebearer.app` and to the guide.
+The home page is the project's front door. Most visitors already know the board game and have heard of Trucebearer from a friend, a store listing, the GitHub README or a search, but do not yet know what it does. So the page says what Trucebearer is in one sentence, shows a game being played, shows a player taking a turn, and sends people to the app.
 
-The page does not explain the game or the app. It has no rules, no feature list, no screenshots and no clips: the guide does that. It has no sitemap, feed, analytics, contact form or newsletter, and it takes no payments. Supporter links point at other services.
+The privacy policy and the terms of service are here because the app links to them, and because they cover the site, the app and the guide together.
 
-The page fails, even when it works, if a visitor sees something unfinished, if it implies that Trucebearer is official or endorsed by the game's publisher, if it loads anything from another host, sets a cookie or needs JavaScript, or if the pieces appear in colors other than the app's.
+The site does not explain the rules of the game, and it holds no feature list: the guide explains the app. It has no sitemap, feed, analytics, contact form or newsletter, and it takes no payments.
 
-## The order of the page
+The home page fails, even when it works, if a visitor sees something unfinished, if it implies that Trucebearer is official or endorsed by the game's publisher, if it loads anything from another host or sets a cookie, if its words or links need JavaScript, or if the pieces appear in colors other than the app's.
 
-From top to bottom:
+## The home page
 
-1. **The logo.** The tiled mark, drawn at 56 pixels, above the wordmark. The mark is the same file in both themes. The wordmark is `wordmark.svg` in light and `wordmark-on-dark.svg` in dark, switched by a `picture` element. Both are outlined drawings, so the logo needs no font. A quarter of the mark's height is kept clear on every side, as `assets/brand/README.md` asks. The logo links home.
-2. **The table.** The artwork described under "The table".
-3. **The headline,** "Gather round the table." It is the page's only `h1`.
-4. **The description.** One paragraph: "A companion for the board game Diplomacy, played face to face. Everyone enters secret orders on their own phone, and Trucebearer works out the turn."
-5. **The buttons.** "Play" is the primary button and opens the app. "Read the guide" is the secondary button.
-6. **Get the app,** when a store link is filled in: a small heading and a button for each store.
-7. **Support the project,** when a supporter link is filled in: a small heading, the sentence "Trucebearer is free and open source." and a button for each supporter.
-8. **The footer.** A link to the source, the license line "Text and artwork: CC BY-SA 4.0", and the trademark disclaimer from the repository's README, which ends by asking people to support the game by buying a copy.
+The map lies behind the whole page and stays still while the sections scroll over it. From top to bottom:
 
-Sections 6 and 7 and the footer each sit below a thin rule. When neither optional section is filled in, the footer follows the buttons directly.
+1. **The opening.** The logo, the headline "Gather round the table.", which is the page's only `h1`, one paragraph that says what Trucebearer is, and the cue "Scroll to move the pieces".
+2. **"Give your orders in secret."** and 3. **"Find out together."** Two panels with the map showing around them. The empty stretches are there to let the map be seen.
+4. **"Join a game and take a turn".** The demo, described below.
+5. **"Your seat is waiting."** The "Play Now" button opens the app. Under it come the optional links that are filled in, as quiet outlined buttons. They are smaller than "Play Now" so that one action stays first.
+6. **The footer.** Links to the source, the privacy policy and the terms; the license line; and the trademark disclaimer from the repository's README. Every page has the same footer.
 
-The page for a missing address, `404.html`, uses the same layout: the logo, the heading "That page isn't here.", a link back to the home page, and the footer.
+## The map
+
+The map plays one recorded game, and the scroll position picks the moment. `assets/js/map.js` draws any moment from the time alone and keeps nothing between two moments, so scrolling back works as well as scrolling on. No game time passes while the demo fills the window, because the map can't be seen then.
+
+The colors are the site's own dark ones, with each power's centers tinted by that power's color. The map is decoration, so it is hidden from screen readers.
+
+### What the game's fields mean
+
+`assets/data/game.js` is a fixed recording of the seven-agent playtest of 2026-12-24, from Spring 1901 to Fall 1904. AI agents played it, not people, and the page never says otherwise. The app's database gave every order and result. The records it was made from are not in the repository, so it can't be made again.
+
+| Field | Meaning |
+|---|---|
+| `len` | The length of the telling, in seconds |
+| `beats` | The phases in order. `n` is the number, `t` the start and `d` the length in seconds, `c` the point the camera leans toward |
+| `beats[].k` | The kind: `m` movement, `r` retreats, `a` adjustments, `z` the board being set up again |
+| `beats[].own` | Who holds each supply center during the beat |
+| `units` | Every unit that was ever on the board. `p` is its power, `y` is `A` for an army or `F` for a fleet, `born` the beat it appears in, `at` where it first stands |
+| `units[].ev` | What the unit did, by beat, counted from 0 |
+| `ev[].k` | `move`, `bounce` (a move that failed), `sup` (support), `conv` (convoy), `hold`, `ret` (retreat), `die` (disbanded) |
+| `ev[].to`, `via` | Where a move went, and the fleets that carried it |
+| `ev[].a`, `b`, `cut` | For a support: the area of the unit supported, where that unit was going (absent when it was supported to hold), and whether the support was cut |
+| `ev[].out`, `by` | The unit was dislodged, and by which entry in `units`, counted from 0 |
+
+Area names are the same as in the map's own data.
+
+## The demo
+
+The demo shows one player, France, joining a game and taking a turn: eleven scenes under five steps, a little over a minute long. It is drawn live from HTML, not filmed, so it is small to download and sharp at any size.
+
+- **The app's screens are copies made by hand.** `assets/js/demo-screens.js` rebuilds them from the app's views, with the same elements, classes and words, and the rules under `.tb` in `assets/css/demo.css` are the app's own. Nothing keeps them in step with `web/`. When the app's screens change, compare the demo with them and bring it up to date by hand. What it shows is an ordinary turn, checked with the rules engine.
+- **The picture is 1920 by 1080 units and is scaled as one.** That is why its sizes are in pixels while everything else is in `rem`. At 960 pixels wide or less, the frame is upright and shows the middle 600 units; cards stack, and the caption moves out of the picture to a line under it, where it is large enough to read.
+- **It plays only when it is seen,** stops when it leaves the window, and goes on when it returns, unless the visitor paused it. At its end it starts again. Choosing a step plays from there.
+- **The picture is one image to a screen reader,** with a sentence that says what happens. The buttons drawn in it are `inert`: they do nothing, so the keyboard must not stop on them. The real buttons, "Play" or "Pause" and the five steps, are under it. The step that is playing has `aria-current`.
+
+## Without motion, and without JavaScript
+
+- **With reduced motion,** the map keeps its first moment, the demo shows its first picture and waits for "Play", and the cue is hidden because it would be untrue. The cue keeps its space, so nothing else moves.
+- **Without JavaScript,** every heading, paragraph and link is still there. A paragraph tells the demo in words, and its frame and buttons are not shown. The cue is hidden, and the sections over the map are shorter, because there is no map to see. `assets/css/noscript.css` does this. It loads last, inside `noscript`, so its rules win.
+
+## The policies and the 404 page
+
+`privacy.html`, `terms.html` and `404.html` share one layout, `titled`: a dark band with the logo and the title, then plain reading text on a pale ground. They load no scripts.
+
+- **The words of a policy are the maintainer's.** Nobody changes one without an approved sentence. Notes to the author are written as template or front matter comments, so they are not served.
+- **The effective date** is `effective` in the front matter. The contact address is `contact` in `_data/links.yml`.
+- **The files are `privacy.html` and `terms.html` at the root.** Pages link to them by those names, which work on any host. Their canonical address has no `.html`, because the live host redirects `/privacy.html` to `/privacy`, and a canonical address should be the one that answers.
+- **The 404 page** says "That page isn’t here." and links home. A host serves it for any address, such as `/a/b/c`, so every address in it starts at the root. It has no address of its own, and so no canonical link.
 
 ## The head
 
 | Field | Value |
 |---|---|
-| `<title>` | "Trucebearer" on the home page; "Page not found · Trucebearer" on the 404 page |
-| `description` and `og:description` | "Enter your secret orders on your phone and have each turn adjudicated, around a physical board." These are the app manifest's own words |
+| `<title>` | "Trucebearer" on the home page; the page's title, then "· Trucebearer", on the others |
+| `description` and `og:description` | The page's own, or else "Enter your secret orders on your phone and have each turn adjudicated, around a physical board.", the app manifest's words |
 | `og:title` | The same as the title |
-| `og:image` | The full address of the copied `og-image-1200x630.png`, built from `url` in `_config.yml` |
+| `og:image` | The full address of the copied `og-image-1200x630.png` |
 | `twitter:card` | `summary_large_image` |
-| `og:url` and the canonical link | The page's own address, built from `url` in `_config.yml`, on every page except the 404 page. A 404 page has no address of its own to name |
-| `theme-color` | The ground color of each theme |
+| `og:url` and the canonical link | The page's own address, from `address` in its front matter |
+| `theme-color` | `#22262b`, the dark ground at the top of every page |
 | Icons | `icon.svg`, `favicon.ico` and `apple-touch-icon.png` |
 
-## The table
+## Colors and type
 
-One inline SVG drawing: a supply center in the middle and seven pieces evenly spaced on a dotted circle around it, the first at the top, alternating army and fleet. The drawing is 280 by 280 units and shows no wider than 22.5rem.
+The site has one look and doesn't follow the device's light or dark setting. The colors are custom properties in `assets/css/base.css`.
 
-| Position, clockwise from the top | Piece | Power | Color |
-|---|---|---|---|
-| 1 | Army | England | `#822635` |
-| 2 | Fleet | France | `#744983` |
-| 3 | Army | Germany | `#196666` |
-| 4 | Fleet | Italy | `#866713` |
-| 5 | Army | Austria | `#586f2a` |
-| 6 | Fleet | Russia | `#994324` |
-| 7 | Army | Turkey | `#324e8f` |
+| Token | Value | Used for |
+|---|---|---|
+| `--ink` | `#22262b` | The dark ground, and text on the pale ground |
+| `--sea` | `#2b3a44` | The ground behind the map |
+| `--pale` | `#dde8ee` | The pale ground, and the description |
+| `--ice` | `#a7c4d4` | The cue, links in the footer, the edge of a quiet button |
+| `--steel` | `#3d6178` | Links on the pale ground |
+| `--tap`, `--tap-dark` | `#a8480a`, `#8c3b07` | "Play Now", the focus ring, the demo's progress |
+| `--quiet`, `--muted` | `#b9c6cf`, `#4a5560` | Small text on the dark and on the pale ground |
 
-- **The colors** are the app's power colors (`web/docs/design-system.md`). Each piece takes its color from a class such as `power-england` in the stylesheet, so the page needs no `style` attribute. The marks on each piece stay white, and the supply center is Iron `#22262b` with a white disk.
-- **No power-initial tags.** The drawing is artwork, not a board position. Which power holds an army or a fleet here means nothing, so the tags the app shows on its board would only add noise.
-- **The drawings** are the large ones from `assets/icons/`: `army.svg`, `fleet.svg` and `supply-center.svg`. Each is drawn once as a `symbol` and placed with `use`.
-- **Geometry.** The supply center is 100 units wide. Each piece is 42 units wide, centered on a circle of radius 96. A disc of radius 132 sits behind everything. One drawing serves both themes; only the disc's color and the seat line's color change.
-- **For screen readers** the whole drawing is one image with the label "Seven board pieces, four armies and three fleets, gathered in a ring around one supply center."
-
-## Light and dark
-
-The page follows the device's light or dark setting through `prefers-color-scheme`. There is no switch on the page. The colors are custom properties in `assets/site.css`.
-
-| Token | Light | Dark | Used for |
-|---|---|---|---|
-| `--ground` | `#eef3f6` | Banner `#16191d` | The page background |
-| `--text` | Iron `#22262b` | `#ffffff` | The headline and body text |
-| `--quiet` | `#4a5560` | `#a8b5bf` | The description, the small section headings, the footer |
-| `--rule` | `#c9d6de` | `#2d343c` | The rules above the sections and the footer |
-| `--action` | `#3d6178` | Ice `#a7c4d4` | The primary button's fill, the secondary button's edge and words, links in the footer, the focus ring |
-| `--on-action` | `#ffffff` | Iron `#22262b` | The primary button's words |
-| `--disc` | `#eef3f6` | Ice `#a7c4d4` | The disc behind the table |
-| `--seat-line` | `#c9d6de` | Steel `#4f7a93` | The dotted circle through the pieces |
-
-- **The light values match the guide's page,** so the two public pages look like one project.
-- **Dark puts the pieces on an Ice disc.** The app is light only, and its seven power colors are dark tones chosen for a pale ground. On Banner they nearly disappear. The disc keeps the exact colors and makes the table the brightest thing on the page. In light the disc is the ground color, so it does not show. Lighter tints of the power colors would be seven new colors that exist nowhere else in the project.
-- **Contrast.** Every pairing of text and ground meets WCAG AA, 4.5 to 1. The lowest in light are `--action` on `--ground`, at 5.9 to 1, `--on-action` on `--action` (the primary button's words), at 6.6 to 1, and `--quiet` on `--ground`, at 6.8 to 1. `spec/stylesheet_spec.rb` computes the text pairings in both themes on every run. The small section headings use `--quiet` because Steel reaches only 4.1 to 1 on the light ground.
-- **The pieces keep the app's colors** even where their contrast is low. On the Ice disc, Italy reaches about 2.9 to 1 and Austria about 3.1 to 1. That is accepted because the pieces are artwork: they carry nothing a visitor needs to read or press.
-
-## Layout and type
-
-- **One centered column** at every width, no wider than 34rem, with at least 1rem at each side. The page never rearranges into columns, because it holds too little to need them.
-- **Buttons** fill the column, are at least 2.75rem tall, grow with their text, and show a 2-pixel focus ring.
-- **Text sizes are in `rem`,** and the page sets no root font size, so text follows the reader's own setting. Nothing animates.
-- **The headline** is Fraunces SemiBold, with Georgia and then a generic serif behind it, and `font-display: swap` so the text shows at once in Georgia while the font loads. The font file is served from the site itself, because loading it from Google Fonts, as the guide does, would report every visit to another host. It is the only web font.
-- **Everything else** uses the system sans-serif stack that the guide and the app use. The small section headings use it too, in capitals and letter-spaced.
+- **Contrast.** Every pairing of text and ground is 4.5 to 1 or better, which is WCAG AA. The lowest is a link in a policy, at 5.3 to 1. `spec/stylesheet_spec.rb` computes each pairing on every run. The focus ring is white where the ground is dark.
+- **The powers' colors** are the app's (`web/docs/design-system.md`). `assets/data/pieces.js` holds them once, for the map and for the demo's board. The demo's stylesheet has them too, because it is a copy of the app's; a spec compares the two.
+- **Headings** are in Fraunces SemiBold, with Georgia behind it. **Everything else** is in the system's sans-serif font. IBM Plex Mono is used only inside the demo, as the app uses it. Both font files are served from the site, because loading them from elsewhere would report every visit to another host.
+- **Text sizes are in `rem`,** and no root size is set, so text follows the reader's own setting. The demo's picture is the one exception.
 
 ## The links
 
-Every outbound address is in `_data/links.yml`, so filling one in later is a one-line change. `play` and `source` are always present. Every other entry is optional: `guide`, `stores.app_store`, `stores.google_play`, and `supporters`, a list of entries each with a `name` (the button's words) and a `url`.
+Every address that leaves the site is in `_data/links.yml`. `play`, `source` and `contact` are always present. The others are optional: `guide`, `stores.app_store`, `stores.google_play`, and `supporters`, a list of entries each with a `name` (the button's words) and a `url`. They appear in that order.
 
-- **Blank means absent.** An optional link renders only when both its address and its words are present after spaces are stripped. Otherwise there is no button, no heading, no rule and no placeholder. A blank `guide` leaves "Play" alone. Two blank stores leave out the whole "Get the app" section. A list with no whole supporter leaves out the whole "Support the project" section. The page can then go live before the guide, the store listings or any supporter service exist, and a visitor never meets a link that goes nowhere.
-- **The test is the same for every entry.** `_includes/optional-link.html` strips the address and the words and renders the button only when neither is empty. Jekyll's templates treat an empty string as true, so a plain `if` would show a button for `""`.
-- **The store links are plain buttons** in the site's own style, with the words "Download on the App Store" and "Get it on Google Play". The stores' official badge artwork is not used: each badge comes with its own usage terms and would need its own entry in the repository's `NOTICE`.
+- **Blank means absent.** An optional link shows only when both its address and its words are present after spaces are stripped. Otherwise there is no button and no placeholder. The page can then go live before a store listing or a supporter service exists, and a visitor never meets a link that goes nowhere.
+- **The test is the same for every entry.** `_includes/optional-link.html` strips both and shows the button only when neither is empty. Jekyll's templates treat an empty string as true, so a plain `if` would show a button for `""`.
+- **The store links are plain buttons,** with the words "Download on the App Store" and "Get it on Google Play". The stores' badge artwork is not used: each badge has its own usage terms and would need its own entry in the repository's `NOTICE`.
 
-## Copies of the brand
+## How the files are divided
 
-The site never links into the repository's `assets/`, because the built folder must stand alone on any host. It holds copies.
+Each file holds what changes for one reason.
 
-| Copy | Master | How it is used |
-|---|---|---|
-| `assets/brand/mark-tile.svg` | `assets/brand/masters/mark-tile.svg` | `img` |
-| `assets/brand/wordmark.svg`, `wordmark-on-dark.svg` | `assets/brand/masters/` | `img` inside `picture` |
-| `assets/brand/og-image-1200x630.png` | `assets/brand/social/og-image-1200x630.png` | The link-preview image |
-| `icon.svg`, `favicon.ico`, `apple-touch-icon.png` | `assets/brand/rails/public/` | The icons |
-| The three `symbol` drawings in `_includes/table.html` | `assets/icons/army.svg`, `fleet.svg`, `supply-center.svg` | Inline SVG, because the page sets each piece's color |
+| Files | What changes them |
+|---|---|
+| `assets/data/map.js` | The map's master changes |
+| `assets/data/pieces.js` | A piece's master or a power's color changes |
+| `assets/data/game.js` | Nothing: a fixed recording |
+| `assets/js/map.js` | How the game is drawn |
+| `assets/js/demo-phone.js`, `demo-screens.js`, `demo-scenes.js` | The demo's frame and motion; the app's screens; the story |
+| `assets/js/home.js` | How the page plays both |
+| `assets/css/base.css` | The colors, the logo, the links or the footer, on every page |
+| `assets/css/home.css`, `titled.css`, `noscript.css`, `demo.css` | That page, or the demo's picture |
 
-The file copies are byte-for-byte equal to their masters. The inline drawings have the same path data, fills and fill rules as their masters, in the same order. `spec/artwork_spec.rb` and `spec/head_and_footer_spec.rb` compare each copy with its master on every run, so a changed master fails the specs until the copy is refreshed (`site/README.md`, "Refreshing a copy"). The copies stay under CC BY-SA 4.0.
+- **Data is kept apart from code.** A data file is comments and one JSON value given to one name on `window`. Its long lines would hide a change to code beside them. The map and the demo's board share the same shapes, so the browser loads them once.
+- **A page names what it needs.** `styles` and `scripts` in the front matter are loaded in the order given. Only the home page has scripts. They are deferred, so the words show first.
+- **The home page is light enough for a phone.** `spec/home_spec.rb` holds the limit on what it downloads.
 
 ## What a page may contain
 
-- **No script, no `<style>` element and no `style` attribute,** and nothing loaded from another host: no stylesheet, font or image. Each piece's color is set through a class. A host can then send a strict content security policy, and a visit is seen by no one but the host.
-- **No cookies,** and no state of any kind. The site is a folder of static files.
-- **Published files are listed.** Jekyll publishes every file it is not told to leave out. `_config.yml` excludes the documents, the license, `docs/` and `spec/`, and `spec/publishing_spec.rb` names exactly the files the build publishes, so a new file cannot reach the host unnoticed.
-- **The site is served from the root of `trucebearer.app`.** `url` is `https://trucebearer.app` and `baseurl` is empty, and pages link to their files from the root.
+- **No inline code.** No `<style>` element, `style` attribute, inline script or event handler stands in a page, and no script writes a `style` attribute into its markup. A script may set `element.style`, which a content security policy allows. A host can then send a policy without `unsafe-inline` (`site/README.md`, "Hosting").
+- **Nothing from another host,** and no cookies or stored state. A visit is seen by no one but the host.
+- **Published files are listed.** Jekyll publishes every file it is not told to leave out. `_config.yml` excludes the documents, the license, `docs/` and `spec/`, and `spec/publishing_spec.rb` names exactly the files the build publishes, so a new file can't reach the host unnoticed.
+- **The site is served from the root of `trucebearer.app`.** `url` is `https://trucebearer.app`, `baseurl` is empty, and pages link to their files from the root.
+- **The site holds copies of the brand, the map and the pieces,** because the built folder must stand alone on any host. The specs compare each with its master in `assets/` (`site/README.md`, "Refreshing a copy").
