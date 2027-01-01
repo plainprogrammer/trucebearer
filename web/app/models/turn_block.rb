@@ -17,6 +17,8 @@ TurnBlock = Data.define(:state, :order_kind, :ordered, :total) do
     new(state: state, order_kind: duties.order_kind, ordered: ordered, total: duties.total)
   end
 
+  def self.still_filling?(statuses) = false
+
   # No row reads "Not submitted".
   def self.table_waiting?(statuses) = statuses.none?(&:waited?)
 end
