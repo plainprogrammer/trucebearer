@@ -13,6 +13,7 @@ Until the first release the list below is everything the app does, written as th
 
 ### Changed
 
+- The board map is easier to read on a phone: units are drawn at 1.75 times their old size, and province abbreviations and supply-center dots at 1.25 times, with a white edge round each abbreviation. In a province with a unit, the abbreviation now sits under it and the dot at its upper left, so no unit, abbreviation or dot covers another (#403).
 - In the first turn, a power that nobody has taken reads "Not joined" in "Who has submitted" and on the reveal confirmation, not "Absent". After the first reveal it reads "Absent", as before (#397).
 - Newer gems in the image: `puma` 8.1.3 to 8.2.1, `sqlite3` 2.10.2 to 2.12.0 (which brings a newer SQLite), `thruster` 0.1.28 to 0.1.30, and smaller updates to `debug`, `json`, `nio4r`, `nokogiri` and gems they need. No visible change, and nothing to change in your setup.
 
