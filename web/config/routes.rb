@@ -130,6 +130,11 @@ Rails.application.routes.draw do
   post "invitation", to: "invitation_acceptances#create", format: false
   get "account", to: "accounts#show", as: :account, format: false
   patch "account", to: "accounts#update", format: false
+  # Deleting the signed-in account: the confirmation, the code that proves it is the person, and the deletion.
+  get "account/delete", to: "account_deletions#show", as: :account_delete, format: false
+  post "account/delete", to: "account_deletions#create", format: false
+  get "account/delete/code", to: "account_deletion_codes#show", as: :account_delete_code, format: false
+  post "account/delete/code", to: "account_deletion_codes#create", format: false
   scope "account", format: false do
     get "passkeys/new", to: "passkeys#new", as: :new_account_passkey
     post "passkeys/options", to: "passkeys#options", as: :account_passkey_options, defaults: { format: :json }

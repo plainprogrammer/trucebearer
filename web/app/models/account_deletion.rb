@@ -79,6 +79,31 @@ class AccountDeletion
     game.seats.to_a.select { |seat| seat.account_id && seat.account_id != account_id }.sort_by { |seat| order.index(seat.power) }
   end
 
+  # Whether the account is the instance's only admin, who can't be deleted.
+  #
+  # @param account [Account]
+  # @return [Boolean]
+  def self.only_admin?(account) = account.admin? && !Account.uncached { Account.where(admin: true).where.not(id: account.id).exists? }
+
+  # What stands in the way of deleting with these choices, as the pages ask before sending or spending a code. The deletion
+  # reads it all again under its lock.
+  #
+  # @param account [Account]
+  # @param choices [Hash{String => String}] as run! takes them
+  # @return [Symbol, nil] :choose when a running game has no choice, :changed when a chosen power can't take its game over
+  def self.choice_problem(account, choices)
+    games = running_games(account.id)
+    return :choose if games.any? { |game| choices[game.public_id].blank? }
+
+    :changed unless games.all? { |game| choices[game.public_id] == RETIRE || candidates(game, account.id).any? { |seat| seat.power == choices[game.public_id] } }
+  end
+
+  # How many games the account hosts that are over, retired ones included. They stay with no host.
+  #
+  # @param account [Account]
+  # @return [Integer]
+  def self.over_count(account) = Game.where(host_account_id: account.id).count - running_games(account.id).size
+
   # Sends what is still waiting to go to the cable, for a short process such as a rake task: the production adapter writes from a
   # thread of its own, which the process would not wait for. A web server never calls it, since it closes the cable.
   #

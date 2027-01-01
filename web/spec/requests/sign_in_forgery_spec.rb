@@ -35,6 +35,29 @@ RSpec.describe "Forgery protection of the sign-in feature", type: :request do
     expect(state).to eq(before)
   end
 
+  describe "deleting the account" do
+    it "refuses POST /account/delete/code without a token, making no code, and accepts it with one" do
+      browser, = sign_in_session(account)
+      refused_without_token(browser, :post, "/account/delete/code")
+      expect(DeletionCode.count).to eq(0)
+
+      browser.post "/account/delete/code", headers: { "X-CSRF-Token" => token_for(browser, "/account/delete") }
+      expect(redirect_path(browser)).to eq("/account/delete/code")
+      expect(DeletionCode.count).to eq(1)
+    end
+
+    it "refuses POST /account/delete without a token, deleting nothing, and accepts it with one" do
+      browser, = sign_in_session(account)
+      _row, code = DeletionCode.issue!(account)
+      refused_without_token(browser, :post, "/account/delete", params: { deletion_code: code })
+      expect(Account.where(id: account.id)).to exist
+
+      browser.post "/account/delete", params: { deletion_code: code }, headers: { "X-CSRF-Token" => token_for(browser, "/account/delete") }
+      expect(redirect_path(browser)).to eq("/")
+      expect(Account.where(id: account.id)).to be_empty
+    end
+  end
+
   describe "asking for and spending a link" do
     it "refuses POST /sign-in/email without a token, sending and making nothing, and accepts it with one" do
       browser = open_session
