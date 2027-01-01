@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.0.0
+**Version:** 1.1.0
 **Created:** 2027-01-01
 **Last Updated:** 2027-01-01
 **Branch:** `web/398-fewer-order-taps`
@@ -119,6 +119,8 @@ In the criteria, the player is England unless another power is named, and "the f
 - [ ] **AC-4.6** Given a 360 pixel wide screen When the longest rows of each kind are drawn (a fleet in Norway's "St Petersburg (STP), north coast", and an army in Ankara's "Constantinople (CON) by convoy" with its note, a French fleet in the Black Sea) Then none cuts off its words
 - [ ] **AC-4.7** Given a host stepped into a seat When they use that seat's first screen Then it offers the same choices and saves for that seat
 - [ ] **AC-4.8** Given the native path rules When any picker step's address is matched Then it is still a sheet, with no change to the rules file
+- [ ] **AC-4.9** Given a picker step has just been drawn When a tap lands on it within 0.4 seconds, such as the second tap of a double tap on the unit or the choice that led there Then nothing is chosen or saved; When the same tap comes later Then it works as usual
+- [ ] **AC-4.10** Given a browser that runs no animations When a picker step is drawn Then its choices work at once
 
 ## Functional Requirements
 
@@ -176,6 +178,18 @@ AC-3.7 guards this across gem upgrades.
 
 **Must:**
 - Send any draft that does not name a step to the unit's first screen.
+
+### FR-7: A double tap cannot choose
+
+A place saves on the tap that used to open a page, and the choices of a step are drawn where the unit rows were, so the second tap of a double tap would choose whatever appears under the finger.
+
+**Must:**
+- Take no tap on a picker step's choices for 0.4 seconds after the step is drawn.
+- Work with JavaScript off.
+- Fail open: where the wait cannot run, the choices work at once.
+
+**Must not:**
+- Delay the "Back" link, the keyboard or the order screen.
 
 ### FR-6: The system documents
 
@@ -251,3 +265,4 @@ None.
 | Version | Date | Change |
 |---------|------|--------|
 | 1.0.0 | 2027-01-01 | Initial approved spec |
+| 1.1.0 | 2027-01-01 | FR-7, AC-4.9 and AC-4.10: a double tap cannot choose |
