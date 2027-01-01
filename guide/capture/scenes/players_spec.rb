@@ -126,7 +126,7 @@ RSpec.describe "Guide: players, after the reveal", type: :system do
       others = find("#other-powers summary")
       cam.tap(others, "Tap for everyone else's", hold: 1.4) { others.click }
       expect(page).to have_css("#other-powers[open]")
-      cam.shot("Bounces are spelled out for both sides", scroll_to: find(".list__row, li", text: "Army in Munich", match: :first), hold: 2.6)
+      cam.shot("Germany's move to Burgundy bounced too", scroll_to: find(".list__row, li", text: "Army in Munich", match: :first), hold: 2.6)
       cam.shot("Move the pieces on the board to match", hold: 2.4)
     end
   end
