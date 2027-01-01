@@ -11,6 +11,7 @@
 - The words on screen are the spec's Words table, verbatim, plus "That code didn't work." as the sign-in code page says it.
 - The code is never written beside an address, and the address never reaches a log, debug included.
 - The confirmation says nothing about backups that is not true of every server.
+- The code page holds together at 320 pixels wide with its two buttons and with doubled text, with the styles there are.
 
 ## Review Focus
 
@@ -124,6 +125,6 @@ Every action: `no_store`, `require_account`; every page carries the Turbo no-cac
 **Interfaces:** consumes everything; produces nothing.
 **Test cases:** every spec this plan names passes, and CI runs the whole suite.
 **Implements:** FR-1, FR-3
-Targeted specs for every file touched, the scans and boundaries, `spec/docs`, the style and word specs, the two system specs; `bin/rubocop`. Pictures of every state to the coordinator, then the implementation review (Opus, read-only). Push, draft pull request (`Closes #419`, with the guide note and the native shells' bundled rules to refresh), `bin/pr-media`, CI runs the full suite.
+Targeted specs for every file touched, the scans and boundaries, `spec/docs`, the style and word specs, the two system specs; `bin/rubocop`. Pictures of every state to the coordinator, then the implementation review (Opus, read-only). Push, draft pull request (`Closes #419`, with the guide note and the native shells' bundled rules to refresh), `bin/pr-media`, CI runs the full suite. The description lists what `mobile/` must refresh, what an installed shell shows until then, and the text of the Issue for it.
 **Depends on:** all
 **Wave:** 13
