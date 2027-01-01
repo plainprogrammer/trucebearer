@@ -522,12 +522,13 @@ RSpec.describe "Order secrecy", type: :request do
         only_englands_row_changes(viewer, key, before, after)
         [ before, after ].each { |response| turn_block_of(response[1]) } # each block's rows are its own page's list
 
+        filling = "Not everyone has joined Everyone who has joined has submitted. If you reveal now, the first turn plays without the rest."
         expected = if key == HOST_PAGE
-          [ "", "The table is waiting for you No one is left to submit. Review and reveal" ]
+          [ "", "#{filling} Review and reveal" ]
         elsif HOSTS.include?(viewer)
-          [ waiting, "The table is waiting for you No one is left to submit. Reveal when you're ready. Change your own orders Go to host controls" ]
+          [ waiting, "#{filling} Change your own orders Go to host controls" ]
         else
-          [ waiting, "Everyone has submitted Waiting for the host to reveal. Change orders" ]
+          [ waiting, "Orders submitted Everyone who has joined has submitted. Waiting for the host to reveal. Change orders" ]
         end
         words = [ before, after ].map { |response| Nokogiri::HTML5(response[1]).at_css("#turn").text.squish }
         expect(words).to eq(expected), "#{viewer} on #{key}"

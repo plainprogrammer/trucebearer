@@ -46,6 +46,7 @@ RSpec.describe "Pull request media: clearer play", type: :system, media: true do
   it "captures the host's own seat page changing when the last other seat submits" do
     england = game.take_seat!("england").first
     germany = game.seats.find_by(power: "germany")
+    %w[austria france italy russia turkey].each { |power| submit(game.take_seat!(power).first) } # a full table, so it can wait
 
     with_viewport(390, 844) do
       sign_in_as_host(started)
