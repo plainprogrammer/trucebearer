@@ -15,15 +15,15 @@ After a reveal the seat and host pages are several screens long at 390 by 844 wi
 
 ## Goals
 
-- A player sees their own power's results first, without opening anything.
+- A player on the seat page sees their own power's results first, without opening anything.
 - A host reaches "Who has submitted" and "Reveal orders" at the top of the host page.
 - Everything else stays on the page, one tap away, in a closed section that says what is inside.
-- A live refresh never closes a section a person has opened.
-- On a movement turn with seven powers at 390 by 844, the seat page is about 2 screens and the host page about 2.2.
+- A page redrawn in place never closes a section a person has opened.
+- After a movement reveal with seven powers at 390 by 844, the seat and host pages are each at most 2.5 screens (measured on the prototype: 2.0 and 2.2).
 
 ## Non-Goals
 
-- No change to the results pages (seat, host, replaced results) or the history: they show everything unfolded.
+- No change to the results pages (seat, host, replaced results) or the history: they keep their order and show everything unfolded.
 - No change to the words or order of a result row, to who sees what, or to any route.
 - No change to the order screens or pickers (Issue #398 is changing them).
 - No change to `guide/`.
@@ -40,26 +40,28 @@ After a reveal the seat and host pages are several screens long at 390 by 844 wi
 
 **As a** player **I want** my power's results at the top, open **so that** I can move my pieces without searching.
 
-- [ ] **AC-1.1** Given a seat whose power has a group in the latest revealed results When the seat page is drawn Then that group is the first group of the Results section and is not inside any closed section.
-- [ ] **AC-1.2** Given other powers have groups When the seat page is drawn Then all of them are inside one closed section named "The other powers" that says how many powers and orders it holds ("6 powers, 26 orders"), and opening it shows each group as today, in the gem's power order.
+- [ ] **AC-1.1** Given a seat whose power has a group (rows, a note, or both) in the latest revealed results When the seat page is drawn Then that group is the first group of the Results section and is not inside any closed section.
+- [ ] **AC-1.2** Given other powers have groups When the seat page is drawn Then all of them are inside one closed section named "The other powers" that says how many powers and orders it holds ("6 powers, 26 orders"), and opening it shows each group as today, in the gem's power order. Given no other power has a group Then there is no such section.
 - [ ] **AC-1.3** Given a seat's power has a dislodged unit in the latest results When the seat page is drawn Then its "Dislodged" tag is visible without opening anything.
-- [ ] **AC-1.4** Given a seat's power has no group in the latest results (it has no units and owes nothing, or it had nothing to retreat) When the seat page is drawn Then the Results section says "<Power> had no orders in this phase." and the other powers are in the closed section.
+- [ ] **AC-1.4** Given a seat's power has no group in the latest results (no row and no note: it has no units and owes nothing, or it had nothing to retreat) When the seat page is drawn Then the Results section says "<Power> had no orders in this phase." before any closed section.
 - [ ] **AC-1.5** Given two or more revealed phases When the seat page is drawn Then "Earlier results" is a closed section that says how many phases it links ("4 phases", "1 phase"), with the same links inside. Given one revealed phase Then there is no such section.
 - [ ] **AC-1.6** Given a game that is over (won, drawn, or retired after a reveal) When the seat page is drawn Then AC-1.1 to AC-1.5 hold there too.
 - [ ] **AC-1.7** Given a seat's results page, the host's results page or a replaced results page When it is drawn Then every group is open, with no closed section.
+- [ ] **AC-1.8** Given a movement phase revealed with seven powers, every seat held and no notice, at 390 by 844 When the seat page is drawn Then the page is at most 2.5 screens tall.
 
 ### Story 2: A host reveals and reads the results
 
 **As a** host **I want** who has submitted and the Reveal button at the top, and the results folded by power **so that** I reach the button at once and open the power I am asked about.
 
-- [ ] **AC-2.1** Given an open phase When the host page is drawn Then a block headed "Reveal", holding "Who has submitted" and "Reveal orders", comes above the results and below the turn block, "Your own seat", the skipped-phase note, the reopening notice and the board flag banners; the status list and the button appear only there.
-- [ ] **AC-2.2** Given 390 by 844, joining closed, some power not yet submitted and no notice or flag banner When the host page is drawn Then "Reveal orders" is within the first screen.
-- [ ] **AC-2.3** Given revealed results When the host page is drawn Then each power's group is a section of its own, in the reading order, closed, whose name is the power's badge followed by its outcomes counted by tag word ("5 held, 1 bounced"); opening it shows the group as today.
+- [ ] **AC-2.1** Given an open phase When the host page is drawn Then a block headed "Reveal", holding "Who has submitted" and "Reveal orders", comes above the results and below the turn block, "Your own seat", the skipped-phase note, the reopening notice and the board flag banners; the status list and the button appear only there. When nobody is left to submit, the turn block's "Review and reveal" stays too.
+- [ ] **AC-2.2** Given 390 by 844, a movement phase revealed, joining closed, every seat held including the host's own, some power not yet submitted, and no flash, notice or flag banner When the host page is drawn Then the whole "Reveal orders" button is within the first screen, with or without a game name.
+- [ ] **AC-2.3** Given revealed results When the host page is drawn Then each power's group is a section of its own, in the reading order, closed, named by the power's badge and followed by its summary ("5 held, 1 bounced"; "Summary words" below); opening it shows the group as today.
 - [ ] **AC-2.4** Given a group holds a dislodged unit When the host page is drawn Then that section is drawn open. The dislodged banners, the paradox banner and the changed-marker sentence stay outside every closed section.
 - [ ] **AC-2.5** Given a group with no rows (a power owed builds that made none) When the host page is drawn Then its summary says "no orders" and its note is inside.
 - [ ] **AC-2.6** Given a phase revealed again after a reopening, with changed rows in a group When the host page is drawn Then that group's summary also ends with the count ("3 held, 1 changed").
-- [ ] **AC-2.7** Given revealed results When the host page is drawn Then below the groups a button "Read every power's results" links to the host's results page of that phase.
+- [ ] **AC-2.7** Given revealed results with at least one group When the host page is drawn Then below the groups a button "Read every power's results" links to the host's results page of that phase.
 - [ ] **AC-2.8** Given a game that is over When the host page is drawn Then there is no "Reveal" block, and the results fold as above.
+- [ ] **AC-2.9** Given a movement phase revealed with seven powers, every seat held, joining closed and no notice or flag, at 390 by 844 When the host page is drawn Then the page is at most 2.5 screens tall.
 
 ### Story 3: A host finds the other controls
 
@@ -67,19 +69,24 @@ After a reveal the seat and host pages are several screens long at 390 by 844 wi
 
 - [ ] **AC-3.1** Given the host page When it is drawn Then the "Host" section shows "Game history" and whether joining is open without opening anything.
 - [ ] **AC-3.2** Given the host page When it is drawn Then the seat list, and in an open phase the stand-in paragraph, are in a closed section "Seats" that says how many seats are held and, if any, how many are not ("5 held, 2 not held").
-- [ ] **AC-3.3** Given joining is open When the host page is drawn Then the QR code, the join code, the sentence about joining and "Close joining" are visible and "Seats" is drawn open. Given the host then closes joining When the host page comes back Then "Seats" is closed.
+- [ ] **AC-3.3** Given joining is open When the host page is drawn Then the QR code, the join code, the sentence about joining and "Close joining" are visible and "Seats" is drawn open. Given joining is closed When the host page is drawn Then "Seats" is drawn closed.
 - [ ] **AC-3.4** Given an open phase When the host page is drawn Then "Step into a seat" is a closed section ("order for a player who can't") holding the paragraph and rows of today.
 - [ ] **AC-3.5** Given the host page When it is drawn Then a closed section "Change or end the game" holds, of "Edit the board", "Declare a draw after …", "Reopen …" and "Retire this game", those offered today, and its summary names exactly those ("edit the board, draw, reopen, retire"). Given none is offered Then there is no section.
-- [ ] **AC-3.6** Given any closed section this feature adds When a person uses a keyboard or a screen reader Then its name is a heading inside its summary, it opens and closes from the keyboard, its state is announced, and its summary is at least the tap-target size tall.
+- [ ] **AC-3.6** Given any closed section this feature adds When it is drawn Then it is the browser's own disclosure control with no role of its own, its name is a heading in its summary, Enter and Space on the summary open and close it, and the summary is at least 44 pixels tall.
 
 ### Story 4: What a person opened stays open
 
-**As a** player or host **I want** a live refresh to leave my opened sections alone **so that** I can go on reading.
+**As a** player or host **I want** my opened sections left alone when the page updates itself **so that** I can go on reading.
 
-- [ ] **AC-4.1** Given a person has opened a closed section on a live page When a refresh redraws the page and the section is for the same thing (the same phase's results, the same control) Then it is still open. This holds for every closed section in the app, "Check the board" and "The board in words" included.
-- [ ] **AC-4.2** Given a new reveal When the page refreshes Then the sections of the new results are as the page draws them (closed, a dislodged group open on the host page), whatever was open before.
-- [ ] **AC-4.3** Given the page draws a section open that was closed (a board change to check) When a refresh redraws the page Then it opens.
-- [ ] **AC-4.4** Given scripts are off When a person taps a summary Then the section opens and closes.
+A page is **redrawn in place** by a live refresh and by a form that returns to the page it was sent from (the board flag). Every closed section in the app is covered, "Check the board" and "The board in words" included.
+
+- [ ] **AC-4.1** Given a person opened a closed section When the page is redrawn in place and the section is still on it Then it is still open, even when what is inside is new (the next reveal's results).
+- [ ] **AC-4.2** Given the host opened a power's group and "Seats" When a seat raises a board flag and its banner appears above them Then both are still open.
+- [ ] **AC-4.3** Given a seat opened "Check the board" When they send the flag form and the page comes back in place Then it is still open.
+- [ ] **AC-4.4** Given a section the person did not open When the page is redrawn in place Then it is as the page now draws it: a board check the page now draws open (after a reopening with a board change to check) opens, and a section the page had drawn open and now draws closed ("Seats" after joining closed, a group whose dislodged unit is gone) closes.
+- [ ] **AC-4.5** Given scripts are off When a person taps a summary Then the section opens and closes.
+
+A page fetched afresh (Back, a link, a reload) draws every section as above, opened or not: these pages are never restored from a cache, and that is accepted.
 
 ## Functional Requirements
 
@@ -101,13 +108,14 @@ After a reveal the seat and host pages are several screens long at 390 by 844 wi
 **Must not:**
 - Read or count any order, submission or flag of the open phase.
 
-### FR-3: A refresh keeps what is open
+### FR-3: A redraw keeps what a person opened
 
 **Must:**
-- Leave an open section open when a refresh redraws the same section.
+- Leave open a section a person opened, for as long as that section stays on the page.
 
 **Must not:**
-- Stop a refresh from opening a section, or from changing what is inside one.
+- Hold open a section only the page opened.
+- Stop the page from opening a section, or from changing what is inside one.
 
 ## Design and Contracts
 
@@ -121,16 +129,30 @@ No change.
 
 **Host page, top to bottom:** heading, game name, phase header, turn block, "Your own seat", skipped-phase note, reopening notice, board flag banners; "Reveal" block (open phase); Results heading and its lines and banners; one section per power; "Read every power's results"; "Host" section: "Game history", joining (QR block while open), "Seats", "Step into a seat", "Change or end the game"; the "Your seat isn't open here" paragraph as today.
 
-The "Reveal" block uses the host section's look. A power's heading on the host page is inside its summary, and the group draws no second heading.
+The "Reveal" block uses the host section's look. A power's heading on the host page is inside its summary, and the group draws no second heading. "The other powers", "Earlier results", each power on the host page, "Seats", "Step into a seat" and "Change or end the game" are level-three headings; the groups inside "The other powers" keep their level-three headings; "Check the board" keeps its level two. A summary's counts sit beside the heading, not in it.
 
-**Identity across refreshes:** each section carries an id. A results section's id names the phase, so the next reveal starts fresh. The "Seats" id differs between joining open and joining closed, so closing joining starts it fresh. The refresh rule itself lives with the app's other page scripts: when a page is redrawn in place, the open state of a disclosure section is not removed.
+**Summary words.** Each part joins with ", ". Counts of one take the singular ("1 power", "1 order", "1 phase").
+
+| Section | After its name |
+|---------|----------------|
+| The other powers | "<n> powers" (groups inside), "<m> orders" (rows inside), then "<d> dislodged" if any row inside is, then "entered by the host" if any group inside says so |
+| A power (host) | "<n> <tag word>" for each tag word among its rows, in lower case, "dislodged" first and the rest in the order of the app's table of tag words; a row with two tags counts under both; "no orders" when there is no row. Then "<n> changed" if any, then "entered by the host" if the group says so |
+| Earlier results | "<n> phases" |
+| Seats | "<h> held" (a player has the seat), then "<u> not held" if any (open, or nobody holds it) |
+| Step into a seat | "order for a player who can't" |
+| Change or end the game | "edit the board", "draw", "reopen", "retire", those inside |
+
+**Identity across redraws:** every closed section, the two the app has today included, carries an id on the disclosure element itself, unique on its page and the same from one draw to the next: one for each control and one for each power. Ids name no phase.
+
+**What a person opened** is what the person's own tap or key on a summary opened, noted by the app's page script while that element lives. On an in-place redraw the script keeps the open state of those elements and of no other. A section the person closed and the page still draws open may open again.
 
 ### Documents to update when this ships
 
 - `behavior/results-and-history.md` (where the results sit; own group first and open; what folds).
 - `behavior/live-updates.md` (the refresh keeps an open section; where the host's status list is).
 - `behavior/board.md` (where "Edit the board" is on the host page).
-- `design-system.md` and `/styleguide` (the closed section).
+- `design-system.md` and `/styleguide` (the closed section, its long-press rule).
+- `behavior/orders.md`, `access.md`, `phase-lifecycle.md` and `games-and-joining.md`, wherever a sentence says where a host control or the seat list sits.
 - `CHANGELOG.md`, "Unreleased".
 
 ## Non-Functional Requirements
@@ -145,21 +167,28 @@ The "Reveal" block uses the host section's look. A power's heading on the host p
 
 ### Reliability
 
-- Without scripts both pages work; only keeping a section open through a live refresh needs them, and without them there is no live refresh.
+- Without scripts both pages work; only keeping a section open through an in-place redraw needs them, and without them there is no in-place redraw.
+
+### Accessibility
+
+- The headings inside summaries are not announced as headings by every screen reader. A VoiceOver check on a real iPhone is listed in the pull request for the maintainer, beside the app's other device checks.
+- A summary selects no text on a long press, like the app's other controls.
 
 ### Styles
 
-- The stylesheets stay within the 34,816 bytes of `web/docs/design-system.md`. No inline style attribute and no `!important`.
+- The stylesheets stay within the 34,816 bytes of `web/docs/design-system.md` (34,517 today, so 299 free), and the style guide's file within 6,144 (3,611 today). One set of rules serves every closed section, taking over the board check's own summary rule. If it cannot fit, stop and raise it with the numbers.
+- No inline style attribute and no `!important`.
 
 ## Error Scenarios
 
 | Scenario | Expected Behavior |
 |----------|-------------------|
-| A refresh arrives while a section is open | It stays open and its contents are up to date |
-| A refresh arrives after a person closed a section the page draws open | It opens again |
+| A redraw arrives while a section the person opened is on the page | It stays open and its contents are up to date |
+| A redraw arrives after a person closed a section the page draws open | It may open again |
 | A retired game with no control left | No "Change or end the game" section |
-| Retired or over game reached before any reveal | No results, no results sections |
-| Seat page of a power with no group | The sentence of AC-1.4, then "The other powers" |
+| A game with no revealed phase | No results and no results sections |
+| A revealed phase where no power has a group | Seat page: the sentence of AC-1.4 alone. Host page: no power sections and no "Read every power's results" |
+| A power with a note and no rows | It is a group: shown as the seat's own, counted among the others, or a section on the host page |
 
 ## Open Questions
 
@@ -168,6 +197,7 @@ The "Reveal" block uses the host section's look. A power's heading on the host p
 ## Out of Scope (Future Considerations)
 
 - The guide's capture scripts will need a step that opens a section before `04-results` scrolls to another power's row, and before the host scenes tap "Reissue seat", "Step in", "Edit the board", "Reopen" and "Declare a draw"; the storyboard's host steps will need the new order.
+- The seat's results page, where a phone lands from the order screen at the reveal, keeps the gem's power order; the ruling does not cover it.
 
 ## Changelog
 
