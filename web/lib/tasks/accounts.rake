@@ -46,7 +46,8 @@ namespace :accounts do
 
     retired = ENV["RETIRE"] == "1" ? running.keys - hand.keys : []
     begin
-      AccountDeletion.run!(account, choices: hand.merge(retired.index_with(AccountDeletion::RETIRE)))
+      # No wait: a task has no request to hold open, and a phone of the person's own that misses the reload is refused anyway.
+      AccountDeletion.run!(account, choices: hand.merge(retired.index_with(AccountDeletion::RETIRE)), settle: 0)
     rescue AccountDeletion::Refused => refused
       abort "That account is the only admin. Add another first: bin/rails admins:add EMAIL=<address>" if refused.reason == :only_admin
 

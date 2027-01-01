@@ -125,6 +125,15 @@ RSpec.describe "The accounts:delete task" do
     expect(refused(email: "ann@example.org", retire: "yes")).to include("RETIRE=1")
   end
 
+  it "does not wait, with a hosted game to retire" do
+    game_of(ann)
+    expect_any_instance_of(AccountDeletion).not_to receive(:sleep)
+
+    status, printed = outcome(email: "ann@example.org", retire: "1")
+
+    expect(status).to eq(0), printed
+  end
+
   it "sends the waiting live updates before it ends" do
     ann
     expect(AccountDeletion).to receive(:flush_live_updates!)

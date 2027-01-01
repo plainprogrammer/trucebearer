@@ -18,7 +18,6 @@ RSpec.describe "Pull request media: a hand-over", type: :system, media: true do
     with_viewport(360, 640) do
       visit "/games/#{id}"
       expect(page).to have_css("[data-new-host]")
-      find("[data-new-host]").scroll_to(:center)
       media.screenshot("new-host-seat")
 
       visit "/games/#{id}/history"

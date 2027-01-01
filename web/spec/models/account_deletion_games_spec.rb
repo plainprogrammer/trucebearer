@@ -50,6 +50,33 @@ RSpec.describe AccountDeletion, "and games" do
 
   def disconnects = ActionCable.server.pubsub.broadcasts("action_cable/#{ann.id}").map { |message| JSON.parse(message)["type"] }
 
+  describe "the wait before the account's connections are closed" do
+    def waits_for(account, **options)
+      waits = []
+      allow_any_instance_of(AccountDeletion).to receive(:sleep) { |_deletion, seconds| waits << seconds }
+      AccountDeletion.run!(account, **options)
+      waits
+    end
+
+    it "gives the reload messages their head start when a hosted game's phones were told" do
+      account = make_account(email: "host@example.org")
+      game = Game.start!(host: account, power: "england").game
+
+      expect(waits_for(account, choices: { game.public_id => "retire" })).to eq([ AccountDeletion::SETTLE ])
+    end
+
+    it "does not wait when the account hosts no game" do
+      expect(waits_for(make_account(email: "guest@example.org"))).to eq([])
+    end
+
+    it "does not wait when the caller asks for none" do
+      account = make_account(email: "host@example.org")
+      game = Game.start!(host: account, power: "england").game
+
+      expect(waits_for(account, choices: { game.public_id => "retire" }, settle: 0)).to eq([])
+    end
+  end
+
   it "keeps every seat, order, submission, phase and record of a finished and a running game" do
     game_ann_plays_in
     finished_game

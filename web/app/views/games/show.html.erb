@@ -2,6 +2,8 @@
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 
 <div class="stack">
+  <%# Above the heading, so a new host can't miss it. %>
+  <%= render "games/new_host", game: @game, host: @host if @game.new_host_notice?(@seat) %>
   <h1>You hold <%= power_name(@seat.power) %></h1>
   <%= render "phases/header", phase: @phase, power: @seat.power %>
   <%= render "results/live", game: @game, phase: @phase %>
@@ -22,7 +24,6 @@
     <%= render "shared/live_turn_block", phase: @phase, statuses: @statuses, url: game_path(@game.public_id),
           words: seat_turn_words(@turn_block, duties: @duties, game: @game, phase: @phase, host: @host) %>
     <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: @earlier, banners: false, own: @seat.power, fold: true if @results %>
-    <%= render "games/new_host", game: @game, host: @host if @game.new_host_notice?(@seat) %>
     <%= render "step_ins/notices", seat: @seat, phase: @phase %>
     <%= render "reopenings/notice", phase: @phase %>
     <%= render "positions/notice", game: @game, phase: @phase %>

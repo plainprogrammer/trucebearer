@@ -49,6 +49,7 @@ RSpec.describe "Pages after a hand-over", type: :request do
       hand_over
 
       expect(notice(ann_phone)).to eq(line)
+      expect(page(ann_phone).at_css("main [data-new-host] ~ h1")).to be_present # above the page's heading, where it can't be missed
       link = page(ann_phone).css("main a").find { |a| a.text.strip == "Go to the host page" }
       expect(link["href"]).to eq("/games/#{id}/host")
     end
@@ -143,7 +144,7 @@ RSpec.describe "Pages after a hand-over", type: :request do
   end
 
   describe "the history" do
-    let(:row) { "France took over as host at 12:00 PM UTC." }
+    let(:row) { "France took over as host at 12:00 PM UTC on 1 Dec 2026." }
 
     around { |example| travel_to(Time.utc(2026, 12, 1, 12)) { example.run } }
 
@@ -182,6 +183,20 @@ RSpec.describe "Pages after a hand-over", type: :request do
       expect(page(ann_phone).at_css("[data-timeline] [data-handovers]")).to be_nil
       expect(page(ann_phone).css("[data-event-log]").size).to eq(1)
     end
+  end
+
+  # The wait before the account's connections are closed is only for the open pages: the server refuses the former host's
+  # requests from the commit, whatever a page left open still shows.
+  it "refuses the former host's phone from the commit, with no wait and before it reloads anything" do
+    former = created.session
+
+    AccountDeletion.run!(created.account, choices: { id => "france" }, settle: 0)
+
+    former.get "/games/#{id}/host"
+    expect(former.response).to have_http_status(:not_found)
+    former.post "/games/#{id}/host/phases/1/reveal"
+    expect(former.response).to have_http_status(:not_found)
+    expect(game.phases.pluck(:revealed_at)).to eq([ nil ])
   end
 
   describe "what the new host can do" do

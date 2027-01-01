@@ -16,3 +16,4 @@ Ruling: the deletion waits 0.5s between the reload messages and closing the acco
 Ruling: spec MINOR v1.1.0: AC-1.9 and AC-1.10, deleted rows leave the database files — the coordinator added it to the first pull request (secure_delete, a checkpoint after the commit, one VACUUM migration) — a long reader delays the truncation
 Task T6b: complete — commits 0c5e11ff..b83d2381 — tests: non-system specs 3434 examples, 0 failures; byte, migration and deletion specs 14 examples, 0 failures; rubocop clean
 Task T7: complete — commits b83d2381..52330e2d — tests: task specs 13 examples, 0 failures; rubocop clean
+Task T8: complete — commits 52330e2d..67c965c5 — tests: doc and word specs 114 examples, 0 failures

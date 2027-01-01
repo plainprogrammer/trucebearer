@@ -7,7 +7,8 @@ class AccountDeletion
   RETIRE = "retire".freeze
 
   # How long the reload messages get to reach the phones before the account's connections are closed: a close that overtakes
-  # one would leave that phone showing the old page. Several times Solid Cable's polling interval (config/cable.yml).
+  # one would leave that phone showing the old page. Several times Solid Cable's polling interval (config/cable.yml). It is
+  # only for those pages: what the account may do ends at the commit, whatever a page still shows.
   SETTLE = 0.5
 
   # A deletion that is refused. reason is :only_admin or :choices.
@@ -51,10 +52,12 @@ class AccountDeletion
   # @param account [Account] the account to delete
   # @param choices [Hash{String => String}] for each running hosted game's public id, a candidate's power or RETIRE; a choice
   #   for any other game is ignored
+  # @param settle [Numeric] seconds between the reload messages and closing the account's connections, after the commit and so
+  #   outside every lock; 0 for a caller that shouldn't wait
   # @return [void]
   # @raise [Refused] :only_admin for the instance's only admin, :choices when a running game has no choice that stands
   # @raise [Account::Gone] when the account is already deleted
-  def self.run!(account, choices: {}) = new(account, choices).run!
+  def self.run!(account, choices: {}, settle: SETTLE) = new(account, choices, settle).run!
 
   # The games the account hosts that are still going (not retired, with an unrevealed phase), each of which needs a choice.
   #
@@ -80,9 +83,10 @@ class AccountDeletion
   # @return [void]
   def self.flush_live_updates! = ActionCable.server.pubsub.shutdown
 
-  def initialize(account, choices)
+  def initialize(account, choices, settle)
     @account_id = account.id
     @choices = choices.to_h
+    @settle = settle
   end
 
   # See AccountDeletion.run!.
@@ -92,7 +96,7 @@ class AccountDeletion
     hosted = Account.transaction(requires_new: true) { Account.uncached { delete! } }
     self.class.empty_write_ahead_log
     hosted.each(&:announce_host_change)
-    sleep(SETTLE) if hosted.any?
+    sleep(@settle) if hosted.any? && @settle.positive?
     close_connections
     nil
   end
