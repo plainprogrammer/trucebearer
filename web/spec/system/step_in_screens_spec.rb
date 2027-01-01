@@ -32,6 +32,7 @@ RSpec.describe "The step-in screens", type: :system do
       sign_in_as_host(started)
       visit "/games/#{id}/seat-link?token=#{started.seat_token}"
       visit "/games/#{id}/host"
+      open_section("step-in")
       expect(page).to have_css("[data-step-in-entry] li", count: 6) # every power but the host's own; five of them nobody holds
       expect(page).to have_css("[data-step-in-entry] .text-muted", text: "nobody holds it", count: 5)
       measure("the host page")

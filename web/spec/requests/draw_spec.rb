@@ -209,7 +209,7 @@ RSpec.describe "Declaring a draw", type: :request do
       host.get "/games/#{id}/host"
 
       expect(draw_links.map { |a| [ a["href"], a.text ] }).to eq([ [ draw_path, "Declare a draw after Spring 1901 · Movement" ] ])
-      expect(page.at_css(".host-section").css("a").map(&:text)).to include("Declare a draw after Spring 1901 · Movement")
+      expect(page.at_css("section[aria-labelledby=host-heading]").css("a").map(&:text)).to include("Declare a draw after Spring 1901 · Movement")
     end
 
     it "is not offered with nothing revealed, with a reopened open phase, or in a game that is over" do

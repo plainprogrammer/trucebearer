@@ -101,8 +101,10 @@ RSpec.describe "A whole game, played from every seat", type: :system do
 
   # Every power's orders of the phase just revealed show on this phone's seat page.
   def expect_results(revealed)
+    expect(page).to have_css("section[data-results] h2", text: "Results: #{revealed[:title]}")
+    # There is no such section when this phone's power is the only one with results, as the one power that retreated is.
+    open_section("other-powers") if page.has_css?("details#other-powers", wait: 0)
     within("section[data-results]") do
-      expect(page).to have_css("h2", text: "Results: #{revealed[:title]}")
       revealed[:orders].each do |power, list|
         list.each do |_line, hash|
           expect(page).to have_css("section.result-group[data-power=#{power}]", text: words(hash))
@@ -204,6 +206,7 @@ RSpec.describe "A whole game, played from every seat", type: :system do
 
     as(WholeGame::HOST) do
       visit "#{seat_path}/host"
+      open_section("change-game")
       click_link "Declare a draw after Fall 1902 · Adjustment"
       click_button "Declare a draw"
       expect(page).to have_text("The game ended in a draw.")

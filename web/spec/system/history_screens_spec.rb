@@ -115,6 +115,7 @@ RSpec.describe "The history and the draw at phone widths", type: :system do
       host_signs_in
       visit "/games/#{id}"
       visit "/games/#{id}/host"
+      open_section("change-game")
       click_on "Declare a draw after #{phase(8).title}"
       expect(page).to have_css(".confirm .button--danger", text: "Declare a draw")
       expect(page).to have_content("will be removed")

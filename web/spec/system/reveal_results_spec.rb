@@ -70,7 +70,9 @@ RSpec.describe "Revealing results to every phone", type: :system do
                   expect(page).not_to have_css("section[data-results]")
                   host_reveals
 
-                  expect(page).to have_css("section[data-results] .result-row", text: "Move to North Sea (NTH)", wait: 5)
+                  expect(page).to have_css("details#other-powers", wait: 5)
+                  open_section("other-powers")
+                  expect(page).to have_css("section[data-results] .result-row", text: "Move to North Sea (NTH)")
                   expect(page).to have_css(".phase-header", text: /fall 1901/i) # the header shows the new phase
                   expect(page).to have_css("#turn h2", text: "Your turn to order")
                   expect(font_px(".result-group")).to be <= 16.5

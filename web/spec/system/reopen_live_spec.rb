@@ -24,6 +24,7 @@ RSpec.describe "Reopening a phase on every phone", type: :system do
     Capybara.using_session(:reopener) do
       with_viewport(360) do
         sign_in_as_host(started)
+        open_section("change-game")
         click_on "Reopen Spring 1901 · Movement"
         expect(page).to have_css("h1", text: "Reopen Spring 1901 · Movement")
         click_button "Reopen Spring 1901 · Movement"
@@ -70,6 +71,7 @@ RSpec.describe "Reopening a phase on every phone", type: :system do
       visit "/games/#{id}/seat-link?token=#{france.last}"
       visit "/games/#{id}"
       connected(2)
+      open_section("other-powers")
       expect(page).to have_css("section[data-results] .result-row", text: "Move to North Sea (NTH)")
 
       host_reopens
@@ -80,6 +82,7 @@ RSpec.describe "Reopening a phase on every phone", type: :system do
       phase1.reload.reveal!
 
       expect(page).to have_css("section[data-results] .changed-marker", text: "1 result changed", wait: 5)
+      open_section("other-powers") # a new section: the one opened before left the page with the reopening
       expect(page).to have_css(".result-row .changed-marker", text: "Changed", count: 1)
       expect(page).not_to have_css(".banner--warning", text: "The host reopened")
     end
