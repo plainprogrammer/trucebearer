@@ -48,6 +48,10 @@ The turn block of a seat page (`orders.md`, "The turn block") stands in `div#tur
 - **A board edit that changes no row redraws nothing,** so the count in the block can be out of date until the next load.
 - **Without JavaScript** the block says what was true when the page was loaded.
 
+## What a redraw keeps
+
+A page redrawn in place (a live refresh, or a form that comes back to its own page) is morphed, and the server draws every closed section closed unless it has a reason to open it. So a morph alone would shut what a person is reading. `application.js` remembers each section a person opened and refuses the removal of its `open` attribute; a section the person closes again is forgotten. A click on a summary is what marks a section, and Enter and Space send one too. A section the page opened itself is not marked, so the page can close it. The mark belongs to the element, so each closed section has an `id` of its own on the page, which is what lets a morph keep the element when the parts around it change. A full page load starts closed again.
+
 ## The host-flag stream
 
 A host page of an open game shows a board flag when a seat raises it, and drops the banner when the flag is dismissed or ended by a board edit, without a reload (`board.md`, "Board drift flags").

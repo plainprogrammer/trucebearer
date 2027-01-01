@@ -76,7 +76,8 @@
   .power-tile,
   a.game-card,
   .empty-state,
-  .banner {
+  .banner,
+  .fold--box {
     background: var(--color-surface);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius);
@@ -658,10 +659,6 @@
     height: auto;
   }
 
-  .board-words summary {
-    padding-block: var(--space-3);
-  }
-
   .board-map-link {
     margin-block-end: var(--space-3);
   }
@@ -671,14 +668,23 @@
     content: none;
   }
 
-  .board-check summary {
+  /* ---- Closed section ---- */
+  .fold > summary {
     padding-block: var(--space-2);
     min-height: var(--tap-min);
     cursor: pointer;
   }
 
-  .board-check h2 {
+  .fold > summary :is(h2, h3) {
     display: inline;
+  }
+
+  .fold--box > summary {
+    padding-inline: var(--space-4);
+  }
+
+  .fold--box > :not(summary) {
+    margin: var(--space-3);
   }
 
   /* ---- Adjust count (#46): body text ---- */
@@ -867,7 +873,7 @@
   a.list__row,
   button.list__row,
   a.game-card,
-  .board-check summary {
+  .fold > summary {
     -webkit-user-select: none;
     user-select: none;
   }

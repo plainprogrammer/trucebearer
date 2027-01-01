@@ -368,6 +368,17 @@
     </ul>
   </section>
 
+  <section data-component="fold" class="stack" aria-labelledby="sg-fold">
+    <h2 id="sg-fold">Closed section</h2>
+    <p>A part of a page folded into a box until someone opens it. Its summary holds the part's name and what is inside.</p>
+    <%= render layout: "shared/fold", locals: { id: "sg-fold-sample", heading: "Earlier results", summary: "2 phases" } do %>
+      <ul class="list">
+        <li><%= link_to "Spring 1901 · Movement", "#sg-fold", class: "list__row" %></li>
+        <li><%= link_to "Fall 1901 · Movement", "#sg-fold", class: "list__row" %></li>
+      </ul>
+    <% end %>
+  </section>
+
   <section data-component="board-check" class="stack" aria-labelledby="sg-board-check">
     <h2 id="sg-board-check">Board check</h2>
     <p>The seat page's section, shown unfolded: where the app has the power's pieces, then the flag form, or what became of the flag. A unit row that is not a link draws no chevron. Shown with the form, an open flag, a flag the host ended by changing the board, and a dismissed one.</p>

@@ -1,4 +1,4 @@
-# The words a closed section shows after its name. Each counts only what is drawn inside.
+# The words a closed section shows after its name (docs/design-system.md, "Closed section"). Each counts only what is drawn inside.
 module FoldHelper
   include OutcomeHelper
 
