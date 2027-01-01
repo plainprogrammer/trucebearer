@@ -9,12 +9,22 @@ module Authentication
 
   included do
     before_action :resume_session
+    rescue_from(ActiveRecord::InvalidForeignKey, Account::Gone) { |error| signed_out_if_gone(error) }
     helper_method :signed_in?, :passkeys_offered?
   end
 
   private
 
   def signed_in? = Current.account.present?
+
+  # An account deleted while its request ran: the database refused a write made for it, or the write found it gone. The browser
+  # is answered as any signed-out one (docs/behavior/access.md, "Deleting an account"). Any other such error stays one.
+  def signed_out_if_gone(error)
+    raise error unless Current.account && !Account.uncached { Account.exists?(Current.account.id) }
+
+    end_session
+    require_account
+  end
 
   # A browser is always offered passkeys. A native shell is offered them only on an instance that names an app for its platform,
   # because a web view hands passkeys only to an app its site is associated with (docs/behavior/native-shells.md, "Passkeys in a shell").

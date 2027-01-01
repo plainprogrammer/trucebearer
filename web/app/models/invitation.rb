@@ -69,8 +69,11 @@ class Invitation < ApplicationRecord
   # transaction: what the request read earlier may be stale.
   #
   # Returns :accepted, :already_able, :used, :withdrawn, :expired, or :unknown for a record deleted since it was read.
+  # Raises Account::Gone when the account was deleted since the request read it.
   def accept!(account)
     transaction do
+      raise Account::Gone unless Account.uncached { Account.exists?(account.id) }
+
       next :unknown unless self.class.uncached { self.class.exists?(id) }
 
       reload

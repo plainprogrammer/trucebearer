@@ -12,9 +12,20 @@ class PasskeySignInsController < ApplicationController
   def create
     challenge = finish_ceremony("sign_in")
     account = challenge && Passkey.authenticate(response: credential_params, challenge: challenge, relying_party: relying_party)
-    return refused unless account
+    return refused unless account && start_session_while_there(account)
 
-    start_session_for(account)
     render json: { redirect: take_return || root_path }
+  end
+
+  private
+
+  # A session only for an account that is still there, both under one write, so a deletion can't come between them.
+  def start_session_while_there(account)
+    Account.transaction do
+      next false unless Account.uncached { Account.exists?(account.id) }
+
+      start_session_for(account)
+      true
+    end
   end
 end

@@ -115,6 +115,8 @@ An account is deleted whole and at once, and no game is deleted with it: orders,
 
 **One write.** The whole deletion is one transaction, and its guards are read inside it, past the query cache, so nothing an earlier request read is trusted. The phones are told only after it commits: every hosted game that was not already retired gets the reload message (`live-updates.md`, "The reveal refresh"), and the account's cable connections are closed. A failed broadcast or close never undoes a deletion.
 
+**A request already running for the deleted account** writes nothing and is answered as a signed-out browser is: the database refuses a row that names a gone account, and the writes that name none ask first. A passkey sign-in checks the account and starts the session under one write. A host write asks who hosts (`phase-lifecycle.md`, "Who may write for a host"), so it gets the stranger response instead.
+
 ## Pages and URLs
 
 | Path | Method | What it is |
