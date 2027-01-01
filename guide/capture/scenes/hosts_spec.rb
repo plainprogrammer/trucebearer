@@ -76,7 +76,8 @@ RSpec.describe "Guide: hosts", type: :system do
     btn = find(:button, "Reveal orders")
     cam.tap(btn, "Reveal") { btn.click }
     expect(page).to have_text("was revealed")
-    cam.shot("Results go to every phone at once", hold: 2.4)
+    # The Reveal block sits above the results, so without the scroll this films the next turn's status list and still passes.
+    cam.shot("Results go to every phone at once", scroll_to: find("[data-results]"), hold: 2.4)
   end
 
   it "11 helps a player" do
