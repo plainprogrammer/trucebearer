@@ -21,3 +21,4 @@ Ruling: spec PATCH v1.1.1: notice at the top of the seat page, the date on the h
 Ruling: the review's reconnect-refresh for a former host's page is not taken — it would send a message to a rejected cable subscriber, and the coordinator accepted the wait and a stale page after the task — the person's own page may stay stale until it loads another
 Task T9: complete — commits abca4194..c4827a66 — tests: CI 3731 non-system and 237 system examples, 0 failures; PR 428
 Ruling: the pages plan takes all of its review's findings and is kept in plan-pages.md — the first plan stays as the record of the first pull request until the folder is retired — a reader must open two files
+Ruling: the pages plan is approved (coordinator, Gate B) and runs Native on web/419-delete-account-pages, which holds main with #428 — the tasks are sequential — none

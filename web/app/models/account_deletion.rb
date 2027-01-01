@@ -138,6 +138,7 @@ class AccountDeletion
     Invitation.forget!(account_id: account.id, email: account.email)
     SignInLink.where(email: account.email).delete_all
     PasskeyChallenge.where(account_id: account.id).delete_all
+    DeletionCode.where(account_id: account.id).delete_all
   end
 
   # The account's open sockets, which were admitted as this account. A reconnect has no session and is admitted to no host
