@@ -1,7 +1,7 @@
 # Feature 419: Delete an account without losing any game
 
 **Type:** architectural
-**Status:** Draft
+**Status:** Approved
 **Version:** 1.0.0
 **Created:** 2027-01-01
 **Last Updated:** 2027-01-01
@@ -43,7 +43,7 @@ A person can't delete their account. Anyone who opens an instance to the public 
 Two pull requests, one spec.
 
 1. **Data** (Stories 1 to 4 and 6): the migrations, the deletion, the hand-over record, the host's own seat, the host-write guard, the host-right rule, the admin pages' wording, what others see after a hand-over, closing cable connections, the rake task. It is safe to release alone.
-2. **Pages** (Stories 5 and 7): the account page's entry, the confirmation, the proof, the native sheet rules. This one closes #419 and retires the spec.
+2. **Pages** (Stories 5 and 7): the account page's entry, the confirmation, the emailed code, the native sheet rules. This one closes #419 and retires the spec.
 
 Because one spec covers both, its folder is on `main` between the two pull requests.
 
@@ -106,10 +106,10 @@ Because one spec covers both, its folder is on `main` between the two pull reque
 
 - [ ] **AC-5.1** Given a signed-in account page When "Delete my account" is tapped Then `/account/delete` says what goes, what stays, which seats stay as guest seats, what happens to each hosted game, and writes nothing.
 - [ ] **AC-5.2** Given running hosted games When the page is drawn Then each offers one choice per candidate, named by power only, and "Retire it", none chosen; with no candidate it offers retire alone and says why.
-- [ ] **AC-5.3** Given a running game with no choice made When "Delete with a passkey" or "Email me a code" is sent Then the page says to choose, nothing changes and no code is sent.
-- [ ] **AC-5.4** Given a passkey added before this session began When the person confirms with a fresh assertion of it (user verified) Then the account is deleted in that request.
+- [ ] **AC-5.3** Given a running game with no choice made When "Email me a code" is sent Then the page says to choose, nothing changes and no code is sent.
+- [ ] **AC-5.4** Given an account with passkeys When it opens the page Then the emailed code is the only way offered to delete.
 - [ ] **AC-5.5** Given choices made on the page When the person asks for a code and enters it within 15 minutes Then the account is deleted in that request with those choices.
-- [ ] **AC-5.6** Given no proof, a wrong, used or expired code, another account's passkey, a passkey added during this session, a sign-in code, or a signed-in session alone When deletion is sent Then nothing changes.
+- [ ] **AC-5.6** Given no code, a wrong, used or expired code, another account's code, a sign-in code, a passkey assertion or a signed-in session alone When deletion is sent Then nothing changes.
 - [ ] **AC-5.7** Given the only admin When they open the page Then it says why and offers no way to delete.
 - [ ] **AC-5.8** Given a deletion that succeeds Then the browser is signed out, keeps its seat cookies, lands on the home page with the goodbye banner, and Back shows no account page from the snapshot cache.
 - [ ] **AC-5.9** Given a right code and choices that no longer stand When deletion is sent Then nothing changes, the page is drawn again, and the code still works.
@@ -126,7 +126,6 @@ Because one spec covers both, its folder is on `main` between the two pull reque
 ### Story 7: In the native shells
 
 - [ ] **AC-7.1** Given the path configuration When `/account/delete` and its code page are classified Then both are sheets.
-- [ ] **AC-7.2** Given a shell that is not offered passkeys When it opens the page Then the passkey button is replaced by the shell's usual sentence.
 
 ## Functional Requirements
 
@@ -189,7 +188,7 @@ Also delete every sign-in link for the address and every passkey challenge of th
 ### Host right
 A game taken over gives no right to create others, because only admins invite hosts and a host cannot invite another. A hosted game counts only when `host_by_handover` is false. Readers, changed together: `host_right?` through `has_hosted?` (so `may_create_games?`, `removable_host_right?`, the invitation page's "already able"), `with_host_right` (the admin Hosts list), `remove_host_right` (its guard), and `assign_host!` (marks the previous host only for a game that counted, and clears the mark on the game). The Hosts list still shows every game a listed account hosts.
 
-`docs/architecture.md`, "Creating a game", says an account that "has already hosted a game" may create one. The exception must be recorded there, in a root pull request of its own, with an Issue raised first.
+`docs/architecture.md`, "Creating a game", says an account that "has already hosted a game" may create one. #422 records the exception there, outside this side's pull requests.
 
 ### Who reads an account, and what it does when the account is gone
 
@@ -225,7 +224,8 @@ A game taken over gives no right to create others, because only admins invite ho
 | Under the choices | "The new host can reveal, step in for a seat and change the board, each recorded as now. Your own seat stays and plays on from a phone that holds it. Only players who claimed their seat are listed." |
 | No candidate | "No other player has an account, so you can only retire <game> here. To keep it going, go back and ask a player to claim their seat." |
 | Games that are over | "1 game you hosted that's over stays, with no host." (plural: "games", "are over", "stay") |
-| Proof | "Check it's you" / "Delete with a passkey" / "Email me a code" / "Back" |
+| Check | "We'll email a code to <address> to check it's you." / "Email me a code" / "Back" |
+| Check with no mail server | "This server sends no email. The person who runs it can give you a code." / "Get a code" / "Back" |
 | Code page | "Check your email" / "We sent an 8-digit code to <address>. It works once, for 15 minutes." / "Code" / "Typing it and pressing the button deletes your account." / "Delete my account" / "Send again" / "Back" |
 | Only admin | "You're the only admin of this server. Someone else must be made an admin first. The person who runs the server can do it." |
 | Refused | "Something changed. Check your choices." / "Choose what happens to each game." |
@@ -238,10 +238,10 @@ A game taken over gives no right to create others, because only admins invite ho
 ### Interface Contracts
 - **Task:** `bin/rails accounts:delete EMAIL=<address> [HAND=<public id>:<power>,…] [RETIRE=1]`. Prints public ids, powers and counts only. Exit 0 on success (an address with no account included), non-zero on every refusal.
 - **`GET /account/delete`:** signed in only; `no-store` and the Turbo no-cache tag; writes nothing. It shows game names and claimed powers, so the secrecy route table and the name sweep list it.
-- **Deletion requests:** carry `choice[<public id>]` = a power or `retire`, and one proof. Asking for a code carries the choices to the code page, which sends them with the code; the server stores none. A choice for a game that is no longer running and hosted is ignored. Every deletion form carries `data-session-change`. Exact paths are the plan's.
-- **Order of checks:** choices are checked before a code is sent or spent, and again under the lock. A right code is spent only by a deletion that happens; a wrong one counts as a try. A passkey challenge is spent by any attempt, as at sign-in, and an assertion may move the passkey's sign count even when the deletion is refused.
+- **Deletion requests:** carry `choice[<public id>]` = a power or `retire`, and the code. Asking for a code carries the choices to the code page, which sends them with the code; the server stores none. A choice for a game that is no longer running and hosted is ignored. Every deletion form carries `data-session-change`. Exact paths are the plan's.
+- **Order of checks:** choices are checked before a code is sent or spent, and again under the lock. A right code is spent only by a deletion that happens; a wrong one counts as a try.
 - **Code:** 8 digits, 15 minutes, one use, sent only to the account's address, in an email with no link. It deletes and never signs in. Limits: 5 per 15 minutes and 20 a day per account, 10 per 3 minutes per client for asking and for entering, 10 wrong tries a day. With no mail server the code is logged with the account number and no address. Its request parameter is filtered from logs.
-- **Passkey:** a challenge of its own purpose, bound to the account. Only passkeys added before the current session began count, so a person holding a stolen session cannot add one and use it. Its JSON routes are limited to 20 per 3 minutes per client.
+- **No passkey proof:** a passkey does not count. A signed-in session can add one with no further check and then sign in with it, so a stolen session could delete the account; and deletion is the one thing signing in by email can't undo. `access.md` says so.
 
 ### Migrations on a filled production database
 The image runs `db:prepare` when the server starts. SQLite changes a check or a column's nullability by copying the table, so `games` and `invitations` are rebuilt inside the migration's transaction with foreign keys deferred to the commit.
@@ -261,6 +261,8 @@ The previous release runs against the new schema:
 - In a handed-over game the old release treats the first seat as the host's own. Opening their own seat, the new host loses its seat cookie and is sent to a step-in; confirming it records a step-in against their own seat. The former host's seat gets no step-in guard: its saved orders are still not shown without a reissue, which deletes them.
 - The old release ignores the taken-over mark, so such an account may create games while it runs, and a game it creates then counts. If the operator runs the old `games:assign` on a taken-over game, the account is marked as having hosted for good, and the game stays marked as taken over.
 - New tables are not read. Rows the old release writes satisfy the new schema.
+
+The first pull request's `CHANGELOG.md` line, or `web/README.md`, tells the operator to take a backup before this release, because rolling it back loses the hand-over records.
 
 ## Non-Functional Requirements
 
@@ -282,7 +284,7 @@ A failed deletion changes nothing and says so. A failed broadcast or cable close
 |----------|-------------------|
 | Refused for a new running game or a lost candidate | Nothing changes; the page is drawn again with "Something changed. Check your choices." |
 | Code email fails to send | Same page as a sent one; one log line with the error's class |
-| Rate limit | The app's "too many tries" page, or 429 JSON |
+| Rate limit | The app's "too many tries" page |
 | Deletion raises | Rolled back; the usual 500 |
 
 ## Accepted
@@ -300,7 +302,7 @@ A failed deletion changes nothing and says so. A failed broadcast or cable close
 
 ## Open Questions
 
-- [NEEDS CLARIFICATION: what makes a passkey count as proof. The rule in "Passkey" stops only the session that added it: someone holding a stolen session can add a passkey, sign in with it (a new session) and delete. Either drop the passkey proof, or accept this in writing, or ask for an emailed code before a passkey is added.]
+None.
 
 ## Out of Scope (Future Considerations)
 
