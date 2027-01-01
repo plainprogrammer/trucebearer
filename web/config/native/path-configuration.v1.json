@@ -29,6 +29,7 @@
         "^/games/[^/]+/host/seats/[^/]+/phases/[^/]+/orders/[^/?]+/?(\\?.*)?$",
         "^/games/[^/]+/host/phases/[^/]+/position/units/new/?(\\?.*)?$",
         "^/account/passkeys/new/?(\\?.*)?$",
+        "^/account/delete(/code)?/?(\\?.*)?$",
         "^/account/passkeys/[^/]+/(remove|rename)/?(\\?.*)?$",
         "^/account/seats/[^/]+/release/?(\\?.*)?$",
         "^/admin/invitations/new/?(\\?.*)?$",

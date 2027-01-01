@@ -73,4 +73,10 @@
 
   <%= button_to "Sign out", session_path, method: :delete, class: "button button--secondary", form: { data: { session_change: true } } %>
   <%= button_to "Sign out of other devices", other_sessions_path, method: :delete, class: "button button--secondary" %>
+
+  <section class="stack" aria-labelledby="delete-heading">
+    <h2 id="delete-heading">Delete your account</h2>
+    <p>Your email address, name and passkeys are removed. Games keep their history.</p>
+    <%= link_to "Delete my account", account_delete_path, class: "button button--secondary" %>
+  </section>
 </div>

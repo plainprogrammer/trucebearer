@@ -1,0 +1,22 @@
+<%# One choice for each game still going that the account hosts. locals: games ([[game, candidate seats]]), chosen %>
+<h2>Games you host</h2>
+<p>A game that's still going needs a host. Choose what happens to each.</p>
+<% games.each do |game, seats| %>
+  <% title = seat_game_title(game) %>
+  <% name = "choice[#{game.public_id}]" %>
+  <fieldset class="stack" data-game="<%= game.public_id %>">
+    <legend class="field__label"><%= title %>. <%= game.open_phase&.title %></legend>
+    <% if seats.empty? %>
+      <p>No other player has an account, so you can only retire <%= title %> here. To keep it going, go back and ask a player to claim their seat.</p>
+    <% end %>
+    <div class="choices">
+      <% seats.each do |seat| %>
+        <label class="choice"><%= radio_button_tag name, seat.power, chosen[game.public_id] == seat.power, id: nil %> <span>Hand it to <%= power_badge(seat.power) %></span></label>
+      <% end %>
+      <label class="choice"><%= radio_button_tag name, AccountDeletion::RETIRE, chosen[game.public_id] == AccountDeletion::RETIRE, id: nil %> <span>Retire it <br><span class="text-muted">Ends for everyone, with no winner.</span></span></label>
+    </div>
+  </fieldset>
+<% end %>
+<% if games.any? { |_game, seats| seats.any? } %>
+  <p class="text-muted">The new host can reveal, step in for a seat and change the board, each recorded as now. Your own seat stays and plays on from a phone that holds it. Only players who claimed their seat are listed.</p>
+<% end %>

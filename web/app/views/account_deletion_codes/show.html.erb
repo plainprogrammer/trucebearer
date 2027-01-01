@@ -1,0 +1,36 @@
+<%# With no mail server nothing is emailed, so the page neither says to look there nor offers to send. %>
+<% mail = SignInSettings.mail_on? %>
+<% heading = mail ? "Check your email" : "Enter your code" %>
+<% content_for :title, heading %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<div class="confirm stack">
+  <h1><%= heading %></h1>
+  <%= form_with url: account_delete_path, class: "stack", data: { session_change: true } do %>
+    <% @chosen.each do |id, choice| %>
+      <%= hidden_field_tag "choice[#{id}]", choice, id: nil %>
+    <% end %>
+    <div class="confirm__body stack">
+      <% if @error %>
+        <p role="alert"><%= @error %></p>
+      <% end %>
+      <% if mail %>
+        <p>We sent an 8-digit code to <%= Current.account.email %>. It works once, for 15 minutes.</p>
+      <% else %>
+        <p>This server sends no email. Ask the person who runs it for the code.</p>
+      <% end %>
+      <div class="field">
+        <label class="field__label" for="deletion-code">Code</label>
+        <%= text_field_tag :deletion_code, nil, id: "deletion-code", class: "control", inputmode: "numeric", autocomplete: "one-time-code", autocapitalize: "off", required: true %>
+      </div>
+      <p>Typing it and pressing the button deletes your account.</p>
+    </div>
+    <div class="confirm__actions">
+      <button type="submit" class="button button--danger">Delete my account</button>
+    </div>
+  <% end %>
+  <div class="confirm__actions">
+    <%= button_to mail ? "Send again" : "Get a new code", account_delete_code_path, params: { choice: @chosen.presence }.compact, class: "button button--secondary" %>
+    <%= link_to "Back", account_delete_path, class: "button button--secondary" %>
+  </div>
+</div>

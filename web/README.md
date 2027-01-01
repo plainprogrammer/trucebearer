@@ -75,6 +75,15 @@ bin/kamal app exec 'bin/rails admins:add EMAIL=<address>'   # on a Kamal deploy,
 
 ## Deleting an account
 
+A person deletes their own account from their account page, under "Delete your account", and proves it is them with an 8-digit code sent to their address. Games keep every order and result (`docs/behavior/access.md`, "Deleting an account").
+
+On a server with no mail server the code is written to the log instead, as `Account deletion code for account <number>: <code>`, with no address. Give a code only to someone you know is the account's owner, never just to whoever holds the phone: it deletes the account for good, and a phone left signed in is what the code is there to stop. Look up the number of their account and give them only the code on the line with that number:
+
+```sh
+bin/rails runner 'puts Account.find_by(email: Account.normalize_email(ARGV[0]))&.id' <address>
+bin/kamal app exec 'bin/rails runner "puts Account.find_by(email: Account.normalize_email(ARGV[0]))&.id" <address>'   # on a Kamal deploy
+```
+
 Someone who asks by email to have their account deleted can be deleted by whoever has access to the server. Games keep every order and result; only the person's account, address, name and passkeys go (`docs/behavior/access.md`, "Deleting an account").
 
 ```sh
@@ -87,6 +96,13 @@ A game the person hosts that is still going needs a choice. Without one the task
 **What still holds the address afterwards.** Backups made before the deletion, and old log lines: on a server with no mail server, every sign-in wrote the address to the log. Keep or clear them as your privacy policy says. A rate limit may keep a hash of the address in the cache database until the cache drops it.
 
 **Upgrading to the release that has this.** Take a backup first: rolling the release back loses the record of which games were handed on. The upgrade rewrites the database once, so that rows deleted earlier leave the file. It needs free disk space of up to twice the size of the database and takes well under a second on a small one. Once the upgrade is done and the old server has stopped, run `bin/rails accounts:wipe` once (`bin/kamal app exec 'bin/rails accounts:wipe'`): the old server was still serving while the database was rewritten, and what it deleted then stays in the file.
+
+**Going back to the release before** leaves the new database in place, and that release reads it with these differences:
+
+- A game left without a host stays without one, and the admin's list reads "No host yet".
+- An invitation whose sender is gone makes the admin's invitations page fail. Find its id with `bin/rails runner 'p Invitation.where(sent_by_id: nil).ids'` and delete it at `/admin/invitations/<id>/delete`, or deploy the new release again.
+- In a game that was handed on, the first seat counts as the host's own. The new host, opening their own seat, is asked to step into it.
+- An account that took a game over may create games, and running `games:assign` on such a game marks the account as having hosted for good.
 
 ## The position editor
 

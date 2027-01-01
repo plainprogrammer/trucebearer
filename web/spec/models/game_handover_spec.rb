@@ -129,4 +129,14 @@ RSpec.describe Game, "handed over" do
       expect(game.reload.host_by_handover).to be(false)
     end
   end
+
+  it "can be given a host again by the operator once it was left without one" do
+    game.retire!
+    AccountDeletion.run!(host_account, settle: 0)
+    expect(game.reload.host_account_id).to be_nil
+
+    Game.assign_host!(game, bob)
+
+    expect(game.reload.host_account_id).to eq(bob.id)
+  end
 end

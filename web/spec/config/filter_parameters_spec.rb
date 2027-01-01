@@ -15,6 +15,12 @@ RSpec.describe "The log filter" do
     expect(filtered).to eq({ "sign_in_code" => "[FILTERED]", "credential" => "[FILTERED]", "email" => "[FILTERED]", "token" => "[FILTERED]", "name" => "Ann" })
   end
 
+  it "hides the typed deletion code" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+
+    expect(filter.filter({ "deletion_code" => "12345678" })).to eq({ "deletion_code" => "[FILTERED]" })
+  end
+
   it "hides the orders a seat sends" do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
     filtered = filter.filter({ "orders" => { "lon" => "{}" }, "submit" => "1" })

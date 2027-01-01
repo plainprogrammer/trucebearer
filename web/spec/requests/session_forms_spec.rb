@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# A socket keeps the account it was identified with at its handshake, and Turbo Drive keeps one socket across visits. The three forms that start
+# A socket keeps the account it was identified with at its handshake, and Turbo Drive keeps one socket across visits. The forms that start
 # or end an account session are Turbo forms marked data-session-change, and the page's script ends the document's socket when one of them is
 # redirected; the passkey sign-in ends in a full page load instead. The host page's Dismiss button leaves its document so that its own broadcast
 # does not refresh the page it redirects to (docs/behavior/live-updates.md, "The host-flag stream").
@@ -42,6 +42,17 @@ RSpec.describe "Session forms, and where a full page load remains", type: :reque
     expect(session_change?(sign_out)).to be(true)
     expect(opted_out?(others)).to be(false)
     expect(session_change?(others)).to be(false)
+  end
+
+  it "marks the form that deletes the account, and neither of the forms that only send a code" do
+    session, = sign_in_session(make_account(email: "ann@example.org"))
+    session.get "/account/delete"
+    expect(session_change?(form_with_action(session.response.body, "/account/delete/code"))).to be(false)
+
+    session.post "/account/delete/code"
+    session.follow_redirect!
+    expect(session_change?(form_with_action(session.response.body, "/account/delete"))).to be(true)
+    expect(session_change?(form_with_action(session.response.body, "/account/delete/code"))).to be(false)
   end
 
   it "draws the three forms the same for a native shell and a browser" do

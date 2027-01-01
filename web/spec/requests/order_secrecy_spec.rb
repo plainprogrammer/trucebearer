@@ -309,7 +309,7 @@ RSpec.describe "Order secrecy", type: :request do
     end
 
     # The game's name is in a response if and only if it is the home page for a viewer whose cookies verify, the host
-    # page for a viewer who is the host account, or the admin's list of hosts or of games. An exact set: no other pair may
+    # page for a viewer who is the host account, that account's confirmation of deleting itself, or the admin's list of hosts or of games. An exact set: no other pair may
     # hold it and every allowed pair must. (The home page lists the account's own games, so the two hosts without a seat
     # cookie are on the home list too.)
     def name_home_viewers = [ "another seat", "the host, with a seat of its own", "the host, with no seat", "the host, with France's seat cookie", "the host, stepped into France" ]
@@ -320,6 +320,7 @@ RSpec.describe "Order secrecy", type: :request do
       expect(game_name).not_to eq("Friday group") # the style guide's sample name, which every viewer sees on GET /styleguide
       holding = shot.flat_map { |viewer, routes| routes.select { |_label, response| response[1].include?(game_name) }.keys.map { |label| [ viewer, label ] } }
       allowed = name_home_viewers.map { |viewer| [ viewer, "GET /" ] } + name_host_viewers.map { |viewer| [ viewer, "GET /games/:public_id/host" ] }
+      allowed += name_host_viewers.map { |viewer| [ viewer, "GET /account/delete" ] } # the host is asked what happens to each game
       allowed += [ [ "an admin", "GET /admin/hosts" ], [ "an admin", "GET /admin/games" ] ]
 
       expect(shot.fetch("a stranger")).to include("GET /styleguide")
