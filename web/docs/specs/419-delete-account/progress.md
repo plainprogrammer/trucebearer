@@ -22,3 +22,10 @@ Ruling: the review's reconnect-refresh for a former host's page is not taken —
 Task T9: complete — commits abca4194..c4827a66 — tests: CI 3731 non-system and 237 system examples, 0 failures; PR 428
 Ruling: the pages plan takes all of its review's findings and is kept in plan-pages.md — the first plan stays as the record of the first pull request until the folder is retired — a reader must open two files
 Ruling: the pages plan is approved (coordinator, Gate B) and runs Native on web/419-delete-account-pages, which holds main with #428 — the tasks are sequential — none
+Task T10: complete — commits 67b26113..ad193375 — tests: code and migration specs 10 examples, 0 failures; rubocop clean
+Task T11: complete — commits ad193375..3500bdc7 — tests: delivery, mailer, filter and doc specs 127 examples, 0 failures
+Task T12: complete — commits 3500bdc7..7823f906 — tests: non-system specs 3778 examples, the sheet count fixed and rerun; rubocop clean
+Task T13: complete — commits 7823f906..e4756039 — tests: race specs 28 examples, 0 failures
+Task T14: complete — commits e4756039..ef1116bb — tests: system spec 2 examples and media spec 5 examples, 0 failures
+Ruling: the confirmation no longer asks sign-in to return to it — no spec or plan asks for it, and the path was not an allowed target, so the line did nothing — a signed-out person lands home after sign-in and opens the account page again
+Ruling: the spec folder is deleted after the implementation review, not with the documents — the reviewer checks against it — one more commit
