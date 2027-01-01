@@ -32,6 +32,7 @@ RSpec.describe "Pull request media: reopening a finished game", type: :system, m
     using_session(:host) do
       with_viewport(360, 720) do
         sign_in_as_host(started)
+        open_section("change-game")
         click_on "Reopen Fall 1901 · Retreat"
         expect(page).to have_css("h1", text: "Reopen Fall 1901 · Retreat")
         media.screenshot("host-confirms")

@@ -31,6 +31,7 @@ RSpec.describe "Retiring a game in the browser", type: :system do
   it "lets the host retire from the host page through the confirmation, at phone width" do
     with_viewport(360) do
       sign_in_as_host(started)
+      open_section("change-game")
       click_on "Retire this game"
       expect(page).to have_css("h1", text: "Retire this game")
       expect(page).to have_css(".confirm__body p", text: "This can't be undone.")

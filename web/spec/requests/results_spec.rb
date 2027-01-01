@@ -213,7 +213,10 @@ RSpec.describe "Results after the reveal", type: :request do
       each_view do |name, session|
         expect(session.response.status).to eq(200), name
         words = page(session).css(".result-row").map { |row| row.css(".outcome-tag").map(&:text) }.flatten
-        expect(words).to eq([ "Succeeded", "Succeeded", "Not carried out", "Not a legal order", "Disbanded", "Disbanded" ]), name
+        england = [ "Succeeded", "Succeeded", "Not carried out", "Not a legal order" ]
+        france_group = [ "Disbanded", "Disbanded" ]
+        # Both of France's views are France's phone, so its own group comes first there.
+        expect(words).to eq(name.start_with?("seat") ? france_group + england : england + france_group), name
       end
     end
 

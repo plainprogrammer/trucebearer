@@ -3,7 +3,7 @@ require_relative "../support/stylesheets"
 
 # docs/design-system.md, "Touch": tappable components don't select their text on a long press, and cards and rows show no link preview.
 RSpec.describe "Touch rules in the stylesheets" do
-  let(:tappable) { [ ".button", "button.power-tile", ".choice", ".segmented__label", "a.list__row", "button.list__row", "a.game-card", ".board-check summary" ] }
+  let(:tappable) { [ ".button", "button.power-tile", ".choice", ".segmented__label", "a.list__row", "button.list__row", "a.game-card", ".fold > summary" ] }
   let(:cards_and_rows) { [ "a.game-card", "a.list__row" ] }
   let(:rules) { Stylesheets.files.flat_map { |file| Stylesheets.rules(Stylesheets.read(file)) } }
 

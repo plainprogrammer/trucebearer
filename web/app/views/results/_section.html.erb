@@ -1,8 +1,10 @@
 <%# One phase's results for one kind of reader.
-    locals: results (PhaseResults), kind (:seat or :host), game, earlier (phases, newest first), banners (true for the latest phase, host only),
+    locals: results (PhaseResults), kind (:seat or :host), game, earlier (phases, newest first; linked only where the page folds), banners (true for the latest phase, host only),
     game_over (optional, true unless a page draws the Game over line itself),
     history_link (optional, false on the results pages, whose own back link serves),
-    notes (optional, true unless a page draws a set of results that is not the phase's own: the absent-power notes read the phase's current results) %>
+    notes (optional, true unless a page draws a set of results that is not the phase's own: the absent-power notes read the phase's current results),
+    own (optional, the seat's power: its group is drawn first),
+    fold (optional, true on the seat and host pages, which fold all but what their reader looks for first) %>
 <section class="results stack" aria-labelledby="results-heading" data-results data-phase="<%= results.phase.number %>">
   <h2 id="results-heading">Results: <%= results.phase.title %></h2>
   <% if results.reopened? %><p><%= render "results/changed_marker", text: changed_marker_sentence(results) %></p><% end %>
@@ -21,16 +23,40 @@
   <% absence = absence_for(results) if local_assigns.fetch(:notes, true) %>
   <%# Read from the position these results came from, so replaced results keep their own. %>
   <% stranded = Duties.stranded_provinces(results.position) %>
-  <% groups_with_notes(results, absence, reading: kind == :host).each do |group| %>
-    <%= render "results/group", group: group, reading: kind == :host, note: absence&.note_for(group.power), stranded: stranded %>
-  <% end %>
-  <% if earlier.any? %>
-    <h3>Earlier results</h3>
-    <ul class="list">
-      <% earlier.each do |past| %>
-        <% path = kind == :host ? game_host_results_path(game.public_id, past.number) : game_seat_results_path(game.public_id, past.number) %>
-        <li><%= link_to past.title, path, class: "list__row mono" %></li>
+  <% own = local_assigns[:own] %>
+  <% fold = local_assigns.fetch(:fold, false) %>
+  <% groups = own_group_first(groups_with_notes(results, absence, reading: kind == :host), own) %>
+  <% draw = ->(group, **locals) { render "results/group", group: group, reading: kind == :host, note: absence&.note_for(group.power), stranded: stranded, **locals } %>
+  <% if fold && kind == :seat %>
+    <% if groups.first&.power == own %>
+      <%= draw.(groups.first) %>
+    <% else %>
+      <p><%= power_name(own) %> had no orders in this phase.</p>
+    <% end %>
+    <% others = groups.reject { |group| group.power == own } %>
+    <% if others.any? %>
+      <%= render layout: "shared/fold", locals: { id: "other-powers", heading: "The other powers", summary: other_powers_summary(others, absence) } do %>
+        <div class="stack">
+          <% others.each do |group| %><%= draw.(group) %><% end %>
+        </div>
       <% end %>
-    </ul>
+    <% end %>
+  <% else %>
+    <% groups.each do |group| %>
+      <%= draw.(group, summary: (power_summary(group, absence&.note_for(group.power)) if fold)) %>
+    <% end %>
+    <% if fold && groups.any? %>
+      <%= link_to "Read every power's results", game_host_results_path(game.public_id, results.phase.number), class: "button button--secondary" %>
+    <% end %>
+  <% end %>
+  <% if fold && earlier.any? %>
+    <%= render layout: "shared/fold", locals: { id: "earlier-results", heading: "Earlier results", summary: phases_summary(earlier.size) } do %>
+      <ul class="list">
+        <% earlier.each do |past| %>
+          <% path = kind == :host ? game_host_results_path(game.public_id, past.number) : game_seat_results_path(game.public_id, past.number) %>
+          <li><%= link_to past.title, path, class: "list__row mono" %></li>
+        <% end %>
+      </ul>
+    <% end %>
   <% end %>
 </section>

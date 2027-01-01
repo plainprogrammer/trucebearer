@@ -171,7 +171,7 @@ RSpec.describe "The reissue gap", type: :request do
         [ [ "Austria", "Step in", "nobody holds it" ], [ "England", "Step in" ], [ "France", "Step in" ],
           [ "Italy", "Step in", "nobody holds it" ], [ "Russia", "Step in", "nobody holds it" ], [ "Turkey", "Step in", "nobody holds it" ] ]
       )
-      expect(page.at_css(".host-section").text).to include("Step into a seat")
+      expect(page.at_css("section[aria-labelledby=host-heading]").text).to include("Step into a seat")
       expect(entry.text).not_to match(/ordered|Submitted|\d of \d/)
     end
 

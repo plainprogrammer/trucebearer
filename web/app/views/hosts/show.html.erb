@@ -26,19 +26,18 @@
     <%# The signed name carries the ids of the flags this page draws, so HostFlagsChannel can refresh a page that is behind (docs/behavior/live-updates.md, "The host-flag stream"). %>
     <% content_for :live_streams, turbo_stream_from(:host_flags, @game.public_id, Game.flag_marker(@flags.map(&:id)), channel: HostFlagsChannel, id: "host-flags-stream") %>
     <% @flags.each do |flag| %><%= render "board_flags/drift_flag", flag: flag, game: @game, phase: @phase %><% end %>
+    <%# What the host looks for first after a reveal, above the results: who has submitted, then the reveal. %>
+    <section class="host-section stack" aria-labelledby="reveal-heading">
+      <h2 id="reveal-heading">Reveal</h2>
+      <%= render "phases/status", game: @game, statuses: @statuses, level: 3 %>
+      <%= link_to "Reveal orders", game_reveal_path(@game.public_id, @phase.number), class: "button" %>
+    </section>
   <% end %>
-  <%= render "results/section", results: @results, kind: :host, game: @game, earlier: [], banners: !@over, game_over: false if @results %>
+  <%= render "results/section", results: @results, kind: :host, game: @game, earlier: [], banners: !@over, game_over: false, fold: true if @results %>
 
   <section class="host-section stack" aria-labelledby="host-heading">
     <h2 id="host-heading">Host</h2>
-    <% unless @over %>
-      <%= render "phases/status", game: @game, statuses: @statuses, level: 3 %>
-      <%= link_to "Reveal orders", game_reveal_path(@game.public_id, @phase.number), class: "button" %>
-      <%= link_to "Edit the board", game_position_path(@game.public_id, @phase.number), class: "button button--secondary" %>
-    <% end %>
     <%= link_to "Game history", game_history_path(@game.public_id), class: "button button--secondary" %>
-    <%= link_to "Declare a draw after #{@declarable.title}", game_draw_path(@game.public_id, @declarable.number), class: "button button--secondary" if @declarable %>
-    <%= link_to "Reopen #{@reopenable.title}", game_reopen_path(@game.public_id, @reopenable.number), class: "button button--secondary" if @reopenable %>
     <% if @game.open? %>
       <% join_link = join_game_url(@game.join_code) %>
       <%= qr_card(join_link, label: "QR code to join the game", caption: join_code_text(@game.join_code)) %>
@@ -48,18 +47,37 @@
       <p>Joining is closed.</p>
     <% end %>
 
-    <h3>Seats</h3>
-    <ul class="list">
-      <% RulesEngine.powers.each do |power| %>
-        <% id = power.id.to_s %>
-        <%= render "hosts/seat_row", id: id, seat: @seats[id], game: @game, over: @over %>
-      <% end %>
-    </ul>
-    <% unless @over %>
-      <p>A player who can't come can be replaced by a stand-in: reissue their seat to the stand-in, and reissue it again to the player when they return. A reissue deletes the seat's saved orders for this phase.</p>
+    <%# Seats stay open while players are still taking them. %>
+    <%= render layout: "shared/fold", locals: { id: "seats", heading: "Seats", summary: seats_summary(@seats), open: @game.open? } do %>
+      <div class="stack">
+        <ul class="list">
+          <% RulesEngine.powers.each do |power| %>
+            <% id = power.id.to_s %>
+            <%= render "hosts/seat_row", id: id, seat: @seats[id], game: @game, over: @over %>
+          <% end %>
+        </ul>
+        <% unless @over %>
+          <p>A player who can't come can be replaced by a stand-in: reissue their seat to the stand-in, and reissue it again to the player when they return. A reissue deletes the seat's saved orders for this phase.</p>
+        <% end %>
+      </div>
     <% end %>
-    <%= render "step_ins/entry", game: @game, seats: @seats, phase: @phase unless @over %>
-    <%= link_to "Retire this game", game_retire_path(@game.public_id), class: "button button--secondary" unless @game.retired? %>
+    <% unless @over %>
+      <%= render layout: "shared/fold", locals: { id: "step-in", heading: "Step into a seat", summary: "order for a player who can't" } do %>
+        <div class="stack"><%= render "step_ins/entry", game: @game, seats: @seats, phase: @phase %></div>
+      <% end %>
+    <% end %>
+    <%# The controls that change the game or end it. The summary names the ones offered now, and with none there is no section. %>
+    <% offered = game_change_summary(edit: !@over, draw: @declarable.present?, reopen: @reopenable.present?, retire: !@game.retired?) %>
+    <% if offered.present? %>
+      <%= render layout: "shared/fold", locals: { id: "change-game", heading: "Change or end the game", summary: offered } do %>
+        <div class="stack">
+          <%= link_to "Edit the board", game_position_path(@game.public_id, @phase.number), class: "button button--secondary" unless @over %>
+          <%= link_to "Declare a draw after #{@declarable.title}", game_draw_path(@game.public_id, @declarable.number), class: "button button--secondary" if @declarable %>
+          <%= link_to "Reopen #{@reopenable.title}", game_reopen_path(@game.public_id, @reopenable.number), class: "button button--secondary" if @reopenable %>
+          <%= link_to "Retire this game", game_retire_path(@game.public_id), class: "button button--secondary" unless @game.retired? %>
+        </div>
+      <% end %>
+    <% end %>
   </section>
 
   <% if !own_seat && !@over %>

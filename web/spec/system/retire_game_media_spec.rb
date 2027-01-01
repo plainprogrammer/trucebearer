@@ -32,6 +32,7 @@ RSpec.describe "Pull request media: retiring a game", type: :system, media: true
       with_viewport(360, 720) do
         sign_in_as_host(started)
         visit "/games/#{id}/host"
+        open_section("change-game")
         find("a", text: "Retire this game").execute_script("this.scrollIntoView({ block: 'center' })")
         media.screenshot("host-page-with-retire")
         media.frame("retire-a-game")
