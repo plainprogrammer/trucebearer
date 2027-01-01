@@ -6,3 +6,9 @@ Ruling: Execution mode Native — the six tasks build on each other and share vi
 Phase: plan — complete — 2027-01-01
 Ruling: No local full-suite baseline; targeted specs only, and CI runs the whole suite — the coordinator said so at Gate B — a failure elsewhere shows in CI, later
 Phase: execute — started — 2027-01-01
+Task T0: complete — commits 90733ca6..9e593edb — tests: 11 examples, 0 failures
+Task T1: complete — commits 9e593edb..8f838a6a — tests: 1857 examples, 0 failures (requests, views, board browser specs); shorter_pages_spec 8 examples, 0 failures
+Task T2: complete — commits 8f838a6a..d4c6faf5 — tests: shorter_pages and replaced_results specs 22 examples, 0 failures; 2188 non-browser examples with 1 expected failure, fixed
+Task T3: complete — commits d4c6faf5..4912b99d — tests: 2209 examples with 6 old-selector failures, then those four files 75 examples, 0 failures
+Task T4: complete — commits 4912b99d..35dd2d69 — tests: the ten rerun browser files 36 examples, 0 failures; the other 18 affected files passed on the first run
+Task T5: complete — commits 35dd2d69..4994814d — tests: docs, helper and style specs 378 examples, 0 failures
