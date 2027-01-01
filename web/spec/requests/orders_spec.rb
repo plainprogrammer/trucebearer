@@ -87,7 +87,7 @@ RSpec.describe "Saving orders", type: :request do
       phone.follow_redirect!
       expect(england.submitted?(phase)).to be(true)
       expect(page.css(".banner")).to be_empty
-      expect(page.at_css("#turn h2").text).to eq("The table is waiting for you") # England hosts, and nobody else has joined
+      expect(page.at_css("#turn h2").text).to eq("Not everyone has joined") # England hosts, and nobody else has joined
     end
 
     it "submits alone, with no orders at all" do
