@@ -759,6 +759,14 @@
     overflow-wrap: anywhere;
   }
 
+  .picker {
+    animation: guard 400ms;
+  }
+
+  @keyframes guard {
+    from, to { pointer-events: none; }
+  }
+
   /* ---- Save status (#23): words, never colour alone. Turbo marks a submitting form aria-busy, which swaps the text ---- */
   .save-status {
     flex: 1 1 100%;
