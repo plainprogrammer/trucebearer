@@ -132,6 +132,9 @@ module GameAccess
   # confirmation for the open phase, and the foreign seat cookie goes. True when it redirected.
   def send_to_step_in(game, seat)
     return false unless host?(game) && seat != game.host_seat
+    # Asked again before the cookie goes: a hand-over since the request began moves the host's own seat, and would make the
+    # former host's own cookie look like someone else's.
+    return false unless Game.hosted_now?(game.id, Current.account.id)
 
     cookies.delete(cookie_name(:seat, game.public_id))
     open = game.open_phase

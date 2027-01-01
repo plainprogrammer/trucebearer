@@ -43,6 +43,22 @@ RSpec.describe "A request whose account is deleted under it", type: :request do
 
   def claimed(game, power, account) = game.take_seat!(power).first.tap { |seat| seat.claim_by(account) }.reload
 
+  # The request read the game while the account hosted it, and the hand-over moves the host's own seat elsewhere before
+  # the seat page asks which seat that is. The former host's own seat must not look like someone else's.
+  it "keeps the former host's seat cookie when the game is handed on while their seat page is drawn" do
+    phone.post "/games", params: { power: "england" }
+    game = Game.find_by!(host_account_id: ann.id)
+    claimed(game, "france", bob)
+
+    delete_before(allow_any_instance_of(Game).to(receive(:host_seat)), choices: { game.public_id => "france" }, settle: 0)
+    phone.get "/games/#{game.public_id}"
+
+    expect(@deleted).to be(true), "the host's own seat was never asked for"
+    expect(phone.cookies["seat_#{game.public_id}"]).to be_present
+    phone.get "/games/#{game.public_id}"
+    expect(Nokogiri::HTML5(phone.response.body).at_css("h1").text).to eq("You hold England")
+  end
+
   describe "what the phone is afterwards" do
     it "still opens a claimed seat by its cookie, and a browser without the cookie does not" do
       game = game_of(bob)

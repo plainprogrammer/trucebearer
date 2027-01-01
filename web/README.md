@@ -86,7 +86,7 @@ A game the person hosts that is still going needs a choice. Without one the task
 
 **What still holds the address afterwards.** Backups made before the deletion, and old log lines: on a server with no mail server, every sign-in wrote the address to the log. Keep or clear them as your privacy policy says. A rate limit may keep a hash of the address in the cache database until the cache drops it.
 
-**Upgrading to the release that has this.** Take a backup first: rolling the release back loses the record of which games were handed on. The upgrade rewrites the database once, so that rows deleted earlier leave the file. It needs free disk space about the size of the database and takes well under a second on a small one. If the database is busy it says so and goes on; run `bin/rails accounts:wipe` when it is quiet.
+**Upgrading to the release that has this.** Take a backup first: rolling the release back loses the record of which games were handed on. The upgrade rewrites the database once, so that rows deleted earlier leave the file. It needs free disk space of up to twice the size of the database and takes well under a second on a small one. Once the upgrade is done and the old server has stopped, run `bin/rails accounts:wipe` once (`bin/kamal app exec 'bin/rails accounts:wipe'`): the old server was still serving while the database was rewritten, and what it deleted then stays in the file.
 
 ## The position editor
 

@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.1.1
+**Version:** 1.1.2
 **Created:** 2027-01-01
 **Last Updated:** 2027-01-01
 **Branch:** `web/419-delete-account`, then `web/419-delete-account-pages`
@@ -122,7 +122,7 @@ Because one spec covers both, its folder is on `main` between the two pull reque
 
 - [ ] **AC-6.1** Given a handed-over game, its seat still claimed by the host account When that seat's page is drawn before the next reveal Then it says they host now; signed out, it says to sign in to run it. A reissued or released seat, a retired or finished game and a later hand-over's other seats show no such line.
 - [ ] **AC-6.2** Given a handed-over game When a seat or the host reads the history Then a section outside the phase timeline says which power took over as host and when, also during an open phase and in a retired game. It tells a past event, so it stays true after a later reassignment.
-- [ ] **AC-6.3** Given open seat and host pages of a hosted game that was not already retired When the deletion commits Then each refreshes; the former host's host page then shows the stranger response.
+- [ ] **AC-6.3** Given open seat and host pages of a hosted game that was not already retired When the deletion commits Then each is sent a refresh and the former host's host routes answer the stranger response from the commit. The operator's task does not wait before closing the account's connections, so the person's own page may stay as it was until it loads another.
 - [ ] **AC-6.4** Given the deleted account's open cable connections When the deletion commits Then they are closed, and a reconnect is admitted to no host stream.
 
 ### Story 7: In the native shells
@@ -291,7 +291,7 @@ A failed deletion changes nothing and says so. A failed broadcast or cable close
 
 ## Accepted
 
-- The rate limits of the sign-in forms and of emailed invitations keep a SHA-256 of an address in the cache until they age out (up to a day).
+- The rate limits of the sign-in forms and of emailed invitations keep a SHA-256 of an address in the cache until the cache drops it.
 - Old log lines (sign-in on a server with no mail) and backups still hold the address; `web/README.md` says so.
 - A finished game left without a host can't be reopened or retired, so it stays on its players' home pages. `games:assign` can give it a host.
 - A new host reads the open board-flag notes written to the former host, and a note may hold an order its player typed.
@@ -318,3 +318,4 @@ None.
 | 1.0.0 | 2027-01-01 | Draft |
 | 1.1.0 | 2027-01-01 | AC-1.9 and AC-1.10: deleted rows leave the database files (added by the coordinator) |
 | 1.1.1 | 2027-01-01 | The notice is at the top of the seat page; the history row gives the date; the task does not wait before closing connections |
+| 1.1.2 | 2027-01-01 | AC-6.3 says what the task's no-wait means for an open page; the cache keeps digests until it drops them (implementation review) |

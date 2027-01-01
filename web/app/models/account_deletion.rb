@@ -23,17 +23,18 @@ class AccountDeletion
 
   # Copies the write-ahead log into the database and truncates it. Until then the log holds the pages as they were before a
   # deletion, and backups copy it. It runs after the commit and never fails or undoes anything: with a reader in the way it
-  # waits the connection's busy timeout, then says so in the log and leaves the pages to a later checkpoint.
+  # waits the connection's busy timeout, then says so in the log. Nothing retries it: SQLite's automatic checkpoints copy the
+  # log without truncating it, so the old pages stay until they are overwritten or the next deletion or wipe.
   #
   # @return [Boolean] whether the log is empty
   def self.empty_write_ahead_log
     busy = ActiveRecord::Base.uncached { ActiveRecord::Base.connection.select_value("PRAGMA wal_checkpoint(TRUNCATE)") }
     return true if busy.to_i.zero?
 
-    Rails.logger.warn("the write-ahead log was not emptied: the database was busy")
+    Rails.logger.warn("the write-ahead log was not emptied: the database was busy. Run bin/rails accounts:wipe")
     false
   rescue StandardError => error
-    Rails.logger.warn("the write-ahead log was not emptied: #{error.class}")
+    Rails.logger.warn("the write-ahead log was not emptied: #{error.class}. Run bin/rails accounts:wipe")
     false
   end
 
@@ -47,7 +48,8 @@ class AccountDeletion
     count
   end
 
-  # Deletes the account, or refuses and changes nothing.
+  # Deletes the account, or refuses and changes nothing. Call it outside any transaction: what follows the commit (the reload
+  # messages, emptying the log, the wait) would otherwise run before it, under the write lock.
   #
   # @param account [Account] the account to delete
   # @param choices [Hash{String => String}] for each running hosted game's public id, a candidate's power or RETIRE; a choice
@@ -94,8 +96,8 @@ class AccountDeletion
   # @return [void]
   def run!
     hosted = Account.transaction(requires_new: true) { Account.uncached { delete! } }
-    self.class.empty_write_ahead_log
     hosted.each(&:announce_host_change)
+    self.class.empty_write_ahead_log
     sleep(@settle) if hosted.any? && @settle.positive?
     close_connections
     nil

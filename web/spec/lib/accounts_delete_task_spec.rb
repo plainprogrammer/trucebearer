@@ -134,6 +134,28 @@ RSpec.describe "The accounts:delete task" do
     expect(status).to eq(0), printed
   end
 
+  it "says to run accounts:wipe when the log could not be emptied, whether or not there was an account" do
+    ann
+    allow(AccountDeletion).to receive(:empty_write_ahead_log).and_return(false)
+
+    [ "ann@example.org", "gone@example.org" ].each do |address|
+      status, printed = outcome(email: address)
+
+      expect(status).to eq(0), printed
+      expect(printed).to include("bin/rails accounts:wipe")
+      expect(printed).not_to match(/@/)
+    end
+  end
+
+  it "says nothing changed and to run it again when the account goes while it runs" do
+    ann
+    allow(AccountDeletion).to receive(:run!).and_raise(Account::Gone)
+
+    status, printed = outcome(email: "ann@example.org")
+
+    expect([ status, printed ]).to eq([ 1, "Something changed while this ran. Nothing was deleted. Run it again.\n" ])
+  end
+
   it "sends the waiting live updates before it ends" do
     ann
     expect(AccountDeletion).to receive(:flush_live_updates!)
@@ -150,6 +172,16 @@ RSpec.describe "The accounts:delete task" do
 
       expect(status).to eq(0), printed
       expect(printed).to include("The database file was rewritten.")
+    end
+
+    it "gives the database's own reason when it can't, which need not be that it is busy" do
+      failure = ActiveRecord::StatementInvalid.new("SQLite3::FullException: database or disk is full")
+      allow(ActiveRecord::Base.connection).to receive(:execute).with("VACUUM").and_raise(failure)
+
+      status, printed = outcome("accounts:wipe")
+
+      expect(status).to eq(1)
+      expect(printed).to include("The database file was not rewritten: SQLite3::FullException: database or disk is full")
     end
   end
 end

@@ -20,7 +20,7 @@ module AdminHelper
   def invitation_state_line(invitation)
     case invitation.state
     when :pending then safe_join([ "Pending. Expires ", table_date(invitation.expires_at), "." ])
-    when :used then safe_join([ "Used ", table_date(invitation.redeemed_at), " by ", invitation.redeemed_by.email, "." ])
+    when :used then safe_join([ "Used ", table_date(invitation.redeemed_at), " by ", invitation.redeemed_by&.email || "a deleted account", "." ])
     when :withdrawn then safe_join([ "Withdrawn ", table_date(invitation.revoked_at), "." ])
     when :expired then safe_join([ "Expired ", table_date(invitation.expires_at), "." ])
     end

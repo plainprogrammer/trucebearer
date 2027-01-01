@@ -271,7 +271,7 @@ class Game < ApplicationRecord
 
   # Tells every open seat page and host page which seats have submitted. One snapshot of the seven states, rendered from
   # Phase#seat_statuses and nothing else, on a stream of its own that only the seat and host pages subscribe to (docs/behavior/live-updates.md, "Live status"). The message is built by seat_status_message, which SeatStatusChannel also sends to a subscriber as it arrives, so a broadcast and a catch-up cannot differ. With broadcast_results_refresh and broadcast_host_flags_refresh below, it is one of the only three places
-  # the app sends to the cable; spec/models/status_broadcast_scan_spec.rb enforces that. The render is outside the rescue so a broken
+  # the app broadcasts to a stream; spec/models/status_broadcast_scan_spec.rb enforces that. The render is outside the rescue so a broken
   # template raises everywhere; the cable call is inside it so a stored save is never answered with an error.
   def broadcast_seat_status
     message = seat_status_message
@@ -296,7 +296,7 @@ class Game < ApplicationRecord
   # Tells every open seat page, host page, board map, order screen and picker, and every page of a finished game that says how it ended, that a phase was
   # revealed or reopened, the game drawn or the game retired, so each reloads itself through its own
   # authorized request. The message is a refresh with no content and no request id: it carries nothing about any order,
-  # and the pages' access checks decide what each phone then sees. Only Phase#reveal!, Game#reopen_latest!, Game#declare_draw! and Game#retire! call it, and
+  # and the pages' access checks decide what each phone then sees. Only Phase#reveal!, Game#reopen_latest!, Game#declare_draw!, Game#retire! and Game#announce_host_change call it, and
   # spec/models/status_broadcast_scan_spec.rb enforces that. A failed cable call never fails a write that has already been stored.
   def broadcast_results_refresh
     Turbo::StreamsChannel.broadcast_stream_to(:results, public_id, content: refresh_message)

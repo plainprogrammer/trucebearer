@@ -4,6 +4,12 @@ namespace :accounts do
   usage = "Give an address: bin/rails accounts:delete EMAIL=<address> [HAND=<game id>:<power>,...] [RETIRE=1]"
   hand_shape = "HAND must be <game id>:<power>, separated by commas, with each game once."
   changed = "Something changed while this ran. Nothing was deleted. Run it again."
+  # Asked again after a deletion: when the log can't be emptied the operator is the only one who can finish the job.
+  wipe_wanted = lambda do
+    next if AccountDeletion.empty_write_ahead_log
+
+    puts "The database was busy, so its files may still hold the address. Run bin/rails accounts:wipe in a moment."
+  end
 
   # { public id => power } from HAND, or nil when it is not that shape.
   read_hand = lambda do |text|
@@ -35,6 +41,7 @@ namespace :accounts do
     unless account
       removed = AccountDeletion.forget_address!(email)
       puts "No account with that address. Removed or cleared #{removed} #{'record'.pluralize(removed)} that held it."
+      wipe_wanted.call
       next
     end
 
@@ -60,6 +67,7 @@ namespace :accounts do
     hand.each { |id, power| puts "#{id}: handed to #{power}" }
     retired.each { |id| puts "#{id}: retired" }
     puts "The account is deleted."
+    wipe_wanted.call
   end
 
   desc "Rewrite the database file so it holds no deleted rows: bin/rails accounts:wipe"
@@ -68,7 +76,7 @@ namespace :accounts do
     abort "The database is busy. Run it again in a moment." unless AccountDeletion.empty_write_ahead_log
 
     puts "The database file was rewritten."
-  rescue ActiveRecord::StatementInvalid
-    abort "The database is busy. Run it again in a moment."
+  rescue ActiveRecord::StatementInvalid => error # VACUUM takes no values, so the reason holds no address
+    abort "The database file was not rewritten: #{error.message}. If it is busy, run this again in a moment; it needs free disk space of up to twice the database's size."
   end
 end

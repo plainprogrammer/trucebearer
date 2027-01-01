@@ -17,3 +17,4 @@ Ruling: spec MINOR v1.1.0: AC-1.9 and AC-1.10, deleted rows leave the database f
 Task T6b: complete — commits 0c5e11ff..b83d2381 — tests: non-system specs 3434 examples, 0 failures; byte, migration and deletion specs 14 examples, 0 failures; rubocop clean
 Task T7: complete — commits b83d2381..52330e2d — tests: task specs 13 examples, 0 failures; rubocop clean
 Task T8: complete — commits 52330e2d..67c965c5 — tests: doc and word specs 114 examples, 0 failures
+Ruling: spec PATCH v1.1.1: notice at the top of the seat page, the date on the history row, no wait in the task — the coordinator asked for all three — a phone of the deleted person's own may keep an old page after the task runs
