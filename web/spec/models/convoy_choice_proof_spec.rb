@@ -25,7 +25,8 @@ RSpec.describe "The moves by convoy that the pickers leave out" do
     ]
   end
 
-  Case = Data.define(:position, :from, :to, :others, :mixed) unless const_defined?(:Case)
+  # A constant set in this block is a global one, so its name says whose it is.
+  ConvoyProofCase = Data.define(:position, :from, :to, :others, :mixed)
 
   def others_powers = %i[france germany austria]
 
@@ -44,7 +45,7 @@ RSpec.describe "The moves by convoy that the pickers leave out" do
     position = rules_position(units: units)
     others = position.units.reject { |u| u.location.province == from }.map { |unit| pick(random, position, unit, from, to) }
     mixed = pair[:both_needed] && route.values.uniq.size == 2
-    Case.new(position, from.to_s, to.to_s, others, mixed)
+    ConvoyProofCase.new(position, from.to_s, to.to_s, others, mixed)
   end
 
   # One unit's order, drawn from its legal ones: the matching convoy first, then those that touch the two provinces.
@@ -96,14 +97,17 @@ RSpec.describe "The moves by convoy that the pickers leave out" do
     end
   end
 
+  # Adjudicating every case takes a few seconds, so the screens' own rule runs once for the examples that read it.
+  before(:context) { @by_screens = hidden(screens_rule) }
+
   it "never hides a by-convoy order that gives a different result" do
-    different = hidden(screens_rule).select { |_, outcome| outcome == :different }
+    different = @by_screens.select { |_, outcome| outcome == :different }
 
     expect(different.map { |kase, _| kase.to_h.merge(position: kase.position.to_h, others: kase.others.map(&:to_h)) }).to eq([])
   end
 
   it "covers what it claims to" do
-    seen = hidden(screens_rule)
+    seen = @by_screens
     swaps = seen.count { |kase, _| kase.others.any? { |o| o.to_h["at"] == kase.to && o.to_h.dig("destination", "province") == kase.from } }
     support = seen.count { |kase, _| kase.others.any? { |o| o.to_h["type"] == "support_move" && o.to_h["to"] == kase.from } }
 

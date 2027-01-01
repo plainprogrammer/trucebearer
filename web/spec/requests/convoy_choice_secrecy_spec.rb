@@ -37,6 +37,7 @@ RSpec.describe "The 'by convoy' row and another power's orders", type: :request 
     orders = {
       "a move" => { "nth" => json_of(rules_order(:move, :france, :nth, destination: { "province" => "eng", "coast" => nil })) },
       "a convoy of England's army" => { "nth" => json_of(rules_order(:convoy, :france, :nth, from: "lon", to: "nwy")) },
+      "the convoy the row is for" => { "nth" => json_of(rules_order(:convoy, :france, :nth, from: "lon", to: "yor")) },
       "no order" => { "nth" => "" }
     }
     orders.each do |name, entries|

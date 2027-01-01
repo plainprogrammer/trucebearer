@@ -4,7 +4,6 @@
 # dislodged unit and a unit of an adjustment phase are read the same way: the position's phase says what there is.
 class OrderChoices
   DRAFT_KEYS = %w[kind target].freeze
-  COAST_WORDS = { "nc" => "North coast", "sc" => "South coast", "ec" => "East coast" }.freeze
   CONVOY_NOTE = "another power's fleet"
 
   # coast: the coast id of the fleet standing on the province, for the view to word beside it; nil for any other province.

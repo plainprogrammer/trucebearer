@@ -131,7 +131,7 @@ RSpec.describe "A whole game, played from every seat", type: :system do
       case step.kind
       when :hold then choose_word("Hold")
       when :disband then choose_word("Disband")
-      when :build then choose_word([ step.unit.capitalize, (", #{OrderChoices::COAST_WORDS.fetch(step.coast).downcase}" if step.coast) ].join)
+      when :build then choose_word([ step.unit.capitalize, (", #{BuildChoices::COAST_WORDS.fetch(step.coast).downcase}" if step.coast) ].join)
       when :move, :retreat then choose_place(step)
       when :support
         choose_word("Support", leads: "Support which unit?")

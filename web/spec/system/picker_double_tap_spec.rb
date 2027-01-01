@@ -78,6 +78,8 @@ RSpec.describe "A double tap on the order pickers", type: :system do
   it "takes no tap until the wait is over, and then the same tap works" do
     with_viewport(390, 844) do
       open_held_unit
+      # The example of the double tap clicks twice within a tenth of a second, so the length is pinned here.
+      expect(evaluate_script("document.querySelector('.picker').getAnimations()[0].effect.getTiming().duration")).to eq(400)
       x, y = centre_of(find_button("Hold"))
       pointer(x, y).click.perform
       settle
