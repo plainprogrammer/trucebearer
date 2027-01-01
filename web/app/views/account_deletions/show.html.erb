@@ -13,9 +13,7 @@
   <% else %>
     <%= form_with url: account_delete_code_path, class: "stack" do %>
       <div class="confirm__body stack">
-        <% if @problem %>
-          <p role="alert"><%= @problem %></p>
-        <% end %>
+        <% if @problem %><%= render "shared/banner", kind: "danger", text: @problem %><% end %>
         <p>This happens at once. It can't be undone.</p>
         <h2>What goes</h2>
         <p>Your email address, name and passkeys. Every phone and computer signed in to this account is signed out.</p>

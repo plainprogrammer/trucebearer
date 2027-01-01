@@ -193,7 +193,7 @@ RSpec.describe "Deleting my account", type: :request do
       ask
 
       expect(phone.response).to have_http_status(:unprocessable_content)
-      expect(page.at_css("[role=alert]").text).to eq("Choose what happens to each game.")
+      expect(page.at_css(".banner--danger[role=alert]").text).to eq("Error: Choose what happens to each game.")
       expect([ DeletionCode.count, no_cache? ]).to eq([ 0, true ])
     end
 
@@ -201,7 +201,7 @@ RSpec.describe "Deleting my account", type: :request do
       second = game_of(ann, name: "Second")
       ask({ hosted.public_id => "italy", second.public_id => "retire" })
 
-      expect(page.at_css("[role=alert]").text).to eq("Something changed. Check your choices.")
+      expect(page.at_css(".banner--danger[role=alert]").text).to eq("Error: Something changed. Check your choices.")
       expect(radios.select(&:last)).to eq([ [ "choice[#{second.public_id}]", "retire", true ] ])
       expect(DeletionCode.count).to eq(0)
     end
@@ -226,8 +226,10 @@ RSpec.describe "Deleting my account", type: :request do
       code_for(ann)
       phone.follow_redirect!
 
+      expect([ page.at_css("h1").text, page.at_css("title").text ]).to all(include("Enter your code"))
       expect(words).to include("This server sends no email. Ask the person who runs it for the code.")
-      expect(words).not_to include("We sent", "ann@example.org.")
+      expect(words).not_to include("We sent", "ann@example.org.", "Check your email", "Send again")
+      expect(page.at_css("main form[action='/account/delete/code'] button").text).to eq("Get a new code")
     end
 
     it "carries on only choices for games the account runs, whatever is posted" do
@@ -369,7 +371,7 @@ RSpec.describe "Deleting my account", type: :request do
       delete_with(code, { hosted.public_id => "france" })
 
       expect(phone.response).to have_http_status(:unprocessable_content)
-      expect(page.at_css("[role=alert]").text).to eq("Something changed. Check your choices.")
+      expect(page.at_css(".banner--danger[role=alert]").text).to eq("Error: Something changed. Check your choices.")
       expect(radios.map { |_name, value, _checked| value }).to eq([ "retire" ])
       expect(stored).to eq(before)
 
@@ -383,7 +385,7 @@ RSpec.describe "Deleting my account", type: :request do
 
       delete_with(code)
 
-      expect(page.at_css("[role=alert]").text).to eq("Something changed. Check your choices.")
+      expect(page.at_css(".banner--danger[role=alert]").text).to eq("Error: Something changed. Check your choices.")
       expect(Account.where(id: ann.id)).to exist
     end
   end

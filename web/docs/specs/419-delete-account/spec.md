@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.1.3
+**Version:** 1.1.4
 **Created:** 2027-01-01
 **Last Updated:** 2027-01-01
 **Branch:** `web/419-delete-account`, then `web/419-delete-account-pages`
@@ -234,7 +234,7 @@ A game taken over gives no right to create others, because only admins invite ho
 | Refused | "Something changed. Check your choices." / "Choose what happens to each game." |
 | New host | "You host this game now. The last host deleted their account." with "Go to the host page"; signed out: "Your account hosts this game now. Sign in to run it." |
 | History | "<Power> took over as host at <time> on <date>." |
-| Code page with no mail server | "This server sends no email. Ask the person who runs it for the code." in place of the "We sent" sentence |
+| Code page with no mail server | Heading "Enter your code"; "This server sends no email. Ask the person who runs it for the code." in place of the "We sent" sentence; "Get a new code" in place of "Send again" |
 | Goodbye | "Your account is deleted. If your phone saved a passkey for this server, you can remove it in the phone's settings." |
 | Admin | "No host" / "Sent by a deleted account" |
 
@@ -321,3 +321,4 @@ None.
 | 1.1.1 | 2027-01-01 | The notice is at the top of the seat page; the history row gives the date; the task does not wait before closing connections |
 | 1.1.2 | 2027-01-01 | AC-6.3 says what the task's no-wait means for an open page; the cache keeps digests until it drops them (implementation review) |
 | 1.1.3 | 2027-01-01 | The words for a wrong code, which the Words table lacked |
+| 1.1.4 | 2027-01-01 | On a server with no mail the code page is headed "Enter your code" and offers "Get a new code"; a refusal shows as the app's error banner (coordinator, from the pictures) |

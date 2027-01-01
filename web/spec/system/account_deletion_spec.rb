@@ -48,7 +48,7 @@ RSpec.describe "Deleting my account on a phone", type: :system do
 
       find("label.choice", text: /Hand it to\s+France/).click
       click_button "Get a code"
-      expect(page).to have_css("h1", text: "Check your email")
+      expect(page).to have_css("h1", text: "Enter your code")
       expect(sideways).to eq(0)
       fill_in "Code", with: a_code
       click_button "Delete my account"

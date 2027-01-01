@@ -173,7 +173,7 @@ RSpec.describe "A request whose account is deleted under it", type: :request do
 
       send_deletion
 
-      expect(expect_refused.at_css("[role=alert]").text).to eq("Something changed. Check your choices.")
+      expect(expect_refused.at_css(".banner--danger[role=alert]").text).to eq("Error: Something changed. Check your choices.")
     end
 
     it "is refused when a finished game is reopened meanwhile" do

@@ -29,9 +29,11 @@ RSpec.describe "Pull request media: deleting an account", type: :system, media: 
       visit "/account"
       expect(page).to have_link("Delete my account")
       picture("delete-account-entry")
-      visit "/account/delete"
-      expect(page).to have_css("h1", text: "Delete your account?")
-      picture("delete-player")
+      with_mail_on do
+        visit "/account/delete"
+        expect(page).to have_button("Email me a code")
+        picture("delete-player")
+      end
     end
   end
 
@@ -43,8 +45,12 @@ RSpec.describe "Pull request media: deleting an account", type: :system, media: 
     game_of(ann, "Old game").retire!
 
     with_viewport(360, 640) do
+      with_mail_on do
+        visit "/account/delete"
+        expect(page).to have_button("Email me a code")
+        picture("delete-host")
+      end
       visit "/account/delete"
-      picture("delete-host")
       media.frame("delete-flow")
       find("label.choice", text: /Hand it to\s+France/).click
       scroll_to(find("label.choice", text: /Retire it/), align: :center)
