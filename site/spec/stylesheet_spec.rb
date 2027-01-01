@@ -35,11 +35,34 @@ RSpec.describe "the stylesheets" do
     end
   end
 
+  # The pairs above count only while the pages use them.
+  {
+    "base.css" => {
+      "body" => "background: var(--ink); color: #fff", ".go" => "background: var(--tap); color: #fff", ".go:hover" => "background: var(--tap-dark)",
+      "body > footer" => "background: var(--ink); color: var(--quiet)", "body > footer a" => "color: var(--ice)", "body > footer a:focus-visible" => "outline-color: #fff"
+    },
+    "home.css" => {
+      ".hero div .lead" => "color: var(--pale)", ".cue" => "color: var(--ice)", ".slab" => "background: var(--pale); color: var(--ink)",
+      ".film" => "background: var(--pale); color: var(--ink)", ".bar button" => "color: var(--muted)", ".also a" => "color: #fff"
+    },
+    "titled.css" => {
+      ".title p" => "color: var(--pale)", "main" => "background: var(--pale); color: var(--ink)", "main a" => "color: var(--steel)", "mark" => "background: #fff; color: var(--tap)"
+    }
+  }.each do |sheet, rules|
+    it "uses those colors in #{sheet}" do
+      css = site.read("assets/css/#{sheet}")
+      rules.each do |selector, wanted|
+        rule = css[/^#{Regexp.escape(selector)} \{(.*?)\}/, 1].to_s.split(";").map(&:strip)
+        expect(rule).to include(*wanted.split("; ")), "#{selector} in #{sheet} should have #{wanted}"
+      end
+    end
+  end
+
   it "sizes text in rem and sets no root size" do
     reading.each do |path|
       css = site.read(path)
       expect(css).not_to match(/font(-size)?:[^;}]*\dpx/), "#{path} has a text size in pixels"
-      expect(css).not_to match(/(^|\})\s*(html|:root)\s*\{[^}]*font-size/m), "#{path} sets a root size"
+      expect(css).not_to match(/(^|\})[^{}]*(\bhtml|:root)\b[^{}]*\{[^}]*font(-size)?:/m), "#{path} sets a root size"
     end
   end
 

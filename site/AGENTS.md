@@ -41,7 +41,7 @@ You are working on the site at `trucebearer.app`: the home page, which says what
 
 - "Trucebearer" is one word. No file, class, id, CSS name or data key contains or echoes "Diplomacy" or "Dip".
 - "Diplomacy" may appear only in the home page's description paragraph, to say what Trucebearer is for, in the policies' sentences, and in the trademark disclaimer in the footer. It is never in a title, a heading, a button, an `alt`, an `aria-label` or a `meta` field. `spec/words_spec.rb` checks this.
-- Never change a word of a policy without a sentence the maintainer approved.
+- Never change a word of a policy without a sentence the maintainer approved. Then put its new checksum in `spec/policies_spec.rb`, in the same commit.
 - Never say that people played the game on the map. AI agents did.
 - Never call Trucebearer "official", "licensed" or "authorized".
 - Write every sentence from scratch. Never paste rulebook text, and use no artwork, board image or font from any edition of the game.

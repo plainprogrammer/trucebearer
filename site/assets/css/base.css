@@ -26,3 +26,4 @@ a.brand { width: fit-content; text-decoration: none }
 body > footer { padding: 32px var(--side) 48px; background: var(--ink); color: var(--quiet); font-size: .875rem; line-height: 1.6 }
 body > footer p { max-width: 72em; margin: 8px 0 0 }
 body > footer a { color: var(--ice) }
+body > footer a:focus-visible { outline-color: #fff }

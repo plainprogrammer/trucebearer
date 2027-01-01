@@ -95,7 +95,7 @@ JS
 RUBY
 ```
 
-The powers' colors in `assets/data/pieces.js` are the app's (`web/docs/design-system.md`). `assets/css/demo.css` has them too, and a spec compares the two.
+The powers' colors in `assets/data/pieces.js` are the app's (`web/docs/design-system.md`). `assets/css/demo.css` has them too. `spec/data_spec.rb` holds the seven values, and a spec compares the two files.
 
 ## The fonts
 

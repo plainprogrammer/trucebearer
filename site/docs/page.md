@@ -35,10 +35,10 @@ The colors are the site's own dark ones, with each power's centers tinted by tha
 | Field | Meaning |
 |---|---|
 | `len` | The length of the telling, in seconds |
-| `beats` | The phases in order. `n` is the number, `t` the start and `d` the length in seconds, `c` the point the camera leans toward |
+| `beats` | The phases in order. `n` is the number, from 1, and 0 for the last, `t` the start and `d` the length in seconds, `c` the point the camera leans toward |
 | `beats[].k` | The kind: `m` movement, `r` retreats, `a` adjustments, `z` the board being set up again |
 | `beats[].own` | Who holds each supply center during the beat |
-| `units` | Every unit that was ever on the board. `p` is its power, `y` is `A` for an army or `F` for a fleet, `born` the beat it appears in, `at` where it first stands |
+| `units` | Every unit that was ever on the board. `p` is its power, `y` is `A` for an army or `F` for a fleet, `born` the beat it appears in, counted from 0, `at` where it first stands |
 | `units[].ev` | What the unit did, by beat, counted from 0 |
 | `ev[].k` | `move`, `bounce` (a move that failed), `sup` (support), `conv` (convoy), `hold`, `ret` (retreat), `die` (disbanded) |
 | `ev[].to`, `via` | Where a move went, and the fleets that carried it |
@@ -65,7 +65,7 @@ The demo shows one player, France, joining a game and taking a turn: eleven scen
 
 `privacy.html`, `terms.html` and `404.html` share one layout, `titled`, which starts with the logo and the title on the dark ground. In a policy, plain reading text on a pale ground follows. They load no scripts.
 
-- **The words of a policy are the maintainer's.** Nobody changes one without an approved sentence. Notes to the author are written as template or front matter comments, so they are not served.
+- **The words of a policy are the maintainer's.** Nobody changes one without an approved sentence, and `spec/policies_spec.rb` holds a checksum of each policy's words. Notes to the author are written as template or front matter comments, so they are not served.
 - **The effective date** is `effective` in the front matter. The contact address is `contact` in `_data/links.yml`.
 - **The files are `privacy.html` and `terms.html` at the root.** Pages link to them by those names, which work on any host. Their canonical address has no `.html`, because the live host redirects `/privacy.html` to `/privacy`, and a canonical address should be the one that answers.
 - **The 404 page** says "That page isn’t here." and has one button, "Go to the home page", in the style of "Play Now". It stays dark to the bottom of the window, because a pale ground would be nearly empty. A host serves it for any address, such as `/a/b/c`, so every address in it starts at the root. It has no address of its own, and so no canonical link.
@@ -97,7 +97,7 @@ The site has one look and doesn't follow the device's light or dark setting. The
 | `--tap`, `--tap-dark` | `#a8480a`, `#8c3b07` | "Play Now", the focus ring, the demo's progress |
 | `--quiet`, `--muted` | `#b9c6cf`, `#4a5560` | Small text on the dark and on the pale ground |
 
-- **Contrast.** Every pairing of text and ground is 4.5 to 1 or better, which is WCAG AA. The lowest is a link in a policy, at 5.3 to 1. `spec/stylesheet_spec.rb` computes each pairing on every run. The focus ring is white where the ground is dark.
+- **Contrast.** Every pairing of text and ground is 4.5 to 1 or better, which is WCAG AA. The lowest is a link in a policy, at 5.3 to 1. `spec/stylesheet_spec.rb` lists the pairings, computes each one, and checks that the pages use them. The focus ring is white where the ground is dark.
 - **The powers' colors** are the app's (`web/docs/design-system.md`). `assets/data/pieces.js` holds them once, for the map and for the demo's board. The demo's stylesheet has them too, because it is a copy of the app's; a spec compares the two.
 - **Headings** are in Fraunces SemiBold, with Georgia behind it. **Everything else** is in the system's sans-serif font. IBM Plex Mono is used only inside the demo, as the app uses it. Both font files are served from the site, because loading them from elsewhere would report every visit to another host.
 - **Text sizes are in `rem`,** and no root size is set, so text follows the reader's own setting. The demo's picture is the one exception.

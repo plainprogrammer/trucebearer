@@ -16,6 +16,7 @@ RSpec.describe "the scripts" do
     scripts.each do |path|
       js = site.read(path)
       expect(js).not_to match(/style\s*=\s*\\?["']/), "#{path} writes a style attribute"
+      expect(js).not_to match(/\bstyle["']?\s*:\s*["'`]/), "#{path} hands a style attribute to an element"
       expect(js).not_to match(/setAttribute(NS)?\([^)]*["']style["']/), "#{path} sets a style attribute"
       expect(js).not_to match(/<[^>]*\son\w+=\\?["']/), "#{path} writes an event handler"
       expect(js).not_to match(/\beval\(|new Function|insertAdjacentHTML\([^)]*<script/), "#{path} runs text as code"
@@ -24,7 +25,7 @@ RSpec.describe "the scripts" do
 
   it "ask nobody for anything" do
     scripts.each do |path|
-      expect(site.read(path)).not_to match(/\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|document\.cookie|localStorage|sessionStorage/), path
+      expect(site.read(path)).not_to match(/\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|document\.cookie|localStorage|sessionStorage|\.src\s*=|\bimport\b\s*[("'{*]/), path
     end
   end
 
@@ -34,10 +35,33 @@ RSpec.describe "the scripts" do
 
   it "hold each shape, drawing and power color once" do
     map = Scripts.data(site, "map")
-    expect(holding(map["areas"].first.last)).to eq(["assets/data/map.js"])
+    elsewhere = (scripts - ["assets/data/map.js"]).map { |path| site.read(path) }
+    expect(map["areas"].select { |_, _, shape| elsewhere.any? { |js| js.include?(shape) } }.map(&:first)).to eq([])
     expect(holding(map["neutral"])).to eq(["assets/data/map.js"])
     %w[army fleet].each { |kind| expect(holding(pieces[kind]["body"])).to eq(["assets/data/pieces.js"]) }
     pieces["colors"].each_value { |color| expect(holding(color)).to eq(["assets/data/pieces.js"]) }
+  end
+
+  # No browser runs here, so these hold the lines that the behavior rests on.
+  describe "the home page's own" do
+    let(:home) { site.read("assets/js/home.js") }
+
+    it "moves nothing by itself when the reader asks for reduced motion" do
+      expect(home).to include("const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;")
+      expect(home).to match(/const aim = \(\) => \{\s*if \(calm\) return FROM;/)
+      expect(home).to match(/now = calm \? FROM : 0/)
+      expect(home).to match(/\bstopped = calm\b/)
+      expect(home).to match(/if \(!stopped\) go\(true\)/)
+    end
+
+    it "marks the step that is playing" do
+      expect(home).to match(/here \? b\.setAttribute\('aria-current', 'step'\) : b\.removeAttribute\('aria-current'\)/)
+    end
+
+    it "stacks the wide card, by the class that the scene gives it" do
+      expect(home).to include("querySelectorAll('.kit-pair')")
+      expect(site.read("assets/js/demo-scenes.js")).to include('<div class="kit-pair">')
+    end
   end
 
   describe "the demo" do

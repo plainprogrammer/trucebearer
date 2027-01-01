@@ -1,3 +1,5 @@
+require "digest"
+
 RSpec.describe "the policies" do
   let(:site) { BuiltSite.for(:shipped) }
 
@@ -45,6 +47,18 @@ RSpec.describe "the policies" do
       it "serves no note to the author" do
         expect(page.html).not_to include("<!--")
       end
+    end
+  end
+
+  # A policy is a promise, so no word changes by accident. After the maintainer
+  # approves a sentence, put the new checksum here in the same commit.
+  {
+    "privacy.html" => "d07faa3bb6cad3991200da37ca96f6af924b601e7f2ca56ee5f433ec05dc0c0c",
+    "terms.html" => "14ad639d91c59298fb7c5ddbd475428945bf83a6438e4ddf9a092a49a6f2c2fc"
+  }.each do |path, sum|
+    it "say what was approved: #{path}" do
+      words = BuiltSite.for(:filled).page(path).html[%r{<h1.*</main>}m].gsub(/<[^>]*>/, " ").gsub(/\s+/, " ").strip
+      expect(Digest::SHA256.hexdigest(words)).to eq(sum), "The words of #{path} changed. That needs a sentence the maintainer approved."
     end
   end
 

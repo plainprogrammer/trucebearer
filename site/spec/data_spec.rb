@@ -44,9 +44,12 @@ RSpec.describe "the map, game and piece data" do
       end
     end
 
-    it "has a color for each power" do
-      expect(pieces["colors"].keys).to match_array(powers)
-      expect(pieces["colors"].values).to all(match(/\A#\h{6}\z/))
+    # web/docs/design-system.md names them. They are written here because this side never reads the app's files.
+    it "has the app's color for each power" do
+      expect(pieces["colors"]).to eq(
+        "austria" => "#586f2a", "england" => "#822635", "france" => "#744983", "germany" => "#196666",
+        "italy" => "#866713", "russia" => "#994324", "turkey" => "#324e8f"
+      )
     end
   end
 
