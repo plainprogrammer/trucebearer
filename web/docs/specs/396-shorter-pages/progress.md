@@ -15,3 +15,6 @@ Task T5: complete — commits 35dd2d69..4994814d — tests: docs, helper and sty
 Ruling: Spec 1.1.0 — the coordinator asked for "support given" and one summary size; a convoy's "Given" reads "convoy given", since "support given" would be wrong there — the words change again if the maintainer prefers others
 Ruling: The larger order rows inside an opened power on the host page stay — they are main's host reading view, and the coordinator said to leave them if so — a later Issue can shrink them
 Task T6: complete — commits ebdeee33..58a1cd65 — tests: after merging main, 3196 non-browser examples, 0 failures; the affected browser files and all 34 media files pass; rubocop and brakeman clean
+Phase: review — started — 2027-01-01
+Fix: I1 — the first-screen test holds the host's seat and uses the longest name — red: no Your own seat link; green: 14 examples, 0 failures
+Fix: I2 — the redraw test closes joining so Seats is drawn closed — red with the listener skipping Seats; green restored

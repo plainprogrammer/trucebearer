@@ -166,10 +166,14 @@ RSpec.describe "Closed sections", type: :system do
 
   it "keeps what the host opened when a flag arrives and when the next reveal reorders the groups" do
     reveal
+    # Joining closes, so the page draws Seats closed and only the person's click can have opened it.
+    %w[france turkey].each { |power| game.take_seat!(power) }
+    game.close_joining!
     with_viewport(390, 844) do
       open_host_page
       open_section("results-turkey")
-      open_section("seats") unless open?("details#seats")
+      expect(page).to have_no_css("details#seats[open]")
+      open_section("seats")
       mark_document
       game.flag_board!(england_seat_and_token.first, 2, "Mine has moved")
       expect(page).to have_css(".drift-flag")
@@ -249,13 +253,15 @@ RSpec.describe "Closed sections", type: :system do
 
     it "holds the host page to two and a half screens, with Reveal orders on the first, with a game name and without" do
       with_viewport(390, 844) do
+        visit "/games/#{id}/seat-link?token=#{started.seat_token}"
         open_host_page
         expect(page).to have_css("details#change-game")
+        expect(page).to have_link("Your own seat") # the host's seat is held, and the button sits above the Reveal block
 
         expect(height).to be <= limit
         expect(button_bottom).to be <= 844
 
-        game.update!(name: "The Thursday night table at the back")
+        game.update!(name: "The Thursday night table at the back end") # the longest a name can be: it wraps
         visit "/games/#{id}/host"
         expect(page).to have_css("[data-game-name]")
 
