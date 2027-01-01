@@ -1,9 +1,20 @@
 <%# One power's rows. locals: group (PhaseResults::Group), reading (true in the host's reading view), note (optional, an Absence::Note),
-    stranded (optional, the provinces of the units that had nowhere to retreat) %>
-<section class="result-group<%= " result-group--reading" if reading %>" data-power="<%= group.power %>">
-  <h3 class="result-group__title"><%= power_badge(group.power) %></h3>
+    stranded (optional, the provinces of the units that had nowhere to retreat),
+    summary (optional: the group is then a closed section that shows these words, and is open when a unit of it was dislodged) %>
+<% body = capture do %>
   <%= render "results/absence_note", note: local_assigns[:note] if local_assigns[:note] %>
   <ul class="list result-group__rows">
     <%= render partial: "results/row", collection: group.rows, as: :row, locals: { stranded: local_assigns.fetch(:stranded, []) } %>
   </ul>
+<% end %>
+<section class="result-group<%= " result-group--reading" if reading %>" data-power="<%= group.power %>">
+  <% if local_assigns[:summary] %>
+    <%= render layout: "shared/fold", locals: { id: "results-#{group.power}", heading: power_badge(group.power), heading_class: "result-group__title",
+                                               summary: summary, open: group.dislodged? } do %>
+      <div class="stack"><%= body %></div>
+    <% end %>
+  <% else %>
+    <h3 class="result-group__title"><%= power_badge(group.power) %></h3>
+    <%= body %>
+  <% end %>
 </section>
