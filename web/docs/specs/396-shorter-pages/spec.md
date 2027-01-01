@@ -1,7 +1,7 @@
 # Feature 396: Shorter seat and host pages after a reveal
 
 **Type:** architectural
-**Status:** Draft
+**Status:** Approved
 **Version:** 1.0.0
 **Created:** 2027-01-01
 **Last Updated:** 2027-01-01
@@ -15,7 +15,7 @@ After a reveal the seat and host pages are several screens long at 390 by 844 wi
 
 ## Goals
 
-- A player on the seat page sees their own power's results first, without opening anything.
+- A player on the seat page, or on the seat's results page, sees their own power's results first, without opening anything.
 - A host reaches "Who has submitted" and "Reveal orders" at the top of the host page.
 - Everything else stays on the page, one tap away, in a closed section that says what is inside.
 - A page redrawn in place never closes a section a person has opened.
@@ -23,7 +23,7 @@ After a reveal the seat and host pages are several screens long at 390 by 844 wi
 
 ## Non-Goals
 
-- No change to the results pages (seat, host, replaced results) or the history: they keep their order and show everything unfolded.
+- No folding on the results pages (seat, host, replaced results) or the history, and no change of order on the host's results page, the replaced results or the history.
 - No change to the words or order of a result row, to who sees what, or to any route.
 - No change to the order screens or pickers (Issue #398 is changing them).
 - No change to `guide/`.
@@ -46,8 +46,9 @@ After a reveal the seat and host pages are several screens long at 390 by 844 wi
 - [ ] **AC-1.4** Given a seat's power has no group in the latest results (no row and no note: it has no units and owes nothing, or it had nothing to retreat) When the seat page is drawn Then the Results section says "<Power> had no orders in this phase." before any closed section.
 - [ ] **AC-1.5** Given two or more revealed phases When the seat page is drawn Then "Earlier results" is a closed section that says how many phases it links ("4 phases", "1 phase"), with the same links inside. Given one revealed phase Then there is no such section.
 - [ ] **AC-1.6** Given a game that is over (won, drawn, or retired after a reveal) When the seat page is drawn Then AC-1.1 to AC-1.5 hold there too.
-- [ ] **AC-1.7** Given a seat's results page, the host's results page or a replaced results page When it is drawn Then every group is open, with no closed section.
+- [ ] **AC-1.7** Given a seat's results page, the host's results page or a replaced results page When it is drawn Then every group is open, with no closed section; the host's results page and the replaced results keep today's order.
 - [ ] **AC-1.8** Given the first movement phase from the starting position revealed with seven powers, no unit dislodged, every seat held and no notice, at 390 by 844 When the seat page is drawn Then the page is at most 2.5 screens tall.
+- [ ] **AC-1.9** Given a seat whose power has a group in a revealed phase When that seat's results page of the phase is drawn Then its group comes first and the others follow in the gem's power order.
 
 ### Story 2: A host reveals and reads the results
 
@@ -127,6 +128,8 @@ No change.
 
 **Seat page, top to bottom:** heading, phase header, turn block (open game) or game-over lines, standings and map link (over game); Results heading and its lines and banners; the seat's own group; "The other powers" (closed); "Earlier results" (closed); the rest as today.
 
+**Seat results page:** as today, with the seat's own group first.
+
 **Host page, top to bottom:** heading, game name, phase header, turn block, "Your own seat", skipped-phase note, reopening notice, board flag banners; "Reveal" block (open phase); Results heading and its lines and banners; one section per power; "Read every power's results"; "Host" section: "Game history", joining (QR block while open), "Seats", "Step into a seat", "Change or end the game"; the "Your seat isn't open here" paragraph as today.
 
 The "Reveal" block uses the host section's look. A power's heading on the host page is inside its summary, and the group draws no second heading. "The other powers", "Earlier results", each power on the host page, "Seats", "Step into a seat" and "Change or end the game" are level-three headings; the groups inside "The other powers" keep their level-three headings; "Check the board" keeps its level two. A summary's counts sit beside the heading, not in it.
@@ -198,8 +201,7 @@ The "Reveal" block uses the host section's look. A power's heading on the host p
 
 ## Out of Scope (Future Considerations)
 
-- The guide's capture scripts will need a step that opens a section before `04-results` scrolls to another power's row, and before the host scenes tap "Reissue seat", "Step in", "Edit the board", "Reopen" and "Declare a draw"; the storyboard's host steps will need the new order.
-- The seat's results page, where a phone lands from the order screen at the reveal, keeps the gem's power order; the ruling does not cover it.
+- The guide's capture scripts will need a step that opens a section before `04-results` scrolls to another power's row, and before the host scenes tap "Reissue seat", "Step in", "Edit the board", "Reopen" and "Declare a draw"; the storyboard's host steps will need the new order. The list goes in the pull request description; the coordinator files the guide Issue.
 
 ## Changelog
 
