@@ -5,6 +5,7 @@ class Seat < ApplicationRecord
   has_many :saved_orders, dependent: :destroy
   has_many :submissions, dependent: :destroy
   has_many :step_ins, dependent: :restrict_with_exception # the host's entries into this seat: a record, never deleted except with a phase a reopening removes, where the reopening keeps a snapshot; the rows hold no order
+  has_many :handovers, dependent: :restrict_with_exception # the times the game was handed to this seat's account
 
   class Refusal < StandardError; end # the message is the sentence the player sees
   class Stale < StandardError; end # the seat's token digest changed while a save was running
@@ -98,13 +99,15 @@ class Seat < ApplicationRecord
   # @param phase [Phase] the open phase the page was drawn for
   # @param entries [Hash{String => String, nil}] province to the order's JSON, or blank to clear
   # @param submit [Boolean] whether to record the seat's submission after the orders
+  # @param by [Integer, nil] the host's account id for a stepped-in save, which must still host the game
   # @return [Saved] whether any stored order changed, and whether the seat is submitted
+  # @raise [Game::NotHost] when `by` no longer hosts the game
   # @raise [Refusal] with the sentence the player sees, when an entry is refused (nothing is stored)
   # @raise [Stale] when the seat's token digest changed while the save ran
   # @raise [Phase::Revealed] when the phase has been revealed
   # @raise [Phase::Gone] when a reopening removed the phase
   # @raise [Game::Retired] when the game has been retired
-  def save_orders!(phase, entries, submit: false)
+  def save_orders!(phase, entries, submit: false, by: nil)
     before = nil
     saved = Phase.transaction do
       begin
@@ -112,7 +115,8 @@ class Seat < ApplicationRecord
       rescue ActiveRecord::RecordNotFound
         raise Phase::Gone # a reopening removed the phase under this save
       end
-      raise Game::Retired if Game.retired_now?(phase.game_id) # before anything else: a retired game takes no order for any phase
+      Game.require_host_now!(phase.game_id, by)
+      raise Game::Retired if Game.retired_now?(phase.game_id) # before any other refusal: a retired game takes no order for any phase
       raise Phase::Revealed unless phase.open?
       raise Stale unless Seat.exists?(id: id, token_digest: token_digest)
 

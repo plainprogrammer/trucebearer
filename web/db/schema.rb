@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_200000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_120200) do
   create_table "accounts", force: :cascade do |t|
     t.string "email", null: false
     t.string "name"
@@ -60,18 +60,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_200000) do
     t.string "name"
     t.integer "host_account_id"
     t.datetime "retired_at"
+    t.boolean "host_by_handover", default: false, null: false
     t.index ["host_account_id"], name: "index_games_on_host_account_id"
     t.index ["host_token_digest"], name: "index_games_on_host_token_digest", unique: true
     t.index ["join_code"], name: "index_games_on_join_code_while_open", unique: true, where: "joining_closed_at IS NULL"
     t.index ["public_id"], name: "index_games_on_public_id", unique: true
-    t.check_constraint "(host_account_id IS NULL) != (host_token_digest IS NULL)", name: "games_have_one_host_or_one_link"
+    t.check_constraint "host_account_id IS NULL OR host_token_digest IS NULL", name: "games_have_no_link_beside_a_host"
     t.check_constraint "name IS NULL OR length(name) BETWEEN 1 AND 40", name: "games_name_is_none_or_1_to_40"
+  end
+
+  create_table "handovers", force: :cascade do |t|
+    t.integer "seat_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["seat_id"], name: "index_handovers_on_seat_id"
   end
 
   create_table "invitations", force: :cascade do |t|
     t.string "token_digest", null: false
     t.string "email"
-    t.integer "sent_by_id", null: false
+    t.integer "sent_by_id"
     t.integer "redeemed_by_id"
     t.datetime "expires_at", null: false
     t.datetime "redeemed_at"
@@ -216,6 +223,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_200000) do
   add_foreign_key "board_flags", "seats"
   add_foreign_key "draws", "phases"
   add_foreign_key "games", "accounts", column: "host_account_id"
+  add_foreign_key "handovers", "seats"
   add_foreign_key "invitations", "accounts", column: "redeemed_by_id"
   add_foreign_key "invitations", "accounts", column: "sent_by_id"
   add_foreign_key "passkeys", "accounts", on_delete: :cascade

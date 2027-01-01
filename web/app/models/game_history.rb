@@ -14,6 +14,9 @@ class GameHistory
   # The draw that stands, shown first, outside any phase, or nil.
   def standing_draw = @standing_draw ||= game.draw
 
+  # Who took over as host, for every viewer, oldest first. Outside any phase.
+  def handovers = @handovers ||= game.handover_entries
+
   # The entries a viewer may see. The reveals are the timeline's rows, not events; a seat sees no host-only entry and nothing of an open phase;
   # the standing draw is shown above, not under a phase.
   def entries

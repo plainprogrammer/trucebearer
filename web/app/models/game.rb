@@ -8,7 +8,8 @@ class Game < ApplicationRecord
   PUBLIC_ID_PATTERN = /[A-Za-z0-9]{12}/
 
   # The account that hosts the game. A playtest game has none until it is claimed, and keeps its host token digest
-  # until then; the games_have_one_host_or_one_link check says a game has exactly one of the two.
+  # until then. A game whose host deleted their account has neither, so nobody can claim it. The
+  # games_have_no_link_beside_a_host check says a game never has both.
   belongs_to :host_account, class_name: "Account", optional: true, inverse_of: :hosted_games
 
   has_many :seats, dependent: :destroy
@@ -20,6 +21,7 @@ class Game < ApplicationRecord
   class SeatTaken < StandardError; end
   # Raised when joining is closed.
   class NotOpen < StandardError; end
+  class NotHost < StandardError; end # the account a host write was made for no longer hosts the game
   class Over < StandardError; end # the game has no open phase
   class Retired < Over; end # the host retired the game: nothing plays on it again (docs/behavior/phase-lifecycle.md, "Retiring a game")
 
@@ -77,6 +79,25 @@ class Game < ApplicationRecord
   # @return [Boolean]
   def self.retired_now?(id) = uncached { retired.where(id: id).exists? }
 
+  # True while this account is the game's host, read from the database and not from a loaded record or the query cache.
+  #
+  # @param id [Integer] a game's id
+  # @param account_id [Integer] an account's id
+  # @return [Boolean]
+  def self.hosted_now?(id, account_id) = uncached { where(id: id, host_account_id: account_id).exists? }
+
+  # What every host write asks first inside its transaction: the page's own check ran before the lock, and the account may have
+  # been deleted or the game reassigned since (docs/behavior/phase-lifecycle.md, "Who may write for a host"). With no account
+  # given, as for a seat's own write, it asks nothing.
+  #
+  # @param id [Integer] a game's id
+  # @param account_id [Integer, nil] the account the write is made for
+  # @return [void]
+  # @raise [NotHost] when that account does not host the game
+  def self.require_host_now!(id, account_id)
+    raise NotHost if account_id && !hosted_now?(id, account_id)
+  end
+
   def retired? = !retired_at.nil?
 
   # True once the game ended by play, a solo victory or a draw: it has no unrevealed phase. A game retired before that is not finished.
@@ -93,17 +114,44 @@ class Game < ApplicationRecord
       .update_all(host_account_id: account.id, host_token_digest: nil) == 1
   end
 
+  # Hands the game to the account that claimed this seat, in one write: that account hosts it from now on, the game is marked
+  # as taken over, and a record names the seat, which is the host's own from now on
+  # (docs/behavior/access.md, "Deleting an account"). The caller has checked, under its lock, that the seat may take it.
+  #
+  # @param seat [Seat] a claimed seat of this game
+  # @return [void]
+  # @raise [ArgumentError] for a seat of another game or one with no claim, which would leave the game with no host
+  def hand_to!(seat)
+    raise ArgumentError, "not a claimed seat of this game" unless seat.game_id == id && seat.account_id
+
+    transaction do
+      update!(host_account_id: seat.account_id, host_by_handover: true)
+      Handover.create!(seat: seat)
+    end
+  end
+
+  # Leaves every game the account hosts with no host, and closes joining where it is still open: nobody could close it later.
+  #
+  # @param account_id [Integer] the host who goes
+  # @return [void]
+  def self.release_hosted!(account_id)
+    now = Time.current
+    where(host_account_id: account_id)
+      .update_all([ "joining_closed_at = COALESCE(joining_closed_at, ?), updated_at = ?, host_account_id = NULL", now, now ])
+  end
+
   # The maintainer's write: attaches or reassigns a game, whether it has a host account or not. It is the one write that takes
-  # a game from an account, so the previous host is marked as having hosted and keeps the right to create games.
+  # a game from an account, so the previous host is marked as having hosted and keeps the right to create games, unless the
+  # game was only taken over. Being assigned a game gives the right, so the mark of a hand-over goes.
   #
   # @param game [Game] the game
   # @param account [Account] its new host
   # @return [Boolean]
   def self.assign_host!(game, account)
     transaction do
-      previous = where(id: game.id).pick(:host_account_id)
-      Account.where(id: previous).update_all(hosted_a_game: true) if previous && previous != account.id
-      game.update_columns(host_account_id: account.id, host_token_digest: nil)
+      previous, taken_over = where(id: game.id).pick(:host_account_id, :host_by_handover)
+      Account.where(id: previous).update_all(hosted_a_game: true) if previous && previous != account.id && !taken_over
+      game.update_columns(host_account_id: account.id, host_token_digest: nil, host_by_handover: false)
     end
   end
 
@@ -223,7 +271,7 @@ class Game < ApplicationRecord
 
   # Tells every open seat page and host page which seats have submitted. One snapshot of the seven states, rendered from
   # Phase#seat_statuses and nothing else, on a stream of its own that only the seat and host pages subscribe to (docs/behavior/live-updates.md, "Live status"). The message is built by seat_status_message, which SeatStatusChannel also sends to a subscriber as it arrives, so a broadcast and a catch-up cannot differ. With broadcast_results_refresh and broadcast_host_flags_refresh below, it is one of the only three places
-  # the app sends to the cable; spec/models/status_broadcast_scan_spec.rb enforces that. The render is outside the rescue so a broken
+  # the app broadcasts to a stream; spec/models/status_broadcast_scan_spec.rb enforces that. The render is outside the rescue so a broken
   # template raises everywhere; the cable call is inside it so a stored save is never answered with an error.
   def broadcast_seat_status
     message = seat_status_message
@@ -248,7 +296,7 @@ class Game < ApplicationRecord
   # Tells every open seat page, host page, board map, order screen and picker, and every page of a finished game that says how it ended, that a phase was
   # revealed or reopened, the game drawn or the game retired, so each reloads itself through its own
   # authorized request. The message is a refresh with no content and no request id: it carries nothing about any order,
-  # and the pages' access checks decide what each phone then sees. Only Phase#reveal!, Game#reopen_latest!, Game#declare_draw! and Game#retire! call it, and
+  # and the pages' access checks decide what each phone then sees. Only Phase#reveal!, Game#reopen_latest!, Game#declare_draw!, Game#retire! and Game#announce_host_change call it, and
   # spec/models/status_broadcast_scan_spec.rb enforces that. A failed cable call never fails a write that has already been stored.
   def broadcast_results_refresh
     Turbo::StreamsChannel.broadcast_stream_to(:results, public_id, content: refresh_message)
@@ -288,8 +336,39 @@ class Game < ApplicationRecord
     Game.flag_marker(BoardFlag.where(phase_id: open.id, cleared_at: nil).ids)
   end
 
-  # The host's own seat: the lowest id. Game.start! makes it in the game's own transaction and no path deletes a seat.
-  def host_seat = seats.min_by(&:id)
+  # The host's own seat, which needs no step-in: the seat of the game's latest hand-over, else the lowest id, which Game.start!
+  # makes in the game's own transaction. No path deletes a seat, and releasing or reissuing one does not move this.
+  #
+  # @return [Seat]
+  def host_seat
+    ActiveRecord::Associations::Preloader.new(records: seats.to_a, associations: :handovers).call # nothing when loaded already
+    latest = seats.flat_map { |seat| seat.handovers.to_a }.max_by { |row| [ row.created_at, row.id ] }
+    latest ? seats.find { |seat| seat.id == latest.seat_id } : seats.min_by(&:id)
+  end
+
+  # Whether this seat's page says its holder hosts the game now (docs/behavior/access.md, "Deleting an account"): the latest
+  # hand-over was to this seat, its account still hosts, the game goes on, and no phase has been revealed since.
+  #
+  # @param seat [Seat] a seat of this game
+  # @return [Boolean]
+  def new_host_notice?(seat)
+    return false unless host_by_handover? && seat.account_id && seat.account_id == host_account_id # no query for any other game
+
+    latest = Handover.of_game(id).order(:created_at, :id).last
+    latest&.seat_id == seat.id && !over? && !revealed_since?(latest.created_at)
+  end
+
+  # One hand-over as a row of the history: when, and the power that took over. It belongs to no phase, so it is not one of
+  # HISTORY_SOURCES, and it holds no account and no name.
+  HandoverEntry = Data.define(:created_at, :power) do
+    # @return [Symbol] :handover, which picks the row's template
+    def kind = :handover
+  end
+
+  # Every hand-over of this game, oldest first.
+  #
+  # @return [Array<HandoverEntry>]
+  def handover_entries = Handover.of_game(id).includes(:seat).order(:created_at, :id).map { |row| HandoverEntry.new(created_at: row.created_at, power: row.seat.power) }
 
   # Every step-in of this game, oldest first, for the history page. Read through the phases, never through an
   # association that reaches saved orders.
@@ -426,25 +505,54 @@ class Game < ApplicationRecord
   # Closes joining for good; closing a closed game changes nothing. One conditional write, so a close that was in flight when the game was
   # retired can't move the time.
   #
+  # @param by [Integer, nil] the host's account id for a host's request, which must still host the game
   # @return [void]
-  def close_joining!
-    Game.listed.where(id: id, joining_closed_at: nil).update_all(joining_closed_at: Time.current, updated_at: Time.current)
+  # @raise [NotHost] when `by` no longer hosts the game
+  def close_joining!(by: nil)
+    transaction do
+      Game.require_host_now!(id, by)
+      Game.listed.where(id: id, joining_closed_at: nil).update_all(joining_closed_at: Time.current, updated_at: Time.current)
+    end
     reload
   end
 
   # The host retires the game (docs/behavior/phase-lifecycle.md, "Retiring a game"): one conditional write under the lock every writer of a
   # phase takes, which also closes joining if it was open, then the refresh. Nothing else is written and nothing is removed.
   #
+  # @param by [Integer, nil] the host's account id for a host's request, which must still host the game
   # @return [Boolean] true when this call retired the game, false when it already was
-  def retire!
+  # @raise [NotHost] when `by` no longer hosts the game
+  def retire!(by: nil)
     written = transaction do
       phases.lock.find_by(revealed_at: nil)
-      now = Time.current
-      Game.listed.where(id: id).update_all([ "retired_at = ?, joining_closed_at = COALESCE(joining_closed_at, ?), updated_at = ?", now, now, now ]) == 1
+      Game.require_host_now!(id, by)
+      write_retirement!
     end
     reload
     broadcast_results_refresh if written # every phone reloads; a retired game has no status list, so no status message
     written
+  end
+
+  # What a retirement writes, for a caller already inside its own transaction: the host's (retire!) and an account deletion.
+  #
+  # @return [Boolean] true when this call retired the game
+  def write_retirement!
+    now = Time.current
+    Game.listed.where(id: id).update_all([ "retired_at = ?, joining_closed_at = COALESCE(joining_closed_at, ?), updated_at = ?", now, now, now ]) == 1
+  end
+
+  # Reloads every phone of the game after an account deletion changed who hosts it, once the deletion has committed
+  # (docs/behavior/live-updates.md, "The reveal refresh").
+  #
+  # @return [void]
+  def announce_host_change
+    broadcast_results_refresh
+  end
+
+  # A reveal a reopening took back counts too: the table saw it.
+  def revealed_since?(time)
+    phases.where("phases.revealed_at > ?", time).exists? ||
+      Reopening.joins(:phase).where(phases: { game_id: id }).where("reopenings.revealed_at > ?", time).exists?
   end
 
   def host_token?(token) = Token.match?(token, host_token_digest)
@@ -484,12 +592,15 @@ class Game < ApplicationRecord
   # never write held_since twice. Returns the new token.
   #
   # @param seat [Seat] the seat to hand to a new phone
+  # @param by [Integer, nil] the host's account id for a host's request, which must still host the game
   # @return [String] the new token, shown once
   # @raise [Over] when the game has no open phase
-  def reissue_seat!(seat)
+  # @raise [NotHost] when `by` no longer hosts the game
+  def reissue_seat!(seat, by: nil)
     token = Token.generate
     became_held = false
     withdrew = transaction do
+      Game.require_host_now!(id, by)
       phase = lock_open_phase! # read under the lock, so a reveal can't slip in between; an over game has no phase to reissue in
       seat.reload
       became_held = !seat.held?
@@ -510,10 +621,11 @@ class Game < ApplicationRecord
   # The first step-in into a power with no seat makes the unheld seat, with no token and no held_since, in the same transaction as the record.
   # The phase is read again under the lock first, as in a save, so a reveal cannot slip in between the page's check and the write: a phase
   # revealed meanwhile is :revealed and nothing is written.
-  def step_in!(phase, power, unheld:)
+  def step_in!(phase, power, unheld:, by: nil)
     tries = 0
     begin
       transaction(requires_new: true) do
+        Game.require_host_now!(id, by)
         refuse_if_retired!
         # Revealed meanwhile, or removed by a reopening: nothing is written either way.
         next StepInEntry.new(Phase.exists?(phase.id) ? :revealed : :gone, nil) unless phases.lock.find_by(id: phase.id, revealed_at: nil)
@@ -543,11 +655,12 @@ class Game < ApplicationRecord
   # Returns the new PositionEdit row. The status stream hears of it after the commit when a submitted state was withdrawn, as for a
   # reissue, after every edit of a retreat or adjustment phase, whose duties are read from the position, and after a movement-phase
   # edit that takes a power's last unit or gives one its first.
-  def edit_position!(number, intent)
+  def edit_position!(number, intent, by: nil)
     withdrew = false
     duties_move = false
     ended_flag = false
     row = transaction do
+      Game.require_host_now!(id, by)
       phase = lock_open_phase! # read under the lock, so a reveal can't slip in between
       raise(number > phase.number ? Phase::Gone : Phase::Revealed) unless phase.number == number # a later number is a phase a reopening removed
 
@@ -591,8 +704,9 @@ class Game < ApplicationRecord
   # The host dismisses an open flag. Under the phase lock, with the number compared as flag_board! does. It ends the flag
   # only if that row, by id, belongs to the locked open phase and has not ended; otherwise it writes nothing and returns nil. Returns the
   # ended flag.
-  def dismiss_board_flag!(number, id)
+  def dismiss_board_flag!(number, id, by: nil)
     flag = transaction do
+      Game.require_host_now!(self.id, by)
       phase = lock_open_phase!
       raise(number > phase.number ? Phase::Gone : Phase::Revealed) unless phase.number == number
 
@@ -622,9 +736,10 @@ class Game < ApplicationRecord
   # writer of a phase takes: the phase after it goes with what it holds (the append-only records are snapshotted into the record first),
   # `number` loses its results and its revealed time, and the record is written. The broadcasts follow the commit, as a reveal's do. Returns
   # the reopened phase. Raises NotReopenable (:not_revealed, :chain, :not_latest) for a phase that can't be reopened now.
-  def reopen_latest!(number)
+  def reopen_latest!(number, by: nil)
     target = transaction do
       open = phases.lock.find_by(revealed_at: nil)
+      Game.require_host_now!(id, by)
       refuse_if_retired!
       # Everything below is read uncached, as declare_draw! reads: the controller asked the same questions earlier in this request, and the query cache
       # would answer them again from before the lock, so a reveal that committed after the controller's checks and before this lock could still pass
@@ -666,9 +781,10 @@ class Game < ApplicationRecord
   # of a phase takes: the open phase goes with what it holds (its append-only records snapshotted into the draw first, as a reopening's are) and one
   # draws row names the phase the draw follows. The game then has no open phase, so it is over. The broadcast follows the commit. Returns the Draw.
   # Raises DrawRefused (:over, :chain, :none_revealed, :not_latest) for a draw that can't be declared now.
-  def declare_draw!(number)
+  def declare_draw!(number, by: nil)
     row = transaction do
       phases.lock.find_by(revealed_at: nil) # the lock every writer of a phase takes
+      Game.require_host_now!(id, by)
       refuse_if_retired!
       # Everything below is read uncached: the controller asked the same questions in this request, and the query cache would answer them again from before
       # the lock, which is the stale read that two taps (or a reveal) could exploit. A locked query skips the cache, a plain one does not.

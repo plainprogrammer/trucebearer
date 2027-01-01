@@ -99,7 +99,7 @@ The "Host" section shows "Game history" and whether joining is open, with the QR
 | Column | Notes |
 |---|---|
 | `public_id` | 12 random alphanumeric characters, unique. Every URL uses it, never a counter, so URLs do not reveal how many games exist. It is not a secret and grants nothing: every page that needs a right checks the host or seat |
-| `host_account_id` | The account that hosts the game. A playtest game made before accounts has none until it is claimed, and has a `host_token_digest` instead; the database says a game has exactly one of the two (`access.md`, "Playtest games and claiming") |
+| `host_account_id` | The account that hosts the game. A playtest game made before accounts has none until it is claimed, and has a `host_token_digest` instead; the database says a game never has both (`access.md`, "Playtest games and claiming"). A game whose host deleted their account has neither (`access.md`, "Deleting an account") |
 | `join_code` | The six-character code. Unique only while joining is open |
 | `joining_closed_at` | Null while joining is open; set once when the host closes it or retires the game |
 | `retired_at` | Null until the host retires the game, then set once (`phase-lifecycle.md`, "Retiring a game"). One column and not a table of events, because it happens at most once |

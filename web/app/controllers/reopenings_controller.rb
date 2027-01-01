@@ -15,7 +15,7 @@ class ReopeningsController < ApplicationController
   end
 
   def create
-    reopened = @game.reopen_latest!(@phase.number)
+    reopened = @game.reopen_latest!(@phase.number, by: Current.account.id)
     removed = reopened.reopenings.last.discarded["phase"]
     flash[:banner] = { "kind" => "info", "text" => "#{reopened.title} is open again.#{" #{removed['title']} was removed." if removed}" }
     redirect_to game_host_path(@game.public_id), status: :see_other

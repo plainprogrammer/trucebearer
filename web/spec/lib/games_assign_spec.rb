@@ -47,6 +47,18 @@ RSpec.describe "The games:assign task", type: :request do
     expect(ActionMailer::Base.deliveries).to be_empty
   end
 
+  it "says there is no account when it was deleted while the task ran" do
+    ann = make_account(email: "ann@example.org")
+    game = started.game
+    allow(Game).to receive(:assign_host!).and_wrap_original do |original, *arguments|
+      Account.where(id: ann.id).delete_all
+      original.call(*arguments)
+    end
+
+    expect { run(game: game.public_id, email: "ann@example.org") }.to raise_error(SystemExit) { |error| expect(error.status).not_to eq(0) }.and output(/No account/).to_stderr
+    expect(game.reload.host_account.email).to eq("old@example.org")
+  end
+
   it "reassigns a game that has a host, and the old account is a stranger afterwards" do
     game = started.game
     old_phone = sign_in_session(game.host_account).first

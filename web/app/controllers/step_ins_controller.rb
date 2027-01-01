@@ -7,7 +7,7 @@ class StepInsController < ApplicationController
   def show; end
 
   def create
-    entry = @game.step_in!(@phase, @power, unheld: params[:unheld] == "1") # written before the redirect, so before any page shows an order
+    entry = @game.step_in!(@phase, @power, unheld: params[:unheld] == "1", by: Current.account.id) # written before the redirect, so before any page shows an order
     case entry.status
     when :recorded
       remember_step_in(@game, entry.row)

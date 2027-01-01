@@ -5,8 +5,9 @@ require "rails_helper"
 RSpec.describe "Who reads the host columns and cookie" do
   def mentions(pattern) = Rails.root.glob("app/**/*.{rb,erb}").select { |path| path.read.match?(pattern) }.map { |path| path.relative_path_from(Rails.root).to_s }.sort
 
+  # account_deletion.rb reads it to find the games a deleted account hosts: it grants nothing with it.
   it("reads host_account_id for access in game_access.rb only (and the model files)") do
-    expect(mentions(/host_account_id/)).to eq(%w[app/controllers/concerns/game_access.rb app/models/account.rb app/models/game.rb])
+    expect(mentions(/host_account_id/)).to eq(%w[app/controllers/concerns/game_access.rb app/models/account.rb app/models/account_deletion.rb app/models/game.rb])
   end
 
   it("reads host_token_digest in game.rb only") { expect(mentions(/host_token_digest/)).to eq(%w[app/models/game.rb]) }

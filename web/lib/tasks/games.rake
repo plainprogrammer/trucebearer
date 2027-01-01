@@ -8,7 +8,11 @@ namespace :games do
     abort "No game with that public id." unless game
     abort "No account with that address. Ask the person to sign in once first." unless account
 
-    Game.assign_host!(game, account)
+    begin
+      Game.assign_host!(game, account)
+    rescue ActiveRecord::InvalidForeignKey # the account was deleted since the lookup
+      abort "No account with that address. It was deleted just now."
+    end
     puts "Game #{game.public_id} is now hosted by #{account.email}."
   end
 end

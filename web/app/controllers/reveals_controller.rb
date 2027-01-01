@@ -13,7 +13,7 @@ class RevealsController < ApplicationController
 
   def create
     result = begin
-      @phase.reveal!
+      @phase.reveal!(by: Current.account.id)
     rescue Phase::Gone # a reopening took this phase back between the page and the tap
       flash[:banner] = { "kind" => "info", "text" => "That phase was taken back." }
       return redirect_to(game_host_path(@game.public_id), status: :see_other)

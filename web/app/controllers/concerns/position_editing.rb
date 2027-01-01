@@ -62,7 +62,7 @@ module PositionEditing
   # Applies one edit and answers: a redirect with the banner, or the form again with the sentence (422). `form` is the template to
   # draw again. A vanished unit is the stranger response.
   def edit!(form)
-    row = @game.edit_position!(@phase.number, yield)
+    row = @game.edit_position!(@phase.number, yield, by: Current.account.id)
     cleared = row.clears_orders?(@phase.position.phase) ? "Saved orders for this phase were cleared." : "Orders are kept."
     flash[:banner] = { "kind" => "info", "text" => "Saved. #{helpers.position_edit_text(row.detail)}. #{cleared}" }
     redirect_to editor_path, status: :see_other

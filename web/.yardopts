@@ -11,5 +11,7 @@ app/models/account.rb
 app/models/token.rb
 app/models/join_code.rb
 app/models/clean_name.rb
+app/models/handover.rb
+app/models/account_deletion.rb
 app/controllers/concerns/resumable_games.rb
 app/controllers/concerns/game_access.rb

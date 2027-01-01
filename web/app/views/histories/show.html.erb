@@ -18,6 +18,11 @@
     <%= render "shared/game_over", game: @game, history_link: false %>
   <% end %>
   <%= render "shared/standings", game: @game unless @phase.open? %>
+  <% if @history.handovers.any? %>
+    <section class="stack" data-handovers aria-label="Hosts">
+      <%= render "histories/event_log", entries: @history.handovers, host: @history.host?, game: @game %>
+    </section>
+  <% end %>
   <% if @history.open_block.any? %>
     <section class="stack" data-open-block aria-labelledby="open-block-heading">
       <h2 id="open-block-heading"><%= @history.open_block.first.phase.title %></h2>

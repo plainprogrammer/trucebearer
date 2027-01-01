@@ -4,10 +4,13 @@ RSpec.describe Game, "hosting" do
   let(:ann) { Account.create!(email: "ann@example.org") }
   let(:bob) { Account.create!(email: "bob@example.org") }
 
-  it "has exactly one of a host account and a token digest" do
+  it "never has both a host account and a token digest, and may have neither" do
     game = legacy_game.game
-    expect { game.update_columns(host_token_digest: nil) }.to raise_error(ActiveRecord::StatementInvalid, /games_have_one_host_or_one_link/)
-    expect { game.update_columns(host_account_id: ann.id) }.to raise_error(ActiveRecord::StatementInvalid, /games_have_one_host_or_one_link/)
+    expect { game.update_columns(host_account_id: ann.id) }.to raise_error(ActiveRecord::StatementInvalid, /games_have_no_link_beside_a_host/)
+
+    game.update_columns(host_token_digest: nil)
+
+    expect(game.reload).not_to be_claimable
   end
 
   it "refuses to delete an account that hosts a game" do

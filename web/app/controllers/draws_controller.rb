@@ -16,7 +16,7 @@ class DrawsController < ApplicationController
   end
 
   def create
-    @game.declare_draw!(@phase.number)
+    @game.declare_draw!(@phase.number, by: Current.account.id)
     flash[:banner] = { "kind" => "info", "text" => "The game ended in a draw." }
     redirect_to game_host_path(@game.public_id), status: :see_other
   rescue Game::DrawRefused => error # a race lost to a reveal, a reopening or another draw: the same banners

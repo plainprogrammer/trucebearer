@@ -4,7 +4,7 @@ class Invitation < ApplicationRecord
   LIFETIME = 14.days # the pages and the email take their "14 days" from here
   KEEP_FINISHED = 30.days # how long a used, withdrawn or expired record, address and all, is kept
 
-  belongs_to :sent_by, class_name: "Account"
+  belongs_to :sent_by, class_name: "Account", optional: true # none once the admin who sent a used one deleted their account
   belongs_to :redeemed_by, class_name: "Account", optional: true
 
   normalizes :email, with: ->(value) { Account.normalize_email(value) }
@@ -35,6 +35,24 @@ class Invitation < ApplicationRecord
   # Deletes the records finished longer ago than KEEP_FINISHED. A pending one has an end still to come, so it never matches.
   def self.delete_finished = where("COALESCE(redeemed_at, revoked_at, expires_at) < ?", KEEP_FINISHED.ago).delete_all
 
+  # Removes or empties every row that names an account or its address (docs/behavior/access.md, "Deleting an account"), in
+  # this order: the ones it used, with the right they gave; the unused ones it sent, and the sender of the used ones; the
+  # unused ones holding the address, and the address of the used ones. With no account, only the address is looked for.
+  #
+  # @param email [String] the normalized address
+  # @param account_id [Integer, nil]
+  # @return [Integer] how many rows were removed or changed
+  def self.forget!(email:, account_id: nil)
+    count = 0
+    if account_id
+      count += where(redeemed_by_id: account_id).delete_all
+      count += where(sent_by_id: account_id, redeemed_at: nil).delete_all
+      count += where(sent_by_id: account_id).update_all(sent_by_id: nil)
+    end
+    count += where(email: email, redeemed_at: nil).delete_all
+    count + where(email: email).update_all(email: nil)
+  end
+
   def state
     return :used if redeemed_at
     return :withdrawn if revoked_at
@@ -51,8 +69,11 @@ class Invitation < ApplicationRecord
   # transaction: what the request read earlier may be stale.
   #
   # Returns :accepted, :already_able, :used, :withdrawn, :expired, or :unknown for a record deleted since it was read.
+  # Raises Account::Gone when the account was deleted since the request read it.
   def accept!(account)
     transaction do
+      raise Account::Gone unless Account.uncached { Account.exists?(account.id) }
+
       next :unknown unless self.class.uncached { self.class.exists?(id) }
 
       reload

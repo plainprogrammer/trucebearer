@@ -1,0 +1,3 @@
+<%# A player took over as host when the last one deleted their account. It belongs to no phase, and stays true after a later change of host.
+    locals: entry (Game::HandoverEntry) %>
+<span aria-hidden="true"><%= power_badge(entry.power) %></span> <span><%= power_name(entry.power) %> took over as host at <%= table_time(entry.created_at) %> on <%= table_date(entry.created_at) %>.</span>
