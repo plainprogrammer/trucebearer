@@ -13,6 +13,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Changed
 
+- In the first turn, a power that nobody has taken reads "Not joined" in "Who has submitted" and on the reveal confirmation, not "Absent". After the first reveal it reads "Absent", as before (#397).
+
 ### Fixed
 
 - A page no longer stops updating by itself after a banner or a board flag appears on it, for example after "This doesn't match the table" (#394).

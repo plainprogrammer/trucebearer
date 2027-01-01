@@ -1,9 +1,9 @@
 require "rails_helper"
 require_relative "../support/rules_helpers"
 
-# A power nobody holds reads "Absent" in the status list, with its glyph before the word; a held seat that has not
-# submitted stays "Not submitted"; a power with nothing to order stays "Nothing to do".
-RSpec.describe "Absent in the status list", type: :request do
+# A power nobody holds reads "Not joined" in the first turn and "Absent" after it, with its glyph before the word; a held seat
+# that has not submitted stays "Not submitted"; a power with nothing to order stays "Nothing to do".
+RSpec.describe "A power nobody holds in the status list", type: :request do
   include RulesHelpers
 
   let!(:created) { create_game(power: "england") }
@@ -19,19 +19,21 @@ RSpec.describe "Absent in the status list", type: :request do
 
   def state(row) = row.at_css(".seat-status__state")
 
-  [ "/games/%<id>s", "/games/%<id>s/host" ].each do |template|
-    it "says Absent with the glyph directly before the word for an unheld power, and Not submitted for a held one, on #{template.sub('%<id>s', ':id')}" do
+  [ [ "/games/%<id>s", "Not joined", 1 ], [ "/games/%<id>s/host", "Not joined", 1 ],
+    [ "/games/%<id>s", "Absent", 2 ], [ "/games/%<id>s/host", "Absent", 2 ] ].each do |template, word, turn|
+    it "says #{word} with the glyph directly before the word for an unheld power, and Not submitted for a held one, on #{template.sub('%<id>s', ':id')} in turn #{turn}" do
+      game.open_phase.reveal! if turn > 1
       game.take_seat!("france")
       rows = rows_of(format(template, id: id))
 
       absent = rows.fetch("turkey").at_css(".seat-status__state.seat-status__absent")
-      expect(absent.text).to eq("Absent")
+      expect(absent.text).to eq(word)
       expect(absent.children.map(&:name)).to eq([ "svg", "text" ])
       expect(absent.at_css("svg.glyph--absent")).to be_present
       expect(state(rows.fetch("france")).text).to eq("Not submitted")
       expect(state(rows.fetch("france"))["class"]).to eq("seat-status__state")
       expect(state(rows.fetch("england")).text).to eq("Not submitted")
-      expect(rows.values.map { |row| state(row).text }.tally).to eq("Absent" => 5, "Not submitted" => 2)
+      expect(rows.values.map { |row| state(row).text }.tally).to eq(word => 5, "Not submitted" => 2)
     end
   end
 
@@ -48,7 +50,7 @@ RSpec.describe "Absent in the status list", type: :request do
     expect(state(rows.fetch("turkey")).text).to eq("Nothing to do")
     expect(state(rows.fetch("turkey")).element_children).to be_empty
     expect(state(rows.fetch("turkey"))["class"]).to eq("seat-status__state")
-    expect(state(rows.fetch("france")).text).to eq("Absent") # it has a dislodged unit to order and nobody holds it
+    expect(state(rows.fetch("france")).text).to eq("Not joined") # it has a dislodged unit to order and nobody holds it
   end
 
   it "says Nothing to do, with no glyph, for an unheld power with nothing to order in an adjustment phase" do
@@ -79,7 +81,7 @@ RSpec.describe "Absent in the status list", type: :request do
   end
 
   it "reads Not submitted in the same request after a player takes an unheld power's seat" do
-    expect(state(rows_of("/games/#{id}").fetch("france")).text).to eq("Absent")
+    expect(state(rows_of("/games/#{id}").fetch("france")).text).to eq("Not joined")
 
     game.take_seat!("france")
 
@@ -95,7 +97,7 @@ RSpec.describe "Absent in the status list", type: :request do
     expect(payloads.size).to eq(before + 1)
     france = Nokogiri::HTML5.fragment(payloads.last).at_css("[data-power='france'] .seat-status__state")
     expect(france.text).to eq("Not submitted")
-    expect(Nokogiri::HTML5.fragment(payloads.last).at_css("[data-power='turkey'] .seat-status__state").text).to eq("Absent")
+    expect(Nokogiri::HTML5.fragment(payloads.last).at_css("[data-power='turkey'] .seat-status__state").text).to eq("Not joined")
 
     allow(Turbo::StreamsChannel).to receive(:broadcast_stream_to).and_raise("down")
     expect { game.take_seat!("italy") }.not_to raise_error
