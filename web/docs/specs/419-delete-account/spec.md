@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.1.2
+**Version:** 1.1.3
 **Created:** 2027-01-01
 **Last Updated:** 2027-01-01
 **Branch:** `web/419-delete-account`, then `web/419-delete-account-pages`
@@ -229,6 +229,7 @@ A game taken over gives no right to create others, because only admins invite ho
 | Check | "We'll email a code to <address> to check it's you." / "Email me a code" / "Back" |
 | Check with no mail server | "This server sends no email. The person who runs it can give you a code." / "Get a code" / "Back" |
 | Code page | "Check your email" / "We sent an 8-digit code to <address>. It works once, for 15 minutes." / "Code" / "Typing it and pressing the button deletes your account." / "Delete my account" / "Send again" / "Back" |
+| Wrong code | "That code didn't work.", as signing in says |
 | Only admin | "You're the only admin of this server. Someone else must be made an admin first. The person who runs the server can do it." |
 | Refused | "Something changed. Check your choices." / "Choose what happens to each game." |
 | New host | "You host this game now. The last host deleted their account." with "Go to the host page"; signed out: "Your account hosts this game now. Sign in to run it." |
@@ -319,3 +320,4 @@ None.
 | 1.1.0 | 2027-01-01 | AC-1.9 and AC-1.10: deleted rows leave the database files (added by the coordinator) |
 | 1.1.1 | 2027-01-01 | The notice is at the top of the seat page; the history row gives the date; the task does not wait before closing connections |
 | 1.1.2 | 2027-01-01 | AC-6.3 says what the task's no-wait means for an open page; the cache keeps digests until it drops them (implementation review) |
+| 1.1.3 | 2027-01-01 | The words for a wrong code, which the Words table lacked |
