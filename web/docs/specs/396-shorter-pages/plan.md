@@ -230,7 +230,7 @@ Commit: `feat(396): show a player their own results first and fold the rest`.
   - `step_ins/_entry` loses its `h3`.
 
 **Test cases:**
-- `puts Reveal above the results, once` — Given an open phase that was reopened, with a board flag raised, then the order is: "Your own seat", the reopening notice, the flag banner, the `#reveal-heading` section, `[data-results]`, the "Host" section. The Reveal section holds `#seat-status` and "Reveal orders"; the "Host" section holds neither.
+- `puts Reveal above the results, once` — Given phase 1 revealed, phase 2 revealed and then reopened, and a board flag raised in phase 2, then the order is: "Your own seat", the reopening notice, the flag banner, the `#reveal-heading` section, `[data-results]`, the "Host" section. The Reveal section holds `#seat-status` and "Reveal orders"; the "Host" section holds neither.
 - `keeps the turn block's Review and reveal` — Given nobody left to submit, then the turn block comes before the Reveal section, and both ways to the reveal are there.
 - `has no Reveal block in a game that is over`.
 - `folds each power's results, open only where a unit was dislodged` — then `details#results-<power>` in reading order, each summary with the badge and `power_summary`, `open` only on a dislodged one; banners outside every `details`.
