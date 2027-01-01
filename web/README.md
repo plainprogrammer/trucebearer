@@ -75,6 +75,15 @@ bin/kamal app exec 'bin/rails admins:add EMAIL=<address>'   # on a Kamal deploy,
 
 ## Deleting an account
 
+A person deletes their own account from their account page, under "Delete your account", and proves it is them with an 8-digit code sent to their address. Games keep every order and result (`docs/behavior/access.md`, "Deleting an account").
+
+On a server with no mail server the code is written to the log instead, as `Account deletion code for account <number>: <code>`, with no address. When someone asks you for their code, look up the number of their account and give them only the code on that line:
+
+```sh
+bin/rails runner 'puts Account.find_by(email: Account.normalize_email(ARGV[0]))&.id' <address>
+bin/kamal app exec 'bin/rails runner "puts Account.find_by(email: Account.normalize_email(ARGV[0]))&.id" <address>'   # on a Kamal deploy
+```
+
 Someone who asks by email to have their account deleted can be deleted by whoever has access to the server. Games keep every order and result; only the person's account, address, name and passkeys go (`docs/behavior/access.md`, "Deleting an account").
 
 ```sh

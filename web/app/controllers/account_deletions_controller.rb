@@ -5,7 +5,6 @@ class AccountDeletionsController < ApplicationController
 
   GOODBYE = "Your account is deleted. If your phone saved a passkey for this server, you can remove it in the phone's settings.".freeze
 
-  before_action(only: :show) { remember_return(account_delete_path) }
   rate_limit to: 10, within: 3.minutes, scope: :account_deletion_entry, by: -> { client_key }, with: -> { too_many_tries }, only: :create
 
   def show
