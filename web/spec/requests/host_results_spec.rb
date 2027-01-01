@@ -36,7 +36,7 @@ RSpec.describe "The host's reading view", type: :request do
     host.get "/games/#{id}/host"
     body = page
     expect(body.css("section[data-results] .result-group--reading").size).to eq(2)
-    expect(body.css("main > div.stack > *").map { |node| node.name == "section" && node["data-results"] ? :results : (node["class"].to_s.include?("host-section") ? :host : nil) }.compact).to eq(%i[results host])
+    expect(body.css("main > div.stack > *").map { |node| node.name == "section" && node["data-results"] ? :results : (node["aria-labelledby"] == "host-heading" ? :host : nil) }.compact).to eq(%i[results host])
 
     host.get "/games/#{id}"
     expect(page.css("section[data-results] .result-group").size).to eq(2)

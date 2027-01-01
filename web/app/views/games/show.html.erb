@@ -17,11 +17,11 @@
       <%= render "shared/standings", game: @game %>
     <% end %>
     <%= render "shared/map_link", game: @game %>
-    <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: @earlier, banners: false, game_over: false if @results %>
+    <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: @earlier, banners: false, game_over: false, own: @seat.power, fold: true if @results %>
   <% else %>
     <%= render "shared/live_turn_block", phase: @phase, statuses: @statuses, url: game_path(@game.public_id),
           words: seat_turn_words(@turn_block, duties: @duties, game: @game, phase: @phase, host: @host) %>
-    <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: @earlier, banners: false if @results %>
+    <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: @earlier, banners: false, own: @seat.power, fold: true if @results %>
     <%= render "step_ins/notices", seat: @seat, phase: @phase %>
     <%= render "reopenings/notice", phase: @phase %>
     <%= render "positions/notice", game: @game, phase: @phase %>

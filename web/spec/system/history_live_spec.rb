@@ -27,6 +27,7 @@ RSpec.describe "Declaring a draw on every phone", type: :system do
     Capybara.using_session(:declarer) do
       with_viewport(360) do
         sign_in_as_host(started)
+        open_section("change-game")
         click_on "Declare a draw after Spring 1901 · Movement"
         expect(page).to have_css("h1", text: "Declare a draw")
         click_button "Declare a draw"

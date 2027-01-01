@@ -1,6 +1,6 @@
 <%# The board in words: every power's units and supply centers, then the centers nobody owns. The picture's alternative text
     points here, and it is the only text for other powers' pieces. locals: position %>
-<details class="board-words">
+<details class="board-words fold" id="board-words">
   <summary>The board in words</summary>
   <div class="stack">
     <% PowerBadgeHelper::POWER_NAMES.each_key do |power| %>

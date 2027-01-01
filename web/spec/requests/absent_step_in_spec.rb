@@ -49,7 +49,7 @@ RSpec.describe "Stepping into a power nobody holds", type: :request do
         expect(turkey.at_css("span.text-muted").text).to eq("nobody holds it")
         france = entry.at_css("li a[href$='/france/phases/1/step-in']")
         expect(france.css("span").map(&:text)).to eq([ "France", "Step in" ])
-        expect(page.at_css(".host-section").text.squish).to include(
+        expect(page.at_css("section[aria-labelledby=host-heading]").text.squish).to include(
           "Enter orders for a player who can't, or for a power nobody holds. It is recorded. A player is told; the table is told after the reveal when nobody holds the power."
         )
       end
@@ -59,7 +59,7 @@ RSpec.describe "Stepping into a power nobody holds", type: :request do
       %w[france germany italy russia turkey austria].each { |power| game.take_seat!(power) }
       host.get "/games/#{id}/host"
 
-      expect(page.at_css(".host-section").text.squish).to include("Enter orders for a player who can't. It is recorded, and that player is told.")
+      expect(page.at_css("section[aria-labelledby=host-heading]").text.squish).to include("Enter orders for a player who can't. It is recorded, and that player is told.")
       expect(page.at_css("[data-step-in-entry]").text).not_to include("nobody holds it")
     end
   end
