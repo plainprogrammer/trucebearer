@@ -6,7 +6,7 @@
   <%= render "shared/retired", game: @game if @game.retired? %>
   <%# A phone often lands here from the order screen when the host reveals, so the way on is above the results. %>
   <%= render "shared/turn_block", **open_phase_words(game: @game, phase: @open) if @open %>
-  <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: [], banners: false, history_link: false %>
+  <%= render "results/section", results: @results, kind: :seat, game: @game, earlier: [], banners: false, history_link: false, own: @seat.power %>
   <%= link_to "Game history", game_history_path(@game.public_id), class: "button button--secondary" %>
   <%= link_to "Your seat", game_path(@game.public_id), class: "button button--secondary" %>
   <%# The results of the phase that ended a game say who won, which a reopening takes back; an earlier phase's are left alone by it. %>

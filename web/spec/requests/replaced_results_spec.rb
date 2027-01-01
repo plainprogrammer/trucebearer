@@ -82,7 +82,9 @@ RSpec.describe "The results a reopening replaced", type: :request do
       expect(france.response).to have_http_status(:ok)
       expect(france.response.headers["Cache-Control"]).to include("no-store")
       expect(phase1.reopenings.first.results.to_h).to eq(stored)
-      expect(rows_of(doc)).to eq(before)
+      # The same rows. The results page puts the seat's own power first; these keep the order of the rules engine's powers.
+      expect(rows_of(doc)).to match_array(before)
+      expect(doc.css(".result-group").map { |group| group["data-power"] }).to eq(RulesEngine.powers.map { |power| power.id.to_s })
       expect(doc.at_css("main").text).to include("Move to North Sea (NTH)")
       expect(doc.at_css("p[data-replaced-times]").text.squish).to eq("These are the results revealed at 8:41 PM UTC and replaced when the host reopened the phase at 8:47 PM UTC.")
       expect(doc.css(".changed-marker")).to be_empty

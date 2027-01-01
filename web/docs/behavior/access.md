@@ -60,7 +60,7 @@ A seat link is `/games/<id>/seat-link?token=<token>`. It is how a seat reaches a
   - A power with no seat, a power that is not one of the seven, and a request from anyone but the host are the stranger response and change nothing. A game that is over has no phase to reissue in: the request goes to the host page.
   - The confirmation also says: "If you open the new link on your own phone, that counts as stepping into this seat: you will be asked to confirm, and it is recorded." (`orders.md`, "Stepping into a seat", "The reissue gap").
   - No page shown to a seat mentions the reissue.
-- **The Seats list** on the host page shows all seven powers. A seat that is held links to its reissue page. A seat nobody holds (made by a step-in into a power nobody holds) links there too, saying "Nobody holds this seat". A power with no seat says "Open" while joining is open, and "Nobody holds this seat" after. In a game that is over the rows have no links: a held seat says "Seated".
+- **The Seats list** on the host page, in the closed section "Seats" (`games-and-joining.md`, "The host page"), shows all seven powers. A seat that is held links to its reissue page. A seat nobody holds (made by a step-in into a power nobody holds) links there too, saying "Nobody holds this seat". A power with no seat says "Open" while joining is open, and "Nobody holds this seat" after. In a game that is over the rows have no links: a held seat says "Seated".
 
 ## Seat claims
 

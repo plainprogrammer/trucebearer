@@ -39,6 +39,7 @@ RSpec.describe "The position editor screens", type: :system do
       sign_in_as_host(started)
       visit "/games/#{id}/seat-link?token=#{started.seat_token}"
       visit "/games/#{id}/host"
+      open_section("change-game")
       expect(page).to have_link("Edit the board")
       measure("the host page")
 

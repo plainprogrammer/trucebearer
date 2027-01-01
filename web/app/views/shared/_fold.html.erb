@@ -1,0 +1,7 @@
+<%# A closed section in a box (docs/design-system.md, "Closed section"). Use it as render layout: "shared/fold", locals: {...} do.
+    locals: id (its own on the page, so a redraw in place finds the same element), heading, summary (what is inside), open (default
+    false), heading_class (default none) %>
+<details class="fold fold--box" id="<%= id %>"<%= " open" if local_assigns[:open] %>>
+  <summary><%= content_tag :h3, heading, class: local_assigns[:heading_class] %> <span><%= summary %></span></summary>
+  <%= yield %>
+</details>

@@ -248,9 +248,11 @@ RSpec.describe "Style guide layout", type: :system do
         # behind it, then focus it. The browser must scroll it clear of the area.
         # The style guide's area is one row of buttons, which is the height the
         # spec sizes the scroll padding for, so "clear" means the whole control.
-        # A control that will not take focus is reported, not skipped.
+        # A control that will not take focus is reported, not skipped. A closed section's
+        # controls cannot take it until the section is opened, so each is opened first.
         result = evaluate_script(<<~JS)
           (() => {
+            document.querySelectorAll('.app-main details').forEach((section) => { section.open = true; });
             const bar = document.querySelector('.app-actions');
             const checked = [], covered = [], unfocusable = [];
             for (const el of document.querySelectorAll(`.app-main :is(#{focusable})`)) {

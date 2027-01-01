@@ -70,6 +70,7 @@ RSpec.describe "Pull request media: the history and the draw", type: :system, me
         using_session(:host) do
           with_viewport(360, 720) do
             sign_in_as_host(started)
+            open_section("change-game")
             click_on "Declare a draw after #{phase(5).title}"
             expect(page).to have_css("h1", text: "Declare a draw")
             media.screenshot("draw-confirmation")

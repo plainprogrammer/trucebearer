@@ -5,7 +5,7 @@
 <% units = units_of(position, power) %>
 <% centers = centers_of(position, power) %>
 <section class="board-check" aria-labelledby="<%= ids %>-heading">
-  <details class="stack"<%= " open" if local_assigns[:open] %>>
+  <details class="fold stack" id="<%= ids %>-fold"<%= " open" if local_assigns[:open] %>>
     <summary><h2 id="<%= ids %>-heading">Check the board</h2></summary>
     <p>This is where <%= power_name(power) %>'s pieces stand in the app for <%= title %>. Compare it with the table.</p>
     <p><%= board_counts(units.size, centers.size) %></p>

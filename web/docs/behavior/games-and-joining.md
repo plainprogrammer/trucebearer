@@ -84,6 +84,16 @@ The home page lists the games the browser can resume, and never redirects. A pho
 - **A host whose seat is not open here.** The host page says "Your seat isn't open here. If another browser or app has it, claim it there with this account, then check again. It then opens wherever you are signed in, a shared screen included. Otherwise reissue your own seat from the Seats list: that clears its saved orders for this phase. The new code may open in a different browser or app; to use it on this phone, copy the link under the code into your browser." "check again" links to the host page. No words say where a new code will open: on an instance that names a native app, a scanned code opens that app where it is installed, and otherwise a browser (`docs/architecture.md`, "The boundary between the app and the native shells"). The link "Your own seat" is drawn only when this phone holds the host's own seat, by its cookie or by the account's claim. Neither shows in a game that ended; a game retired before it ended keeps the link and drops the note.
 - **`GET /` shows no order** and is classified so in the secrecy table (`secrecy.md`, "What the sweeps prove"); the home page's response does not change with any seat's orders.
 
+## The host page
+
+Top to bottom: "Your game" and the game's name, the phase header, the turn block, "Your own seat" when this phone holds the host's seat, the skipped-phase note, the reopening notice and the board flags; the "Reveal" block, with who has submitted and "Reveal orders"; the latest results; then the "Host" section. The reveal is what a host comes for, so it sits above the results: after a movement phase with no notice above it, "Reveal orders" is on the first screen of a phone 390 by 844. A game that is over has no "Reveal" block.
+
+The "Host" section shows "Game history" and whether joining is open, with the QR code, the join code and "Close joining" while it is. The rest is used now and then, so it is folded into closed sections (`design-system.md`, "Closed section"):
+
+- **"Seats"** holds the seat list and, while a phase is open, the sentence about a stand-in. Its summary says "5 held" and, when any seat is not, "2 not held". It is drawn open while joining is open, because the host is watching players arrive.
+- **"Step into a seat"** ("order for a player who can't") is drawn while a phase is open.
+- **"Change or end the game"** holds those of "Edit the board", "Declare a draw", "Reopen" and "Retire this game" that are offered now. Its summary names exactly those ("edit the board, draw, reopen, retire"), and with none there is no section.
+
 ## What a game stores
 
 | Column | Notes |

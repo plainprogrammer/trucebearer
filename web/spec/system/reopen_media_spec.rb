@@ -26,6 +26,7 @@ RSpec.describe "Pull request media: reopening a phase", type: :system, media: tr
       media.screenshot("host-page")
       media.frame("reopen-and-correct")
 
+      open_section("change-game")
       click_on "Reopen Spring 1901 · Movement"
       expect(page).to have_css("h1", text: "Reopen Spring 1901 · Movement")
       media.screenshot("confirmation")
