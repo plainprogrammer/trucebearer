@@ -1,0 +1,8 @@
+<%# Where a person signs in or joins. The agreement is said only when the operator has set terms, so setting them is what makes the app say it (docs/behavior/about-and-self-hosting.md, "The operator's privacy policy and terms"). %>
+<% policies = OperatorPolicies.current %>
+<% if policies.links.any? %>
+  <p class="text-muted">
+    <% if policies.terms_url %>By <%= doing %> you agree to the <%= link_to "terms of service", policies.terms_url, rel: "noreferrer" %>.<% end %>
+    <% if policies.privacy_url %>Read this server's <%= link_to "privacy policy", policies.privacy_url, rel: "noreferrer" %>.<% end %>
+  </p>
+<% end %>
