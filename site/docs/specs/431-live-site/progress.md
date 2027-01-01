@@ -6,3 +6,4 @@ Ruling: Execution mode Native — the tasks share the publishing list, the layou
 Ruling: Spec 1.0.1 — front matter heading, styles and scripts named — no criterion changed
 Phase: plan — complete — 2027-01-01
 Phase: execute — started — 2027-01-01
+Ruling: Spec 1.0.2, the demo's stage is inert — AC-1.3 asks for it and the live page stops on drawn buttons — one attribute to remove

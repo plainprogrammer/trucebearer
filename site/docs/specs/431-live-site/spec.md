@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Created:** 2027-01-01
 **Last Updated:** 2027-01-01
 **Branch:** `site/431-live-site`
@@ -55,6 +55,7 @@ This table goes in the pull request, because the spec is deleted when it ships.
 | Missing address | An empty reply | A branded 404 page |
 | Head | No description on the home page, no preview, one icon, a leftover `claude:search` field | Description, preview fields and image, canonical link, three icons, one theme color; no `claude:search` |
 | Text size | Fixed pixels | The same size by default, and follows the reader's own setting |
+| Keyboard in the demo | Tab stops on buttons drawn inside the picture, which do nothing | It skips them |
 | Optional links | None | None while blank; quiet buttons when filled in (FR-7) |
 | Logo link on the policies | `./` | `/` |
 | Notes to the author in the policies' HTML | Served as comments | Kept in the source, not served |
@@ -255,3 +256,4 @@ Each is with the maintainer. Work goes on with the value given.
 |---|---|---|
 | 1.0.0 | 2027-01-01 | Approved by the coordinator for the maintainer, with the three open questions open |
 | 1.0.1 | 2027-01-01 | Front matter: `heading`, `styles` and `scripts` named. No criterion changed |
+| 1.0.2 | 2027-01-01 | One more agreed difference, which AC-1.3 already asks for: the keyboard skips the demo's drawn buttons |

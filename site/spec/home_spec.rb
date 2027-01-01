@@ -22,6 +22,11 @@ RSpec.describe "the home page" do
     expect(page.html).to match(%r{<div class="brand"><img src="/assets/brand/mark-tile\.svg" alt=""><img src="/assets/brand/wordmark-on-dark\.svg" alt="Trucebearer"></div>})
   end
 
+  # The demo draws the app's real buttons. They do nothing here, so a keyboard must not stop on them.
+  it "keeps the keyboard out of the demo's picture" do
+    expect(page.html).to match(%r{<div id="screen" role="img" aria-label="Demo: [^"]+"><div id="stage" inert></div></div>})
+  end
+
   it "loads its scripts in order, each after the page is read" do
     tags = page.html.scan(/<script\b[^>]*>/)
     names = %w[data/map data/game data/pieces js/map js/demo-phone js/demo-screens js/demo-scenes js/home]
