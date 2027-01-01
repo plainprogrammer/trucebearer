@@ -43,7 +43,9 @@ RSpec.describe "A power that has not joined yet", type: :system do
       table.open_phase.reveal!
       expect(page).to have_css("section[data-results]", wait: 5)
       shows("turkey", "Absent")
-      connected(2)
+      # The refresh took "connected" off the status element, which it left in place, so the subscriptions themselves are asked for.
+      confirmed
+      server_holds(id, "Results", "SeatStatus")
 
       table.reopen_latest!(1)
       expect(page).to have_css(".banner--warning", text: "The host reopened Spring 1901 · Movement", wait: 5)
