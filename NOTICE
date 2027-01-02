@@ -95,7 +95,7 @@ SIL Open Font License 1.1. It is the same file web/ serves, and its license
 text is beside it in site/assets/fonts/OFL-IBM-Plex-Mono.txt.
 
 Five glyphs drawn in site/assets/js/demo-screens.js (check, arrow-bounce,
-circle-check, circle-dashed and info-circle) are the path data of files from
+circle-check, circle-dashed and user-off) are the path data of files from
 Tabler Icons release v3.53.0, (C) 2020-2026 Paweł Kuna, and stay under the
 MIT License. The license text is beside the script in
 site/assets/js/TABLER-LICENSE.txt.
