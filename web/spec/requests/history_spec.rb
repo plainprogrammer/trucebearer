@@ -196,7 +196,7 @@ RSpec.describe "The game history page", type: :request do
       host.get "/games/#{id}/host"
 
       expect(link_to_history(page)).not_to be_empty
-      expect(page.css("[data-game-over] + a[href='#{history_href}']").size).to eq(1)
+      expect(page.css("div:has(> [data-game-over]) + a[href='#{history_href}']").size).to eq(1)
       expect(page.css(".host-section a[href='#{history_href}']").size).to eq(1)
     end
 
@@ -214,7 +214,7 @@ RSpec.describe "The game history page", type: :request do
       win!
       germany_phone.get "/games/#{id}"
 
-      expect(page(germany_phone).css("[data-game-over] + a[href='#{history_href}']").size).to eq(1)
+      expect(page(germany_phone).css("div:has(> [data-game-over]) + a[href='#{history_href}']").size).to eq(1)
       expect(link_to_history(page(germany_phone)).size).to eq(1)
     end
 
@@ -231,7 +231,7 @@ RSpec.describe "The game history page", type: :request do
       host.get "/games/#{id}/host/phases/1/results"
       expect(page.css("[data-game-over]")).not_to be_empty
       expect(link_to_history(page).size).to eq(1)
-      expect(page.css("[data-game-over] + a[href='#{history_href}']")).to be_empty
+      expect(page.css("div:has(> [data-game-over]) + a[href='#{history_href}']")).to be_empty
       germany_phone.get "/games/#{id}/phases/1/results"
       expect(link_to_history(page(germany_phone)).size).to eq(1)
     end
