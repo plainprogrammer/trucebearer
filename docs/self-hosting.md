@@ -108,7 +108,7 @@ Your server's address and your host name are not secrets, and committing them to
 
 ## The other sides
 
-- **The home page.** `site/README.md`, "Hosting", says what a host needs: build the site and publish `site/_site/`. A script that does it for your host belongs in `deploy/`.
+- **The home page.** `site/docs/publishing.md` has the steps for publishing it, and `site/README.md`, "Hosting", says what a host needs. A script that does it for your host belongs in `deploy/`.
 - **The guide.** The page is `guide/index.html`, and it plays the clips in `guide/video/` by relative path. Publish those two together. The clips are in Git LFS, so the machine that publishes them needs `git lfs install`, and `git lfs pull` if the checkout was cloned before that.
 
 ## License

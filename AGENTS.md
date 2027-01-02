@@ -8,7 +8,7 @@ Trucebearer is a mobile-first web app that helps a group around a physical board
 | `web/` | The Rails app that players and hosts use | `web/AGENTS.md` |
 | `guide/` | "How to Play with Trucebearer": the player and host guide, its filmed clips, and the scripts that film the app | `guide/AGENTS.md` |
 | `mobile/` | The native app shells, built with Hotwire Native: iOS first, Android next. They show the app's pages and add native navigation | `mobile/AGENTS.md` (arrives with the first mobile pull request, #213) |
-| `site/` | The home page at `trucebearer.app`, built with Jekyll. It invites a group to the table and links to the app and the guide | `site/AGENTS.md` |
+| `site/` | The home page at `trucebearer.app` and its privacy policy and terms of service, built with Jekyll. It invites a group to the table and links to the app and the guide | `site/AGENTS.md` |
 
 ## Work on one side only
 
@@ -41,7 +41,7 @@ Trucebearer is a mobile-first web app that helps a group around a physical board
 - **The name.** "Trucebearer" is always one word. Never give anything (a class, a file, a branch, a gem, a label) a name that contains or echoes "Diplomacy" or "Dip".
 - **No copied rules text.** Never paste text from the game's rulebook or from the DATC (Diplomacy Adjudicator Test Cases) document into code, comments, tests, fixtures or docs. Explain things in your own words and cite the section number. One exception: the repository holds a single unmodified reference copy of the DATC v3.4, at `adjudicator/docs/reference/datc-v3.4.html`. It is for reading only. Quotes from it stay forbidden everywhere else, including code, comments, tests, fixtures and docs, and no other copy of the DATC may be added.
 - **No copied code.** Other open-source engines may be read as references only. Don't copy or translate their code.
-- **License.** Each folder has its own `LICENSE`: `web/` and `adjudicator/` are AGPL-3.0-or-later (the web app with an additional term in `web/NOTICE`), `assets/`, `docs/`, `guide/` and `site/` are CC BY-SA 4.0 (the scripts in `guide/capture/` and the specs in `site/spec/` are AGPL-3.0-or-later), and `mobile/` is MPL-2.0, which sits better with app-store rules than the AGPL. See `NOTICE` for the map, including the one file inside `adjudicator/` that keeps its author's license. Use of the name and logo follows `TRADEMARKS.md`.
+- **License.** Each folder has its own `LICENSE`: `web/` and `adjudicator/` are AGPL-3.0-or-later (the web app with an additional term in `web/NOTICE`), `assets/`, `docs/`, `guide/` and `site/` are CC BY-SA 4.0 (the scripts in `guide/capture/`, the site's scripts in `site/assets/js/`, its `site/assets/css/demo.css` and the specs in `site/spec/` are AGPL-3.0-or-later), and `mobile/` is MPL-2.0, which sits better with app-store rules than the AGPL. See `NOTICE` for the map, including the one file inside `adjudicator/` that keeps its author's license. Use of the name and logo follows `TRADEMARKS.md`.
 - **Fewest moving parts.** Prefer the Ruby standard library and Rails defaults, and in `mobile/` the platform's own frameworks and tools. Adding a dependency needs a reason in the pull request.
 
 ## Where decisions live
