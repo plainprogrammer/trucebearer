@@ -23,7 +23,7 @@ RSpec.describe "The host page at phone width", type: :system do
           range.selectNodeContents(el)
           return new Set(Array.from(range.getClientRects()).filter((r) => r.width > 1).map((r) => Math.round(r.top))).size
         }
-        return { name: row.textContent.replace(/\\s+/g, " ").trim(), row: box(row),
+        return { name: Array.from(row.children).map((el) => el.textContent.trim()).join(" "), power: row.firstElementChild.textContent.trim(), row: box(row),
                  parts: Array.from(row.children).map((el) => ({ ...box(el), lines: lines(el), over: el.scrollWidth - el.clientWidth })) }
       })
     JS
@@ -67,7 +67,7 @@ RSpec.describe "The host page at phone width", type: :system do
 
     each_step_in_row(games) do |row, label|
       badge, words, note = row["parts"]
-      seen << row["name"][/\A\w+/]
+      seen << row["power"]
       expect(row["parts"].size).to eq(3), "#{label}, #{row['name']}"
       expect_whole_parts(row, label)
       expect(centre(words)).to be_within(1).of(centre(badge)), "#{label}, #{row['name']}: \"Step in\" left the badge's line"

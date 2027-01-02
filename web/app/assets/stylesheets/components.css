@@ -144,6 +144,10 @@
     outline-offset: calc(var(--focus-width) * -1);
   }
 
+  /* A step-in row: badge, words and note don't fit across a phone, so the note takes its own line */
+  [data-step-in-entry] .list__row { flex-wrap: wrap; row-gap: 0; }
+  [data-step-in-entry] .text-muted { flex-basis: 100%; }
+
   /* Hover and pressed for the tappable rows, tiles, cards and choices. A press draws an inset ring */
   @media (hover: hover) {
     a.list__row:hover,
