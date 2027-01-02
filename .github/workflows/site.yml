@@ -6,6 +6,8 @@ on:
       - "site/**"
       - "assets/icons/**"
       - "assets/brand/**"
+      - "assets/map/classic-realistic.svg"
+      - "assets/map/classic-realistic.anchors.json"
       - ".ruby-version"
       - ".github/workflows/site.yml"
   push:
@@ -14,6 +16,8 @@ on:
       - "site/**"
       - "assets/icons/**"
       - "assets/brand/**"
+      - "assets/map/classic-realistic.svg"
+      - "assets/map/classic-realistic.anchors.json"
       - ".ruby-version"
       - ".github/workflows/site.yml"
 

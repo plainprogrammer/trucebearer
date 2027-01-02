@@ -13,7 +13,7 @@ A contribution is licensed under the nearest `LICENSE` file at or above the file
 | `mobile/` (the native app shells) | MPL-2.0, except the app icon copies (CC BY-SA 4.0) and the copy of Turbo in the test fixtures (MIT); see `NOTICE` |
 | `assets/`, `docs/` | CC BY-SA 4.0 |
 | `guide/` | CC BY-SA 4.0, except `guide/capture/` (the scripts that film the app), which is AGPL-3.0-or-later |
-| `site/` | CC BY-SA 4.0, except `site/spec/` (the specs), which is AGPL-3.0-or-later, and the headline font file (SIL Open Font License 1.1); see `NOTICE` |
+| `site/` | CC BY-SA 4.0, except `site/assets/js/`, `site/assets/css/demo.css` and `site/spec/`, which are AGPL-3.0-or-later, and the two font files (SIL Open Font License 1.1) and five glyphs (MIT); see `NOTICE` |
 | Root files | AGPL-3.0-or-later |
 
 By opening a pull request you confirm that you have the right to contribute the work under that license. You keep the copyright in what you write.

@@ -28,7 +28,7 @@ Trucebearer is free software, and as much of it as possible is copyleft. Each fo
 | `mobile/` (the native app shells) | MPL-2.0 |
 | `assets/` and `docs/` | CC BY-SA 4.0 |
 | `guide/` | CC BY-SA 4.0 for the guide's text, page and clips; AGPL-3.0-or-later for its capture scripts in `guide/capture/` |
-| `site/` | CC BY-SA 4.0 for the home page's text, pages and artwork; AGPL-3.0-or-later for its specs in `site/spec/` |
+| `site/` | CC BY-SA 4.0 for the site's text, pages, artwork and data; AGPL-3.0-or-later for its scripts in `site/assets/js/`, `site/assets/css/demo.css` and its specs in `site/spec/` |
 
 You may run Trucebearer under its name and logo, modified or not, commercially or not, as long as you disclose modifications and don't present yourself as the official project. See `TRADEMARKS.md`.
 
