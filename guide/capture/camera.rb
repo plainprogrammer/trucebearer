@@ -25,6 +25,10 @@ module Guide
 
   def camera(scene) = Camera.new(self, scene)
 
+  # Takes every power but England, the host's, and returns each one's [seat, token]. With a power untaken, the first turn
+  # never says that everyone has submitted.
+  def fill_table!(game) = %w[austria france germany italy russia turkey].to_h { |power| [ power, game.take_seat!(power) ] }
+
   class Camera
     def initialize(test, scene)
       @t = test

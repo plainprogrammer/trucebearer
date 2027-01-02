@@ -20,6 +20,13 @@ RSpec.describe "Guide: hosts", type: :system do
     cam.tap(el, caption, hold: hold) { el.click }
   end
 
+  # The host page folds most controls into closed sections, each with an id of its own.
+  def open_section(cam, id, caption)
+    summary = find("##{id} summary")
+    cam.tap(summary, caption, hold: 1.4) { summary.click }
+    expect(page).to have_css("##{id}[open]")
+  end
+
   it "08 creates a game" do
     cam = camera("08-create")
     phone!
@@ -41,7 +48,7 @@ RSpec.describe "Guide: hosts", type: :system do
     %w[france germany italy russia].each { |p| game.take_seat!(p) }
     visit "/games/#{id}/host"
     cam.shot("Seats fill as players join", scroll_to: find(:xpath, "//*[self::h2 or self::h3][normalize-space()='Seats']"), hold: 2.2)
-    tap_link(cam, "Close joining", "When the table is full, close joining")
+    tap_link(cam, "Close joining", "When everyone is in, close joining")
     expect(page).to have_css("h1", text: "Close joining")
     cam.shot("Powers nobody took can be stepped into later")
     tap_link(cam, "Close joining", "Confirm")
@@ -51,11 +58,11 @@ RSpec.describe "Guide: hosts", type: :system do
 
   it "10 runs a phase" do
     cam = camera("10-run-phase")
-    seats = %w[france germany].map { |p| game.take_seat!(p).first }
+    seats = fill_table!(game).values.map(&:first)
     host!
     # A submit saved before the page's three streams connect never reaches it, and the still would show the old list.
     expect(page).to have_css("turbo-cable-stream-source[connected]", count: 3, visible: :all, wait: 5)
-    cam.shot("Watch who has submitted", scroll_to: find("h2", text: "Host"))
+    cam.shot("Watch who has submitted", scroll_to: find("section[aria-labelledby='reveal-heading']"))
     # One at a time: the test server can deliver two broadcasts out of order, and each one carries the whole list.
     [ *seats, game.seats.find_by(power: "england") ].each.with_index(1) do |seat, submitted|
       seat.save_orders!(game.open_phase, {}, submit: true)
@@ -69,7 +76,8 @@ RSpec.describe "Guide: hosts", type: :system do
     btn = find(:button, "Reveal orders")
     cam.tap(btn, "Reveal") { btn.click }
     expect(page).to have_text("was revealed")
-    cam.shot("Results go to every phone at once", hold: 2.4)
+    # The Reveal block sits above the results, so without the scroll this films the next turn's status list and still passes.
+    cam.shot("Results go to every phone at once", scroll_to: find("[data-results]"), hold: 2.4)
   end
 
   it "11 helps a player" do
@@ -84,6 +92,7 @@ RSpec.describe "Guide: hosts", type: :system do
     expect(page).to have_css("h1", text: "New seat code")
     cam.shot("Scan the new code on the player's phone", hold: 2.4)
     visit "/games/#{id}/host"
+    open_section(cam, "step-in", "To order for someone, open Step into a seat")
     tap_link(cam, "Austria Step in nobody holds it", "Nobody holds Austria? Step in", hold: 1.4)
     expect(page).to have_css("h1", text: "Step into Austria")
     btn = find(:button, "Step into Austria")
@@ -108,7 +117,7 @@ RSpec.describe "Guide: hosts", type: :system do
     option.select_option
     cam.shot("Pick where it really is", scroll_to: select_box)
     btn = find(:button, "Move unit")
-    cam.tap(btn, "Save") { btn.click }
+    cam.tap(btn, "Tap Move unit") { btn.click }
     expect(page).to have_text("Saved. France's fleet moved")
     cam.shot("Saved, and recorded in the history", hold: 2.2)
     visit "/games/#{id}/host"
@@ -125,10 +134,13 @@ RSpec.describe "Guide: hosts", type: :system do
     game.take_seat!("france")
     game.open_phase.reveal!
     host!
+    open_section(cam, "change-game", "Undo and endings are kept here")
     tap_link(cam, "Reopen Spring 1901 · Movement", "Something wrong? Reopen the last phase", hold: 1.4)
     expect(page).to have_css("h1", text: "Reopen")
     cam.shot("Saved orders come back; players can change them", hold: 2.2)
     visit "/games/#{id}/host"
+    # A new page load draws the section closed again; the film has shown the tap once.
+    find("#change-game summary").click
     tap_link(cam, "Declare a draw after Spring 1901 · Movement", "When the table agrees, declare a draw", hold: 1.4)
     expect(page).to have_css("h1", text: "Declare a draw")
     btn = find(:button, "Declare a draw")
