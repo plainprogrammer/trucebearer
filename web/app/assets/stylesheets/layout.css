@@ -97,6 +97,7 @@
   /* ---- Account link in the header (#42): one 44-pixel link at the end ---- */
   .app-header .app-column {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);

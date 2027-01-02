@@ -104,14 +104,17 @@
   /* ---- Seat status ---- */
   .seat-status__row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
-    padding: var(--space-2) var(--space-4);
+    padding: var(--space-2) min(var(--space-4), 7%);
     background: var(--color-surface);
   }
 
   .seat-status__state {
+    flex: 1; /* wraps its words before it drops */
+    max-width: max-content;
     font-weight: var(--weight-strong);
   }
 
@@ -502,14 +505,15 @@
   .host-section,
   .callout,
   .turn-block {
-    padding: var(--space-4);
+    padding: var(--space-4) min(var(--space-4), 7%);
     background: var(--color-ice-pale);
     border-radius: var(--radius);
   }
 
-  /* ---- Phase header (#22): the title wraps inside its own box, so the badge stays at the end of the row at 360 pixels ---- */
+  /* ---- Phase header (#22): the title wraps beside the badge; the badge drops below only when a word would break ---- */
   .phase-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
@@ -517,7 +521,7 @@
 
   .phase-header__title {
     flex: 1;
-    min-width: 0;
+    max-width: 100%;
     font-size: var(--text-base);
     letter-spacing: 0.08em;
     text-transform: uppercase;

@@ -37,6 +37,7 @@ struct NavigationRulesTests {
     + rows(
       [
         "\(game)/host/close",
+        "\(game)/host/retire",
         "\(game)/host/phases/3/reveal",
         "\(game)/host/phases/3/reopen",
         "\(game)/host/phases/3/draw",
@@ -50,12 +51,20 @@ struct NavigationRulesTests {
         "/account/passkeys/7/remove",
         "/account/passkeys/7/rename",
         "/account/seats/abc123/release",
+        "/account/delete",
+        "/account/delete/code",
+        "/account/delete/code?choice%5Babc123%5D=retire",
+        "/admin/invitations/new",
+        "/admin/invitations/7/withdraw",
+        "/admin/invitations/7/delete",
+        "/admin/hosts/7/remove",
       ], .modal)
     + rows(
       [
         game,
         "\(game)/host",
         "\(game)/history",
+        "\(game)/board",
         "\(game)/phases/3/orders",
         "\(game)/phases/3/results",
         "\(game)/host/phases/3/position",
@@ -72,6 +81,12 @@ struct NavigationRulesTests {
         "/sign-in/link",
         "/sign-in?return_to=/games/new",
         "/account",
+        "/admin",
+        "/admin/invitations",
+        "/admin/invitations/link",
+        "/admin/hosts",
+        "/admin/games",
+        "/invitation",
         "/about",
         "/join",
         "/join/XYZ",

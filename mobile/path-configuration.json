@@ -21,7 +21,7 @@
     {
       "patterns": [
         "^/games/new/?(\\?.*)?$",
-        "^/games/[^/]+/host/close/?(\\?.*)?$",
+        "^/games/[^/]+/host/(close|retire)/?(\\?.*)?$",
         "^/games/[^/]+/host/phases/[^/]+/(reveal|reopen|draw)/?(\\?.*)?$",
         "^/games/[^/]+/host/seats/[^/]+/phases/[^/]+/step-in/?(\\?.*)?$",
         "^/games/[^/]+/host/seats/[^/]+/reissue/?(\\?.*)?$",
@@ -29,8 +29,12 @@
         "^/games/[^/]+/host/seats/[^/]+/phases/[^/]+/orders/[^/?]+/?(\\?.*)?$",
         "^/games/[^/]+/host/phases/[^/]+/position/units/new/?(\\?.*)?$",
         "^/account/passkeys/new/?(\\?.*)?$",
+        "^/account/delete(/code)?/?(\\?.*)?$",
         "^/account/passkeys/[^/]+/(remove|rename)/?(\\?.*)?$",
-        "^/account/seats/[^/]+/release/?(\\?.*)?$"
+        "^/account/seats/[^/]+/release/?(\\?.*)?$",
+        "^/admin/invitations/new/?(\\?.*)?$",
+        "^/admin/invitations/[^/]+/(withdraw|delete)/?(\\?.*)?$",
+        "^/admin/hosts/[^/]+/remove/?(\\?.*)?$"
       ],
       "properties": {
         "context": "modal",
