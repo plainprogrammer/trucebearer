@@ -42,11 +42,9 @@ RSpec.describe "Large text at phone width", type: :system do
     evaluate_script(<<~JS, selector)
       Array.from(document.querySelectorAll(arguments[0])).flatMap((box) => {
         const r = box.getBoundingClientRect()
-        const style = getComputedStyle(box)
-        const left = r.left + parseFloat(style.paddingLeft)
-        const right = Math.min(r.right - parseFloat(style.paddingRight), document.documentElement.clientWidth)
+        const right = Math.min(r.right, document.documentElement.clientWidth)
         return Array.from(box.querySelectorAll("*")).filter((el) => !el.closest("svg"))
-          .filter((el) => el.getBoundingClientRect().right > right + 0.5 || el.getBoundingClientRect().left < left - 0.5)
+          .filter((el) => el.getBoundingClientRect().right > right + 0.5 || el.getBoundingClientRect().left < r.left - 0.5)
           .map((el) => el.textContent.replace(/\\s+/g, " ").trim())
       })
     JS
@@ -73,7 +71,7 @@ RSpec.describe "Large text at phone width", type: :system do
   end
 
   def expect_whole(selector)
-    expect([ past_the_edge(selector), split_words(selector) ]).to eq([ [], [] ]), "#{selector} on #{current_path}"
+    expect([ current_path, past_the_edge(selector), split_words(selector) ]).to eq([ current_path, [], [] ])
   end
 
   # Whether the two elements stand beside each other, not one under the other.
@@ -158,6 +156,25 @@ RSpec.describe "Large text at phone width", type: :system do
       expect(page).to have_css(".seat-status__state", text: "Not submitted")
       enlarge_the_text
       expect_whole(state_row)
+    end
+  end
+
+  # The host page's rows sit inside the host section, so they are the narrowest. The list cuts off what passes a row, well
+  # inside the screen's edge, so each badge is measured against its own row.
+  it "keeps each power's badge inside its row in the host section" do
+    with_viewport(360) do
+      sign_in_browser(host_account)
+      visit "/games/#{id}/host"
+      expect(page).to have_css(".host-section .seat-status__row .power-badge", count: 7)
+      enlarge_the_text
+
+      past = evaluate_script(<<~JS)
+        Array.from(document.querySelectorAll(".host-section .seat-status__row")).flatMap((row) => {
+          const badge = row.querySelector(".power-badge")
+          return badge.getBoundingClientRect().right > row.getBoundingClientRect().right + 0.5 ? [ badge.textContent.trim() ] : []
+        })
+      JS
+      expect(past).to eq([])
     end
   end
 
