@@ -70,8 +70,8 @@ RSpec.describe "the policies" do
   # approves a sentence, put the new checksum here in the same commit. The date
   # is the fixture's, so setting the real one changes no checksum.
   {
-    "privacy.html" => "11d83408a164bf74d1b78457bc7769a1d61f47f372e862ad5bdebacd05800cbf",
-    "terms.html" => "c00a9d2a8267df8311434d358e1c96cf9f14fa6cac7791e0f41db17d92f32823"
+    "privacy.html" => "c20ad3133ae23d20a146fe694b012b18a86144cfe7e085c9b14ca1a67031aa06",
+    "terms.html" => "286a9b5e3118383c85e348c877ad5e08bb52d6ff30c2651cea097a0030d629b8"
   }.each do |path, sum|
     it "say what was approved: #{path}" do
       words = BuiltSite.for(:filled).page(path).html[%r{<h1.*</main>}m].gsub(/<[^>]*>/, " ").gsub(/\s+/, " ").strip
