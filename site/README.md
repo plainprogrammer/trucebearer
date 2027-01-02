@@ -29,7 +29,7 @@ Every outbound address is in `_data/links.yml`. Filling one in is a one-line cha
 
 ```yaml
 play: https://play.trucebearer.app
-guide:
+guide: https://guide.trucebearer.app
 source: https://github.com/plainprogrammer/trucebearer
 contact: james@thomps.onl
 stores:

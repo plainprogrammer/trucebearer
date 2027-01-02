@@ -5,13 +5,13 @@ RSpec.describe "the links" do
   def closing(name) = Page.new(BuiltSite.for(name).page.html[%r{<section class="last">.*?</section>}m]).links
 
   context "with the shipped data" do
-    it "offers Play Now, and nothing that is not ready" do
-      expect(closing(:shipped)).to eq([["https://play.trucebearer.app", "Play Now"]])
+    it "offers Play Now and the guide, and nothing that is not ready" do
+      expect(closing(:shipped)).to eq([["https://play.trucebearer.app", "Play Now"], ["https://guide.trucebearer.app", "Read the guide"]])
     end
 
-    it "links out only to the app and the source" do
+    it "links out only to the app, the guide and the source" do
       outside = links(:shipped).map(&:first).reject { |href| href.start_with?("/") }
-      expect(outside.uniq).to contain_exactly("https://play.trucebearer.app", "https://github.com/plainprogrammer/trucebearer")
+      expect(outside.uniq).to contain_exactly("https://play.trucebearer.app", "https://guide.trucebearer.app", "https://github.com/plainprogrammer/trucebearer")
     end
   end
 
@@ -56,8 +56,9 @@ RSpec.describe "the links" do
   end
 
   context "with every optional entry empty, spaces or half-written" do
-    it "renders the same page as the shipped data" do
-      expect(BuiltSite.for(:blankish).read("index.html")).to eq(BuiltSite.for(:shipped).read("index.html"))
+    it "renders the same page as with every optional entry blank" do
+      expect(closing(:blankish)).to eq([["https://play.trucebearer.app", "Play Now"]])
+      expect(BuiltSite.for(:blankish).read("index.html")).to eq(BuiltSite.for(:blank).read("index.html"))
       expect(BuiltSite.for(:blankish).read("index.html")).not_to include('class="also"')
     end
   end
@@ -82,6 +83,7 @@ RSpec.describe "the links" do
     addresses = [data["play"], data["guide"], data["source"], *data["stores"].to_h.values, *Array(data["supporters"]).compact.map { |s| s["url"] }]
     expect(addresses.compact.reject { |a| a.strip.empty? }).to all(match(%r{\Ahttps://\S+\z}))
     expect(data["play"]).to eq("https://play.trucebearer.app")
+    expect(data["guide"]).to eq("https://guide.trucebearer.app")
     expect(data["contact"]).to match(/\A[^@\s]+@[^@\s]+\.\w+\z/)
   end
 end
