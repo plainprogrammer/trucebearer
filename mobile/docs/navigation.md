@@ -108,6 +108,7 @@ These pages are sheets (`:game` is a game's public id, and the other `:` names a
 |---|---|
 | Creating a game | `/games/new` |
 | Closing a game (host) | `/games/:game/host/close` |
+| Retiring a game (host) | `/games/:game/host/retire` |
 | Revealing a phase (host) | `/games/:game/host/phases/:number/reveal` |
 | Reopening a phase (host) | `/games/:game/host/phases/:number/reopen` |
 | Drawing a game (host) | `/games/:game/host/phases/:number/draw` |
@@ -120,7 +121,11 @@ These pages are sheets (`:game` is a game's public id, and the other `:` names a
 | Removing a passkey | `/account/passkeys/:id/remove` |
 | Renaming a passkey | `/account/passkeys/:id/rename` |
 | Releasing a claimed seat | `/account/seats/:game/release` |
+| Deleting the account, and typing the code that confirms it | `/account/delete`, `/account/delete/code` |
+| Inviting a host (admin) | `/admin/invitations/new` |
+| Withdrawing an invitation, or deleting its record (admin) | `/admin/invitations/:id/withdraw`, `/admin/invitations/:id/delete` |
+| Removing a host's right to host (admin) | `/admin/hosts/:id/remove` |
 
-Every other page pushes. In particular the game page, the host page, the history, the orders list, the results pages, the position editor and its other screens, the seat QR page, the host and seat link pages, the join pages, the account page, the About page and sign-in all push: each is a page a person reads or moves on from, not a single form they return from.
+Every other page pushes. In particular the game page, the host page, the history, the orders list, the results pages, the position editor and its other screens, the seat QR page, the host and seat link pages, the join pages, the account page, the admin pages other than those above, the About page and sign-in all push: each is a page a person reads or moves on from, not a single form they return from.
 
 When a web release adds a page that is a single form or confirmation, or turns one into something else, the sheets here and in the bundled rules file change in a `mobile` pull request of their own (`docs/repository-layout.md`, "The native shells").
