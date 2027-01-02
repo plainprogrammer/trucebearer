@@ -16,7 +16,6 @@ section ul { margin: 14px 0 0; padding-left: 1.2em }
 li + li { margin-top: 10px }
 li::marker { color: var(--steel) }
 main a { color: var(--steel); overflow-wrap: anywhere }
-mark { background: #fff; color: var(--tap); padding: 0 .2em }
 .short > div { font-size: clamp(1.125rem, 1.5vw, 1.3125rem) }
 @media (min-width: 960px) {
   section { display: grid; grid-template-columns: 19rem minmax(0, 1fr); column-gap: 48px; align-items: start }

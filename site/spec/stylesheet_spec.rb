@@ -26,8 +26,7 @@ RSpec.describe "the stylesheets" do
     "a step of the demo" => %w[--muted --pale],
     "a link in a policy" => %w[--steel --pale],
     "Play Now" => %w[white --tap],
-    "Play Now under the pointer" => %w[white --tap-dark],
-    "a highlighted word" => %w[--tap white]
+    "Play Now under the pointer" => %w[white --tap-dark]
   }.each do |what, (front, back)|
     it "keeps #{what} readable: #{front} on #{back}" do
       colors = [front, back].map { |name| name == "white" ? "#ffffff" : token(name) }
@@ -46,7 +45,7 @@ RSpec.describe "the stylesheets" do
       ".film" => "background: var(--pale); color: var(--ink)", ".bar button" => "color: var(--muted)", ".also a" => "color: #fff"
     },
     "titled.css" => {
-      ".title p" => "color: var(--pale)", "main" => "background: var(--pale); color: var(--ink)", "main a" => "color: var(--steel)", "mark" => "background: #fff; color: var(--tap)"
+      ".title p" => "color: var(--pale)", "main" => "background: var(--pale); color: var(--ink)", "main a" => "color: var(--steel)"
     }
   }.each do |sheet, rules|
     it "uses those colors in #{sheet}" do
