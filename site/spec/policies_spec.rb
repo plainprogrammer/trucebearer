@@ -1,4 +1,6 @@
+require "date"
 require "digest"
+require "yaml"
 
 RSpec.describe "the policies" do
   let(:site) { BuiltSite.for(:shipped) }
@@ -50,11 +52,26 @@ RSpec.describe "the policies" do
     end
   end
 
+  # docs/publishing.md: whoever publishes sets the date, once for both pages.
+  it "take one effective date from the data" do
+    shown = %w[privacy.html terms.html].to_h { |path| [path, BuiltSite.for(:filled).page(path).html[%r{<p>Effective date: ([^<]*)</p>}, 1]] }
+    expect(shown).to eq("privacy.html" => "January 2, 2030", "terms.html" => "January 2, 2030")
+    %w[privacy.html terms.html].each { |path| expect(SITE_ROOT.join(path).read).not_to match(/not set yet|^effective:/), path }
+  end
+
+  it "ship a real date, or say that there is none yet" do
+    date = YAML.load_file(SITE_ROOT.join("_data/policies.yml"))["effective"]
+    next if date == "not set yet"
+    expect(date).to be_a(String).and match(/\A[A-Z][a-z]+ \d{1,2}, \d{4}\z/)
+    expect(Date.strptime(date, "%B %d, %Y").strftime("%B %-d, %Y")).to eq(date)
+  end
+
   # A policy is a promise, so no word changes by accident. After the maintainer
-  # approves a sentence, put the new checksum here in the same commit.
+  # approves a sentence, put the new checksum here in the same commit. The date
+  # is the fixture's, so setting the real one changes no checksum.
   {
-    "privacy.html" => "d07faa3bb6cad3991200da37ca96f6af924b601e7f2ca56ee5f433ec05dc0c0c",
-    "terms.html" => "14ad639d91c59298fb7c5ddbd475428945bf83a6438e4ddf9a092a49a6f2c2fc"
+    "privacy.html" => "11d83408a164bf74d1b78457bc7769a1d61f47f372e862ad5bdebacd05800cbf",
+    "terms.html" => "a71b8a4953b5efe944bea9c5bf33e04b491b44433b9f5e2b021fb9e06d59bcf0"
   }.each do |path, sum|
     it "say what was approved: #{path}" do
       words = BuiltSite.for(:filled).page(path).html[%r{<h1.*</main>}m].gsub(/<[^>]*>/, " ").gsub(/\s+/, " ").strip

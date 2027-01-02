@@ -14,6 +14,7 @@ You are working on the site at `trucebearer.app`: the home page, which says what
 | `_layouts/` | `default.html` is the head and the footer, for every page. `titled.html` adds the dark title band of the policies and the 404 page. |
 | `_includes/` | The logo, the footer, and the optional link button. |
 | `_data/links.yml` | Every outbound address. The only file to edit when a link changes. |
+| `_data/policies.yml` | The policies' effective date, one value for both. Set when publishing (`docs/publishing.md`). |
 | `assets/css/` | `base.css` for every page, one sheet each for the home page, the titled pages, the 404 page and the demo, and one for the home page without JavaScript. |
 | `assets/data/` | The map's shapes, the recorded game, and the pieces with the powers' colors. Data only. |
 | `assets/js/` | The scripts that draw the map and the demo, and the one that plays them. |
@@ -21,6 +22,7 @@ You are working on the site at `trucebearer.app`: the home page, which says what
 | `assets/fonts/` | The two fonts, each with its license text. |
 | `spec/` | The RSpec specs, which build the site and read the output. |
 | `docs/page.md` | The system document for the pages. |
+| `docs/publishing.md` | The steps for publishing the site. |
 | `_config.yml` | Jekyll's settings, including the list of files never published. |
 
 ## Never change another side

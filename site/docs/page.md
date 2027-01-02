@@ -66,7 +66,7 @@ The demo shows one player, France, joining a game and taking a turn: eleven scen
 `privacy.html`, `terms.html` and `404.html` share one layout, `titled`, which starts with the logo and the title on the dark ground. In a policy, plain reading text on a pale ground follows. They load no scripts.
 
 - **The words of a policy are the maintainer's.** Nobody changes one without an approved sentence, and `spec/policies_spec.rb` holds a checksum of each policy's words. Notes to the author are written as template or front matter comments, so they are not served.
-- **The effective date** is `effective` in the front matter. The contact address is `contact` in `_data/links.yml`.
+- **The effective date** is the day the policies are published. It is one value, `effective` in `_data/policies.yml`, and both pages show it. Setting it is the first step of publishing (`site/docs/publishing.md`). The contact address is `contact` in `_data/links.yml`.
 - **The files are `privacy.html` and `terms.html` at the root.** Pages link to them by those names, which work on any host. Their canonical address has no `.html`, because the live host redirects `/privacy.html` to `/privacy`, and a canonical address should be the one that answers.
 - **The 404 page** says "That page isn’t here." and has one button, "Go to the home page", in the style of "Play Now". It stays dark to the bottom of the window, because a pale ground would be nearly empty. A host serves it for any address, such as `/a/b/c`, so every address in it starts at the root. It has no address of its own, and so no canonical link.
 

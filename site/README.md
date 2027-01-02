@@ -115,10 +115,10 @@ Both are served from this site, unchanged, and keep the SIL Open Font License 1.
 
 ## Hosting
 
-- Run `bundle exec rspec` in `site/` and see it pass before publishing. Nothing stops a blank `play`, `source` or `contact` from building, so the specs are what guard the links file.
-- Run `bundle exec jekyll build` in `site/`. The folder `site/_site/` is then the whole site.
-- Publish `site/_site/` at the root of `trucebearer.app`. The pages link to their files from the root of the domain, so the site does not work from a subfolder.
-- Serve `404.html`, with the status 404, for any address that does not exist. Some hosts do this when the file is present. Cloudflare's Workers static assets do it only when `not_found_handling` is set to `"404-page"`. After publishing, open an address that does not exist and look.
+`docs/publishing.md` has the steps for publishing. The first is to set the policies' effective date. This is what the host must do:
+
+- Serve the built folder, `site/_site/`, at the root of `trucebearer.app`. The pages link to their files from the root of the domain, so the site does not work from a subfolder.
+- Serve `404.html`, with the status 404, for any address that does not exist. Some hosts do this when the file is present. Cloudflare's Workers static assets do it only when `not_found_handling` is set to `"404-page"`.
 - Serve `privacy.html` at `/privacy` and `terms.html` at `/terms`. The canonical links name those addresses. The pages themselves link to the names with `.html`, which work on any host.
 - The site needs no server code, no database and no cookies, and it loads nothing from another host.
 - The host may send a strict content security policy. Nothing in this folder sends one. Every page, and the whole demo, was played in Chrome under this one with nothing blocked:
