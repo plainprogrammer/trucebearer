@@ -13,55 +13,102 @@ const GL = {
   bounced: '<path d="M10 18h4"/><path d="M3 8a9 9 0 0 1 9 9v1l1.428 -4.285a12 12 0 0 1 6.018 -6.938l.554 -.277"/><path d="M15 6h5v5"/>',
   submitted: '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 12l2 2l4 -4"/>',
   open: '<path d="M8.56 3.69a9 9 0 0 0 -2.92 1.95"/><path d="M3.69 8.56a9 9 0 0 0 -.69 3.44"/><path d="M3.69 15.44a9 9 0 0 0 1.95 2.92"/><path d="M8.56 20.31a9 9 0 0 0 3.44 .69"/><path d="M15.44 20.31a9 9 0 0 0 2.92 -1.95"/><path d="M20.31 15.44a9 9 0 0 0 .69 -3.44"/><path d="M20.31 8.56a9 9 0 0 0 -1.95 -2.92"/><path d="M15.44 3.69a9 9 0 0 0 -3.44 -.69"/>',
-  info: '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 9h.01"/><path d="M11 12h1v4h1"/>'
+  absent: '<path d="M8.18 8.189a4.01 4.01 0 0 0 2.616 2.627m3.507 -.545a4 4 0 1 0 -5.59 -5.552"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4c.412 0 .81 .062 1.183 .178m2.633 2.618c.12 .38 .184 .785 .184 1.204v2"/><path d="M3 3l18 18"/>'
 };
 const glyph = n => '<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + GL[n] + '</svg>';
 const badge = p => '<span class="power-badge power-badge--' + p + '">' + POW[p] + '</span>';
-const prov = (name, ab) => name + ' (<span class="mono">' + ab + '</span>)';
-const PAR = prov('Paris', 'PAR'), BUR = prov('Burgundy', 'BUR'), MAR = prov('Marseilles', 'MAR'), BRE = prov('Brest', 'BRE'), MAO = prov('Mid-Atlantic Ocean', 'MAO');
+const NAME = { alb: 'Albania', ank: 'Ankara', apu: 'Apulia', ber: 'Berlin', bla: 'Black Sea', bot: 'Gulf of Bothnia', bre: 'Brest', bud: 'Budapest', bul: 'Bulgaria', bur: 'Burgundy',
+  con: 'Constantinople', edi: 'Edinburgh', eng: 'English Channel', gal: 'Galicia', gas: 'Gascony', ion: 'Ionian Sea', kie: 'Kiel', lon: 'London', lvp: 'Liverpool', mao: 'Mid-Atlantic Ocean',
+  mar: 'Marseilles', mos: 'Moscow', mun: 'Munich', nap: 'Naples', nth: 'North Sea', nwg: 'Norwegian Sea', par: 'Paris', pic: 'Picardy', pie: 'Piedmont', rom: 'Rome', ser: 'Serbia',
+  sev: 'Sevastopol', smy: 'Smyrna', spa: 'Spain', stp: 'St Petersburg', tri: 'Trieste', ukr: 'Ukraine', ven: 'Venice', vie: 'Vienna', war: 'Warsaw', yor: 'Yorkshire' };
+// "Paris (PAR)"; a coast follows its province, as in "stp-sc"
+const at = where => { const [id, coast] = where.split('-'); return NAME[id] + ' (<span class="mono">' + id.toUpperCase() + '</span>)' + (coast ? ', south coast' : ''); };
+const unit = (type, id) => (type === 'A' ? 'Army' : 'Fleet') + ' in ' + at(id);
+const TYPE = { A: 'army', F: 'fleet' };
+
+// Spring 1901 as it was revealed, in the app's row order, for the results and the board:
+// [power, army or fleet, where it stood, where it was ordered, what happened if not "Succeeded" or "Held"]
+W.turn = [
+  ['austria', 'A', 'bud', 'ser'], ['austria', 'F', 'tri', 'alb'], ['austria', 'A', 'vie', 'tri'],
+  ['england', 'F', 'edi', 'nwg'], ['england', 'F', 'lon', 'nth'], ['england', 'A', 'lvp', 'yor'],
+  ['france', 'F', 'bre', 'mao'], ['france', 'A', 'mar', '', 'Given'], ['france', 'A', 'par', 'bur'],
+  ['germany', 'A', 'mun', 'bur', 'Bounced'], ['germany', 'A', 'ber'], ['germany', 'F', 'kie'],
+  ['italy', 'F', 'nap', 'ion'], ['italy', 'A', 'rom', 'apu'], ['italy', 'A', 'ven'],
+  ['russia', 'A', 'mos', 'ukr'], ['russia', 'F', 'sev', 'bla'], ['russia', 'F', 'stp-sc', 'bot'], ['russia', 'A', 'war', 'gal'],
+  ['turkey', 'A', 'con', 'bul'], ['turkey', 'A', 'smy', 'con'], ['turkey', 'F', 'ank']];
+
 const header = (title, p) => '<div class="phase-header"><p class="phase-header__title mono">' + title + '</p>' + (p ? badge(p) : '') + '</div>';
 const SPRING = 'Spring 1901 · Movement';
+const link = (words, data, secondary) => '<a class="button' + (secondary ? ' button--secondary' : '') + '"' + (data ? ' data-v="' + data + '"' : '') + '>' + words + '</a>';
 
-// one phone screen: the layout's header, main, footer and sticky actions
-const page = (main, actions, scroll) => '<div class="tb app"><header class="app-header"><div class="app-column"><a class="app-header__name">Trucebearer</a><a class="app-header__link">Sign in</a></div></header>' +
-  '<main class="app-main app-column"><div class="stack"' + (scroll ? ' data-v="scroll"' : '') + '>' + main + '</div></main>' +
+// one phone screen: the layout's header, main, footer and sticky actions. A long page scrolls as a whole; who says "Account" once signed in
+const page = (main, actions, long, who = 'Sign in') => '<div class="tb app' + (long ? ' app--scrolls' : '') + '"><header class="app-header"><div class="app-column"><a class="app-header__name">Trucebearer</a><a class="app-header__link">' + who + '</a></div></header>' +
+  '<main class="app-main app-column"><div class="stack">' + main + '</div></main>' +
   '<footer class="app-footer"><div class="app-column"><a>About this instance</a></div></footer>' +
   (actions ? '<div class="app-actions"><div class="app-actions__inner app-column">' + actions + '</div></div>' : '') + '</div>';
 
+// a power's state: 1 has submitted, 0 has not, -1 has not joined
+const state = s => s > 0 ? glyph('submitted') + 'Submitted' : s < 0 ? glyph('absent') + 'Not joined' : glyph('open') + 'Not submitted';
 const statusList = states => '<ul class="seat-status">' + IDS.map(p => '<li class="seat-status__row" data-v="row-' + p + '">' + badge(p) +
-  ' <span class="seat-status__state">' + (states[p] ? glyph('submitted') + 'Submitted' : glyph('open') + 'Not submitted') + '</span></li>').join('') + '</ul>';
+  ' <span class="seat-status__state' + (states[p] < 0 ? ' seat-status__absent' : '') + '">' + state(states[p] || 0) + '</span></li>').join('') + '</ul>';
 
-const unitRow = (key, type, place, order) => '<li><a class="list__row unit-row" data-v="u-' + key + '">' + icon('france', type) + '<span class="unit-row__body"><span class="unit-row__unit">' +
-  (type === 'army' ? 'Army' : 'Fleet') + ' in ' + place + '</span><span class="unit-row__order' + (order ? '' : ' unit-row__order--none') + '">' + (order || 'holds') + '</span></span></a></li>';
-const ORDER = { par: 'Move to ' + BUR, mar: 'Support ' + PAR + ' to ' + BUR, bre: 'Move to ' + MAO };
-const rows = have => '<ul class="list">' + unitRow('bre', 'fleet', BRE, have.bre && ORDER.bre) + unitRow('mar', 'army', MAR, have.mar && ORDER.mar) + unitRow('par', 'army', PAR, have.par && ORDER.par) + '</ul>';
+const turnBlock = (heading, line, button) => '<section class="turn-block stack" data-v="turn"><h2>' + heading + '</h2><p>' + line + '</p>' + button + '</section>';
+const YOUR_TURN = turnBlock('Your turn to order', 'Order your units, then submit. 0 of 3 ordered.', link('Enter orders', 'enter'));
+const change = link('Change orders', 'change', true);
+const ASK = {
+  turn: YOUR_TURN,
+  waiting: turnBlock('Orders submitted', 'Waiting for the others. You can change your orders until the host reveals. <a>See who has submitted.</a>', change),
+  all: turnBlock('Everyone has submitted', 'Waiting for the host to reveal.', change)
+};
+// what lies below the screen's edge and is never scrolled to is left out, here and on the host's page
+const seat = (ask, states) => page('<h1>You hold France</h1>' + header(SPRING, 'france') + ASK[ask] + '<h2>Who has submitted</h2>' + statusList(states), '', true);
 
-const submitBar = (n, submitted) => '<div class="submit-bar" data-v="bar"><p class="save-status"><span class="save-status__rest">Saved</span></p>' + (submitted
-  ? '<p class="submit-bar__state" data-v="state">Submitted · ' + n + ' of 3 ordered</p><a class="button button--secondary">Back to your seat</a>'
-  : '<p class="submit-bar__state" data-v="state">Not submitted</p><div class="submit-bar__actions"><button class="button submit-bar__button" data-v="submit">Submit orders <span class="submit-bar__count">' + n + ' of 3 ordered</span></button><a class="button button--secondary">Back to your seat</a></div>') + '</div>';
+const row = (p, type, place, order, kind) => '<li class="result-row">' + icon(p, TYPE[type]) + '<span class="result-row__body"><span class="result-row__unit">' + unit(type, place) +
+  '</span><span class="result-row__order">' + order + '</span>' + (kind === 'Held' ? '<span class="result-row__note">No order, so it held</span>' : '') + '</span><span class="result-row__tags" data-v="tag"><span class="outcome-tag mono">' +
+  ({ Succeeded: glyph('succeeded'), Bounced: glyph('bounced') }[kind] || '') + kind + '</span></span></li>';
+const group = p => '<section class="result-group"><h3 class="result-group__title">' + badge(p) + '</h3><ul class="list result-group__rows">' +
+  W.turn.filter(r => r[0] === p).map(([, type, from, to, kind = to ? 'Succeeded' : 'Held']) =>
+    row(p, type, from, kind === 'Given' ? 'Support ' + at('par') + ' to ' + at('bur') : to ? 'Move to ' + at(to) : 'Hold', kind)).join('') + '</ul></section>';
+const others = '<summary><h3>The other powers</h3> <span>6 powers, 19 orders</span></summary>';
+const results = () => page('<h1>You hold France</h1>' + header('Fall 1901 · Movement', 'france') + YOUR_TURN +
+  '<section class="results stack" data-v="results"><h2>Results: ' + SPRING + '</h2>' + group('france') +
+  '<details class="fold fold--box" data-v="others">' + others + '<div class="stack">' + IDS.filter(p => p !== 'france').map(group).join('') + '</div></details></section>' +
+  '<h2>Who has submitted</h2>' + statusList({}), '', true);
 
-const ordersBody = (have, banner) => (banner ? '<p class="banner banner--info">' + glyph('info') + 'Submitted.</p>' : '') + '<h1>Your orders</h1>' + header(SPRING, 'france') +
-  '<p>Tap a unit to give it an order. A unit with no order holds.</p>' + rows(have);
+const ORDER = { par: 'Move to ' + at('bur'), mar: 'Support ' + at('par') + ' to ' + at('bur'), bre: 'Move to ' + at('mao') };
+const unitRow = (id, type, order) => '<li><a class="list__row unit-row" data-v="u-' + id + '">' + icon('france', TYPE[type]) + '<span class="unit-row__body"><span class="unit-row__unit">' +
+  unit(type, id) + '</span><span class="unit-row__order">' + (order || 'holds') + '</span></span></a></li>';
+const rows = have => '<ul class="list">' + [['bre', 'F'], ['mar', 'A'], ['par', 'A']].map(([id, type]) => unitRow(id, type, have[id] && ORDER[id])).join('') + '</ul>';
+
+const saved = words => '<p class="save-status"><span class="save-status__rest">' + words + '</span></p>';
+const submitBar = (n, submitted) => {
+  const count = n + ' of 3 ordered', back = link('Back to your seat', '', true);
+  return '<div class="submit-bar" data-v="bar">' + saved(submitted ? 'Submitted · ' + count + '. If you change an order, submit again.' : 'Saved, not submitted yet') + (submitted ? back
+    : '<div class="submit-bar__actions"><button class="button submit-bar__button" data-v="submit">Submit orders <span class="submit-bar__count">' + count + '</span></button>' + back + '</div>') + '</div>';
+};
+const orders = (have, submitted) => page('<h1>Your orders</h1>' + header(SPRING, 'france') + '<p>Tap a unit to give it an order, then submit. A unit with no order holds.</p>' +
+  '<a class="button button--secondary board-map-link">See the board map</a>' + rows(have), submitBar(Object.keys(have).length, submitted));
 
 const choice = (key, words, note) => '<li><a class="list__row" data-v="c-' + key + '"><span class="picker__choice">' + words + '</span>' + (note ? '<span class="picker__note">' + note + '</span>' : '') + '</a></li>';
-const UNIT = { par: ['army', PAR], mar: ['army', MAR], bre: ['fleet', BRE] };
+const list = choices => '<ul class="list">' + choices.map(c => choice(...c)).join('') + '</ul>';
+// the first screen of a unit: what it can be told to do, and every place it can go
+const first = places => '<div class="confirm__actions">' + link('Hold', '', true) + link('Support', 'c-support', true) + '</div>' +
+  '<div><h2 class="result-group__title">Move to</h2>' + list(places.map(id => [id, at(id)])) + '</div>';
 const STEPS = {
-  parAct: ['What should it do?', 'par', '', [['hold', 'Hold'], ['move', 'Move'], ['support', 'Support']]],
-  parWhere: ['Move where?', 'par', 'Move', [['bre', BRE], ['bur', BUR], ['gas', prov('Gascony', 'GAS')], ['pic', prov('Picardy', 'PIC')]]],
-  marAct: ['What should it do?', 'mar', '', [['hold', 'Hold'], ['move', 'Move'], ['support', 'Support']]],
-  marWho: ['Support which unit?', 'mar', 'Support', [['bre', 'Fleet in ' + BRE, 'France'], ['mun', 'Army in ' + prov('Munich', 'MUN'), 'Germany'], ['par', 'Army in ' + PAR, 'France'], ['ven', 'Army in ' + prov('Venice', 'VEN'), 'Italy']]],
-  marHow: ['Support it how?', 'mar', 'Support → Army in ' + PAR, [['bur', 'Move to ' + BUR], ['gas', 'Move to ' + prov('Gascony', 'GAS')]]],
-  breAct: ['What should it do?', 'bre', '', [['hold', 'Hold'], ['move', 'Move'], ['support', 'Support']]],
-  breWhere: ['Move where?', 'bre', 'Move', [['eng', prov('English Channel', 'ENG')], ['gas', prov('Gascony', 'GAS')], ['mao', MAO], ['pic', prov('Picardy', 'PIC')]]]
+  par: ['What should it do?', 'par', '', first(['bre', 'bur', 'gas', 'pic'])],
+  mar: ['What should it do?', 'mar', '', first(['bur', 'gas', 'pie', 'spa'])],
+  marWho: ['Support which unit?', 'mar', 'Support', list([['bre', unit('F', 'bre'), 'France'], ['mun', unit('A', 'mun'), 'Germany'], ['par', unit('A', 'par'), 'France'], ['ven', unit('A', 'ven'), 'Italy']])],
+  marHow: ['Support it how?', 'mar', 'Support → ' + unit('A', 'par'), list([['bur', 'Move to ' + at('bur')], ['gas', 'Move to ' + at('gas')]])],
+  bre: ['What should it do?', 'bre', '', first(['eng', 'gas', 'mao', 'pic'])]
 };
-const pickerBody = id => { const [title, u, trail, list] = STEPS[id]; return '<h1>' + title + '</h1>' + header(SPRING, 'france') +
-  '<div class="picker__draft"><p class="picker__unit">' + icon('france', UNIT[u][0]) + ' ' + (UNIT[u][0] === 'army' ? 'Army' : 'Fleet') + ' in ' + UNIT[u][1] + '</p>' + (trail ? '<p class="picker__trail">' + trail + '</p>' : '') + '</div>' +
-  '<ul class="list">' + list.map(c => choice(c[0], c[1], c[2])).join('') + '</ul>'; };
-const pickerBar = '<p class="save-status"><span class="save-status__rest">Saves when you pick</span></p><a class="button button--secondary">Back</a>';
+const picker = step => { const [title, id, trail, body] = STEPS[step], type = id === 'bre' ? 'F' : 'A';
+  return page('<h1>' + title + '</h1>' + header(SPRING, 'france') + '<div class="picker__draft"><p class="picker__unit">' + icon('france', TYPE[type]) + ' ' + unit(type, id) + '</p>' +
+    (trail ? '<p class="picker__trail">' + trail + '</p>' : '') + '</div>' + body,
+    saved('Saves when you pick') + link('Back', '', true)); };
 
-const tile = (p, taken) => taken ? '<li><div class="power-tile power-tile--taken">' + badge(p) + '<span>Taken</span></div></li>'
-  : '<li><button class="power-tile" data-v="p-' + p + '">' + badge(p) + '</button></li>';
-const tiles = '<ul class="power-tiles">' + IDS.map(p => tile(p, p === 'england')).join('') + '</ul>';
+const ALREADY = '<p>Already playing this game in another browser or app? Don’t join again here. Claim your seat there, then sign in here.</p>';
+const tiles = '<ul class="power-tiles">' + IDS.map(p => p === 'england' ? '<li><div class="power-tile power-tile--taken">' + badge(p) + '<span>Taken</span></div></li>'
+  : '<li><button class="power-tile" data-v="p-' + p + '">' + badge(p) + '</button></li>').join('') + '</ul>';
 
 // a QR-like picture, deliberately not a working code
 const qr = () => { let d = '', s = 7; const n = 29, finder = (x, y) => 'M' + x + ' ' + y + 'h7v7h-7zM' + (x + 1) + ' ' + (y + 1) + 'v5h5v-5zM' + (x + 2) + ' ' + (y + 2) + 'h3v3h-3z';
@@ -70,34 +117,21 @@ const qr = () => { let d = '', s = 7; const n = 29, finder = (x, y) => 'M' + x +
   return '<svg class="qr-card__code" viewBox="0 0 ' + n + ' ' + n + '"><path fill-rule="evenodd" d="' + finder(2, 2) + finder(20, 2) + finder(2, 20) + d + '"/></svg>'; };
 const qrCard = '<div class="qr-card" data-v="qr">' + qr() + '<div class="qr-card__caption"><p class="join-code mono">AX4 XM4</p></div><p class="qr-card__link">https://play.example.org/join/AX4XM4</p></div>';
 
-const row = (p, type, place, order, kind, note) => '<li class="result-row">' + icon(p, type) + '<span class="result-row__body"><span class="result-row__unit">' + (type === 'army' ? 'Army' : 'Fleet') + ' in ' + place +
-  '</span><span class="result-row__order">' + order + '</span>' + (note ? '<span class="result-row__note">' + note + '</span>' : '') + '</span><span class="result-row__tags" data-v="tag"><span class="outcome-tag mono">' +
-  ({ Succeeded: glyph('succeeded'), Bounced: glyph('bounced') }[kind] || '') + kind + '</span></span></li>';
-const group = (p, body) => '<section class="result-group"><h3 class="result-group__title">' + badge(p) + '</h3><ul class="list result-group__rows">' + body + '</ul></section>';
-const to = (n, a) => 'Move to ' + prov(n, a);
-const france = group('france', row('france', 'fleet', BRE, 'Move to ' + MAO, 'Succeeded') + row('france', 'army', MAR, 'Support ' + PAR + ' to ' + BUR, 'Given') + row('france', 'army', PAR, 'Move to ' + BUR, 'Succeeded'));
-const germany = group('germany', row('germany', 'army', prov('Munich', 'MUN'), 'Move to ' + BUR, 'Bounced') +
-  row('germany', 'army', prov('Berlin', 'BER'), 'Hold', 'Held', 'No order, so it held') + row('germany', 'fleet', prov('Kiel', 'KIE'), 'Hold', 'Held', 'No order, so it held'));
-const austria = group('austria', row('austria', 'army', prov('Budapest', 'BUD'), to('Serbia', 'SER'), 'Succeeded') + row('austria', 'fleet', prov('Trieste', 'TRI'), to('Albania', 'ALB'), 'Succeeded') + row('austria', 'army', prov('Vienna', 'VIE'), to('Trieste', 'TRI'), 'Succeeded'));
-const england = group('england', row('england', 'fleet', prov('Edinburgh', 'EDI'), to('Norwegian Sea', 'NWG'), 'Succeeded') + row('england', 'fleet', prov('London', 'LON'), to('North Sea', 'NTH'), 'Succeeded') + row('england', 'army', prov('Liverpool', 'LVP'), to('Yorkshire', 'YOR'), 'Succeeded'));
+// the host's page: while joining is open it ends with the join code, and once all are in it says so at the top
+const joining = '<section class="host-section stack" data-v="host"><h2>Host</h2>' + link('Game history', '', true) + qrCard +
+  '<p>Joining is open. Players scan the code or type the join code at <strong>https://play.example.org/join</strong>.</p>' + link('Close joining', '', true) + '</section>';
+const host = (states, waiting) => page('<h1>Your game</h1><p><strong>Friday Night</strong></p><p class="text-muted">Started 1 Jan 2027</p>' + header(SPRING) +
+  (waiting ? turnBlock('The table is waiting for you', 'No one is left to submit.', link('Review and reveal', 'review')) : '') + link('Your own seat', '', true) +
+  '<section class="host-section stack"><h2>Reveal</h2><h3>Who has submitted</h3>' + statusList(states) + link('Reveal orders') + '</section>' +
+  (waiting ? '' : joining), '', true, 'Account');
 
-const NONE = {};
+const confirm = '<h1>Reveal ' + SPRING + '?</h1><p>Orders for ' + SPRING + ' are locked and adjudicated. Until the next reveal, you can reopen this phase to correct it.</p><p>Every power has submitted.</p>' +
+  '<div class="confirm__actions"><button class="button" data-v="confirm">Reveal orders</button>' + link('Back', '', true) + '</div>';
+
 W.ui = {
-  icon, badge, glyph, statusList, rows, submitBar, tiles, qrCard, header, france, germany, pickerBody, ordersBody,
-  seat: (states = NONE, ordered = 0) => page('<h1>You hold France</h1>' + header(SPRING, 'france') + '<p>' + ordered + ' of 3 units ordered.</p>' +
-    '<a class="button" data-v="enter">Enter orders</a><p data-v="keep">Keep this page. The host reveals each phase when the table is ready.</p><h2>Who has submitted</h2>' + statusList(states) +
-    '<section class="board-check stack"><h2>Check the board</h2><p>This is where France\'s pieces stand in the app for ' + SPRING + '. Compare it with the table.</p></section>', '', true),
-  join: code => page('<h1>Join a game</h1><div class="field"><label class="field__label">Game code</label><div class="control mono" data-v="code">' + code + '</div></div><button class="button" data-v="join">Join</button>'),
-  powers: () => page('<h1>Pick a power</h1>' + tiles),
-  hostQr: () => page('<h1>Your game</h1>' + header(SPRING) + '<section class="host-section stack"><h2>Host</h2>' + qrCard +
-    '<p>Joining is open. Players scan the code or type the join code at <strong>https://play.example.org/join</strong>.</p><a class="button button--secondary">Close joining</a></section>'),
-  orders: (have, submitted, banner) => page(ordersBody(have, banner), submitBar(Object.keys(have).length, submitted)),
-  picker: id => page(pickerBody(id), pickerBar),
-  host: states => page('<h1>Your game</h1>' + header(SPRING) + '<section class="host-section stack"><h2>Host</h2><h3>Who has submitted</h3>' + statusList(states) +
-    '<a class="button" data-v="reveal">Reveal orders</a><a class="button button--secondary">Edit the board</a></section>'),
-  confirm: () => page('<h1>Reveal ' + SPRING + '?</h1><p>Orders for ' + SPRING + ' are locked and adjudicated. Until the next reveal, you can reopen this phase to correct it.</p><p>Every power has submitted.</p>' +
-    '<div class="confirm__actions"><button class="button" data-v="confirm">Reveal orders</button><a class="button button--secondary">Back</a></div>'),
-  results: () => page('<h1>You hold France</h1>' + header('Fall 1901 · Movement', 'france') + '<section class="results stack"><h2>Results: ' + SPRING + '</h2><a class="button button--secondary">Skip to orders</a>' +
-    austria + england + france + germany + '</section>', '', true)
+  header, statusList, state, rows, group, others, host, seat, orders, picker, results,
+  join: code => page('<h1>Join a game</h1>' + ALREADY + '<div class="field"><label class="field__label">Game code</label><div class="control mono" data-v="code">' + code + '</div></div><button class="button" data-v="join">Join</button>'),
+  powers: () => page('<h1>Pick a power</h1>' + ALREADY + tiles),
+  confirm: () => page(confirm, '', false, 'Account')
 };
 };

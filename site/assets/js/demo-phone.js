@@ -3,7 +3,7 @@
 // "Join a game and take a turn", drawn live: the phone it plays on, and what moves around it (taps, cards, captions).
 // The screens are in demo-screens.js, the scenes in demo-scenes.js. home.js plays them.
 window.TBFilm = {
-  scenes: [["scan", 6], ["power", 3.5], ["seat", 5], ["move", 7.5], ["support", 7.5], ["submit", 4.5], ["change", 8], ["waiting", 5.5], ["reveal", 5.5], ["results", 6], ["board", 5.5]],
+  scenes: [["scan", 6], ["power", 3.5], ["seat", 5], ["move", 6], ["support", 8], ["submit", 5], ["change", 8], ["waiting", 6.5], ["reveal", 6], ["results", 8.5], ["board", 5.5]],
   make: {},   // demo-scenes.js
   kit: W => { TBFilm.phone(W); TBFilm.screens(W); }
 };
@@ -31,6 +31,11 @@ W.phone = (kit, screens) => {
     show(t, times) { let k = 0; times.forEach((e, i) => { if (t >= e[0]) k = i; });
       const cur = times[k][1], prev = k ? times[k - 1][1] : cur, p = k ? ramp(t, times[k][0], .2) : 1;
       layers.forEach((l, i) => { l.style.opacity = i === cur ? p : (i === prev && p < 1 ? 1 : 0); l.style.zIndex = i === cur ? 2 : 1; }); } };
+};
+// a long page scrolls as a whole, as the app's does: to an element's top, starting from another's or the page's
+W.scroll = (layer, to, p = 1, from) => {
+  const app = layer.firstElementChild, top = el => el ? el.offsetTop - app.offsetTop - 12 : 0;
+  app.scrollTop = top(from) + (top(to) - top(from)) * p;
 };
 // a tap: a ring closes on the control, the control takes its pressed look, the ring lets go
 W.tap = (kit, el, at) => {
