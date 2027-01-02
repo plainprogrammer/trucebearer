@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
 // The map's shapes, and where a unit stands in each area. From assets/map/classic-realistic.svg and its anchors.
 // An area is its id, its kind (s sea, l land, i impassable) and its shape.
 window.TBMapData = {

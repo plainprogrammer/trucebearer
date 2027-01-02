@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* (C) 2026 James Thompson. License text: /assets/js/LICENSE.txt */
 /* The demo's picture: 1920 by 1080, scaled to its frame by home.js. Sizes are in pixels because the picture is scaled as one.
    The .tb rules are the app's own, copied by hand from web/app/assets/stylesheets (docs/page.md, "The demo"). */
 @font-face { font-family: "Plex Mono"; src: url("/assets/fonts/IBMPlexMono-Medium-Latin1.woff2") format("woff2"); font-weight: 400 500; font-display: swap }

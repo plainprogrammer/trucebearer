@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// (C) 2026 James Thompson. License text: /assets/js/LICENSE.txt
 // The demo's eleven scenes. Each has init, which builds it once, and render, which draws its moment t.
 Object.assign(TBFilm.make, {
 scan: (kit, W) => {

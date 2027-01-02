@@ -62,8 +62,8 @@ You are working on the site at `trucebearer.app`: the home page, which says what
 Everything in `site/` is CC BY-SA 4.0 (`LICENSE`), including these documents and the configuration files, except:
 
 - `spec/`, which is AGPL-3.0-or-later (`spec/LICENSE`), like the repository's other code.
+- the scripts in `assets/js/` and the stylesheet `assets/css/demo.css`, which are AGPL-3.0-or-later (`assets/js/LICENSE.txt`), because the demo's screens and styles are made from `web/`. A new script starts with the same two lines as the others.
 - the fonts in `assets/fonts/`, which keep the SIL Open Font License 1.1 (`OFL.txt` for Fraunces, `OFL-IBM-Plex-Mono.txt` for IBM Plex Mono).
 - the five interface glyphs in `assets/js/demo-screens.js`, which are from Tabler Icons and keep the MIT License (`assets/js/TABLER-LICENSE.txt`).
-- the scripts in `assets/js/` and the stylesheet `assets/css/demo.css`, whose license is not settled (Issue #434). The demo's screens and styles are made from `web/`, which is AGPL-3.0-or-later.
 
 The Trucebearer mark and wordmark follow `TRADEMARKS.md` at the repository's root.

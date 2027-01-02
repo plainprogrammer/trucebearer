@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// (C) 2026 James Thompson. License text: /assets/js/LICENSE.txt
 // A whole game on the map, as a function of time: nothing is kept between two moments, so scrolling back works.
 // Shapes: assets/data/map.js. The game: assets/data/game.js. Pieces and colors: assets/data/pieces.js.
 window.TBMap = () => { const W = {};

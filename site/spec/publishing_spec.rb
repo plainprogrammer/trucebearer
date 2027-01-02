@@ -21,6 +21,7 @@ RSpec.describe "what the build publishes" do
       assets/fonts/IBMPlexMono-Medium-Latin1.woff2
       assets/fonts/OFL-IBM-Plex-Mono.txt
       assets/fonts/OFL.txt
+      assets/js/LICENSE.txt
       assets/js/TABLER-LICENSE.txt
       assets/js/demo-phone.js
       assets/js/demo-scenes.js

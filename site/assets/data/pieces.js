@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
 // The pieces, from assets/icons/, and the app's color for each power. Every drawing of a piece uses these.
 window.TBPieces = {
   "colors": {

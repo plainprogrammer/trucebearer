@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// (C) 2026 James Thompson. License text: /assets/js/LICENSE.txt
 // The app's screens, rebuilt by hand from web/app/views with the same elements, classes and words (docs/page.md, "The demo").
 // The five glyphs in GL are from Tabler Icons: TABLER-LICENSE.txt.
 TBFilm.screens = W => {

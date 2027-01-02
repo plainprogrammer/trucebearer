@@ -42,6 +42,25 @@ RSpec.describe "the scripts" do
     pieces["colors"].each_value { |color| expect(holding(color)).to eq(["assets/data/pieces.js"]) }
   end
 
+  # A visitor's copy has to say what it is under, because the rest of the site is under another license.
+  describe "the licenses" do
+    def first_lines(path) = site.read(path).lines.first(2).join
+
+    it "are named first in each file, the code's and the data's" do
+      (code + ["assets/css/demo.css"]).each do |path|
+        expect(first_lines(path)).to match(%r{\A(//|/\*) SPDX-License-Identifier: AGPL-3\.0-or-later( \*/)?\n(//|/\*) \(C\) 2026 James Thompson\. License text: /assets/js/LICENSE\.txt( \*/)?\n\z}), path
+      end
+      (scripts - code).each do |path|
+        expect(first_lines(path)).to start_with("// SPDX-License-Identifier: CC-BY-SA-4.0\n"), path
+      end
+    end
+
+    it "come with the code's whole text" do
+      expect(site.read("assets/js/LICENSE.txt") == SITE_ROOT.join("spec/LICENSE").read).to be(true), "assets/js/LICENSE.txt is not the text in spec/LICENSE"
+      expect(site.read("assets/js/LICENSE.txt")).to include("GNU AFFERO GENERAL PUBLIC LICENSE")
+    end
+  end
+
   # No browser runs here, so these hold the lines that the behavior rests on.
   describe "the home page's own" do
     let(:home) { site.read("assets/js/home.js") }

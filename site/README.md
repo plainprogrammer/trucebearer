@@ -83,6 +83,7 @@ value = ->(tag, name) { tag[/\s#{name}="([^"]*)"/, 1] }
 areas = svg.scan(/<path\s[^>]*data-area="[^>]*>/m).reject { |t| t.include?("data-province=") }
 areas.map! { |t| [value[t, "data-area"], t[/map-area--(.)/, 1], value[t, "d"]].to_json }
 File.write("assets/data/map.js", <<~JS)
+  // SPDX-License-Identifier: CC-BY-SA-4.0
   // The map's shapes, and where a unit stands in each area. From assets/map/classic-realistic.svg and its anchors.
   // An area is its id, its kind (s sea, l land, i impassable) and its shape.
   window.TBMapData = {
@@ -130,6 +131,4 @@ Both are served from this site, unchanged, and keep the SIL Open Font License 1.
 
 ## License
 
-The site's pages, artwork copies, data, configuration and these documents are under CC BY-SA 4.0 (`LICENSE`), and so are its stylesheets but one. The specs in `spec/` are under AGPL-3.0-or-later (`spec/LICENSE`). The fonts keep the SIL Open Font License 1.1, and the five glyphs in the demo keep the MIT License. The Trucebearer mark and wordmark come from `assets/brand/`, and their use follows `TRADEMARKS.md`.
-
-The license of the scripts in `assets/js/` and of `assets/css/demo.css` is not settled (Issue #434). The demo's screens and styles are made from `web/`, which is AGPL-3.0-or-later.
+The site's text, pages, artwork copies, map and game data, configuration and these documents are under CC BY-SA 4.0 (`LICENSE`), and so are its stylesheets but one. The scripts in `assets/js/` and the stylesheet `assets/css/demo.css` are under AGPL-3.0-or-later (`assets/js/LICENSE.txt`), because the demo's screens and styles are made from `web/`, which is under that license. So are the specs in `spec/` (`spec/LICENSE`). Each script, data file and `demo.css` names its license on its first line. The fonts keep the SIL Open Font License 1.1, and the five glyphs in the demo keep the MIT License. The Trucebearer mark and wordmark come from `assets/brand/`, and their use follows `TRADEMARKS.md`.

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// (C) 2026 James Thompson. License text: /assets/js/LICENSE.txt
 // "Join a game and take a turn", drawn live: the phone it plays on, and what moves around it (taps, cards, captions).
 // The screens are in demo-screens.js, the scenes in demo-scenes.js. home.js plays them.
 window.TBFilm = {

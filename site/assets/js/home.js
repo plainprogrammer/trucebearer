@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// (C) 2026 James Thompson. License text: /assets/js/LICENSE.txt
 // The home page: scrolling plays the game on the map, and the demo plays in its frame.
 {
   const $ = id => document.getElementById(id);
