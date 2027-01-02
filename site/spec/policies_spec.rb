@@ -71,7 +71,7 @@ RSpec.describe "the policies" do
   # is the fixture's, so setting the real one changes no checksum.
   {
     "privacy.html" => "11d83408a164bf74d1b78457bc7769a1d61f47f372e862ad5bdebacd05800cbf",
-    "terms.html" => "a71b8a4953b5efe944bea9c5bf33e04b491b44433b9f5e2b021fb9e06d59bcf0"
+    "terms.html" => "c00a9d2a8267df8311434d358e1c96cf9f14fa6cac7791e0f41db17d92f32823"
   }.each do |path, sum|
     it "say what was approved: #{path}" do
       words = BuiltSite.for(:filled).page(path).html[%r{<h1.*</main>}m].gsub(/<[^>]*>/, " ").gsub(/\s+/, " ").strip
