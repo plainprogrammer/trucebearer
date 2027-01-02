@@ -63,7 +63,9 @@ RSpec.describe "the policies" do
     date = YAML.load_file(SITE_ROOT.join("_data/policies.yml"))["effective"]
     next if date == "not set yet"
     expect(date).to be_a(String).and match(/\A[A-Z][a-z]+ \d{1,2}, \d{4}\z/)
-    expect(Date.strptime(date, "%B %d, %Y").strftime("%B %-d, %Y")).to eq(date)
+    day = Date.strptime(date, "%B %d, %Y")
+    expect(day.strftime("%B %-d, %Y")).to eq(date)
+    expect(day.year).to be >= 2027, "The policies were not published before 2027: #{date}"
   end
 
   # A policy is a promise, so no word changes by accident. After the maintainer

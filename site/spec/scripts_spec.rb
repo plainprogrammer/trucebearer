@@ -55,6 +55,12 @@ RSpec.describe "the scripts" do
       end
     end
 
+    it "are named first in the other stylesheets too" do
+      sheets = site.paths.grep(/\.css\z/) - ["assets/css/demo.css"]
+      expect(sheets.size).to eq(5)
+      sheets.each { |path| expect(site.read(path)).to start_with("/* SPDX-License-Identifier: CC-BY-SA-4.0 */\n"), path }
+    end
+
     it "come with the code's whole text" do
       expect(site.read("assets/js/LICENSE.txt") == SITE_ROOT.join("spec/LICENSE").read).to be(true), "assets/js/LICENSE.txt is not the text in spec/LICENSE"
       expect(site.read("assets/js/LICENSE.txt")).to include("GNU AFFERO GENERAL PUBLIC LICENSE")

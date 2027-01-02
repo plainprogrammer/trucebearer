@@ -25,7 +25,7 @@ To get live reload back once an `eventmachine` release builds on 4.1, remove the
 
 ## Filling in a link
 
-Every outbound address is in `_data/links.yml`. Filling one in is a one-line change.
+Every outbound address is in `_data/links.yml`. Filling one in is a one-line change there. `spec/links_spec.rb` lists the links the shipped page shows, so add it to that list too.
 
 ```yaml
 play: https://play.trucebearer.app
@@ -131,4 +131,4 @@ Both are served from this site, unchanged, and keep the SIL Open Font License 1.
 
 ## License
 
-The site's text, pages, artwork copies, map and game data, configuration and these documents are under CC BY-SA 4.0 (`LICENSE`), and so are its stylesheets but one. The scripts in `assets/js/` and the stylesheet `assets/css/demo.css` are under AGPL-3.0-or-later (`assets/js/LICENSE.txt`), because the demo's screens and styles are made from `web/`, which is under that license. So are the specs in `spec/` (`spec/LICENSE`). Each script, data file and `demo.css` names its license on its first line. The fonts keep the SIL Open Font License 1.1, and the five glyphs in the demo keep the MIT License. The Trucebearer mark and wordmark come from `assets/brand/`, and their use follows `TRADEMARKS.md`.
+The site's text, pages, artwork copies, map and game data, configuration and these documents are under CC BY-SA 4.0 (`LICENSE`), and so are its stylesheets but one. The scripts in `assets/js/` and the stylesheet `assets/css/demo.css` are under AGPL-3.0-or-later (`assets/js/LICENSE.txt`), because the demo's screens and styles are made from `web/`, which is under that license. So are the specs in `spec/` (`spec/LICENSE`). Each script, data file and stylesheet names its license on its first line. The fonts keep the SIL Open Font License 1.1, and the five glyphs in the demo keep the MIT License. The Trucebearer mark and wordmark come from `assets/brand/`, and their use follows `TRADEMARKS.md`.

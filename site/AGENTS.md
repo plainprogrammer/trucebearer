@@ -13,7 +13,7 @@ You are working on the site at `trucebearer.app`: the home page, which says what
 | `404.html` | The page a host shows for a missing address. |
 | `_layouts/` | `default.html` is the head and the footer, for every page. `titled.html` adds the dark title band of the policies and the 404 page. |
 | `_includes/` | The logo, the footer, and the optional link button. |
-| `_data/links.yml` | Every outbound address. The only file to edit when a link changes. |
+| `_data/links.yml` | Every outbound address. The only place a page takes one from. `spec/links_spec.rb` lists the ones shown. |
 | `_data/policies.yml` | The policies' effective date, one value for both. Set when publishing (`docs/publishing.md`). |
 | `assets/css/` | `base.css` for every page, one sheet each for the home page, the titled pages, the 404 page and the demo, and one for the home page without JavaScript. |
 | `assets/data/` | The map's shapes, the recorded game, and the pieces with the powers' colors. Data only. |
@@ -64,7 +64,7 @@ You are working on the site at `trucebearer.app`: the home page, which says what
 Everything in `site/` is CC BY-SA 4.0 (`LICENSE`), including these documents and the configuration files, except:
 
 - `spec/`, which is AGPL-3.0-or-later (`spec/LICENSE`), like the repository's other code.
-- the scripts in `assets/js/` and the stylesheet `assets/css/demo.css`, which are AGPL-3.0-or-later (`assets/js/LICENSE.txt`), because the demo's screens and styles are made from `web/`. A new script starts with the same two lines as the others.
+- the scripts in `assets/js/` and the stylesheet `assets/css/demo.css`, which are AGPL-3.0-or-later (`assets/js/LICENSE.txt`), because the demo's screens and styles are made from `web/`. A new script starts with the same two lines as the others, and a new stylesheet or data file with its one.
 - the fonts in `assets/fonts/`, which keep the SIL Open Font License 1.1 (`OFL.txt` for Fraunces, `OFL-IBM-Plex-Mono.txt` for IBM Plex Mono).
 - the five interface glyphs in `assets/js/demo-screens.js`, which are from Tabler Icons and keep the MIT License (`assets/js/TABLER-LICENSE.txt`).
 

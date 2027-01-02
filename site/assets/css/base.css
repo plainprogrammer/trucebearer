@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: CC-BY-SA-4.0 */
 /* Every page: the headline font, the colors, links, the logo and the footer. */
 @font-face { font-family: Fraunces; src: url("/assets/fonts/Fraunces.woff2") format("woff2"); font-weight: 600 700; font-display: swap }
 :root {
