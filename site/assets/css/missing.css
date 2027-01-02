@@ -1,0 +1,5 @@
+/* SPDX-License-Identifier: CC-BY-SA-4.0 */
+/* The 404 page, after titled.css: the title and its button on the dark ground, with the footer at the bottom of the window. */
+body { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column }
+.title { padding-bottom: 0 }
+main { flex: 1; padding-top: 0; background: none; color: #fff }

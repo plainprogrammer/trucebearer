@@ -1,0 +1,24 @@
+/* SPDX-License-Identifier: CC-BY-SA-4.0 */
+/* The policies and the 404 page: a dark title band, then plain reading text. */
+h1, h2 { margin: 0; font-family: var(--display); font-weight: 600; line-height: 1.04; text-wrap: balance }
+
+.title { padding: 28px var(--side) clamp(40px, 7vh, 72px) }
+.title a:focus-visible { outline-color: #fff }
+.title h1 { margin-top: clamp(48px, 10vh, 96px); font-size: clamp(2.25rem, 5vw, 3.875rem) }
+.title p { margin: 16px 0 0; color: var(--pale) }
+
+main { padding: clamp(40px, 7vh, 72px) var(--side) clamp(56px, 9vh, 104px); background: var(--pale); color: var(--ink); overflow-wrap: break-word }
+main > p { margin: 0 }
+section { max-width: 70rem }
+section + section { margin-top: clamp(40px, 6vh, 60px) }
+h2 { font-size: clamp(1.5625rem, 2.4vw, 1.9375rem); line-height: 1.12 }
+section p { margin: 14px 0 0 }
+section ul { margin: 14px 0 0; padding-left: 1.2em }
+li + li { margin-top: 10px }
+li::marker { color: var(--steel) }
+main a { color: var(--steel); overflow-wrap: anywhere }
+.short > div { font-size: clamp(1.125rem, 1.5vw, 1.3125rem) }
+@media (min-width: 960px) {
+  section { display: grid; grid-template-columns: 19rem minmax(0, 1fr); column-gap: 48px; align-items: start }
+  section > div > :first-child { margin-top: 0 }
+}

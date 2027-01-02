@@ -1,6 +1,6 @@
 # The Trucebearer site
 
-The home page at `trucebearer.app`. It says in one sentence what Trucebearer is and sends a visitor to the app or to the guide. It is built with Jekyll into a folder of plain files that any static host can serve. `docs/page.md` explains how the page is put together and why.
+The site at `trucebearer.app`: the home page, the privacy policy, the terms of service and a page for missing addresses. It is built with Jekyll into a folder of plain files that any static host can serve. `docs/page.md` explains how the pages are put together and why.
 
 ## Working on it
 
@@ -25,22 +25,23 @@ To get live reload back once an `eventmachine` release builds on 4.1, remove the
 
 ## Filling in a link
 
-Every outbound address is in `_data/links.yml`. Filling one in is a one-line change.
+Every outbound address is in `_data/links.yml`. Filling one in is a one-line change there. `spec/links_spec.rb` lists the links the shipped page shows, so add it to that list too.
 
 ```yaml
 play: https://play.trucebearer.app
-guide:
+guide: https://guide.trucebearer.app
 source: https://github.com/plainprogrammer/trucebearer
+contact: james@thomps.onl
 stores:
   app_store:
   google_play:
 supporters: []
 ```
 
-- `play` and `source` are always filled in. They are the "Play" button and the source link in the footer.
+- `play`, `source` and `contact` are always filled in. They are the "Play Now" button, the source link in the footer, and the email address in the policies.
 - `guide` is the "Read the guide" button.
-- `stores.app_store` and `stores.google_play` are the "Download on the App Store" and "Get it on Google Play" buttons, under the heading "Get the app".
-- `supporters` is a list. Each entry is one button under the heading "Support the project", with `name` as the button's words and `url` as its address:
+- `stores.app_store` and `stores.google_play` are the "Download on the App Store" and "Get it on Google Play" buttons.
+- `supporters` is a list. Each entry is one button, with `name` as the button's words and `url` as its address:
 
   ```yaml
   supporters:
@@ -48,20 +49,20 @@ supporters: []
       url: https://github.com/sponsors/example
   ```
 
-A blank entry shows nothing. So does an entry of only spaces, or a supporter with a `name` and no `url` or a `url` and no `name`. When both stores are blank, the whole "Get the app" section is left out, heading and rule included. When no supporter is whole, the "Support the project" section is left out. Use whole `https://` addresses; a spec checks the shipped file for them.
+A blank entry shows nothing. So does an entry of only spaces, or a supporter with a `name` and no `url` or a `url` and no `name`. The buttons stand under "Play Now" in the order above. Use whole `https://` addresses; a spec checks the shipped file for them.
 
 ## Refreshing a copy
 
-The logo, the icons and the link-preview image are exact copies of masters in the repository's `assets/`. The three piece drawings in `_includes/table.html` use the same path data as their masters. When a master changes, `bundle exec rspec` fails until the copy is refreshed.
+The logo, the icons and the link-preview image are exact copies of masters in the repository's `assets/`. The map's shapes and the two piece drawings are taken from masters there too. When a master changes, `bundle exec rspec` fails until the copy is refreshed.
 
 | Copy in `site/` | Master |
 |---|---|
 | `assets/brand/mark-tile.svg` | `assets/brand/masters/mark-tile.svg` |
-| `assets/brand/wordmark.svg` | `assets/brand/masters/wordmark.svg` |
 | `assets/brand/wordmark-on-dark.svg` | `assets/brand/masters/wordmark-on-dark.svg` |
 | `assets/brand/og-image-1200x630.png` | `assets/brand/social/og-image-1200x630.png` |
 | `icon.svg`, `favicon.ico`, `apple-touch-icon.png` | the same names in `assets/brand/rails/public/` |
-| `piece-army`, `piece-fleet`, `piece-supply-center` in `_includes/table.html` | `assets/icons/army.svg`, `fleet.svg`, `supply-center.svg` |
+| The map's shapes and unit positions, in `assets/data/map.js` | `classic-realistic.svg` and `classic-realistic.anchors.json` in `assets/map/` |
+| The army and fleet drawings, in `assets/data/pieces.js` | `assets/icons/army.svg`, `fleet.svg` |
 
 For a file, copy the master over the copy, for example from `site/`:
 
@@ -69,20 +70,65 @@ For a file, copy the master over the copy, for example from `site/`:
 cp ../assets/brand/masters/mark-tile.svg assets/brand/mark-tile.svg
 ```
 
-For a piece drawing, copy each `d`, `fill` and `fill-rule` value from the master's paths into the matching `symbol`, in the same order. Keep `fill="currentColor"` where the master has it: that is how the stylesheet colors each piece.
+For a piece drawing, copy the `d` of the master's first path, which has `fill="currentColor"`, into `body`, and its white paths into `marks`, in the same order and without their `fill`.
 
-## The font
+For the map, write `assets/data/map.js` again from `site/`:
 
-The headline is set in Fraunces SemiBold, served from this site as `assets/fonts/Fraunces.woff2`. It is the file `fonts/webfonts/Fraunces72pt-SemiBold.woff2` from the Fraunces project (github.com/undercasetype/Fraunces), taken with `OFL.txt` from the `master` branch at commit `7ccdec31c6028118dce3e47fe864e3744460371d`. It is 41,620 bytes and has not been subset or changed. It keeps the SIL Open Font License 1.1, in `assets/fonts/OFL.txt`.
+```sh
+ruby <<'RUBY'
+require "json"
+svg = File.read("../assets/map/classic-realistic.svg")
+anchors = JSON.parse(File.read("../assets/map/classic-realistic.anchors.json"))["areas"]
+value = ->(tag, name) { tag[/\s#{name}="([^"]*)"/, 1] }
+areas = svg.scan(/<path\s[^>]*data-area="[^>]*>/m).reject { |t| t.include?("data-province=") }
+areas.map! { |t| [value[t, "data-area"], t[/map-area--(.)/, 1], value[t, "d"]].to_json }
+File.write("assets/data/map.js", <<~JS)
+  // SPDX-License-Identifier: CC-BY-SA-4.0
+  // The map's shapes, and where a unit stands in each area. From assets/map/classic-realistic.svg and its anchors.
+  // An area is its id, its kind (s sea, l land, i impassable) and its shape.
+  window.TBMapData = {
+  "positions": #{anchors.transform_values { |a| a["unit"] }.to_json},
+  "neutral": #{value[svg[/<path\s[^>]*class="map-neutral"[^>]*>/m], "d"].to_json},
+  "areas": [
+  #{areas.join(",\n")}
+  ]};
+JS
+RUBY
+```
+
+The powers' colors in `assets/data/pieces.js` are the app's (`web/docs/design-system.md`). `assets/css/demo.css` has them too. `spec/data_spec.rb` holds the seven values, and a spec compares the two files.
+
+## The fonts
+
+Both are served from this site, unchanged, and keep the SIL Open Font License 1.1. `spec/head_and_footer_spec.rb` holds the checksum of each file. To take a newer release, replace the file and its license text, then the checksums and this section.
+
+- **Fraunces SemiBold,** for headings: `assets/fonts/Fraunces.woff2`, with `OFL.txt`. It is the file `fonts/webfonts/Fraunces72pt-SemiBold.woff2` from the Fraunces project (github.com/undercasetype/Fraunces), taken from the `master` branch at commit `7ccdec31c6028118dce3e47fe864e3744460371d`.
+- **IBM Plex Mono Medium,** inside the demo, where the app uses it: `assets/fonts/IBMPlexMono-Medium-Latin1.woff2`, with `OFL-IBM-Plex-Mono.txt`. It is the Latin file of that name from the npm package `@ibm/plex-mono`, release 2.5.0.
+
+## Where the rest comes from
+
+| Piece | Source | How it changes |
+|---|---|---|
+| The recorded game, `assets/data/game.js` | The seven-agent playtest of 2026-12-24, Spring 1901 to Fall 1904: every order and result from the app's database. AI agents played it. It holds no names. CC BY-SA 4.0 | It doesn't. The records it was made from are not in the repository |
+| Five glyphs in `assets/js/demo-screens.js` | The outline icons of Tabler Icons, release v3.53.0. MIT License, `assets/js/TABLER-LICENSE.txt` | By hand |
+| The demo's app screens and the `.tb` rules in `assets/css/demo.css` | The views and stylesheets in `web/` | By hand, when the app's screens change (`docs/page.md`, "The demo") |
 
 ## Hosting
 
-- Run `bundle exec rspec` in `site/` and see it pass before publishing. Nothing stops a blank `play` or `source` from building, so the specs are what guard the links file.
-- Run `bundle exec jekyll build` in `site/`. The folder `site/_site/` is then the whole site.
-- Publish `site/_site/` at the root of `trucebearer.app`. The pages link to their files from the root of the domain, so the site does not work from a subfolder.
-- Serve `404.html` for any address that does not exist. Most static hosts do this when the file is present.
-- The site needs no server code, no database and no cookies. It loads nothing from another host and runs no scripts, so the host may send a strict content security policy.
+`docs/publishing.md` has the steps for publishing. The first is to set the policies' effective date. This is what the host must do:
+
+- Serve the built folder, `site/_site/`, at the root of `trucebearer.app`. The pages link to their files from the root of the domain, so the site does not work from a subfolder.
+- Serve `404.html`, with the status 404, for any address that does not exist. Some hosts do this when the file is present. Cloudflare's Workers static assets do it only when `not_found_handling` is set to `"404-page"`.
+- Serve `privacy.html` at `/privacy` and `terms.html` at `/terms`. The canonical links name those addresses. The pages themselves link to the names with `.html`, which work on any host.
+- The site needs no server code, no database and no cookies, and it loads nothing from another host.
+- The host may send a strict content security policy. Nothing in this folder sends one. Every page, and the whole demo, was played in Chrome under this one with nothing blocked:
+
+  ```
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  ```
+
+  A host that adds its own script to a page, as some analytics do, would need a looser one.
 
 ## License
 
-The site's pages, artwork copies, stylesheet, configuration and these documents are under CC BY-SA 4.0 (`LICENSE`). The specs in `spec/` are under AGPL-3.0-or-later (`spec/LICENSE`). The Fraunces font keeps the SIL Open Font License 1.1 (`assets/fonts/OFL.txt`). The Trucebearer mark and wordmark come from `assets/brand/`, and their use follows `TRADEMARKS.md`.
+The site's text, pages, artwork copies, map and game data, configuration and these documents are under CC BY-SA 4.0 (`LICENSE`), and so are its stylesheets but one. The scripts in `assets/js/` and the stylesheet `assets/css/demo.css` are under AGPL-3.0-or-later (`assets/js/LICENSE.txt`), because the demo's screens and styles are made from `web/`, which is under that license. So are the specs in `spec/` (`spec/LICENSE`). Each script, data file and stylesheet names its license on its first line. The fonts keep the SIL Open Font License 1.1, and the five glyphs in the demo keep the MIT License. The Trucebearer mark and wordmark come from `assets/brand/`, and their use follows `TRADEMARKS.md`.

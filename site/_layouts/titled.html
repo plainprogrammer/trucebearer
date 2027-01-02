@@ -1,0 +1,12 @@
+---
+layout: default
+---
+<header class="title">
+  {% include logo.html %}
+  <h1>{{ page.heading | default: page.title }}</h1>
+  {%- if page.dated %}
+  <p>Effective date: {{ site.data.policies.effective | escape }}</p>
+  {%- endif %}
+</header>
+<main>
+{{ content }}</main>

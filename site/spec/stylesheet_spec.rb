@@ -1,10 +1,10 @@
-RSpec.describe "the stylesheet and what the pages load" do
+RSpec.describe "the stylesheets" do
   let(:site) { BuiltSite.for(:filled) }
-  let(:css) { site.read("assets/site.css") }
-  let(:light) { css[/:root\s*\{.*?\}/m] }
-  let(:dark) { css[/@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{.*?\}/m] }
+  let(:base) { site.read("assets/css/base.css") }
+  # The demo's picture is drawn at one size and then scaled, so its text stays in pixels.
+  let(:reading) { site.paths.grep(%r{\Aassets/css/}).reject { |path| path.end_with?("/demo.css") } }
 
-  def value(block, property) = block[/#{property}:\s*(#\h{6})/i, 1]
+  def token(name) = base[/#{Regexp.escape(name)}:\s*(#\h{6})/i, 1]
 
   def luminance(hex)
     hex.delete("#").scan(/../).map { |c| c.hex / 255.0 }
@@ -17,68 +17,81 @@ RSpec.describe "the stylesheet and what the pages load" do
     (hi + 0.05) / (lo + 0.05)
   end
 
-  %i[light dark].each do |theme|
-    [%w[--text --ground], %w[--quiet --ground], %w[--action --ground], %w[--on-action --action]].each do |front, back|
-      it "keeps #{front} on #{back} at 4.5 to 1 or better in #{theme}" do
-        block = send(theme)
-        expect(contrast(value(block, front), value(block, back))).to be >= 4.5
+  {
+    "the headline, a button under Play Now" => %w[white --ink],
+    "the description, the effective date" => %w[--pale --ink],
+    "the footer" => %w[--quiet --ink],
+    "a link in the footer" => %w[--ice --ink],
+    "reading text" => %w[--ink --pale],
+    "a step of the demo" => %w[--muted --pale],
+    "a link in a policy" => %w[--steel --pale],
+    "Play Now" => %w[white --tap],
+    "Play Now under the pointer" => %w[white --tap-dark]
+  }.each do |what, (front, back)|
+    it "keeps #{what} readable: #{front} on #{back}" do
+      colors = [front, back].map { |name| name == "white" ? "#ffffff" : token(name) }
+      expect(contrast(*colors)).to be >= 4.5
+    end
+  end
+
+  # The pairs above count only while the pages use them.
+  {
+    "base.css" => {
+      "body" => "background: var(--ink); color: #fff", ".go" => "background: var(--tap); color: #fff", ".go:hover" => "background: var(--tap-dark)",
+      "body > footer" => "background: var(--ink); color: var(--quiet)", "body > footer a" => "color: var(--ice)", "body > footer a:focus-visible" => "outline-color: #fff"
+    },
+    "home.css" => {
+      ".hero div .lead" => "color: var(--pale)", ".cue" => "color: var(--ice)", ".slab" => "background: var(--pale); color: var(--ink)",
+      ".film" => "background: var(--pale); color: var(--ink)", ".bar button" => "color: var(--muted)", ".also a" => "color: #fff"
+    },
+    "titled.css" => {
+      ".title p" => "color: var(--pale)", "main" => "background: var(--pale); color: var(--ink)", "main a" => "color: var(--steel)"
+    }
+  }.each do |sheet, rules|
+    it "uses those colors in #{sheet}" do
+      css = site.read("assets/css/#{sheet}")
+      rules.each do |selector, wanted|
+        rule = css[/^#{Regexp.escape(selector)} \{(.*?)\}/, 1].to_s.split(";").map(&:strip)
+        expect(rule).to include(*wanted.split("; ")), "#{selector} in #{sheet} should have #{wanted}"
       end
     end
   end
 
-  it "colors each power's piece with the app's color" do
-    {
-      "england" => "#822635", "france" => "#744983", "germany" => "#196666", "italy" => "#866713",
-      "austria" => "#586f2a", "russia" => "#994324", "turkey" => "#324e8f"
-    }.each do |power, color|
-      expect(css).to match(/\.power-#{power}\s*\{\s*color:\s*#{color};?\s*\}/i)
+  it "sizes text in rem and sets no root size" do
+    reading.each do |path|
+      css = site.read(path)
+      expect(css).not_to match(/font(-size)?:[^;}]*\dpx/), "#{path} has a text size in pixels"
+      expect(css).not_to match(/(^|\})[^{}]*(\bhtml|:root)\b[^{}]*\{[^}]*font(-size)?:/m), "#{path} sets a root size"
     end
+  end
+
+  # The demo's app screens set no font for their headings, so a bare rule here would change them.
+  it "styles no bare heading or text element for every page" do
+    selectors = base.gsub(%r{/\*.*?\*/}m, "").scan(/([^{}]+)\{/).flatten.flat_map { |list| list.split(",") }.map(&:strip)
+    expect(selectors).to include(":root", "body")
+    expect(selectors & %w[h1 h2 h3 p ul ol li section]).to eq([])
   end
 
   it "serves Fraunces from the site, with a fallback while it loads" do
-    face = css[/@font-face\s*\{.*?\}/m]
+    face = base[/@font-face\s*\{.*?\}/m]
     expect(face).to include('url("/assets/fonts/Fraunces.woff2")')
     expect(face).to match(/font-display:\s*swap/)
-    expect(css).to match(/font-family:\s*"Fraunces",\s*Georgia,[^;]*serif/)
-    expect(site.read("assets/fonts/OFL.txt")).to include("SIL OPEN FONT LICENSE Version 1.1")
+    expect(base).to match(/--display:\s*Fraunces, Georgia, serif/)
   end
 
-  it "sizes text in rem and sets no root size" do
-    expect(css).not_to match(/font(-size)?:[^;]*\dpx/)
-    expect(css).not_to match(/(^|\})\s*(html|:root)\s*\{[^}]*font-size/m)
-  end
-
-  it "lets a button grow with its text" do
-    button = css[/\.button\s*\{.*?\}/m]
-    expect(button).to match(/min-height:\s*2\.75rem/)
-    expect(button).not_to match(/(^|[\s;{])height:|white-space:\s*nowrap/)
-  end
-
-  it "moves nothing" do
-    expect(css).not_to match(/animation|transition|@keyframes/)
-  end
-
-  it "loads nothing from another host" do
-    expect(css).not_to match(/@import/)
-    expect(css.scan(/url\(\s*["']?([^"')]+)/).flatten).to all(match(%r{\A/[^/]}))
+  it "links the shared stylesheet from every page" do
     site.paths.grep(/\.html\z/).each do |path|
-      page = site.page(path)
-      link_hrefs = page.html.scan(/<link\b[^>]*>/).reject { |tag| tag.include?('rel="canonical"') }
-                       .map { |tag| tag[/href="([^"]*)"/, 1] }
-      loaded = page.attribute_values("src") + page.attribute_values("srcset") + link_hrefs
-      expect(loaded).to all(match(%r{\A/[^/]}))
+      expect(site.read(path)).to include('<link rel="stylesheet" href="/assets/css/base.css">')
     end
   end
 
-  it "links the stylesheet from every page" do
-    site.paths.grep(/\.html\z/).each do |path|
-      expect(site.read(path)).to include('<link rel="stylesheet" href="/assets/site.css">')
-    end
-  end
-
-  it "has no script, no style element and no style attribute" do
-    site.paths.grep(/\.html\z/).each do |path|
-      expect(site.read(path)).not_to match(/<script|<style|\sstyle=/i)
-    end
+  it "gives a button under Play Now room, an edge and a focus ring" do
+    home = site.read("assets/css/home.css")
+    button = home[/^\.also a \{.*?\}/m]
+    expect(button).to match(/min-height: 2\.75rem/)
+    expect(button).to match(/border: 2px solid var\(--ice\)/)
+    expect(button).to match(/color: #fff/)
+    expect(button).to match(/font: 600 1\.125rem/)
+    expect(home).to match(/\.also a:focus-visible[^{]*\{ outline-color: #fff \}/)
   end
 end

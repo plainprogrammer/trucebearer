@@ -1,34 +1,48 @@
 ---
 layout: default
+address: /
+styles: [demo, home]
+scripts: [data/map, data/game, data/pieces, js/map, js/demo-phone, js/demo-screens, js/demo-scenes, js/home]
+noscript: noscript
 ---
-{% include table.html %}
-<h1>Gather round the table.</h1>
-<p class="description">A companion for the board game Diplomacy, played face to face. Everyone enters secret orders on their own phone, and Trucebearer works out the turn.</p>
-<div class="actions">
-  {%- include optional-link.html url=site.data.links.play label="Play" class="primary" -%}
-  {%- include optional-link.html url=site.data.links.guide label="Read the guide" class="secondary" -%}
-</div>
-{%- capture store_links -%}
-  {%- include optional-link.html url=site.data.links.stores.app_store label="Download on the App Store" class="secondary" -%}
-  {%- include optional-link.html url=site.data.links.stores.google_play label="Get it on Google Play" class="secondary" -%}
-{%- endcapture -%}
-{%- assign store_links = store_links | strip -%}
-{%- if store_links != "" %}
-<section id="get-the-app">
-  <h2>Get the app</h2>
-  <div class="actions">{{ store_links }}</div>
-</section>
-{%- endif -%}
-{%- capture support_links -%}
-  {%- for supporter in site.data.links.supporters -%}
-    {%- include optional-link.html url=supporter.url label=supporter.name class="secondary" -%}
-  {%- endfor -%}
-{%- endcapture -%}
-{%- assign support_links = support_links | strip -%}
-{%- if support_links != "" %}
-<section id="support">
-  <h2>Support the project</h2>
-  <p>Trucebearer is free and open source.</p>
-  <div class="actions">{{ support_links }}</div>
-</section>
-{%- endif %}
+<div id="map" aria-hidden="true"></div>
+<main>
+  <section class="hero">
+    {% include logo.html home=true %}
+    <div>
+      <h1>Gather round the table.</h1>
+      <p class="lead">A companion for the board game Diplomacy, played face to face. Everyone enters secret orders on their own phone, and Trucebearer works out the turn.</p>
+    </div>
+    <p class="cue">Scroll to move the pieces</p>
+  </section>
+  <section class="beat"><div class="slab">
+    <h2>Give your orders in secret.</h2>
+    <p>The table can see who has submitted. Nobody can see what you ordered.</p>
+  </div></section>
+  <section class="beat right"><div class="slab">
+    <h2>Find out together.</h2>
+    <p>The host reveals every order at once. Trucebearer rules on who moved, who held and who bounced.</p>
+  </div></section>
+  <section class="film" id="film">
+    <h2>Join a game and take a turn</h2>
+    <noscript><p>A player scans the host’s code, picks France, orders two armies and a fleet, submits, sees the results after the host reveals, and moves the pieces on the board.</p></noscript>
+    <div id="screen" role="img" aria-label="Demo: a player scans the host's code, picks France, orders two armies and a fleet, submits, sees the results after the host reveals, and moves the pieces on the board."><div id="stage" inert></div></div>
+    <p id="say"></p>
+    <div class="bar" id="bar"><button id="play" type="button">Play</button></div>
+  </section>
+  <section class="last"><div>
+    <h2>Your seat is waiting.</h2>
+    <a class="go" href="{{ site.data.links.play | escape }}">Play Now</a>
+    {%- capture also -%}
+      {%- include optional-link.html url=site.data.links.guide label="Read the guide" -%}
+      {%- include optional-link.html url=site.data.links.stores.app_store label="Download on the App Store" -%}
+      {%- include optional-link.html url=site.data.links.stores.google_play label="Get it on Google Play" -%}
+      {%- for supporter in site.data.links.supporters -%}
+        {%- include optional-link.html url=supporter.url label=supporter.name -%}
+      {%- endfor -%}
+    {%- endcapture -%}
+    {%- if also != "" %}
+    <p class="also">{{ also }}</p>
+    {%- endif %}
+  </div></section>
+</main>

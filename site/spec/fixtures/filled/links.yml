@@ -1,5 +1,6 @@
 play: https://play.example.org
 source: https://example.org/source
+contact: table@example.org
 guide: https://guide.example.org
 stores:
   app_store: https://apps.apple.com/app/id0000000000

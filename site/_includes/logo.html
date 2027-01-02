@@ -1,7 +1,6 @@
-<a class="logo" href="/">
-  <img class="logo-mark" src="/assets/brand/mark-tile.svg" alt="" width="56" height="56">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="/assets/brand/wordmark-on-dark.svg">
-    <img class="logo-wordmark" src="/assets/brand/wordmark.svg" alt="Trucebearer" width="154" height="28">
-  </picture>
-</a>
+{%- comment -%} The mark and the wordmark. On the home page, pass home=true: there it is not a link. {%- endcomment -%}
+{%- if include.home -%}
+<div class="brand"><img src="/assets/brand/mark-tile.svg" alt=""><img src="/assets/brand/wordmark-on-dark.svg" alt="Trucebearer"></div>
+{%- else -%}
+<a class="brand" href="/"><img src="/assets/brand/mark-tile.svg" alt=""><img src="/assets/brand/wordmark-on-dark.svg" alt="Trucebearer home"></a>
+{%- endif -%}

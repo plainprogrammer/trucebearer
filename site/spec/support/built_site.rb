@@ -3,6 +3,7 @@ require "open3"
 require "pathname"
 require "tmpdir"
 require_relative "page"
+require_relative "scripts"
 
 REPO_ROOT = Pathname.new(File.expand_path("../../..", __dir__))
 SITE_ROOT = REPO_ROOT.join("site")
