@@ -13,6 +13,8 @@ Until the first release the list below is everything the app does, written as th
 
 ### Fixed
 
+- With large text on a narrow phone, the link to sign in or to your account stays on the screen, the season and phase at the top of a page no longer break inside a word, and "Who has submitted" shows every power and state whole. (#426)
+
 ## 0.7.0 (2027-01-01)
 
 ### Added
