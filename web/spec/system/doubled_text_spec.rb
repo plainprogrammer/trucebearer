@@ -1,7 +1,7 @@
 require "rails_helper"
 require_relative "../support/results_fixtures"
 
-# The header, the phase header and "Who has submitted" at phone width with large text (docs/design-system.md, "Component catalog").
+# The header, the phase header and "Who has submitted" at phone width with large text (docs/design-system.md, "Stylesheet rules").
 RSpec.describe "Large text at phone width", type: :system do
   include ResultsFixtures
 
@@ -148,44 +148,36 @@ RSpec.describe "Large text at phone width", type: :system do
     end
   end
 
-  it "keeps the state words of \"Who has submitted\" on the host page" do
+  # The host page's rows sit inside the host section, so they are the narrowest. The list cuts off what passes a row, well
+  # inside the screen's edge, so each badge and state is measured against its own row.
+  it "keeps each power's badge and state inside its row on the host page" do
     with_viewport(360) do
       seat_the_table
       sign_in_browser(host_account)
       visit "/games/#{id}/host"
+      expect(page).to have_css(".host-section #{state_row} .power-badge", count: 7)
       expect(page).to have_css(".seat-status__state", text: "Not submitted")
       enlarge_the_text
-      expect_whole(state_row)
+      expect_whole(".host-section #{state_row}")
     end
   end
 
-  # The host page's rows sit inside the host section, so they are the narrowest. The list cuts off what passes a row, well
-  # inside the screen's edge, so each badge is measured against its own row.
-  it "keeps each power's badge inside its row in the host section" do
-    with_viewport(360) do
-      sign_in_browser(host_account)
-      visit "/games/#{id}/host"
-      expect(page).to have_css(".host-section .seat-status__row .power-badge", count: 7)
-      enlarge_the_text
-
-      past = evaluate_script(<<~JS)
-        Array.from(document.querySelectorAll(".host-section .seat-status__row")).flatMap((row) => {
-          const badge = row.querySelector(".power-badge")
-          return badge.getBoundingClientRect().right > row.getBoundingClientRect().right + 0.5 ? [ badge.textContent.trim() ] : []
-        })
-      JS
-      expect(past).to eq([])
-    end
-  end
-
-  # Past the size where a phase's longest word fits a whole row, it breaks, rather than running off the screen.
-  it "keeps the phase header on the screen with the text at four times" do
+  # Past the size where a phase's longest word fits a whole line, the word breaks rather than running off the screen.
+  it "breaks a phase name too long for the line, with the text at four times" do
     with_viewport(360) do
       take_the_seat
       visit "/games/#{id}"
-      expect(page).to have_css(phase_header)
+      expect(page).to have_css("#{phase_header}__title")
       enlarge_the_text("400%")
-      expect(past_the_edge(phase_header)).not_to include(game.current_phase.title)
+
+      past = evaluate_script(<<~JS)
+        (() => {
+          const range = document.createRange()
+          range.selectNodeContents(document.querySelector(".phase-header__title"))
+          return Math.max(...Array.from(range.getClientRects()).map((r) => r.right)) - document.documentElement.clientWidth
+        })()
+      JS
+      expect(past).to be <= 0
     end
   end
 
@@ -198,7 +190,18 @@ RSpec.describe "Large text at phone width", type: :system do
       enlarge_the_text("100%")
       expect(beside?(".app-header__name", ".app-header__link")).to be(true)
       expect(beside?("#{phase_header}__title", "#{phase_header} .power-badge")).to be(true)
-      expect(beside?("#{state_row} .power-badge", "#{state_row} .seat-status__state")).to be(true)
+
+      sign_in_browser(host_account)
+      visit "/games/#{id}/host"
+      expect(page).to have_css(".host-section #{state_row}", count: 7)
+      enlarge_the_text("100%")
+      dropped = evaluate_script(<<~JS)
+        Array.from(document.querySelectorAll(".host-section .seat-status__row")).flatMap((row) => {
+          const badge = row.querySelector(".power-badge")
+          return row.querySelector(".seat-status__state").getBoundingClientRect().top >= badge.getBoundingClientRect().bottom ? [ badge.textContent.trim() ] : []
+        })
+      JS
+      expect(dropped).to eq([])
     end
   end
 end

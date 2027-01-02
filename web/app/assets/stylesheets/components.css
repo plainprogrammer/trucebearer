@@ -113,7 +113,7 @@
   }
 
   .seat-status__state {
-    flex: 1;
+    flex: 1; /* wraps its words before it drops */
     max-width: max-content;
     font-weight: var(--weight-strong);
   }
