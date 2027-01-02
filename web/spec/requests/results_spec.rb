@@ -28,7 +28,7 @@ RSpec.describe "Results after the reveal", type: :request do
     expect(game.phases.count).to eq(2)
 
     host.get "/games/#{id}/phases/2/results"
-    expect(page(host).css("section[data-results] > [data-game-over]").map { |node| node.text.squish }).to eq([ "Game over: Germany won with 18 supply centers." ])
+    expect(page(host).css("section[data-results] > div > [data-game-over]").map { |node| node.text.squish }).to eq([ "Game over: Germany won with 18 supply centers." ])
     host.get "/games/#{id}/phases/1/results"
     expect(page(host).css("[data-game-over]")).to be_empty
   end

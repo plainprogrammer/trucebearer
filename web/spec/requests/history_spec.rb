@@ -358,6 +358,19 @@ RSpec.describe "The game history page", type: :request do
     end
   end
 
+  describe "a reopening whose removed phase held nothing to list" do
+    it "draws no list for the host, which would show as a bare bar under the row" do
+      game.open_phase.reveal!
+      travel_to(instant) { game.reopen_latest!(1) }
+      travel_to(instant + 1.minute) { game.open_phase.reveal! }
+
+      doc = history(host)
+
+      expect(log_texts(doc).first).to include("was removed")
+      expect(doc.css("[data-removed]")).to be_empty
+    end
+  end
+
   # A row is one sentence that names who acted, with its time inline right after the verb phrase (never a line of its own), and the power
   # chip is hidden from a screen reader because the sentence names the power. The same holds for the lines of a removed phase and for a draw.
   describe "a row is one sentence that names who acted" do

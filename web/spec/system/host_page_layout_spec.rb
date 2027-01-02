@@ -119,13 +119,6 @@ RSpec.describe "The host page at phone width", type: :system do
     reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: owned)
   end
 
-  ENDINGS = {
-    "a won game" => 1,
-    "a drawn game" => 1,
-    "a game retired before it ended" => 1,
-    "a won game retired afterwards" => 2
-  }.freeze
-
   def finish(game, ending)
     case ending
     when "a won game" then win!(game)
@@ -141,8 +134,17 @@ RSpec.describe "The host page at phone width", type: :system do
     end
   end
 
-  ENDINGS.each do |ending, banners|
-    it "keeps the usual gap above and below the banner of #{ending}, on the host, seat and results pages" do
+  # Every page that draws the banner of this ending, with how many it draws. A won game's history says how it ended; a drawn game's
+  # says it in the draw's own row, and a game retired before it ended says it in the history's rows.
+  def banner_pages(id, ending, banners)
+    pages = { "host" => [ "/games/#{id}/host", banners ], "host results" => [ "/games/#{id}/host/phases/1/results", banners ],
+              "seat" => [ "/games/#{id}", banners ], "seat results" => [ "/games/#{id}/phases/1/results", banners ] }
+    pages["history"] = [ "/games/#{id}/history", 1 ] if ending.start_with?("a won game")
+    pages
+  end
+
+  { "a won game" => 1, "a drawn game" => 1, "a game retired before it ended" => 1, "a won game retired afterwards" => 2 }.each do |ending, banners|
+    it "keeps the usual gap above and below the banner of #{ending}, on every page that draws it" do
       started = Game.start!(host: host_account, power: "germany")
       id = started.game.public_id
       finish(started.game, ending)
@@ -151,10 +153,10 @@ RSpec.describe "The host page at phone width", type: :system do
 
       [ 360, 390 ].each do |width|
         with_viewport(width) do
-          { "host" => "/games/#{id}/host", "seat" => "/games/#{id}", "results" => "/games/#{id}/phases/1/results" }.each do |name, path|
+          banner_pages(id, ending, banners).each do |name, (path, count)|
             visit path
             expect(page).to have_css("main .banner", minimum: 1)
-            expect(ending_gaps).to eq([ { "above" => 16, "below" => 16 } ] * banners), "#{ending}, the #{name} page at #{width}"
+            expect(ending_gaps).to eq([ { "above" => 16, "below" => 16 } ] * count), "#{ending}, the #{name} page at #{width}"
           end
         end
       end

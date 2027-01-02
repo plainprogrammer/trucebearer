@@ -25,7 +25,7 @@ RSpec.describe "The host's reading view", type: :request do
     reveal_position!(game, units: [], orders: [], season: "fall", phase: "retreat", ownership: owned)
 
     host.get "/games/#{id}/host/phases/2/results"
-    expect(page.css("section[data-results] > [data-game-over]").map { |node| node.text.squish }).to eq([ "Game over: Germany won with 18 supply centers." ])
+    expect(page.css("section[data-results] > div > [data-game-over]").map { |node| node.text.squish }).to eq([ "Game over: Germany won with 18 supply centers." ])
     host.get "/games/#{id}/host/phases/1/results"
     expect(page.css("[data-game-over]")).to be_empty
   end

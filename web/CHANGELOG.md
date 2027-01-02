@@ -13,7 +13,7 @@ Until the first release the list below is everything the app does, written as th
 
 ### Fixed
 
-- On a phone, the host page's "Step into a seat" rows no longer break "Step in" over two lines: for a power nobody holds, "nobody holds it" now has its own line. The "Game over" line no longer touches what is above it, on the host, seat and results pages. The history of a drawn or reopened game no longer shows a bare grey bar when the removed phase held nothing to list (#432).
+- On a phone, the host page's "Step into a seat" rows no longer break "Step in" over two lines: for a power nobody holds, "nobody holds it" now has its own line. The "Game over" line no longer touches what is above it, on the host, seat, results and history pages. The history of a drawn or reopened game no longer shows a bare grey bar when the removed phase held nothing to list (#432).
 
 ## 0.7.0 (2027-01-01)
 
