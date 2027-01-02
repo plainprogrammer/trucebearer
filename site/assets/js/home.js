@@ -51,12 +51,11 @@
     const root = h('<div class="scene"></div>'); stage.append(root);
     const kit = { ...ease, clamp01, lerp, seg: (t, a, b) => clamp01((t - a) / (b - a)), stage: root, h, dur, W: 1920, H: 1080, srect: rect,
       center: el => () => { const r = rect(el); return [r.x + r.w / 2, r.y + r.h / 2]; } };
-    // on a phone the view is 600 units wide, so a wide card stacks and shrinks to fit
+    // on a phone the view is 600 units wide, so a card shrinks to fit
     W.card = (k, html, s, width = 390, x = 960) => {
       if (!narrow) return card(k, html, s, width, x);
-      const thin = Math.min(width, 400), c = card(k, html, Math.min(s, 560 / thin), thin, 960);
-      c.el.querySelectorAll('.kit-pair').forEach(e => { e.style.flexDirection = 'column'; });
-      return c; };
+      const thin = Math.min(width, 400);
+      return card(k, html, Math.min(s, 560 / thin), thin, 960); };
     let def; kit.scene = (_, d) => { def = d; };
     TBFilm.make[id](kit, W); def.init(kit);
     return made[id] = { root, kit, def };

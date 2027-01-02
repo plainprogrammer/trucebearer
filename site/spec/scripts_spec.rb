@@ -82,11 +82,6 @@ RSpec.describe "the scripts" do
     it "marks the step that is playing" do
       expect(home).to match(/here \? b\.setAttribute\('aria-current', 'step'\) : b\.removeAttribute\('aria-current'\)/)
     end
-
-    it "stacks the wide card, by the class that the scene gives it" do
-      expect(home).to include("querySelectorAll('.kit-pair')")
-      expect(site.read("assets/js/demo-scenes.js")).to include('<div class="kit-pair">')
-    end
   end
 
   describe "the demo" do
@@ -96,6 +91,34 @@ RSpec.describe "the scripts" do
       expect(names).to eq(%w[scan power seat move support submit change waiting reveal results board])
       makers = site.read("assets/js/demo-scenes.js").scan(/^(\w+): \(kit, W\) => \{$/).flatten
       expect(makers).to eq(names)
+    end
+
+    # The screens are copied by hand, so nothing else notices one that still has
+    # the words of an older release (docs/page.md, "The demo").
+    it "says what the app's screens say" do
+      screens = site.read("assets/js/demo-screens.js")
+      ["Already playing this game in another browser or app? Don't join again here.", "unit-row__order--none", "Your turn to order", "then submit. A unit with no order holds.",
+       "See the board map", "Saved, not submitted yet", "If you change an order, submit again.", "Orders submitted",
+       "Change orders", "Everyone has submitted", "The table is waiting for you", "Review and reveal", "The other powers"].each do |words|
+        expect(screens).to include(words)
+      end
+    end
+
+    it "shows nothing the app no longer says" do
+      demo_words = site.read("assets/js/demo-screens.js") + site.read("assets/js/demo-scenes.js")
+      ["Keep this page", "Skip to orders", "units ordered.", "Move where?"].each do |words|
+        expect(demo_words).not_to include(words)
+      end
+    end
+
+    # Lists and power tiles have no margin of their own. The app's wrapper around
+    # each is what leaves the gap above it.
+    it "keeps the app's spacing above lists and power tiles" do
+      screens = site.read("assets/js/demo-screens.js")
+      expect(screens).to include(%(<div class="stack">' + tiles + '</div>))
+      expect(screens).to include(%(<div class="stack"><div class="field">))
+      expect(screens).to include("const part = (choices, heading) => '<div>'")
+      expect(screens).not_to match(/trail[^\n]*, list\(|', list\(\[/)
     end
 
     # Its picture is drawn at one size and then scaled. Taking the page's size

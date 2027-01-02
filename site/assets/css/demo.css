@@ -58,13 +58,14 @@
 .tb .seat-status,
 .tb .qr-card,
 .tb .power-tile,
-.tb .banner { background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius); }
+.tb .fold--box { background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius); }
 .tb .list,
 .tb .seat-status { margin: 0; padding: 0; overflow: hidden; list-style: none; }
 .tb .list > li + li,
 .tb .seat-status > li + li { border-top: var(--border-width) solid var(--color-border); }
 .tb .seat-status__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-4); background: var(--color-surface); }
 .tb .seat-status__state { font-weight: var(--weight-strong); }
+.tb .seat-status__absent, .tb .text-muted { color: var(--color-text-muted); }
 .tb .list__row { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: var(--tap-min); padding: var(--space-2) var(--space-4); border: 0; background: var(--color-surface); color: var(--color-text); text-align: start; text-decoration: none; }
 .tb a.list__row,
 .tb button.list__row { cursor: pointer; touch-action: manipulation; }
@@ -101,12 +102,10 @@
 .tb .power-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .tb .power-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--space-1); width: 100%; min-height: calc(var(--tap-min) * 1.5); padding: var(--space-3); color: var(--color-text); text-align: start; cursor: pointer; touch-action: manipulation; }
 .tb .power-tile--taken { border-style: dashed; color: var(--color-text-muted); cursor: default; }
-.tb .host-section { padding: var(--space-4); background: var(--color-ice-pale); border-radius: var(--radius); }
+.tb .host-section, .tb .turn-block { padding: var(--space-4); background: var(--color-ice-pale); border-radius: var(--radius); }
 .tb .phase-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .tb .phase-header__title { flex: 1; min-width: 0; font-size: var(--text-base); letter-spacing: 0.08em; text-transform: uppercase; }
 .tb .phase-header .power-badge { flex: none; }
-.tb .banner { margin: 0; padding: var(--space-3) var(--space-4); color: var(--color-text); }
-.tb .banner--info,
 .tb .outcome-tag,
 .tb .picker__draft { background: var(--color-ice-pale); }
 .tb .confirm__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
@@ -116,13 +115,17 @@
 .tb .unit-row__order { color: var(--color-text-muted); overflow-wrap: anywhere; }
 .tb .unit-row::after { content: ""; flex: none; inline-size: 9.6px; block-size: 9.6px; border: solid currentcolor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
 .tb .submit-bar { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-.tb .submit-bar__state { flex: 1 1 auto; }
 .tb .submit-bar__count { display: block; }
 .tb .submit-bar__actions { --_min-width: min-content;  display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: var(--space-3); }
 .tb .submit-bar__actions .submit-bar__button { flex: 3 1 0; flex-direction: column; gap: 0; }
 .tb .submit-bar__actions > a { flex: 2 1 0; }
 .tb .picker__draft { padding: var(--space-3) var(--space-4); border-radius: var(--radius); }
 .tb .picker__choice { flex: 1; overflow-wrap: anywhere; }
+.tb .board-map-link { margin-block-end: var(--space-3); }
+.tb .fold > summary { font-size: var(--text-base); padding-block: var(--space-2); min-height: var(--tap-min); cursor: pointer; }
+.tb .fold > summary :is(h2, h3) { display: inline; }
+.tb .fold--box > summary { padding-inline: var(--space-4); }
+.tb .fold--box > :not(summary) { margin: var(--space-3); }
 .tb .save-status { flex: 1 1 100%; margin: 0; color: var(--color-text-muted); }
 .tb .result-group__title { margin: 0 0 var(--space-2); font-size: var(--text-base); }
 .tb .result-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3); padding: var(--space-2) var(--space-4); background: var(--color-surface); }
@@ -144,6 +147,7 @@
 .tb .button { user-select: none; }
 .tb .app-main { flex: 1 1 0; min-height: 0; overflow: hidden; }
 .tb .app-actions { position: static; flex: none; }
+.tb.app--scrolls .app-main { flex: 1 0 auto; overflow: visible; }
 .tb .app-footer, .tb .app-header { flex: none; }
 .tb .seat-status__row { min-height: 0; }
 .tb .list__row { font-size: 16px; }
@@ -151,7 +155,7 @@
 #stage .tb.card { width:390px; height:auto; overflow:visible; padding:16px; background:#eef3f6; border:2px solid #65727e; border-radius:16px; box-shadow:10px 12px 0 #b3c8d5 }
 .tb .list__row[data-press], .tb .power-tile[data-press] { background:#eef3f6; box-shadow:inset 0 0 0 2px #65727e }
 .tb .button[data-press] { background:var(--color-primary-pressed); box-shadow:inset 0 0 0 2px #fff }
-.tb [data-mark] { outline:3px solid #a8480a; outline-offset:4px; border-radius:6px }
+.tb .button--secondary[data-press] { background:#eef3f6; box-shadow:inset 0 0 0 2px #65727e }
 .kit-cap { position:absolute; left:0; top:930px; width:1920px; display:flex; justify-content:center; z-index:15; opacity:0 }
 #stage .kit-cap p { margin:0; padding:14px 40px; border-radius:44px; background:#22262b; color:#fff; font-size:44px; line-height:1.2; font-weight:600; white-space:nowrap }
 .kit-chap { position:absolute; left:110px; top:390px; width:540px }
@@ -169,8 +173,6 @@
 .kit-tap div { position: absolute; left: 28px; top: 28px; width: 24px; height: 24px; border-radius: 50%; background: #a8480a }
 .kit-card { position: absolute; top: 466px; opacity: 0; z-index: 10 }
 .kit-corner { position: absolute; width: 56px; height: 56px; z-index: 12; opacity: 0; border: solid #a8480a }
-.kit-pair { display: flex; gap: 20px; align-items: flex-start }
-.kit-pair > div { width: 370px }
 .kit-plank { position: absolute; left: 0; top: 180px; width: 1920px; height: 5px; background: #7a563b }
 .kit-plank:nth-child(2) { top: 420px }
 .kit-plank:nth-child(3) { top: 660px }
