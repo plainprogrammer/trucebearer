@@ -430,6 +430,17 @@ RSpec.describe "Declaring a draw", type: :request do
     end
   end
 
+  describe "the history of a draw whose removed phase held nothing to list" do
+    it "draws no list for the host, which would show as a bare bar under the sentence" do
+      reveal_first!
+      host.post draw_path
+      host.get "/games/#{id}/history"
+
+      expect(page.at_css("[data-standing-draw]").text.squish).to include("Fall 1901 · Movement was removed")
+      expect(page.css("[data-removed]")).to be_empty
+    end
+  end
+
   describe "the standings of a draw" do
     it "show the board as corrected in the removed phase" do
       reveal_first!
