@@ -80,9 +80,10 @@ RSpec.describe "Stylesheet rules" do
   end
 
   # The limits were 24 KB and 4 KB until the screen components raised them for the screen components the catalog plans, and the
-  # total went from 32 KB to 34 KB for the sign-in screens.
-  it "keeps total weight within 34 KB and the style guide within 6 KB" do
-    expect(files.sum { |f| File.size(f) }).to be <= 34 * 1024
+  # total went from 32 KB to 34 KB for the sign-in screens, and to 35 KB for the fixes at doubled text and on the host page
+  # (#426, #432).
+  it "keeps total weight within 35 KB and the style guide within 6 KB" do
+    expect(files.sum { |f| File.size(f) }).to be <= 35 * 1024
     expect(File.size?(File.join(Stylesheets::DIR, "styleguide.css")).to_i).to be <= 6 * 1024
   end
 
