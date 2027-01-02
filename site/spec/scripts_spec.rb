@@ -97,7 +97,7 @@ RSpec.describe "the scripts" do
     # the words of an older release (docs/page.md, "The demo").
     it "says what the app's screens say" do
       screens = site.read("assets/js/demo-screens.js")
-      ["Already playing this game in another browser or app?", "Your turn to order", "then submit. A unit with no order holds.",
+      ["Already playing this game in another browser or app? Don't join again here.", "unit-row__order--none", "Your turn to order", "then submit. A unit with no order holds.",
        "See the board map", "Saved, not submitted yet", "If you change an order, submit again.", "Orders submitted",
        "Change orders", "Everyone has submitted", "The table is waiting for you", "Review and reveal", "The other powers"].each do |words|
         expect(screens).to include(words)
@@ -111,12 +111,14 @@ RSpec.describe "the scripts" do
       end
     end
 
-    # The app's power tiles and join fields sit in a form of their own, which is
-    # what leaves the gap above the tiles: they have no margin themselves.
-    it "keeps the app's spacing on the join screens" do
+    # Lists and power tiles have no margin of their own. The app's wrapper around
+    # each is what leaves the gap above it.
+    it "keeps the app's spacing above lists and power tiles" do
       screens = site.read("assets/js/demo-screens.js")
       expect(screens).to include(%(<div class="stack">' + tiles + '</div>))
       expect(screens).to include(%(<div class="stack"><div class="field">))
+      expect(screens).to include("const part = (choices, heading) => '<div>'")
+      expect(screens).not_to match(/trail[^\n]*, list\(|', list\(\[/)
     end
 
     # Its picture is drawn at one size and then scaled. Taking the page's size

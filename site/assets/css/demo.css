@@ -115,7 +115,6 @@
 .tb .unit-row__order { color: var(--color-text-muted); overflow-wrap: anywhere; }
 .tb .unit-row::after { content: ""; flex: none; inline-size: 9.6px; block-size: 9.6px; border: solid currentcolor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
 .tb .submit-bar { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-.tb .submit-bar__state { flex: 1 1 auto; }
 .tb .submit-bar__count { display: block; }
 .tb .submit-bar__actions { --_min-width: min-content;  display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: var(--space-3); }
 .tb .submit-bar__actions .submit-bar__button { flex: 3 1 0; flex-direction: column; gap: 0; }

@@ -77,7 +77,7 @@ const results = () => page('<h1>You hold France</h1>' + header('Fall 1901 · Mov
 
 const ORDER = { par: 'Move to ' + at('bur'), mar: 'Support ' + at('par') + ' to ' + at('bur'), bre: 'Move to ' + at('mao') };
 const unitRow = (id, type, order) => '<li><a class="list__row unit-row" data-v="u-' + id + '">' + icon('france', TYPE[type]) + '<span class="unit-row__body"><span class="unit-row__unit">' +
-  unit(type, id) + '</span><span class="unit-row__order">' + (order || 'holds') + '</span></span></a></li>';
+  unit(type, id) + '</span><span class="unit-row__order' + (order ? '' : ' unit-row__order--none') + '">' + (order || 'holds') + '</span></span></a></li>';
 const rows = have => '<ul class="list">' + [['bre', 'F'], ['mar', 'A'], ['par', 'A']].map(([id, type]) => unitRow(id, type, have[id] && ORDER[id])).join('') + '</ul>';
 
 const saved = words => '<p class="save-status"><span class="save-status__rest">' + words + '</span></p>';
@@ -91,14 +91,16 @@ const orders = (have, submitted) => page('<h1>Your orders</h1>' + header(SPRING,
 
 const choice = (key, words, note) => '<li><a class="list__row" data-v="c-' + key + '"><span class="picker__choice">' + words + '</span>' + (note ? '<span class="picker__note">' + note + '</span>' : '') + '</a></li>';
 const list = choices => '<ul class="list">' + choices.map(c => choice(...c)).join('') + '</ul>';
+// one part of a unit's screen: a heading, when it has one, over a list of choices
+const part = (choices, heading) => '<div>' + (heading ? '<h2 class="result-group__title">' + heading + '</h2>' : '') + list(choices) + '</div>';
 // the first screen of a unit: what it can be told to do, and every place it can go
 const first = places => '<div class="confirm__actions">' + link('Hold', '', true) + link('Support', 'c-support', true) + '</div>' +
-  '<div><h2 class="result-group__title">Move to</h2>' + list(places.map(id => [id, at(id)])) + '</div>';
+  part(places.map(id => [id, at(id)]), 'Move to');
 const STEPS = {
   par: ['What should it do?', 'par', '', first(['bre', 'bur', 'gas', 'pic'])],
   mar: ['What should it do?', 'mar', '', first(['bur', 'gas', 'pie', 'spa'])],
-  marWho: ['Support which unit?', 'mar', 'Support', list([['bre', unit('F', 'bre'), 'France'], ['mun', unit('A', 'mun'), 'Germany'], ['par', unit('A', 'par'), 'France'], ['ven', unit('A', 'ven'), 'Italy']])],
-  marHow: ['Support it how?', 'mar', 'Support → ' + unit('A', 'par'), list([['bur', 'Move to ' + at('bur')], ['gas', 'Move to ' + at('gas')]])],
+  marWho: ['Support which unit?', 'mar', 'Support', part([['bre', unit('F', 'bre'), 'France'], ['mun', unit('A', 'mun'), 'Germany'], ['par', unit('A', 'par'), 'France'], ['ven', unit('A', 'ven'), 'Italy']])],
+  marHow: ['Support it how?', 'mar', 'Support → ' + unit('A', 'par'), part([['bur', 'Move to ' + at('bur')], ['gas', 'Move to ' + at('gas')]])],
   bre: ['What should it do?', 'bre', '', first(['eng', 'gas', 'mao', 'pic'])]
 };
 const picker = step => { const [title, id, trail, body] = STEPS[step], type = id === 'bre' ? 'F' : 'A';
@@ -106,7 +108,7 @@ const picker = step => { const [title, id, trail, body] = STEPS[step], type = id
     (trail ? '<p class="picker__trail">' + trail + '</p>' : '') + '</div>' + body,
     saved('Saves when you pick') + link('Back', '', true)); };
 
-const ALREADY = '<p>Already playing this game in another browser or app? Don’t join again here. Claim your seat there, then sign in here.</p>';
+const ALREADY = "<p>Already playing this game in another browser or app? Don't join again here. Claim your seat there, then sign in here.</p>";
 const tiles = '<ul class="power-tiles">' + IDS.map(p => p === 'england' ? '<li><div class="power-tile power-tile--taken">' + badge(p) + '<span>Taken</span></div></li>'
   : '<li><button class="power-tile" data-v="p-' + p + '">' + badge(p) + '</button></li>').join('') + '</ul>';
 
@@ -129,7 +131,7 @@ const confirm = '<h1>Reveal ' + SPRING + '?</h1><p>Orders for ' + SPRING + ' are
   '<div class="confirm__actions"><button class="button" data-v="confirm">Reveal orders</button>' + link('Back', '', true) + '</div>';
 
 W.ui = {
-  header, statusList, state, rows, group, others, host, seat, orders, picker, results,
+  statusList, state, group, others, host, seat, orders, picker, results,
   join: code => page('<h1>Join a game</h1>' + ALREADY + '<div class="stack"><div class="field"><label class="field__label">Game code</label><div class="control mono" data-v="code">' + code + '</div></div><button class="button" data-v="join">Join</button></div>'),
   powers: () => page('<h1>Pick a power</h1>' + ALREADY + '<div class="stack">' + tiles + '</div>'),
   confirm: () => page(confirm, '', false, 'Account')
