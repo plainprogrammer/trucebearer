@@ -130,8 +130,8 @@ const confirm = '<h1>Reveal ' + SPRING + '?</h1><p>Orders for ' + SPRING + ' are
 
 W.ui = {
   header, statusList, state, rows, group, others, host, seat, orders, picker, results,
-  join: code => page('<h1>Join a game</h1>' + ALREADY + '<div class="field"><label class="field__label">Game code</label><div class="control mono" data-v="code">' + code + '</div></div><button class="button" data-v="join">Join</button>'),
-  powers: () => page('<h1>Pick a power</h1>' + ALREADY + tiles),
+  join: code => page('<h1>Join a game</h1>' + ALREADY + '<div class="stack"><div class="field"><label class="field__label">Game code</label><div class="control mono" data-v="code">' + code + '</div></div><button class="button" data-v="join">Join</button></div>'),
+  powers: () => page('<h1>Pick a power</h1>' + ALREADY + '<div class="stack">' + tiles + '</div>'),
   confirm: () => page(confirm, '', false, 'Account')
 };
 };

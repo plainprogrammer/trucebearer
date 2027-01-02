@@ -111,6 +111,14 @@ RSpec.describe "the scripts" do
       end
     end
 
+    # The app's power tiles and join fields sit in a form of their own, which is
+    # what leaves the gap above the tiles: they have no margin themselves.
+    it "keeps the app's spacing on the join screens" do
+      screens = site.read("assets/js/demo-screens.js")
+      expect(screens).to include(%(<div class="stack">' + tiles + '</div>))
+      expect(screens).to include(%(<div class="stack"><div class="field">))
+    end
+
     # Its picture is drawn at one size and then scaled. Taking the page's size
     # would let a reader's larger setting push the words out of the phone.
     it "sets its own text size" do
