@@ -196,7 +196,7 @@ RSpec.describe "The game history page", type: :request do
       host.get "/games/#{id}/host"
 
       expect(link_to_history(page)).not_to be_empty
-      expect(page.css("[data-game-over] + a[href='#{history_href}']").size).to eq(1)
+      expect(page.css("div:has(> [data-game-over]) + a[href='#{history_href}']").size).to eq(1)
       expect(page.css(".host-section a[href='#{history_href}']").size).to eq(1)
     end
 
@@ -214,7 +214,7 @@ RSpec.describe "The game history page", type: :request do
       win!
       germany_phone.get "/games/#{id}"
 
-      expect(page(germany_phone).css("[data-game-over] + a[href='#{history_href}']").size).to eq(1)
+      expect(page(germany_phone).css("div:has(> [data-game-over]) + a[href='#{history_href}']").size).to eq(1)
       expect(link_to_history(page(germany_phone)).size).to eq(1)
     end
 
@@ -231,7 +231,7 @@ RSpec.describe "The game history page", type: :request do
       host.get "/games/#{id}/host/phases/1/results"
       expect(page.css("[data-game-over]")).not_to be_empty
       expect(link_to_history(page).size).to eq(1)
-      expect(page.css("[data-game-over] + a[href='#{history_href}']")).to be_empty
+      expect(page.css("div:has(> [data-game-over]) + a[href='#{history_href}']")).to be_empty
       germany_phone.get "/games/#{id}/phases/1/results"
       expect(link_to_history(page(germany_phone)).size).to eq(1)
     end
@@ -355,6 +355,19 @@ RSpec.describe "The game history page", type: :request do
         expect(doc.text).not_to include("was removed")
         expect(doc.css("[data-removed]")).to be_empty
       end
+    end
+  end
+
+  describe "a reopening whose removed phase held nothing to list" do
+    it "draws no list for the host, which would show as a bare bar under the row" do
+      game.open_phase.reveal!
+      travel_to(instant) { game.reopen_latest!(1) }
+      travel_to(instant + 1.minute) { game.open_phase.reveal! }
+
+      doc = history(host)
+
+      expect(log_texts(doc).first).to include("was removed")
+      expect(doc.css("[data-removed]")).to be_empty
     end
   end
 
