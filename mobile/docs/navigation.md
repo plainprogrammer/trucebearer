@@ -59,9 +59,9 @@ Finishing a sheet goes wherever the form sends them:
 
 - **Back to the page underneath.** The library closes the sheet and reloads that page in place, with no second copy on the stack. The host's confirmations (revealing, closing joining) return to the host page this way, and the order picker's last choice returns to the orders list, which then shows the order.
 - **To a page that pushes.** The library closes the sheet and pushes that page, as creating a game does with the game's host page, whose Back returns to the start page.
-- **To another step of the same sheet.** A sheet page that links to itself with a different query, as the order picker does for each step of an order, pushes inside the sheet, with the sheet's own Back to the step before.
+- **To another step of the same sheet.** A sheet page that links to itself with a different query, as the order picker does for each step of an order, pushes inside the sheet, with the sheet's own Back to the step before. So does a form that redirects to another sheet page, as asking for the code that deletes an account does.
 - **To Sign in.** A signed-out person who taps "Sign in to host a game" is sent to Sign in. The sheet shows it, or the shell pushes it, depending on the sheet's web view (below).
-- **To the start page.** "Not now" on the offer to add a passkey (or, in an older web release, the header's "Trucebearer" link) closes the sheet and resets the stack to the start page.
+- **To the start page.** "Not now" on the offer to add a passkey (or, in an older web release, the header's "Trucebearer" link) closes the sheet and resets the stack to the start page, and so does the form that deletes an account.
 
 **The page that opened a sheet loads fresh the next time Back reveals it after a push.** When a sheet opens, the shell flags the page on top of the stack. If a push later covers that page, then the first time Back reveals it, the shell clears the web view's Turbo snapshot cache just before the library's restore visit, so the page asks the server once and shows current content; the scroll position is still restored. The flag is cleared as it is used, and a Back swipe the person cancels sets it again, so the Back that completes still loads fresh. Back to any other page restores it from Turbo's cache as it was left, when the cache holds it. A page that sends Turbo's no-cache tag, such as the seat page and the host page of a game that is not over, loads fresh on every Back ("Pushing, and going back"). The flag is set when the sheet opens, not when it ends, because a form that redirects is proposed after the library has already closed the sheet, so nothing at the end says a sheet was up; the opening is the one moment every way of finishing a sheet shares. The price is that a page that opened a sheet which was closed with nothing finished loads fresh once on its next Back after a push: one unneeded request, accepted because a stale page is the worse fault. Closing a sheet makes no request, because the page beneath is still on screen. The cache is cleared whole, so a page deeper in the stack may also ask the server when Back reaches it.
 
@@ -124,7 +124,7 @@ These pages are sheets (`:game` is a game's public id, and the other `:` names a
 | Deleting the account, and typing the code that confirms it | `/account/delete`, `/account/delete/code` |
 | Inviting a host (admin) | `/admin/invitations/new` |
 | Withdrawing an invitation, or deleting its record (admin) | `/admin/invitations/:id/withdraw`, `/admin/invitations/:id/delete` |
-| Removing a host's right to host (admin) | `/admin/hosts/:id/remove` |
+| Removing host right (admin) | `/admin/hosts/:id/remove` |
 
 Every other page pushes. In particular the game page, the host page, the history, the orders list, the results pages, the position editor and its other screens, the seat QR page, the host and seat link pages, the join pages, the account page, the admin pages other than those above, the About page and sign-in all push: each is a page a person reads or moves on from, not a single form they return from.
 
