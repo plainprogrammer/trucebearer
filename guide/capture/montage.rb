@@ -9,7 +9,7 @@ RAW = File.expand_path(ARGV.fetch(0))
 PICKS = [
   [ "01-join", 2, "Join with a QR code", 1.0 ],
   [ "02-orders", 4, "Enter orders in secret", 1.0 ],
-  [ "02-orders", 10, "Submit when you're ready", 0.8 ],
+  [ "02-orders", 8, "Submit when you're ready", 0.8 ],
   [ "10-run-phase", 4, "The host reveals them all at once", 1.0 ],
   [ "04-results", 2, "Everyone sees what happened", 2.2 ]
 ].freeze

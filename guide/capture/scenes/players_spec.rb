@@ -29,11 +29,9 @@ RSpec.describe "Guide: players", type: :system do
     tap_on(cam, "Enter orders", "Tap to give your units orders", see: "Your orders")
     cam.shot("A row for each unit. The board map is a tap away")
     tap_on(cam, "Fleet in Brest", "Tap a unit", see: "What should it do?")
-    tap_on(cam, "Move", "Choose what it does", see: "Move where?")
-    tap_on(cam, "Mid-Atlantic Ocean", "Choose where it goes", see: "Your orders")
+    tap_on(cam, "Mid-Atlantic Ocean", "Tap where it should go", see: "Your orders")
     tap_on(cam, "Army in Paris", "Next unit", see: "What should it do?")
-    tap_on(cam, "Move", "Move", see: "Move where?")
-    tap_on(cam, "Burgundy", "To Burgundy", see: "Your orders")
+    tap_on(cam, "Burgundy", "Two taps for a move", see: "Your orders")
     cam.shot("A unit with no order holds")
     submit = find("button", text: /Submit orders/)
     cam.tap(submit, "Submit when you're ready") { submit.click }
@@ -43,8 +41,9 @@ RSpec.describe "Guide: players", type: :system do
   end
 
   it "03 waits for the table" do
-    france = game.take_seat!("france")
-    germany, italy = %w[germany italy].map { |p| game.take_seat!(p).first }
+    table = fill_table!(game)
+    france = table["france"]
+    germany, italy = table.values_at("germany", "italy").map(&:first)
     phase = game.open_phase
     france.first.save_orders!(phase, {}, submit: true)
     cam = camera("03-waiting")
@@ -62,7 +61,9 @@ RSpec.describe "Guide: players", type: :system do
     cam.shot("Rows turn to Submitted as players finish")
     submit_and_wait.call(italy, 3)
     cam.shot("Nobody sees anyone else's orders")
-    submit_and_wait.call(game.seats.find_by(power: "england"), 4)
+    # The rest unfilmed, England last, as the host's own seat.
+    table.values_at("austria", "russia", "turkey").map(&:first).each.with_index(4) { |seat, submitted| submit_and_wait.call(seat, submitted) }
+    submit_and_wait.call(game.seats.find_by(power: "england"), 7)
     # The block at the top follows the list, one fetch behind it.
     expect(page).to have_css("#turn h2", text: "Everyone has submitted", wait: 5)
     cam.shot("Everyone is in. The host can reveal", hold: 2.2)
@@ -76,29 +77,29 @@ RSpec.describe "Guide: players, after the reveal", type: :system do
   let(:game) { started.game }
   let(:id) { game.public_id }
 
-  def order(seat_token, unit, action, where)
+  def order(seat_token, unit, where)
     visit "/games/#{id}/seat-link?token=#{seat_token}"
     visit "/games/#{id}/phases/#{game.open_phase.number}/orders"
     click_on unit
-    click_on action
     click_on where
     expect(page).to have_css("h1", text: "Your orders")
   end
 
   it "04 reads the results" do
-    france = game.take_seat!("france")
-    germany = game.take_seat!("germany")
+    table = fill_table!(game)
+    france, germany = table.values_at("france", "germany")
     using_session(:germany) do
-      order(germany.last, "Army in Munich", "Move", "Burgundy")
+      order(germany.last, "Army in Munich", "Burgundy")
       click_on "Submit orders"
       expect(page).to have_css("#turn h2", text: "Orders submitted")
     end
-    # The host's own seat, unfilmed, so "Everyone has submitted" is true on screen.
-    game.seats.find_by(power: "england").save_orders!(game.open_phase, {}, submit: true)
+    # The other seats, unfilmed, so "Everyone has submitted" is true on screen.
+    others = table.values_at("austria", "italy", "russia", "turkey").map(&:first) + [ game.seats.find_by(power: "england") ]
+    others.each { |seat| seat.save_orders!(game.open_phase, {}, submit: true) }
     using_session(:france) do
       phone!
-      order(france.last, "Army in Paris", "Move", "Burgundy")
-      order(france.last, "Fleet in Brest", "Move", "Mid-Atlantic Ocean")
+      order(france.last, "Army in Paris", "Burgundy")
+      order(france.last, "Fleet in Brest", "Mid-Atlantic Ocean")
       click_on "Submit orders"
       expect(page).to have_css("#turn h2", text: "Everyone has submitted")
       # A full load, so the streams the reveal arrives on are sure to be listening.
@@ -121,8 +122,11 @@ RSpec.describe "Guide: players, after the reveal", type: :system do
       expect(page).to have_css("#turn h2", text: "Your turn to order", wait: 5)
       sleep 2
       cam.shot("Results appear, and the next turn is open", hold: 2.4)
-      cam.shot("Each order, and what happened to it", scroll_to: find(".list__row, li", text: "Army in Paris", match: :first), hold: 2.6)
-      cam.shot("Bounces are spelled out for both sides", scroll_to: find(".list__row, li", text: "Army in Munich", match: :first), hold: 2.6)
+      cam.shot("Your own orders come first, with what happened", scroll_to: find(".list__row, li", text: "Army in Paris", match: :first), hold: 2.6)
+      others = find("#other-powers summary")
+      cam.tap(others, "Tap for everyone else's", hold: 1.4) { others.click }
+      expect(page).to have_css("#other-powers[open]")
+      cam.shot("Germany's move to Burgundy bounced too", scroll_to: find(".list__row, li", text: "Army in Munich", match: :first), hold: 2.6)
       cam.shot("Move the pieces on the board to match", hold: 2.4)
     end
   end
